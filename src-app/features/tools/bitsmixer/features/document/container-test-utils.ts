@@ -57,9 +57,9 @@ export function contentWith(
   return parts.join(ENTRIES);
 }
 
-/** Each step of a check of an entry, and what it waits for */
+/** Each step of a check of an entry that was answered, and what a step waits for */
 export const checking = {
-  steps: [] as { doc: string; entry: string; at: number }[],
+  answered: [] as { entry: string; at: number }[],
   wait: null as Promise<void> | null,
 };
 /** What a step reads at most, however much it may */
@@ -193,11 +193,11 @@ export function documentsOver(files: {
         return { written: 1, fileSize: 1, entries };
       },
       docCheck: async (doc: string, entry: string, step: number, after = { at: 0, crc: 0 }) => {
-        checking.steps.push({ doc, entry, at: after.at });
         await checking.wait;
         const size = entryOf(doc, entry).length;
         const at = Math.min(size, after.at + Math.min(step, CHECK_STEP));
         const damaged = isDamaged(doc, entry);
+        checking.answered.push({ entry, at: after.at });
         return { at, crc: at, ...(at === size && { damaged }) };
       },
       docInfo: (doc: string) =>

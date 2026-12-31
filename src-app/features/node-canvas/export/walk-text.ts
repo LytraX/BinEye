@@ -590,6 +590,26 @@ function atOpacity(ctx: WalkContext, opacity: number, content: () => void): void
   ctx.opacity = own;
 }
 
+/** `data-export-text`: what a picture has in the place of all that an element holds: in its
+ * middle, or with `data-export-text-start` from the start of its line, inside its padding */
+export function pushStandIn(
+  el: HTMLElement,
+  text: string,
+  cs: CSSStyleDeclaration,
+  ctx: WalkContext
+) {
+  const rect = ctx.toWorld(el.getBoundingClientRect());
+  const fill = toPaint(cs.color);
+  if (isEmpty(rect) || !fill) return;
+  const style = textStyle(cs);
+  if (el.dataset.exportTextStart === undefined) {
+    emitLine(ctx, text, rect, style, fill, 'middle');
+    return;
+  }
+  const line = { ...rect, x: rect.x + px(cs, 'padding-left'), width: textWidth(text, style) };
+  emitLine(ctx, text, line, style, fill, 'start');
+}
+
 /** An input's value, placed in its content box by its `text-align`, centred vertically */
 export function pushInputValue(
   input: HTMLInputElement,

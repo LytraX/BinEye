@@ -259,6 +259,7 @@ class BitsMixerDocument implements OpenDocument {
         ? { repeat: engineRepeat(node.repeat) }
         : {}),
       ...(node.kind === 'monitor.check' ? { rules: node.rows } : {}),
+      ...(node.kind === 'secret' ? { form: node.form } : {}),
       ...(node.kind === 'chain'
         ? {
             chain: { id: node.definition.id, version: node.definition.defVersion },

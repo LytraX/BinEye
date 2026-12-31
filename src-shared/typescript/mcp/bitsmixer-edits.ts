@@ -52,6 +52,7 @@ import {
   type NodeOver,
   type PlacedDocument,
 } from './placing';
+import { SECRET_FORMS } from '../tools/bitsmixer/projection/secret';
 import { isFloatText, toFloatText } from '../tools/bitsmixer/projection/number-input';
 
 /** The kinds of node an edit adds by `type`, besides an op's id */
@@ -61,6 +62,7 @@ const KINDS: Readonly<Record<string, NewNode>> = {
   'input.number': { kind: 'input.number' },
   'input.list': { kind: 'input.list' },
   file: { kind: 'file' },
+  secret: { kind: 'secret' },
   reroute: { kind: 'reroute' },
   tree: { kind: 'tree' },
   'monitor.hex': { kind: 'monitor.hex' },
@@ -81,7 +83,7 @@ const REPEAT_FIELDS = ['until', 'max', 'maxSize', 'pass', 'text'] as const;
 
 /** Each edit and the fields it takes besides `do`: another is refused, not passed over */
 const BM_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  add_node: ['type', 'sheet', 'as', 'name', 'params', 'at', 'width', 'height'],
+  add_node: ['type', 'sheet', 'as', 'name', 'form', 'params', 'at', 'width', 'height'],
   remove_node: NODE,
   move_node: [...NODE, 'x', 'y'],
   resize_node: [...NODE, 'width', 'height'],
@@ -395,6 +397,11 @@ function addNode(calls: Calls, edit: Record<string, unknown>, at: number): void 
     });
   }
   if (node.kind !== 'op' && edit.params !== undefined) fail('mcp.edits.noParams', { type });
+  if (edit.form !== undefined) {
+    const form = SECRET_FORMS.find(one => one === edit.form);
+    if (node.kind !== 'secret' || !form) return fail('mcp.edits.badForm');
+    node = { kind: 'secret', form };
+  }
   const place = placeGiven(edit.at, true);
   const size = sizeGiven(edit);
   const id = edits.addNode(
@@ -431,6 +438,8 @@ function typedNumberFields(node: NumberInputNode, given: string) {
 async function setValue(calls: Calls, edit: Record<string, unknown>): Promise<void> {
   const { doc } = calls;
   const { sheet, id } = calls.nodeCalled(edit.node, edit.sheet);
+  const called = edits.nodeOf(doc, sheet, id);
+  if (called.kind === 'secret') fail('mcp.edits.secretValue', { name: called.name });
   const given = ['text', 'hex', 'number'].filter(field => edit[field] !== undefined);
   if (given.length !== 1) fail('mcp.edits.oneValue');
   if (edit.number !== undefined) {

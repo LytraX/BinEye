@@ -23,6 +23,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/diff';
 import { copyNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import type { ViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { steadyReads } from '@/bitsmixer/features/save/steady-reads';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
@@ -37,7 +38,11 @@ const pause = () => new Promise(resolve => setTimeout(resolve, RETRY_MS));
 const readers = new Map<string, number>();
 
 /** A Diff's patch, a piece at a time */
-export async function* patchPieces(monitor: string, names: PatchNames): AsyncGenerator<Uint8Array> {
+export async function* patchPieces(
+  monitor: string,
+  names: PatchNames,
+  ensureClient: ViewClient
+): AsyncGenerator<Uint8Array> {
   // Inside a definition the op is its version's, as the engine has one definition for each
   const key = pageStateKey(monitor);
   const node = copyNodeId(monitor);
@@ -45,7 +50,7 @@ export async function* patchPieces(monitor: string, names: PatchNames): AsyncGen
   usePinDrafts.getState().setPatch(key, names);
   const until = Date.now() + READY_MS;
   try {
-    const client = await runtime.ensureClient({ now: true });
+    const client = await ensureClient({ now: true });
     const ready = () => {
       const params = runtime.engineParams(node);
       return params?.nameA === names.a && params.nameB === names.b;
@@ -91,9 +96,10 @@ export async function* rangesPieces(
   ends: Record<DiffSide, string | null>,
   answer: Extract<DiffAnswer, { mode: 'bytes' }>,
   names: PatchNames,
-  words: DiffTextWords
+  words: DiffTextWords,
+  ensureClient: ViewClient
 ): AsyncGenerator<Uint8Array> {
-  const client = await runtime.ensureClient({ now: true });
+  const client = await ensureClient({ now: true });
   const read = clientReads(client);
   const steady = steadyReads(client, () => useEngineStore.getState().keys[diffBytesId(monitor)], {
     key,

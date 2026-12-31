@@ -41,7 +41,7 @@ import { cssSelectorOf, htmlRowQueries } from '@/bitsmixer/features/query/html-q
 import { hintProps } from '@ui/controls/hint-tooltip';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import { errorText, opTitle } from '@shared/tools/bitsmixer/ops';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { isBuiltRecord, madeByOp } from '@/bitsmixer/features/tree/record-origin';
 import { useBuiltFacts } from '@/bitsmixer/features/tree/use-record-origin';
 import { nodeAt } from '@/bitsmixer/features/tree/tree-rows';
@@ -88,8 +88,9 @@ import type { TreeMonitorNode as TreeMonitorModel } from '@shared/tools/bitsmixe
 import { formatSize } from '@shared/utils/format-size';
 import { NodeActionButton } from '../node-action-button';
 import { nodeTitle } from '../node-look';
-import { useFailedTitle } from '../error-node-title';
-import { useStop } from '../use-wired-source';
+import { useFailedText } from '../error-node-title';
+import { useStop, useViewResult } from '../use-wired-source';
+import { coverable, CoverAgain } from '@/bitsmixer/features/secrets/view-cover';
 import { MonitorCopyButton, useMonitorCopy } from '../monitor-copy-button';
 import { formatName } from '@shared/tools/bitsmixer/record/record-facts';
 import { useSettled } from '../use-corner-resize';
@@ -111,6 +112,8 @@ const copyEncoder = new TextEncoder();
 const FOOTER_HEIGHT = 26;
 const MIN_ROWS = { node: 2, sidebar: 1, slot: 0 };
 
+const NO_ANCHORS = new Map<string, React.RefObject<HTMLElement | null>>();
+
 /** The Tree monitor's bar, rows and pins: its node's, and the sidebar's (monitor-view.tsx) */
 function TreeMonitorViewImpl({
   node,
@@ -130,7 +133,7 @@ function TreeMonitorViewImpl({
   const ownBar = useRef<HTMLDivElement>(null);
   const barRef = nodeBar ?? ownBar;
   const { bodyRef, laidOut } = useLaidOut(place);
-  const noAnchors = useMemo(() => new Map<string, React.RefObject<HTMLElement | null>>(), []);
+  const ensureClient = useViewClient();
   // Shared by the monitor's views: the folds, and the white space and comments shown
   const slot = place === 'slot';
   const foldsKey = pageStateKey(node.id);
@@ -139,9 +142,7 @@ function TreeMonitorViewImpl({
   const { edge, noInput, endNode, endPort, sourcePort } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
   // The first output's: the record's or the list's own reads say what another one gave
-  const sourceError = useEngineStore(s =>
-    endNode && !sourcePort ? s.results[endNode]?.error : undefined
-  );
+  const sourceError = useViewResult(sourcePort ? null : endNode)?.error;
   const stop = useStop(endNode, sourcePort, true);
   const sourceCancelled = useEngineStore(s => !!endNode && s.cancelled[endNode] === true);
   const active = endNode !== null && !noInput;
@@ -474,8 +475,7 @@ function TreeMonitorViewImpl({
       ? {
           read:
             listInfo && endNode && !copyBlocked
-              ? async () =>
-                  readListCopy(await runtime.ensureClient({ now: true }), endNode, listPort)
+              ? async () => readListCopy(await ensureClient({ now: true }), endNode, listPort)
               : null,
           tooLarge: !!listInfo && listInfo.count - 1 > COPY_MAX,
         }
@@ -501,18 +501,15 @@ function TreeMonitorViewImpl({
   // Parse YAML's Document: All (its root has no bytes of its own): every document is shown
   const rootItem = tree.root ? record.item(tree.root.item) : undefined;
   const allDocuments = !!rootItem && (rootItem.flags & FLAG.synthetic) !== 0;
-  const failedTitle = useFailedTitle(record.error ?? sourceError ?? stop, source);
-  const waits = stop
-    ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
-    : t('tools.bitsmixer.nodes.tree.loading');
+  const failedText = useFailedText(record.error ?? sourceError ?? stop, source);
+  const waits = stop ? failedText : t('tools.bitsmixer.nodes.tree.loading');
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.tree.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
-  else if (record.error?.node && record.error.node !== endNode)
-    empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
+  else if (record.error?.node && record.error.node !== endNode) empty = failedText;
   else if (record.error) empty = errorText(record.error);
-  else if (sourceError) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
+  else if (sourceError) empty = failedText;
   else if (isListValue) {
     if (listFacts.state === 'error') empty = errorText(listFacts.error);
     else if (listFacts.state !== 'value') empty = waits;
@@ -601,6 +598,7 @@ function TreeMonitorViewImpl({
               blocked={copyBlocked}
               disabled={!copy.ready}
             />
+            <CoverAgain />
             <MonitorSaveButton node={node.id} input={input} />
           </span>
         </div>
@@ -820,7 +818,7 @@ function TreeMonitorViewImpl({
           xml={xml}
           hasInput={isListValue ? !!listInfo && empty === null : !!trailer && empty === null}
           item={isListValue ? listItem : undefined}
-          anchors={pinAnchors ?? noAnchors}
+          anchors={pinAnchors ?? NO_ANCHORS}
           asWritten={!!trailer && !jsonItems(trailer.format)}
           built={built}
         />
@@ -829,4 +827,16 @@ function TreeMonitorViewImpl({
   );
 }
 /** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
-export const TreeMonitorView = memo(TreeMonitorViewImpl);
+export const TreeMonitorView = coverable(memo(TreeMonitorViewImpl), {
+  foot: ({ node, pinAnchors, place }) =>
+    place !== 'slot' && (
+      <PinsSection
+        tree={node.id}
+        pins={node.pins}
+        hasInput
+        anchors={pinAnchors ?? NO_ANCHORS}
+        asWritten={false}
+        built={false}
+      />
+    ),
+});

@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { HEAD_BYTES } from '@/bitsmixer/engine/strip-sizes';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useHeld } from '@/bitsmixer/stores/use-held';
@@ -34,6 +34,7 @@ export function useRecordJson(
   /** The last value's stays for a moment, `isOld` once it's shown as old */
   keepsLast = false
 ): RecordJson & { isOld?: boolean } {
+  const ensureClient = useViewClient();
   const id = node && port ? recordJsonId(node, port) : null;
   const key = useHeld(useValueKey(id), paused);
   const [json, setJson] = useState<{ id: string | null; key: unknown; value: RecordJson }>({
@@ -48,7 +49,7 @@ export function useRecordJson(
   useEffect(() => {
     if (!id || key === undefined) return;
     let gone = false;
-    void runtime.ensureClient().then(async client => {
+    void ensureClient().then(async client => {
       try {
         const w = await client.request(id, 'out', 0, HEAD_BYTES, { priority: 2 }).result;
         if (!gone) {
@@ -74,7 +75,7 @@ export function useRecordJson(
     return () => {
       gone = true;
     };
-  }, [id, key]);
+  }, [id, key, ensureClient]);
   const isCurrent = json.id === id && json.key === key;
   const isKept = keepsLast && id !== null && json.id === id;
   const isLate = useIsLate(isCurrent || !isKept);

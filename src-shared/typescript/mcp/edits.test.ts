@@ -236,6 +236,25 @@ describe('edit_document', () => {
     ]);
   });
 
+  it('adds a Secret by its name and form, and leaves its value to the user', async () => {
+    const add = { do: 'add_node', type: 'secret', as: 'key', name: 'API_KEY', form: 'hex' };
+    const { structuredContent, manifest } = await edit(twoSheets(), [
+      { ...add, sheet: 'Main' },
+      { do: 'connect', from: 'key', to: 'hex' },
+    ]);
+    expect(structuredContent.error).toBeUndefined();
+    const secret = manifest.sheets[0].nodes.find(node => node.type === 'secret');
+    expect(secret).toMatchObject({ name: 'API_KEY', form: 'hex' });
+    const said = async (...edits: object[]) =>
+      (await edit(twoSheets(), edits)).structuredContent.error?.text;
+    const set = { do: 'set_value', node: 'key', hex: 'c0ffee' };
+    const why = await said({ ...add, sheet: 'Main' }, set);
+    expect(why).toContain('API_KEY is a secret: only the user can type its value');
+    expect(why).not.toContain('c0ffee');
+    const input = { do: 'add_node', type: 'input', sheet: 'Main', form: 'hex' };
+    expect(await said(input)).toContain('form is a Secret’s alone');
+  });
+
   it('says a converter went between two types, and which', async () => {
     const { structuredContent } = await edit(twoSheets(), [
       { do: 'add_node', sheet: 'Main', type: 'text.template.fill', as: 'crc' },

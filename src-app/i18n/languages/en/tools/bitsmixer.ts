@@ -381,6 +381,8 @@ export default {
         // A view on a list saves the item it shows: none while the list has none
         noItem: 'No item',
         noItemHint: 'The list has no item to save.',
+        covered: 'Covered',
+        coveredHint: 'Press Show in the view first, then save it.',
         notSaved: 'The data wasn’t saved: {{why}}',
         cancelledWhy: 'the save was cancelled',
         changedWhy: 'the value changed while it was being saved',
@@ -438,6 +440,28 @@ export default {
       unread: 'The items couldn’t be read',
       newlineHint:
         'Each line is an item, so a text with a line break in it can’t be typed here: type it as one text in an Input and Split it',
+    },
+    secret: {
+      title: 'Secret',
+      description:
+        'A password, a key or a token you type. The document keeps its name, never its value',
+      output: 'The secret’s value',
+      form: 'Read as',
+      forms: { text: 'Text', hex: 'Hex', base64: 'Base64' },
+      placeholder: 'Type or paste the value',
+      value: 'The value of {{name}}',
+      show: 'Show the value',
+      hide: 'Hide the value',
+      set: '{{name}} has a value',
+      none: 'no value',
+      kept: 'Kept until you close the document.',
+      notHex: 'This isn’t hex: use digits 0 to 9 and letters A to F, two for each byte.',
+      notBase64: 'This isn’t Base64.',
+      change: 'Change…',
+      forget: 'Forget…',
+      forgetTitle: 'Forget {{name}}?',
+      forgetText: 'What needs it waits until you type it again.',
+      forgetConfirm: 'Forget',
     },
     // The Reroute: a wire's dot
     reroute: {
@@ -1974,6 +1998,21 @@ export default {
     readWith: 'Read with {{op}}',
     openFormatView: 'Open as format view',
     noReader: 'No reader yet',
+  },
+  // A value made with a Secret's: said in its place, until a view is asked to show it
+  covered: {
+    word: 'Covered',
+    madeWith: 'Covered: made with {{names}}',
+    two: '{{first}} and {{second}}',
+    more: '{{first}}, {{second}} and {{more}} more',
+    show: 'Show',
+    coverAgain: 'Cover again',
+    // In a report and in a picture of a sheet
+    written: '(covered)',
+    saveTitle: 'Save to a file?',
+    saveText: 'This was made with the secret {{names}}. Save it to a file?',
+    saveTextMany: 'This was made with the secrets {{names}}. Save it to a file?',
+    save: 'Save',
   },
   strip: {
     noInput: 'no input',

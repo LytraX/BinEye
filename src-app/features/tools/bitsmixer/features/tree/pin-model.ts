@@ -8,6 +8,7 @@
  * - noData: no input, or the parse failed (an error from upstream, or not a record);
  * - wrongKind: the item doesn't fit the pin's type (a number too wide, past binary64);
  * - several: a filter finds more than one, and the pin doesn't take the first;
+ * - covered: what the path finds is made with a secret;
  * - pending: the engine hasn't answered yet.
  */
 import { numberShown, numberValueShown } from '@shared/tools/bitsmixer/value-text';
@@ -20,6 +21,7 @@ import {
   type RecordItem,
 } from '@shared/tools/bitsmixer/record/record';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
+import { errorKind } from '@shared/tools/bitsmixer/ops';
 import type { StripResult } from '@/bitsmixer/stores/engine-store';
 import type { PinType } from '@shared/tools/bitsmixer/projection/sheet';
 import { FIELD_TYPE, fieldType } from '@shared/tools/bitsmixer/record/fields-text';
@@ -32,6 +34,7 @@ export type PinState =
   | 'several'
   | 'syntax'
   | 'cancelled'
+  | 'covered'
   | 'pending';
 
 export interface PinStatus {
@@ -60,6 +63,7 @@ export function pinStatus(
   if (!result) return { state: 'pending' };
   const e = result.error;
   if (!e) return { state: 'value' };
+  if (errorKind(e.key) === 'covered') return { state: 'covered' };
   // An error of another node (the parse failed upstream) is no data
   if (e.node && e.node !== pinNode) return { state: 'noData', error: e };
   const name = e.key.slice(e.key.lastIndexOf('.') + 1);

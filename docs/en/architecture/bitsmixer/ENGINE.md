@@ -375,6 +375,44 @@ BM_OP(encode_base64_decode, Base64Decode)
   `__imp_` names). A step's length is bounded by its work: a budget
   of bytes or items a step, never a deadline.
 
+## The cover
+
+What is made with a secret isn't given to anyone who doesn't name the secret. It is the engine that
+refuses, so a view, a strip or a tool that forgets to ask gets a refusal and never the value.
+
+- **A secret** is an input of the graph with `"secret": true` (`session/graph_form.h`). One without
+  a value has `{ "missing": "API_KEY" }` in its place: what reads it fails with `secretMissing`, "API_KEY is a
+  secret and has no value here", and nothing is covered by it.
+- **What is covered** (`engine/cover.h`): every output with a secret anywhere before it, with its
+  size, its counts and its errors. It's worked out from the graph, again at each load and edit, and
+  a graph without a secret pays only for the search for one. An instance's inner nodes are covered
+  as what is wired into them; where an instance repeats, or runs per item, by all that comes in, also
+  in an instance inside it with nothing wired in. A wired parameter covers whether another one hides
+  it or not, as what comes in is checked before that.
+- **It's no part of a value or of its key.** A secret with the bytes of an ordinary input makes the
+  same cached value, covered at the one node and given at the other.
+- **The permission** is `shown` on a request or a write: the ids of the secrets' nodes that the user
+  chose to show there. All of an output's have to be among them. As it names secrets and not the
+  output, a secret wired in later covers again, also for a request already under way: it's checked
+  when the answer is made, not when the request comes.
+- **The refusal** is the error `covered`, with the ids (`covered` in the reply). `runCovered` runs the
+  node all the same and refuses then, with its state and its error, for a strip or a Check that says
+  no more than that.
+- **What is said without permission:** the state, the progress as a share out of 100, the list of the
+  covered outputs (`covered` in a status), and an error with its place and its kind. An error's
+  values are given only where they name parts of the graph (a port, an op, a parameter); any other is
+  `…`, as an error can quote what it couldn't read. So is the item or the pass that failed, and how
+  many there were.
+- **Not covered:** how long a run took, and whether two values were equal where a list's items share
+  one run. `stats` gives the size of all stored values together, from which that of a covered one can be
+  guessed. A Check's pass or fail is given on purpose, so whoever may edit the sheet can try a guess
+  against a secret.
+
+`tests/cover_tests.cpp` makes random graphs with secrets in them, asks for everything in every way,
+and looks for the secrets' bytes in each reply. `client/covered-ways.test.ts` lists each command of
+the engine, each function of the web's and each method of the page's client, and what it gives of a
+covered value; one it doesn't list fails.
+
 ## Text encodings
 
 `text` is UTF-8 inside (`bitsmixer-nodes.md` 1.1); every other encoding is at the edges: the

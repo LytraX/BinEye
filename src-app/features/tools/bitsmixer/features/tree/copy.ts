@@ -33,6 +33,7 @@ import {
   type RecordTrailer,
 } from '@shared/tools/bitsmixer/record/record';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import type { ViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { copyNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
@@ -206,9 +207,12 @@ export function lastName(path: string): string | null {
 /**
  * A pin's output, its own bytes (its port's value), at most COPY_MAX; null when it has none
  */
-export async function pinOutputBytes(pinNode: string): Promise<Uint8Array | null | 'tooLarge'> {
+export async function pinOutputBytes(
+  pinNode: string,
+  ensureClient: ViewClient = anyClient
+): Promise<Uint8Array | null | 'tooLarge'> {
   try {
-    const client = await runtime.ensureClient({ now: true });
+    const client = await ensureClient({ now: true });
     const w = await client.request(pinNode, undefined, 0, COPY_MAX + 1, { priority: 10 }).result;
     if (w.bytes.length > COPY_MAX || (w.size !== null && w.size > COPY_MAX)) return 'tooLarge';
     return w.bytes;
@@ -221,8 +225,11 @@ export async function pinOutputBytes(pinNode: string): Promise<Uint8Array | null
  * A text pin's own value (its port's text, the string read by its format), at most COPY_MAX; null
  * when it has none
  */
-export async function pinOutputText(pinNode: string): Promise<string | null | 'tooLarge'> {
-  const got = await pinOutputBytes(pinNode);
+export async function pinOutputText(
+  pinNode: string,
+  ensureClient?: ViewClient
+): Promise<string | null | 'tooLarge'> {
+  const got = await pinOutputBytes(pinNode, ensureClient);
   return got === null || got === 'tooLarge' ? got : utf8.decode(got);
 }
 
@@ -236,6 +243,14 @@ export type PinCopy =
   | { nonFinite: true }
   | { error: string };
 
+const anyClient: ViewClient = options => runtime.ensureClient(options);
+
+interface PinRead {
+  timeoutMs?: number;
+  /** The view's own (`useViewClient`) */
+  ensureClient?: ViewClient;
+}
+
 let probeSeq = 0;
 
 /**
@@ -248,7 +263,7 @@ async function withProbe<T>(
   path: string,
   first: boolean,
   query: boolean,
-  timeoutMs: number,
+  { timeoutMs = 10000, ensureClient = anyClient }: PinRead,
   ask: (read: (offset: number, n: number) => Promise<BmWindow>) => Promise<T>
 ): Promise<T | { error: string }> {
   const seq = ++probeSeq;
@@ -257,7 +272,7 @@ async function withProbe<T>(
   usePinDrafts.getState().setProbe(key, { path, first, seq, ...(query ? { query: true } : {}) });
   const until = Date.now() + timeoutMs;
   try {
-    const client = await runtime.ensureClient({ now: true });
+    const client = await ensureClient({ now: true });
     const node = copyNodeId(tree);
     // The sync that adds the probe with this path first (a Query's is its expression)
     while (runtime.engineParams(node)?.[query ? 'expression' : 'path'] !== path) {
@@ -287,9 +302,9 @@ export async function pinItemBytes(
   tree: string,
   path: string,
   first: boolean,
-  timeoutMs = 10000
+  how: PinRead = {}
 ): Promise<PinBytes> {
-  return withProbe(tree, path, first, false, timeoutMs, async read => {
+  return withProbe(tree, path, first, false, how, async read => {
     const w = await read(0, COPY_MAX + 1);
     if (w.bytes.length > COPY_MAX || (w.size !== null && w.size > COPY_MAX)) {
       return { tooLarge: true as const };
@@ -309,9 +324,9 @@ export async function pinBuiltCopy(
   path: string,
   first: boolean,
   what: 'json' | 'value',
-  timeoutMs = 10000
+  how: PinRead = {}
 ): Promise<PinCopy> {
-  return withProbe(tree, path, first, true, timeoutMs, async read => {
+  return withProbe(tree, path, first, true, how, async read => {
     const bytes = async (offset: number, n: number) => (await read(offset, n)).bytes;
     const size = (await read(0, 1)).size;
     if (size === null || size < TRAILER_SIZE) return { error: 'notRecord' };

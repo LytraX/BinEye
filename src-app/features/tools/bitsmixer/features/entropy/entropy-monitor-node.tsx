@@ -22,6 +22,7 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
+import { coverable, CoverAgain } from '@/bitsmixer/features/secrets/view-cover';
 import { hintProps } from '@ui/controls/hint-tooltip';
 import { useEditPopper } from '@ui/edit-popper';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
@@ -42,8 +43,13 @@ import {
   useItemStep,
   useListView,
 } from '@/bitsmixer/features/lists/list-stepper';
-import { useOutputState, usePortHead, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
-import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
+import {
+  useOutputState,
+  usePortHead,
+  useStop,
+  useViewResult,
+} from '@/bitsmixer/features/nodes/use-wired-source';
+import { useFailedText } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -122,7 +128,7 @@ function EntropyMonitorViewImpl({
   const hidden = entropyMode ? entropyId(node.id) : frequencyId(node.id);
   // A list of counts is read from its own node: no hidden one measures it
   const stop = useStop(isCounts ? engineSource : hidden, isCounts ? sourcePort : undefined, true);
-  const failedTitle = useFailedTitle(wired?.error ?? stop, source);
+  const failedText = useFailedText(wired?.error ?? stop, source);
   // The hidden op's value key: a new value reads again
   const epoch = useEngineStore(s => s.keys[hidden]);
   // A list: one item, the stepper's; the engine measures it through the hidden Item at, whose
@@ -135,9 +141,7 @@ function EntropyMonitorViewImpl({
     sharedListKey(node.id, input)
   );
   useItemStep(node.id, isListValue, listView.index);
-  const itemSize = useEngineStore(s =>
-    isListValue ? (s.results[viewItemId(node.id)]?.size ?? null) : null
-  );
+  const itemSize = useViewResult(isListValue ? viewItemId(node.id) : null)?.size ?? null;
   const listEmpty = isListValue && listView.info?.count === 0;
   const canRead = !!source && !noInput && !sourceCancelled;
   const active = canRead && !isCounts && epoch !== undefined && !listEmpty;
@@ -292,7 +296,7 @@ function EntropyMonitorViewImpl({
   if (!source) empty = t('tools.bitsmixer.nodes.entropy.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
-  else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
+  else if (wired?.error) empty = failedText;
   else if (isListValue && listView.list.state === 'error') empty = errorText(listView.list.error);
   else if (listEmpty) empty = t('tools.bitsmixer.list.noItems');
   else if (error) empty = errorText(error);
@@ -301,7 +305,7 @@ function EntropyMonitorViewImpl({
   else if (problem) empty = asTr(t)(problem.key, problem.values);
   else if (entropyMode ? blocks.count === 0 : !bars)
     empty = stop
-      ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
+      ? failedText
       : t(`tools.bitsmixer.nodes.entropy.${isCounts ? 'counts.loading' : 'loading'}`);
 
   const openBlockSize = () => {
@@ -392,6 +396,7 @@ function EntropyMonitorViewImpl({
               />
             </button>
           )}
+          <CoverAgain />
           <MonitorSaveButton
             node={node.id}
             input={input}
@@ -435,7 +440,7 @@ function EntropyMonitorViewImpl({
   );
 }
 /** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
-export const EntropyMonitorView = memo(EntropyMonitorViewImpl);
+export const EntropyMonitorView = coverable(memo(EntropyMonitorViewImpl));
 
 function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
   const { node } = props;

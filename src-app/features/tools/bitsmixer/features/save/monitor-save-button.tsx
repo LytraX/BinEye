@@ -6,8 +6,10 @@ import { ContextMenu } from '@ui/menu';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { errorKind } from '@shared/tools/bitsmixer/ops';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { useOutputState } from '@/bitsmixer/features/nodes/use-wired-source';
+import { useShownViews } from '@/bitsmixer/features/secrets/covers';
 import {
   monitorSaveBlocked,
   savedOutput,
@@ -21,12 +23,14 @@ export function useMonitorSaveBlocked(node: string, input?: BmEdge['to']) {
   useSheetStore(() => monitorSaveBlocked(node, input));
   useSourceStore(() => monitorSaveBlocked(node, input));
   useMonitorTexts(() => monitorSaveBlocked(node, input));
+  useShownViews(() => monitorSaveBlocked(node, input));
   const blocked = useEngineStore(() => monitorSaveBlocked(node, input));
   useMonitorTexts(() => savedOutput(node, input));
   const output = useSheetStore(() => savedOutput(node, input));
   const [source, port] = output ? (JSON.parse(output) as [string, string | null]) : [null, null];
   const own = useOutputState(port === null ? null : source, port ?? undefined);
-  return blocked ?? (own?.error ? 'failed' : null);
+  const isFailed = own?.error && errorKind(own.error.key) !== 'covered';
+  return blocked ?? (isFailed ? 'failed' : null);
 }
 
 interface SaveFormat {

@@ -28,7 +28,7 @@ export function nameTaken(name: string, names: readonly string[]): boolean {
 
 /** Why a cleaned name can't be given, as the key of its sentence and its values */
 export interface NameRefusal {
-  key: `ui.names.${'nameLong' | 'nameControl' | 'nodeTaken' | 'inputTaken' | 'outputTaken'}`;
+  key: `ui.names.${'nameLong' | 'nameControl' | 'secretName' | 'nodeTaken' | 'inputTaken' | 'outputTaken'}`;
   values: { max?: number; name?: string };
 }
 

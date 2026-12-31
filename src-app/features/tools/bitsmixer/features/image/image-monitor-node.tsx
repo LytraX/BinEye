@@ -24,10 +24,12 @@
  * read as the value, or an `image` of a list from the view's hidden Item at. The node and its sidebar
  * tab show the same item; Copy and Save act on it.
  */
-import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
+import { coverable, CoverAgain } from '@/bitsmixer/features/secrets/view-cover';
 import { LuChevronDown, LuCopy, LuGrid3X3, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
 import { ALL_CHANNELS, channelOn, type ChannelSet } from '@shared/domain/channels';
 import { ContextMenu } from '@ui/menu';
@@ -51,7 +53,7 @@ import {
 } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useIsOld } from '@/bitsmixer/features/nodes/use-is-late';
 import { useOutputState, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
-import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
+import { useFailedText } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { againHistoryStep, flushHistory } from '@/bitsmixer/stores/history';
 import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
@@ -142,7 +144,7 @@ function ImageMonitorViewImpl({
   const source = edge?.from.node ?? null;
   const wired = useOutputState(engineSource, sourcePort);
   const stop = useStop(engineSource, sourcePort, true);
-  const failedTitle = useFailedTitle(wired?.error ?? stop, source);
+  const failedText = useFailedText(wired?.error ?? stop, source);
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
@@ -257,7 +259,7 @@ function ImageMonitorViewImpl({
     if (!source) return t('tools.bitsmixer.nodes.image.noInput');
     if (noInput) return t('tools.bitsmixer.strip.noInput');
     if (sourceCancelled) return t('tools.bitsmixer.strip.cancelled');
-    if (wired?.error) return t('tools.bitsmixer.strip.upstream', { node: failedTitle });
+    if (wired?.error) return failedText;
     if (isListValue && listView.list.state === 'error') return errorText(listView.list.error);
     if (isListValue && listView.info?.count === 0) return t('tools.bitsmixer.list.noItems');
     return emptyText(data);
@@ -267,9 +269,7 @@ function ImageMonitorViewImpl({
     switch (d.state) {
       case 'idle':
       case 'reading':
-        return stop
-          ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
-          : t('tools.bitsmixer.nodes.image.loading');
+        return stop ? failedText : t('tools.bitsmixer.nodes.image.loading');
       case 'empty':
         return t('tools.bitsmixer.nodes.image.emptyValue');
       case 'notImage':
@@ -387,6 +387,13 @@ function ImageMonitorViewImpl({
     : undefined;
 
   if (copyActions) copyActions.current = { reason: copyReason, copy, copyText };
+  // A view that is covered again leaves no picture behind for the node's menu
+  useEffect(
+    () => () => {
+      if (copyActions) copyActions.current = null;
+    },
+    [copyActions]
+  );
 
   return (
     <div
@@ -543,6 +550,7 @@ function ImageMonitorViewImpl({
               hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)}
             />
           </button>
+          <CoverAgain />
           <MonitorSaveButton
             node={node.id}
             input={input}
@@ -652,7 +660,7 @@ function ImageMonitorViewImpl({
   );
 }
 /** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
-export const ImageMonitorView = memo(ImageMonitorViewImpl);
+export const ImageMonitorView = coverable(memo(ImageMonitorViewImpl));
 
 function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   const { node } = props;
@@ -668,7 +676,8 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   const imageCopy = useMemo<ImageCopyActions>(
     () => ({
       get reason() {
-        return copyActions.current?.reason ?? null;
+        const actions = copyActions.current;
+        return actions ? actions.reason : i18n.t('tools.bitsmixer.covered.word');
       },
       copy: control => copyActions.current?.copy(control),
       // An SVG's own text: offered only while the view has one

@@ -2,6 +2,7 @@
 import '@i18n';
 import { render } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
+import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor-node';
 import { ImageMonitorNode } from '@/bitsmixer/features/image/image-monitor-node';
 import { HexMonitorNode } from './hex-monitor-node';
@@ -45,7 +46,12 @@ const VIEWS = {
 const kinds = Object.keys(VIEWS) as (keyof typeof VIEWS)[];
 
 /** The view after a failed Base64 decode and `op`, itself behind a Reroute */
-function drawn(kind: keyof typeof VIEWS, op: string, reroute: boolean): string {
+function drawn(
+  kind: keyof typeof VIEWS,
+  op: string,
+  reroute: boolean,
+  why: Pick<BmErrorInfo, 'key' | 'values'> = { key: 'engine.errors.base64Char', values: {} }
+): string {
   const sheet = useSheetStore.getState();
   sheet.reset();
   useEngineStore.getState().reset();
@@ -65,7 +71,7 @@ function drawn(kind: keyof typeof VIEWS, op: string, reroute: boolean): string {
   expect(
     sheet.connect({ node: from, port: reroute ? 'out' : port }, { node: view, port: 'in' })
   ).toBe(true);
-  const error = { key: 'engine.errors.base64Char', values: {}, node: failed };
+  const error = { ...why, node: failed };
   useEngineStore.getState().setResult(next, { error } as never);
   const Node = VIEWS[kind] as unknown as ComponentType<{ node: unknown }>;
   const { container, unmount } = render(
@@ -80,4 +86,11 @@ it.each(kinds)('%s names the node that failed, also through a Reroute', kind => 
   const op = kind === 'monitor.image' ? 'image.raw.make' : 'bytes.order.reverse';
   for (const reroute of [false, true])
     expect(drawn(kind, op, reroute)).toMatch(/base64\.decode\.title failed$/);
+});
+
+it.each(kinds)('%s says that a secret has no value here, not that a node failed', kind => {
+  const op = kind === 'monitor.image' ? 'image.raw.make' : 'bytes.order.reverse';
+  const missing = { key: 'engine.errors.secretMissing', values: { name: 'API_KEY' } };
+  // No texts of the engine in a test: its key stands for the sentence
+  expect(drawn(kind, op, false, missing)).toMatch(/engine\.errors\.secretMissing$/);
 });

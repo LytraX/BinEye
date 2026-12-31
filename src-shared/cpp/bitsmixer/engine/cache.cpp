@@ -31,21 +31,6 @@ void addParam(KeyHasher& h, const ParamSpec& p, const ParamValue& v) {
     }
 }
 
-bool sameValue(const ParamSpec& p, const ParamValue& v, const ParamValue& w) {
-    switch (p.type) {
-    case ParamType::Bool:
-        return v.b == w.b;
-    case ParamType::Int:
-        return v.i == w.i;
-    case ParamType::Number:
-        return v.d == w.d;
-    case ParamType::Bytes:
-        return v.bytes == w.bytes;
-    default:
-        return v.s == w.s;
-    }
-}
-
 void addRaw(KeyHasher& h, const RawParam& r) {
     h.add(static_cast<uint64_t>(r.kind));
     h.add(uint64_t{r.b}).add(static_cast<uint64_t>(r.i));
@@ -92,7 +77,7 @@ ValueKey opRunKey(const OpSpec& spec, ChunkHashAlgo algo, const RawParams& param
                 auto on = static_cast<size_t>(p.visibleParam);
                 bool shown = false;
                 for (const ParamValue& w : p.visibleIn)
-                    shown = shown || sameValue(spec.params[on], set.at(on), w);
+                    shown = shown || sameParamValue(spec.params[on], set.at(on), w);
                 if (!shown) continue; // hidden
             }
             h.add(p.id);

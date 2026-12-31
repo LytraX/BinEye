@@ -188,6 +188,21 @@ export interface ListInputNode extends NamedNode {
   extra?: Record<string, unknown>;
 }
 
+/**
+ * A Secret (UI.md "The Secret node"): a value typed in this session, which the document and its
+ * steps never have. Every node of one name in a document has the same value
+ */
+export interface SecretNode extends NamedNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'secret';
+  name: string;
+  /** How the value is read: as text, or as bytes written in hex or Base64 */
+  form: 'text' | 'hex' | 'base64';
+  extra?: Record<string, unknown>;
+}
+
 export interface HexMonitorNode extends NamedNode {
   id: string;
   x: number;
@@ -467,6 +482,7 @@ export type BmUiNode =
   | InputNode
   | NumberInputNode
   | ListInputNode
+  | SecretNode
   | RerouteNode
   | HexMonitorNode
   | TextMonitorNode

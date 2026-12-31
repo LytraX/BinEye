@@ -56,8 +56,19 @@ export interface EdgeFieldProps {
   textOffset?: (text: string, viewOffset: number) => number;
   /** What's wrong with a text, or null: a text with a problem is red and isn't sent */
   check?: (text: string) => string | null;
+  /**
+   * The form that the owner has the text read in, when there are several: a refused text is
+   * confirmed once one is chosen that it is right in
+   */
+  form?: string;
   /** The field may hold line breaks: the Lines chip, and a pasted line break edits in lines */
   lines?: boolean;
+  /**
+   * No browser may keep what is typed. Edge has the text of a field with `off` in its form history,
+   * not that of a code that is used once; and Chrome has the code's in the file it opens its tabs
+   * from again, unless the form around it is `off`
+   */
+  isSecret?: boolean;
   /** The quiet text of an empty field */
   placeholder: string;
   /** The field's name, for its accessible label */
@@ -77,6 +88,8 @@ export interface EdgeFieldProps {
   details?: (state: EdgeFieldState) => React.ReactNode;
   /** A confirmed text the check passes, when it differs from the value */
   onConfirm: (text: string) => void;
+  /** The editing ended; `isHeld`: with a text that has a problem, held as the field's draft */
+  onFinish?: (isHeld: boolean) => void;
   /** Lets the owning document commit the current draft when typing pauses. */
   onTyping?: (field: HTMLTextAreaElement, confirm: () => void) => void;
   /**
@@ -149,6 +162,8 @@ export function EdgeField({
   view,
   textOffset,
   check,
+  form,
+  isSecret,
   lines = false,
   placeholder,
   label,
@@ -158,6 +173,7 @@ export function EdgeField({
   chips,
   details,
   onConfirm,
+  onFinish,
   onTyping,
   onDraft,
   initialDraft = null,
@@ -226,12 +242,13 @@ export function EdgeField({
       shownRef.current = next;
       caretRef.current = next.length;
       leavingRef.current = false;
-      if (typed === settled && draft === null) setSettled(next);
+      if (draft !== null) setSettled(text);
+      else if (typed === settled) setSettled(next);
       setDraft(null);
       setTyped(next);
       setEditing(true);
     },
-    [draft, editing, settled, typed]
+    [draft, editing, settled, text, typed]
   );
   useImperativeHandle(handleRef, () => ({ shown: () => shownRef.current, set: setText, rewrite }), [
     setText,
@@ -281,9 +298,20 @@ export function EdgeField({
       }
       setEditing(false);
       setMultiline(false);
+      onFinish?.(how === 'confirm' && isTyped && typed !== text && !!check?.(typed));
     },
-    [check, draft, onConfirm, settled, text, typed]
+    [check, draft, onConfirm, onFinish, settled, text, typed]
   );
+
+  const lastForm = useRef(form);
+  useEffect(() => {
+    if (lastForm.current === form) return;
+    lastForm.current = form;
+    if (editing || draft === null || check?.(draft)) return;
+    setDraft(null);
+    if (draft !== text) onConfirm(draft);
+    onFinish?.(false);
+  }, [check, draft, editing, form, onConfirm, onFinish, text]);
 
   // The editor's height follows its text (in lines: from LINES_MIN rows to LINES_MAX, then it
   // scrolls), and the caret goes where the click was
@@ -352,6 +380,43 @@ export function EdgeField({
   const drawn = view ? view(shown) : shown;
   const state: EdgeFieldState = { text: shown, problem, editing, multiline, editLines };
 
+  const editor = (
+    <textarea
+      ref={editorRef}
+      data-while-editing
+      className={cc([styles.value, styles.editor, multiline && styles.lines, atSpaces, className])}
+      value={typed}
+      placeholder={placeholder}
+      aria-label={label}
+      aria-invalid={problem !== null}
+      rows={1}
+      spellCheck={false}
+      autoComplete={isSecret ? 'one-time-code' : 'off'}
+      onChange={e => {
+        const next = e.target.value;
+        shownRef.current = next;
+        setTyped(next);
+        onTyping?.(e.target, () => {
+          if (!leavingRef.current && shownRef.current === next && next !== text && !check?.(next)) {
+            setSettled(next);
+            onConfirm(next);
+          }
+        });
+      }}
+      onKeyDown={onKeyDown}
+      onPaste={e => {
+        if (lines && !multiline && /[\r\n]/.test(e.clipboardData.getData('text'))) {
+          setMultiline(true);
+        }
+      }}
+      onBlur={e => {
+        if (leavingRef.current) return;
+        leavingRef.current = true;
+        finish(isFieldReplacement(e.currentTarget) ? 'cancel' : 'confirm');
+      }}
+    />
+  );
+
   return (
     <div className={cc([styles.root, chips ? edgeClasses.host : styles.plain])}>
       <EdgeFrame
@@ -362,51 +427,13 @@ export function EdgeField({
         {...frameProps}
       >
         {editing ? (
-          <textarea
-            ref={editorRef}
-            data-while-editing
-            className={cc([
-              styles.value,
-              styles.editor,
-              multiline && styles.lines,
-              atSpaces,
-              className,
-            ])}
-            value={typed}
-            placeholder={placeholder}
-            aria-label={label}
-            aria-invalid={problem !== null}
-            rows={1}
-            spellCheck={false}
-            autoComplete="off"
-            onChange={e => {
-              const next = e.target.value;
-              shownRef.current = next;
-              setTyped(next);
-              onTyping?.(e.target, () => {
-                if (
-                  !leavingRef.current &&
-                  shownRef.current === next &&
-                  next !== text &&
-                  !check?.(next)
-                ) {
-                  setSettled(next);
-                  onConfirm(next);
-                }
-              });
-            }}
-            onKeyDown={onKeyDown}
-            onPaste={e => {
-              if (lines && !multiline && /[\r\n]/.test(e.clipboardData.getData('text'))) {
-                setMultiline(true);
-              }
-            }}
-            onBlur={e => {
-              if (leavingRef.current) return;
-              leavingRef.current = true;
-              finish(isFieldReplacement(e.currentTarget) ? 'cancel' : 'confirm');
-            }}
-          />
+          isSecret ? (
+            <form autoComplete="off" className={styles.form}>
+              {editor}
+            </form>
+          ) : (
+            editor
+          )
         ) : (
           <div
             ref={viewRef}

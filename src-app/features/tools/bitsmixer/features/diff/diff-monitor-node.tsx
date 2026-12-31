@@ -49,9 +49,10 @@ import {
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { useIsLate, useIsOld } from '@/bitsmixer/features/nodes/use-is-late';
 import { useOutputState, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
-import { useErrorNodeTitle } from '@/bitsmixer/features/nodes/error-node-title';
+import { missingSecretText, useErrorNodeTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
@@ -68,6 +69,7 @@ import { CornerHandle, type MonitorViewProps } from '@/bitsmixer/features/nodes/
 import { MonitorCopyButton, useMonitorCopy } from '@/bitsmixer/features/nodes/monitor-copy-button';
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
+import { coverable, CoverAgain } from '@/bitsmixer/features/secrets/view-cover';
 import { useMonitorTexts, type MonitorText } from '@/bitsmixer/features/save/save-monitor';
 import { SaveValueChanged } from '@/bitsmixer/features/save/save-value';
 import { suggestedName } from '@shared/tools/bitsmixer/save-name';
@@ -290,16 +292,113 @@ export async function untilAnswer<T>(
 }
 
 /** The Diff monitor's bar, sides and rows: its node's, and the sidebar's (monitor-view.tsx) */
-export function DiffMonitorView({
+function OutputName({ output }: { output: string }) {
+  const { t } = useTranslation();
+  return (
+    <span className={styles.outputName}>
+      {t(`${K}.outputs.${output}` as TranslationKey)}
+      <HoverHint kind="help" hint={() => t(`${K}.outputs.${output}Hint` as TranslationKey)} />
+    </span>
+  );
+}
+
+/** The sides and the patch, each with its port: the first two rows have an output each too */
+function DiffRows({
+  sides,
+  anchors,
+  facts,
+  cells,
+}: {
+  sides: Record<DiffSide, SideFacts>;
+  anchors?: Map<string, React.RefObject<HTMLElement | null>>;
+  /** What is known of a side beside its name */
+  facts?: (side: DiffSide) => React.ReactNode;
+  /** Each output's name and value */
+  cells: Record<string, React.ReactNode>;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.sides}>
+      {DIFF_SIDES.map(s => (
+        <div
+          key={s}
+          ref={anchors?.get(s) as React.Ref<HTMLDivElement> | undefined}
+          className={styles.side}
+          data-node-canvas-port-row
+          data-bm-diff-side={s}
+        >
+          <span className={styles.letter}>{t(`${K}.inputs.${s}` as TranslationKey)}</span>
+          {sides[s].wired ? (
+            <span className={styles.sideTitle}>
+              {sides[s].title}
+              <CutHint />
+            </span>
+          ) : (
+            <span className={`${styles.sideFacts} ${styles.sideEmpty}`}>
+              {t(`${K}.inputs.${s}Hint` as TranslationKey)}
+              <CutHint />
+            </span>
+          )}
+          <span className={styles.sideFacts}>{facts?.(s)}</span>
+          {cells[s === 'a' ? DIFF_SAME : DIFF_CHANGES]}
+        </div>
+      ))}
+      <div
+        ref={anchors?.get(DIFF_PATCH) as React.Ref<HTMLDivElement> | undefined}
+        className={`${styles.side} ${styles.patch}`}
+        data-node-canvas-port-row
+      >
+        {cells[DIFF_PATCH]}
+      </div>
+    </div>
+  );
+}
+
+/** The rows of a Diff whose value is covered: its ports stay where they are */
+function CoveredRows({
+  node,
+  anchors,
+}: {
+  node: string;
+  anchors?: Map<string, React.RefObject<HTMLElement | null>>;
+}) {
+  const { t } = useTranslation();
+  const a = useSide(node, 'a');
+  const b = useSide(node, 'b');
+  const covered = (output: string) => (
+    <>
+      <OutputName output={output} />
+      <span className={`${styles.outputWords} ${nodeStyles.stripQuiet}`}>
+        {t('tools.bitsmixer.covered.word')}
+      </span>
+    </>
+  );
+  return (
+    <DiffRows
+      sides={{ a, b }}
+      anchors={anchors}
+      cells={Object.fromEntries([DIFF_SAME, DIFF_CHANGES, DIFF_PATCH].map(o => [o, covered(o)]))}
+    />
+  );
+}
+
+interface DiffViewProps extends MonitorViewProps<DiffMonitorModel> {
+  anchors?: Map<string, React.RefObject<HTMLElement | null>>;
+}
+
+export const DiffMonitorView = coverable(DiffMonitorViewImpl, {
+  head: ({ node, anchors }: DiffViewProps) => <CoveredRows node={node.id} anchors={anchors} />,
+});
+
+function DiffMonitorViewImpl({
   node,
   size: corner,
   barRef: nodeBar,
   corner: cornerHandle,
   anchors,
-}: MonitorViewProps<DiffMonitorModel> & {
-  anchors?: Map<string, React.RefObject<HTMLElement | null>>;
-}) {
+}: DiffViewProps) {
   const { t, i18n } = useTranslation();
+  const ensureClient = useViewClient();
   const ownBar = useRef<HTMLDivElement>(null);
   const barRef = nodeBar ?? ownBar;
   const moreRef = useRef<HTMLButtonElement>(null);
@@ -329,13 +428,13 @@ export function DiffMonitorView({
   const [client, setClient] = useState<BmClient | null>(null);
   useEffect(() => {
     let gone = false;
-    void runtime.ensureClient().then(c => {
+    void ensureClient().then(c => {
       if (!gone) setClient(c);
     });
     return () => {
       gone = true;
     };
-  }, []);
+  }, [ensureClient]);
   // Cancelled: its reads stop. On its own ring, Run reads again; a source's cancel is the source's
   // to run (its strip), the body only says so
   const sourceCancelled = useEngineStore(
@@ -418,8 +517,10 @@ export function DiffMonitorView({
   const stopB = useStop(detects.includes('b') ? diffDetectId(node.id, 'b') : null, undefined, true);
   const stopHere = useStop(mode ? answerId : null, undefined, true);
   const stop = stopA ?? stopB ?? stopHere;
-  const failedTitle =
-    useErrorNodeTitle(upstreamA ?? upstreamB ?? stop) || (upstreamA ? a : b).title;
+  const failure = upstreamA ?? upstreamB ?? stop;
+  const failedNode = useErrorNodeTitle(failure) || (upstreamA ? a : b).title;
+  const failedText =
+    missingSecretText(failure) ?? t('tools.bitsmixer.strip.upstream', { node: failedNode });
   // In Auto the diff not chosen is gated off: its value (no ranges, no hunks) is never an answer.
   // Its key is kept, so once a mode is picked that diff is read only under a key of its own: the
   // sheet changes at once, the keys only when the engine has the new graph
@@ -803,10 +904,19 @@ export function DiffMonitorView({
     if (result.mode === 'lines') {
       // No change, or a diff its budget stopped: there is no patch
       if (!result.hunks.length || result.summary.stopped) return null;
-      return () => patchPieces(node.id, names);
+      return () => patchPieces(node.id, names, ensureClient);
     }
     if (!readers || resultKey === undefined) return null;
-    return () => rangesPieces(node.id, resultKey, { a: endA, b: endB }, result, names, textWords);
+    return () =>
+      rangesPieces(
+        node.id,
+        resultKey,
+        { a: endA, b: endB },
+        result,
+        names,
+        textWords,
+        ensureClient
+      );
     // names: the titles, as words
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [node.id, result, resultKey, readers, endA, endB, names.a, names.b, textWords]);
@@ -875,13 +985,11 @@ export function DiffMonitorView({
     });
   else if (lacking === DIFF_A || lacking === DIFF_B)
     empty = t(`${K}.noValue`, { side: sideName(lacking) });
-  else if (upstreamA || upstreamB)
-    empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
+  else if (upstreamA || upstreamB) empty = failedText;
   else if (cancelled && !result) empty = t('tools.bitsmixer.strip.cancelled');
   else if (current?.error) empty = failureOf(current.error).text;
   else if (detected?.key === detectionKey && detected.error) empty = failureOf(detected.error).text;
-  else if (!result)
-    empty = stop ? t('tools.bitsmixer.strip.upstream', { node: failedTitle }) : t(`${K}.running`);
+  else if (!result) empty = stop ? failedText : t(`${K}.running`);
 
   // ---- the outputs' values beside a failure: as a node's strip shows its own failure (the error,
   // in its colour), one upstream (no value: …), or a cancel
@@ -889,7 +997,7 @@ export function DiffMonitorView({
   if (!result) {
     if (upstreamA || upstreamB || stop)
       failed = {
-        text: t('tools.bitsmixer.strip.upstream', { node: failedTitle }),
+        text: failedText,
         error: false,
       };
     else if (cancelled) failed = { text: t('tools.bitsmixer.strip.cancelled'), error: false };
@@ -900,10 +1008,7 @@ export function DiffMonitorView({
   /** An output's name and its value, or the words in its place (`words`: why it has none) */
   const outputCells = (output: string, value: string, words = false) => (
     <>
-      <span className={styles.outputName}>
-        {t(`${K}.outputs.${output}` as TranslationKey)}
-        <HoverHint kind="help" hint={() => t(`${K}.outputs.${output}Hint` as TranslationKey)} />
-      </span>
+      <OutputName output={output} />
       {failed || words ? (
         <span
           className={`${styles.outputWords} ${
@@ -1018,68 +1123,34 @@ export function DiffMonitorView({
             </ContextMenu>
           )}
           <MonitorCopyButton kind="diff" copy={copy} disabled={!pieces} />
+          <CoverAgain />
           <MonitorSaveButton node={node.id} />
         </span>
       </div>
-      <div className={styles.sides}>
-        {DIFF_SIDES.map(s => {
-          const f = sides[s];
-          const output = s === 'a' ? DIFF_SAME : DIFF_CHANGES;
-          const value =
-            s === 'a'
-              ? same === null
-                ? '…'
-                : String(same)
-              : changes === null
-                ? '…'
-                : String(changes);
-          let facts = '';
-          if (result?.mode === 'lines') {
-            const n = s === 'a' ? result.summary.linesA : result.summary.linesB;
-            facts = t('tools.bitsmixer.nodes.text.lines', { count: n });
-          } else if (result?.mode === 'bytes') {
-            facts = formatSize(s === 'a' ? result.summary.sizeA : result.summary.sizeB);
-          }
-          return (
-            <div
-              key={s}
-              ref={anchors?.get(s) as React.Ref<HTMLDivElement> | undefined}
-              className={styles.side}
-              data-node-canvas-port-row
-              data-bm-diff-side={s}
-            >
-              <span className={styles.letter}>{sideName(s)}</span>
-              {f.wired ? (
-                <span className={styles.sideTitle}>
-                  {f.title}
-                  <CutHint />
-                </span>
-              ) : (
-                <span className={`${styles.sideFacts} ${styles.sideEmpty}`}>
-                  {t(`${K}.inputs.${s}Hint` as TranslationKey)}
-                  <CutHint />
-                </span>
-              )}
-              <span className={styles.sideFacts}>
-                {facts}
-                {endingOf(s) && (
-                  <span className={styles.ending} data-bm-diff-ending={s}>
-                    <MonitorSizeChip>{endingOf(s)}</MonitorSizeChip>
-                  </span>
-                )}
+      <DiffRows
+        sides={sides}
+        anchors={anchors}
+        facts={s => (
+          <>
+            {result?.mode === 'lines'
+              ? t('tools.bitsmixer.nodes.text.lines', {
+                  count: s === 'a' ? result.summary.linesA : result.summary.linesB,
+                })
+              : result?.mode === 'bytes' &&
+                formatSize(s === 'a' ? result.summary.sizeA : result.summary.sizeB)}
+            {endingOf(s) && (
+              <span className={styles.ending} data-bm-diff-ending={s}>
+                <MonitorSizeChip>{endingOf(s)}</MonitorSizeChip>
               </span>
-              {outputCells(output, value)}
-            </div>
-          );
-        })}
-        <div
-          ref={anchors?.get(DIFF_PATCH) as React.Ref<HTMLDivElement> | undefined}
-          className={`${styles.side} ${styles.patch}`}
-          data-node-canvas-port-row
-        >
-          {outputCells(DIFF_PATCH, patch, patch !== '')}
-        </div>
-      </div>
+            )}
+          </>
+        )}
+        cells={{
+          [DIFF_SAME]: outputCells(DIFF_SAME, same === null ? '…' : String(same)),
+          [DIFF_CHANGES]: outputCells(DIFF_CHANGES, changes === null ? '…' : String(changes)),
+          [DIFF_PATCH]: outputCells(DIFF_PATCH, patch, patch !== ''),
+        }}
+      />
       {empty !== null || !rows ? (
         <div className={nodeStyles.monitorEmpty} style={{ height: viewHeight }} data-bm-diff-empty>
           {empty ?? t(`${K}.running`)}

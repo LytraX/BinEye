@@ -68,6 +68,11 @@ export interface EngineState {
   /** When each node last said it was running: a fused run's nodes take turns, so a run lasts
    * until a final state or a second without running (`inRun`) */
   runningSeen: Record<string, number>;
+  /**
+   * The covered outputs of each node, by port, with the secrets' nodes each is made with: the
+   * engine's word for it, kept apart from `status`, which goes when a run ends or a sheet changes
+   */
+  covered: Covered;
   problem: EngineProblem | null;
   /** The engine's bytes on disk (its store's spill), from `stats` while work goes on */
   spilledBytes: number;
@@ -102,6 +107,8 @@ export interface EngineState {
     generation: number,
     working?: ReadonlySet<string>
   ): void;
+  /** What the engine said is covered of these nodes; `isAll`: they are all it has */
+  setCovered(nodes: Record<string, BmNodeStatus>, isAll?: boolean): void;
   setResult(id: string, result: StripResult | null): void;
   /**
    * These nodes' results are of older inputs: they're shown as old, and go later. A result does both by itself
@@ -136,6 +143,10 @@ export interface EngineState {
   reset(): void;
 }
 
+export type Covered = Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+
+export const NONE_COVERED: Covered = {};
+
 const EMPTY = {
   status: {},
   results: {},
@@ -144,6 +155,7 @@ const EMPTY = {
   cancelled: {},
   runningSince: {},
   runningSeen: {},
+  covered: NONE_COVERED,
   problem: null,
   spilledBytes: 0,
   generation: 0,
@@ -333,6 +345,17 @@ export const useEngineStore = create<EngineState>()((write, read) => {
       }
     },
 
+    setCovered(nodes, isAll = false) {
+      const { covered } = get();
+      const next = isAll ? {} : { ...covered };
+      for (const [id, s] of Object.entries(nodes)) {
+        if (s.covered) next[id] = s.covered;
+        else delete next[id];
+      }
+      if (JSON.stringify(next) === JSON.stringify(covered)) return;
+      set({ covered: Object.keys(next).length ? next : NONE_COVERED });
+    },
+
     setResult(id, result) {
       if (result && sameResult(get().results[id], result)) return;
       const { [id]: wasLate, ...late } = get().late;
@@ -456,7 +479,7 @@ export const useEngineStore = create<EngineState>()((write, read) => {
     forgetNodes() {
       keepOld(new Set());
       const none = { status: {}, results: {}, aged: {}, late: {}, cancelled: {}, keys: {} };
-      set({ ...none, runningSince: {}, runningSeen: {} });
+      set({ ...none, runningSince: {}, runningSeen: {}, covered: NONE_COVERED });
     },
 
     reset() {

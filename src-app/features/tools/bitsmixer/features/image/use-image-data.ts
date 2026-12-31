@@ -18,7 +18,7 @@ import { errorInfoOf, isRetryable } from '@shared/tools/bitsmixer/client/errors'
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { blobToBase64 } from '@utils/filesystem';
 import { pictureReading, pictureView } from '@/bitsmixer/engine/frame-pace';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient, type ViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { engineScope } from '@/bitsmixer/stores/open-chain';
@@ -200,6 +200,7 @@ type Decoder = (type: ImageType, blob: Blob, size: Dimensions | null) => Promise
  * the returned function stops the reads and lets the decoded picture go
  */
 function readImage(
+  ensureClient: ViewClient,
   node: string,
   port: string | undefined,
   range: ImageRange | null,
@@ -218,7 +219,7 @@ function readImage(
 
   const run = async () => {
     set({ state: 'reading', read: 0 });
-    const client = await runtime.ensureClient();
+    const client = await ensureClient();
     const parts: Uint8Array[] = [];
     let read = 0;
     let size: number | null = null;
@@ -336,6 +337,7 @@ function opaque(rgba: Uint8Array, { width, height }: Dimensions): boolean {
 
 /** Reads the picture of an `image` value: its facts, then the picture drawn whole */
 function readPixels(
+  ensureClient: ViewClient,
   node: string,
   port: string,
   /** The parts of the last picture in sight */
@@ -355,7 +357,7 @@ function readPixels(
 
   const run = async () => {
     set({ state: 'reading', read: 0 });
-    const client = await runtime.ensureClient();
+    const client = await ensureClient();
     const options = { priority: PRIORITY, signal: stop.signal };
     try {
       const info = await readImageInfo(client, node, port, options);
@@ -457,6 +459,7 @@ export function useKeptImageData(
   pixels: string | null = null,
   place: string | null = null
 ): { data: ImageData; isKept: boolean } {
+  const ensureClient = useViewClient();
   const [shown, setShown] = useState<{ place: string | null; of?: string; data: ImageData }>({
     place,
     data: IDLE,
@@ -499,8 +502,14 @@ export function useKeptImageData(
         for (const view of created.views) view(d);
       };
       created.stop = pixels
-        ? readPixels(node, pixels, pixelsOf(last.current?.read)?.tiles?.ranges ?? [], set)
-        : readImage(node, port, item, decode, set);
+        ? readPixels(
+            ensureClient,
+            node,
+            pixels,
+            pixelsOf(last.current?.read)?.tiles?.ranges ?? [],
+            set
+          )
+        : readImage(ensureClient, node, port, item, decode, set);
       reads.set(key, created);
       read = created;
     }
@@ -524,7 +533,7 @@ export function useKeptImageData(
       if (mine.views.size === 0) pause(mine, true);
       last.current = { place, read: mine, letGo };
     };
-  }, [node, port, valueKey, decode, offset, length, pixels, place]);
+  }, [node, port, valueKey, decode, offset, length, pixels, place, ensureClient]);
 
   // After the effect above, whose picture it lets go. A view hidden with its page keeps its state,
   // and is drawn again before it reads again: it mustn't hold a picture let go

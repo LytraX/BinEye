@@ -4,6 +4,7 @@
  * be confirmed as it is.
  */
 import { isNameable, portNames, storedName } from '@shared/tools/bitsmixer/projection/node-names';
+import { SECRET_NAME } from '../../../format/bitsmixer/schema';
 import { cleanName, nameRefusalOf, namesOf, type NameRefusal } from '@shared/utils/names';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 
@@ -34,13 +35,18 @@ export function naming(
   if (!node || !canRename(node) || text === editedName(node)) return null;
   const name = cleanName(text);
   const port = node.kind === 'chainInput' || node.kind === 'chainOutput' ? node.kind : null;
-  if (!name) return port ? null : { name: undefined, port };
+  // A secret's name says which value it is: it always has one, and several nodes can share it
+  const isSecret = node.kind === 'secret';
+  if (!name) return port || isSecret ? null : { name: undefined, port };
+  if (isSecret && !SECRET_NAME.test(name))
+    return { refused: { key: 'ui.names.secretName', values: {} } };
+  const others = isSecret ? nodes.filter(({ kind }) => kind !== 'secret') : nodes;
   const refused = port
     ? nameRefusalOf(
         name,
         portNames(nodes, port, id),
         port === 'chainInput' ? 'inputTaken' : 'outputTaken'
       )
-    : nameRefusalOf(name, namesOf(nodes, storedName, id), 'nodeTaken');
+    : nameRefusalOf(name, namesOf(others, storedName, id), 'nodeTaken');
   return refused ? { refused } : { name, port };
 }

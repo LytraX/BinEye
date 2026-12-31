@@ -1,0 +1,214 @@
+{
+  "tool": "bitsmixer",
+  "version": 1,
+  "id": "doc-webhook-signature",
+  "sheets": [
+    {
+      "id": "sheet-1",
+      "displayName": "Webhook signature",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "id": "key",
+          "type": "secret",
+          "x": 20,
+          "y": 50,
+          "name": "WEBHOOK_KEY",
+          "form": "text"
+        },
+        {
+          "id": "message",
+          "type": "input",
+          "x": 0,
+          "y": 270,
+          "source": "src-message",
+          "width": 340,
+          "height": 240,
+          "name": "Message"
+        },
+        {
+          "id": "received",
+          "type": "input",
+          "x": 0,
+          "y": 470,
+          "source": "src-received",
+          "width": 340,
+          "height": 240,
+          "name": "Signature it came with"
+        },
+        {
+          "id": "mac",
+          "type": "op",
+          "x": 430,
+          "y": 60,
+          "op": "hash.hmac.digest",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "hex",
+          "type": "op",
+          "x": 430,
+          "y": 330,
+          "op": "encode.hex.encode",
+          "opVersion": 1,
+          "params": {},
+          "forms": {}
+        },
+        {
+          "id": "view",
+          "type": "monitor",
+          "x": 820,
+          "y": 270,
+          "monitorType": "text",
+          "width": 460,
+          "height": 170,
+          "name": "Signature of the message"
+        },
+        {
+          "id": "check",
+          "type": "monitor",
+          "x": 820,
+          "y": 520,
+          "monitorType": "check",
+          "width": 460,
+          "height": 280,
+          "kindVersion": 1,
+          "checkVersion": 1,
+          "inputs": [
+            "a",
+            "b"
+          ],
+          "rows": [
+            {
+              "id": "r1",
+              "name": "It was signed with your key",
+              "what": {
+                "input": "a",
+                "prop": "value"
+              },
+              "test": "eq",
+              "against": {
+                "kind": "input",
+                "operand": {
+                  "input": "b",
+                  "prop": "value"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "message",
+            "port": "out"
+          },
+          "to": {
+            "node": "mac",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "key",
+            "port": "out"
+          },
+          "to": {
+            "node": "mac",
+            "port": "key"
+          }
+        },
+        {
+          "from": {
+            "node": "mac",
+            "port": "out"
+          },
+          "to": {
+            "node": "hex",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hex",
+            "port": "out"
+          },
+          "to": {
+            "node": "view",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "hex",
+            "port": "out"
+          },
+          "to": {
+            "node": "check",
+            "port": "a"
+          }
+        },
+        {
+          "from": {
+            "node": "received",
+            "port": "out"
+          },
+          "to": {
+            "node": "check",
+            "port": "b"
+          }
+        }
+      ],
+      "twinSockets": [
+        {
+          "from": {
+            "node": "mac",
+            "port": "out"
+          },
+          "to": {
+            "node": "hex",
+            "port": "in"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        }
+      ],
+      "frames": [
+        {
+          "id": "f1",
+          "title": "Type blue-kettle-42 here, then press Enter",
+          "colour": "c4",
+          "x": 0,
+          "y": 0,
+          "width": 340,
+          "height": 230
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-message",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "{\"event\":\"order.paid\",\"order\":4711,\"amount\":\"25.00\"}"
+    },
+    {
+      "id": "src-received",
+      "kind": "data",
+      "kindVersion": 1,
+      "mode": "inline",
+      "form": "text",
+      "value": "0fbaaa8b68edcb6cd53ee17a0a951bb35ec42a612bb0820e4d46fcc6896396fd"
+    }
+  ]
+}

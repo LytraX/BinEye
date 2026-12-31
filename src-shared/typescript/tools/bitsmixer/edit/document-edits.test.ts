@@ -327,6 +327,16 @@ describe('a document’s sheets and sources', () => {
     expect(refused(() => edits.removeSheet(doc, 'sheet-2'))).toBe('lastSheet');
   });
 
+  it('a Secret without a name is a new one, whichever sheet has the others', () => {
+    const doc = opened();
+    edits.addNode(doc, SHEET, { kind: 'secret' }, at);
+    const other = edits.addSheet(doc, 'Keys');
+    edits.addNode(doc, other, { kind: 'secret' }, at);
+    expect(
+      doc.sheets.flatMap(s => s.nodes.map(n => (n.kind === 'secret' ? n.name : n.kind)))
+    ).toEqual(['SECRET', 'SECRET_2']);
+  });
+
   it('an Input’s source goes with the last node that reads it', () => {
     const doc = opened();
     const node = input(doc);

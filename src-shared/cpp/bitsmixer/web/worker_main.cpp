@@ -86,21 +86,6 @@ constexpr const char* kNoMemoryOutcome =
     R"({"ok":true,"outcome":"error","state":"error",)"
     R"("error":{"key":"engine.errors.limitNoMemory","values":{}}})";
 
-const char* outcomeName(bineye::bitsmixer::Ticket::Outcome o) {
-    switch (o) {
-    case bineye::bitsmixer::Ticket::Outcome::Value:
-        return "value";
-    case bineye::bitsmixer::Ticket::Outcome::Error:
-        return "error";
-    case bineye::bitsmixer::Ticket::Outcome::Cancelled:
-        return "cancelled";
-    case bineye::bitsmixer::Ticket::Outcome::Stale:
-        return "stale";
-    default:
-        return "pending";
-    }
-}
-
 bool safeId(double v) {
     return std::isfinite(v) && v >= 1 && v <= kMaxSafe && std::floor(v) == v;
 }
@@ -170,24 +155,9 @@ json completionJson(const bineye::bitsmixer::Completion& c) {
         r["write"] = true;
         return r;
     }
-    json r{{"rid", c.rid},
-           {"ok", true},
-           {"outcome", outcomeName(c.outcome)},
-           {"state", bineye::bitsmixer::nodeStateName(c.status.state)}};
-    if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Value) {
-        r["length"] = std::min<uint64_t>(c.window.size(), kMaxPiece);
-        r["size"] = c.size;
-        if (c.formats) r["formats"] = bineye::bitsmixer::Session::formatsToJson(*c.formats);
-        if (!c.status.cutLimit.empty()) {
-            r["cut"] = json{{"limit", c.status.cutLimit}, {"value", c.status.cutValue}};
-        }
-        g_windows[c.rid] = c.window;
-    } else if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Error) {
-        r["error"] = bineye::bitsmixer::Session::errorJson(c.status.errorKey, c.status.errorValues,
-                                                           c.status.errorNode);
-    }
-    if (c.status.repeat.on) r["repeat"] = bineye::bitsmixer::Session::repeatToJson(c.status.repeat);
-    if (c.status.lift.on) r["lift"] = bineye::bitsmixer::Session::liftToJson(c.status.lift);
+    json r = bineye::bitsmixer::completionReply(c, kMaxPiece);
+    r["rid"] = c.rid;
+    if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Value) g_windows[c.rid] = c.window;
     return r;
 }
 
@@ -283,8 +253,8 @@ EMSCRIPTEN_KEEPALIVE const char* bm_command(const char* text) {
     });
 }
 
-// { node, port?, offset, length, priority?, pin? } as request `rid` -> "" when it's pending, else
-// the error reply. Its answer comes from bm_take().
+// { node, port?, offset, length, priority?, pin?, shown?, runCovered? } as request `rid` -> "" when
+// it's pending, else the error reply. Its answer comes from bm_take().
 EMSCRIPTEN_KEEPALIVE const char* bm_request(double rid, const char* text) {
     const char* r = guarded([&]() -> json {
         if (!safeId(rid)) return errorReply("bad-request", "a request id is 1..2^53");
@@ -332,6 +302,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_request(double rid, const char* text) {
             if (!getU64(j, k, v)) throw bineye::bitsmixer::FormError(std::string("request: ") + k);
             (k[0] == 'i' ? rq.item : rq.pass) = v;
         }
+        bineye::bitsmixer::readCoverOptions(j, rq);
         rq.offset = offset;
         rq.length = length;
         auto id = static_cast<uint64_t>(rid);

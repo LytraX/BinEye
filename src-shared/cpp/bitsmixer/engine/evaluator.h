@@ -21,6 +21,7 @@
 // Thread-safe: requests, edits, status and cancels come from any thread.
 #include "cache.h"
 #include "chain.h"
+#include "cover.h"
 #include "executor.h"
 #include "graph.h"
 
@@ -107,6 +108,9 @@ struct NodeStatus {
     std::string cutLimit, cutValue;
     RepeatStatus repeat;
     LiftStatus lift;
+    // The node's covered outputs and the secrets they are made with (cover.h). A status has no more
+    // than the state and the share done of such a node then, and … for each value of its error
+    std::vector<std::pair<std::string, SecretIds>> covered;
 };
 
 struct Request {
@@ -122,6 +126,12 @@ struct Request {
     // item and the first pass. The group job runs that item's chain with its values kept.
     uint64_t item = 0;
     uint64_t pass = 0;
+    // The secrets' nodes whose cover is lifted for this request: a value made with another one is
+    // refused (engine_errors::covered), also when an edit wires it in while the request waits
+    std::vector<NodeId> shown;
+    // A covered node runs for this request too, instead of a refusal at once: the answer is then
+    // the same refusal, with the state and the error as a status has them
+    bool runCovered = false;
 };
 
 class Evaluator;
@@ -164,6 +174,7 @@ private:
         int64_t size = -1;
         NodeStatus status;
         std::vector<ChunkPin> pins;
+        SecretIds veil;    // a covered value's, for runCovered: only its state is told
         bool held = false; // the value is held in the cache (pin)
         ValueKey heldKey;
     };

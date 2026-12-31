@@ -7,6 +7,7 @@ import { usePinDrafts, type VersionView } from '@/bitsmixer/stores/pin-drafts';
 import { type PinDraft, type CopyProbe } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { sourcesWithValue, sourceValue, useSourceStore } from '@/bitsmixer/stores/source-store';
 import { numbersKey, shownNumber } from '@/bitsmixer/stores/linked-values';
+import { secretOf } from '@/bitsmixer/stores/secrets';
 import type { PatchNames } from '@shared/tools/bitsmixer/projection/diff';
 import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
 import { specOf } from '@shared/tools/bitsmixer/ops';
@@ -39,6 +40,7 @@ export function projectGraph(
     detected,
     patches,
     numberOf: shownNumber,
+    secretOf,
   });
 }
 
@@ -152,6 +154,7 @@ export function sameJson(a: unknown, b: unknown): boolean {
  */
 function replaced(a: BmNode, b: BmNode): boolean {
   if (a.type !== b.type) return true;
+  if (a.type === 'input' && b.type === 'input') return a.secret !== b.secret;
   if (
     a.type !== 'input' &&
     b.type !== 'input' &&

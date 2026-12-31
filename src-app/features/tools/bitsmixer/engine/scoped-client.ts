@@ -49,6 +49,13 @@ export function engineEnd(prefix: string, node: string, port: string | undefined
   return { node: prefix + node, port };
 }
 
+export interface ScopedOptions {
+  /** For what the user asks for, as a copy, a save or a field opened (`BmRequestOptions.now`) */
+  now?: boolean;
+  /** The secrets' nodes whose values the asker may show or write (`BmRequestOptions.shown`) */
+  shown?: readonly string[];
+}
+
 /**
  * A client whose node ids are the shown sheet's: inside a definition opened from an instance,
  * each is the engine's under the instance's path (its prefix and the id). A window asked while
@@ -59,12 +66,15 @@ export function scopedClient(
   client: BmClient,
   prefix: () => string,
   asks: ValueAsks,
-  now = false
+  { now = false, shown }: ScopedOptions = {}
 ): BmClient {
   // Under an instance run per item or repeating: the item and pass the stepper shows
   const ask = <O>(node: string, port: string | undefined, options: O) => {
     const end = engineEnd(prefix(), node, port);
-    return { ...end, options: { ...options, ...stepOptions(end.node) } };
+    return {
+      ...end,
+      options: { ...options, ...stepOptions(end.node), ...(shown ? { shown } : {}) },
+    };
   };
   return new Proxy(client, {
     get(target, prop, receiver) {
@@ -76,17 +86,17 @@ export function scopedClient(
           length: number,
           options: BmRequestOptions = {}
         ) => {
-          const shown = ask(node, port, options);
-          return asks.ask(node, shown.node, shown.port, value =>
-            target.request(shown.node, shown.port, offset, length, { ...shown.options, value, now })
+          const own = ask(node, port, options);
+          return asks.ask(node, own.node, own.port, value =>
+            target.request(own.node, own.port, offset, length, { ...own.options, value, now })
           );
         };
       if (prop === 'writeValue')
         return (
           ...[node, port, offset, length, into, options]: Parameters<BmClient['writeValue']>
         ) => {
-          const shown = ask(node, port, options);
-          return target.writeValue(shown.node, shown.port, offset, length, into, shown.options);
+          const own = ask(node, port, options);
+          return target.writeValue(own.node, own.port, offset, length, into, own.options);
         };
       if (prop === 'cancelNode') return (node: string) => target.cancelNode(prefix() + node);
       const value = Reflect.get(target, prop, receiver) as unknown;

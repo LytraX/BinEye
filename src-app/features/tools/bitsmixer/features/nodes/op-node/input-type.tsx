@@ -3,6 +3,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { errorKind } from '@shared/tools/bitsmixer/ops';
 import { useWiredSource } from '../use-wired-source';
 import { formatSize } from '@shared/utils/format-size';
 import { isList } from '@shared/tools/bitsmixer/list-types';
@@ -17,6 +18,11 @@ import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { RecordChip } from '../record-in-view';
 import { typeWords } from '@shared/tools/bitsmixer/type-words';
 import styles from '../bm-node.module.scss';
+
+function CoveredSize() {
+  const { t } = useTranslation();
+  return <span className={styles.inputSize}>{` · ${t('tools.bitsmixer.covered.word')}`}</span>;
+}
 
 /**
  * What's wired into an input, on its row after the port's type (from the wire's source: a pin's is
@@ -46,6 +52,7 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
     source && !source.first ? source.port : undefined,
     isImage
   );
+  if (source && result?.error && errorKind(result.error.key) === 'covered') return <CoveredSize />;
   if (!source || !result || result.error) return null;
   if (isRecord) {
     return facts ? (

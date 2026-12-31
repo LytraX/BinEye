@@ -8,6 +8,7 @@
  */
 import React, { memo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import {
   LuCircleDashed,
   LuCopy,
@@ -135,6 +136,7 @@ function PinRowComponent({
   item,
 }: PinRowProps) {
   const { t } = useTranslation();
+  const ensureClient = useViewClient();
   const node = pinNodeId(tree, pin.id);
   const result = useEngineStore(s => s.results[node]);
   const isAged = useIsAged(node);
@@ -156,7 +158,7 @@ function PinRowComponent({
     if (what === 'path') text = pin.path;
     else if (item) {
       // An item of a list: its value as its type reads, from the pin's own output
-      const got = await pinOutputBytes(node);
+      const got = await pinOutputBytes(node, ensureClient);
       if (got === 'tooLarge') {
         throw new RowValueError('tooLarge');
       }
@@ -174,7 +176,7 @@ function PinRowComponent({
     } else if (what === 'key') text = lastName(pin.path);
     else if (what === 'value' && pin.type === 'text') {
       // A text pin's own value: the string read by its format (YAML's and TOML's too)
-      const got = await pinOutputText(node);
+      const got = await pinOutputText(node, ensureClient);
       if (got === 'tooLarge') {
         throw new RowValueError('tooLarge');
       }
@@ -185,7 +187,7 @@ function PinRowComponent({
     } else if (built && (what === 'json' || what === 'value')) {
       // A built record's container covers input bytes (or none): its JSON is written from its
       // items, as a row's copy writes it
-      const got = await pinBuiltCopy(tree, pin.path, !!pin.first, what);
+      const got = await pinBuiltCopy(tree, pin.path, !!pin.first, what, { ensureClient });
       if ('tooLarge' in got || 'nonFinite' in got) {
         throw new RowValueError('tooLarge' in got ? 'tooLarge' : 'nonFinite');
       }
@@ -194,7 +196,7 @@ function PinRowComponent({
       }
       text = got.text;
     } else {
-      const got = await pinItemBytes(tree, pin.path, !!pin.first);
+      const got = await pinItemBytes(tree, pin.path, !!pin.first, { ensureClient });
       if ('tooLarge' in got) {
         throw new RowValueError('tooLarge');
       }
@@ -278,6 +280,8 @@ function PinRowComponent({
       <span className={cc([styles.preview, isAged && nodeStyles.old])} data-bm-pin-value={pin.id}>
         {status.state === 'cancelled' ? (
           t('tools.bitsmixer.strip.cancelled')
+        ) : status.state === 'covered' ? (
+          t('tools.bitsmixer.covered.word')
         ) : isList(shownType) ? (
           <PinListPreview tree={tree} pin={pin} />
         ) : (

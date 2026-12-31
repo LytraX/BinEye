@@ -187,7 +187,20 @@ std::shared_ptr<const InputValue> Session::resolveInput(const json& v, const Nod
         KeyHasher h;
         value->key = h.add(std::string("bm.input.reportGrouped")).finish();
         value->type = type;
-        value->reportGrouped = true;
+        value->failure = std::make_shared<const ChainFailure>(engine_errors::reportGrouped,
+                                                              std::vector<ErrorValue>{});
+        return value;
+    }
+    if (v.contains("missing")) {
+        // A secret the user gave no value
+        const auto name = v.at("missing").get<std::string>();
+        if (name.empty() || name.size() > 64) throw FormError("a missing secret has a short name");
+        auto value = std::make_shared<InputValue>();
+        KeyHasher h;
+        value->key = h.add(std::string("bm.input.missing")).add(name).finish();
+        value->type = type;
+        value->failure = std::make_shared<const ChainFailure>(
+            engine_errors::secretMissing, std::vector<ErrorValue>{{"name", name}});
         return value;
     }
     if (v.contains("pending")) {
@@ -476,6 +489,7 @@ void Session::write(uint64_t rid, const json& cmd, uint64_t tag) {
             if (!cmd["priority"].is_number_integer()) throw FormError("valueWrite: priority");
             rq.priority = cmd["priority"].get<int>();
         }
+        readCoverOptions(cmd, rq);
         if (cmd.contains("item")) rq.item = count("item");
         if (cmd.contains("pass")) rq.pass = count("pass");
     }
@@ -668,6 +682,7 @@ json Session::errorJson(const std::string& key, const std::vector<ErrorValue>& v
 
 json Session::statusToJson(const NodeStatus& s) {
     json out{{"state", nodeStateName(s.state)}};
+    for (auto& [port, secrets] : s.covered) out["covered"][port] = *secrets;
     if (s.total || s.done) {
         out["done"] = s.done;
         out["total"] = s.total;

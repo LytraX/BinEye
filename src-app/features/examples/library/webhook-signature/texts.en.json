@@ -1,0 +1,4 @@
+{
+  "title": "Webhook signature",
+  "line": "An HMAC with a key that you type and the document doesn’t hold"
+}

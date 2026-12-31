@@ -30,6 +30,7 @@ import {
   resetDesktopHost,
 } from './desktop-host-test-utils';
 import * as documentModule from './document';
+import { BUSY_PAUSE_MS } from './entry-checks';
 import { BM_SESSION_KEY } from './session-record';
 
 jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
@@ -53,8 +54,9 @@ let made = 0;
 /** The damaged values that were said, over all seeds */
 let seen = 0;
 
-const settle = async () => {
-  for (let i = 0; i < 3; i++) await new Promise(done => setTimeout(done, 0));
+/** `ms` later on the test's clock, once everything that waits for no timer is done */
+const settle = async (ms = 0) => {
+  await jest.advanceTimersByTimeAsync(ms);
   flushHistory();
 };
 const inputs = () => sheet().nodes.flatMap(n => (n.kind === 'input' ? [n] : []));
@@ -102,6 +104,9 @@ const areDamaged = () =>
   inputs().flatMap(({ id }) => (readValue(sourceOf(id))?.startsWith(DAMAGE) ? id : []));
 
 async function begin(): Promise<void> {
+  // How far a check is depends on its pauses, and those on nothing but the steps
+  jest.useFakeTimers();
+  checking.answered = [];
   resetDesktopHost();
   hostStorage.removeItem(BM_SESSION_KEY);
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
@@ -124,12 +129,13 @@ function letGo(): void {
 afterEach(() => {
   letGo();
   doc.retire();
+  jest.useRealTimers();
   Reflect.deleteProperty(window, 'showSaveDialog');
 });
 
 const STEPS = [
   ...['add', 'type', 'edit', 'duplicate', 'delete', 'undo', 'undo', 'redo', 'keep', 'save'],
-  ...['saveAs', 'open', 'open', 'open', 'openBroken', 'hold', 'hold', 'known'],
+  ...['saveAs', 'open', 'open', 'open', 'openBroken', 'hold', 'hold', 'known', 'pause'],
 ];
 
 it.each(Array.from({ length: 12 }, (_, i) => i + 1))('only damaged ones, seed %i', async seed => {
@@ -157,18 +163,19 @@ it.each(Array.from({ length: 12 }, (_, i) => i + 1))('only damaged ones, seed %i
       await doc.save();
       path = rng.pick(FILES);
       damage(path, () => rng.next() < 0.4);
-      checking.steps = [];
+      checking.answered = [];
       await doc.openPath(path);
     } else if (what === 'openBroken') {
       // What was still being checked begins again
-      checking.steps = [];
+      checking.answered = [];
       await expect(doc.openPath(BROKEN)).rejects.toThrow('This isn’t a BitsMixer sheet');
       expect(useDocStore.getState().path).toBe(path);
     } else if (what === 'hold' && !release) {
       // The next step waits in the engine, with whatever the user does meanwhile
       checking.wait = new Promise(done => (release = done));
       void doc.checks.known(refs());
-    } else if (what === 'known') {
+    } else if (what === 'pause') await settle(BUSY_PAUSE_MS);
+    else if (what === 'known') {
       letGo();
       await settle();
       await doc.checks.known(refs());
@@ -178,8 +185,9 @@ it.each(Array.from({ length: 12 }, (_, i) => i + 1))('only damaged ones, seed %i
     await settle();
     const wrongly = said().filter(id => !areDamaged().includes(id));
     expect([step, what, wrongly]).toEqual([step, what, []]);
-    // Once for each entry of the file that was opened, wherever a save took it meanwhile
-    const begun = checking.steps.flatMap(({ entry, at }) => (at === 0 ? entry : []));
+    // Once for each entry of the file that was opened, wherever a save took it meanwhile. A step that
+    // was under way as the entry moved gave nothing, and is made again
+    const begun = checking.answered.flatMap(({ entry, at }) => (at === 0 ? entry : []));
     expect([step, what, begun]).toEqual([step, what, [...new Set(begun)]]);
   }
   letGo();

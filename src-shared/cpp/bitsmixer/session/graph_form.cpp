@@ -2,6 +2,7 @@
 
 #include "engine/chain.h"
 #include "engine/errors.h"
+#include "engine/evaluator.h"
 #include "engine/op_spec.h"
 
 #include <algorithm>
@@ -148,6 +149,11 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
         if (n.contains("valueType")) {
             if (!value.is_object()) throw FormError("an input's value must be an object");
             value["valueType"] = n["valueType"];
+        }
+        if (n.contains("secret")) {
+            if (!n["secret"].is_boolean()) throw FormError("secret must be a bool");
+            node.secret = n["secret"].get<bool>();
+            if (node.secret && inChain) throw FormError("a secret belongs on the sheet: " + id);
         }
         node.value = inputs(value, id);
         if (!node.value) throw FormError("input " + id + ": its value was refused");
@@ -369,6 +375,20 @@ PortRef readPortRef(const std::string& s) {
     auto dot = s.rfind('.');
     if (dot == std::string::npos || dot == 0) throw FormError("a port is node.port: " + s);
     return PortRef{s.substr(0, dot), s.substr(dot + 1)};
+}
+
+void readCoverOptions(const json& form, Request& request) {
+    if (form.contains("runCovered")) {
+        if (!form["runCovered"].is_boolean()) throw FormError("runCovered must be a bool");
+        request.runCovered = form["runCovered"].get<bool>();
+    }
+    if (!form.contains("shown")) return;
+    const json& ids = form["shown"];
+    if (!ids.is_array()) throw FormError("shown must be a list of the secrets' nodes");
+    for (auto& id : ids) {
+        if (!id.is_string()) throw FormError("shown must be a list of the secrets' nodes");
+        request.shown.push_back(id.get<std::string>());
+    }
 }
 
 Graph readGraph(const json& g, const InputResolver& inputs) {

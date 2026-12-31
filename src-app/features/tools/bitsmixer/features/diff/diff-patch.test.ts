@@ -1,5 +1,6 @@
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { SaveValueChanged } from '@/bitsmixer/features/save/save-value';
+import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { patchPieces } from './diff-patch';
@@ -38,7 +39,8 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 const names = { a: 'Old', b: 'New' };
 const whole = async () => {
   let text = '';
-  for await (const piece of patchPieces('d', names)) text += new TextDecoder().decode(piece);
+  for await (const piece of patchPieces('d', names, () => runtime.ensureClient()))
+    text += new TextDecoder().decode(piece);
   return text;
 };
 
@@ -61,7 +63,7 @@ it('reads the patch of the view’s own op, and takes the op away after', async 
 });
 
 it('keeps the op for a save while a copy beside it ends', async () => {
-  const save = patchPieces('d', names);
+  const save = patchPieces('d', names, () => runtime.ensureClient());
   await save.next();
   await whole();
   expect(usePinDrafts.getState().patches.d).toEqual(names);
@@ -94,7 +96,7 @@ describe('a side that changes between two pieces', () => {
   });
 
   it('ends the patch, never going on with the other one', async () => {
-    const pieces = patchPieces('d', names);
+    const pieces = patchPieces('d', names, () => runtime.ensureClient());
     expect((await pieces.next()).value).toEqual(patchOf('a').subarray(0, MIB));
     edit();
     sync('k2');
@@ -103,7 +105,7 @@ describe('a side that changes between two pieces', () => {
   });
 
   it('is waited for while the edit is on its way, and an edit elsewhere goes on', async () => {
-    const pieces = patchPieces('d', names);
+    const pieces = patchPieces('d', names, () => runtime.ensureClient());
     await pieces.next();
     edit();
     const next = pieces.next();
@@ -114,7 +116,7 @@ describe('a side that changes between two pieces', () => {
 
     mockPatch = patchOf('a');
     sync('k1');
-    const other = patchPieces('d', names);
+    const other = patchPieces('d', names, () => runtime.ensureClient());
     await other.next();
     mockGeneration++;
     const second = other.next();

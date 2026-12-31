@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
+import { coversOfNode } from '@/bitsmixer/features/secrets/covers';
 import { CHECK_FAILURES, summaryId } from '@shared/tools/bitsmixer/projection/check';
 import { valueWords } from '@shared/tools/bitsmixer/check/check-words';
 
@@ -25,6 +26,8 @@ export function useFailuresCount(check: string): string | null {
     value: StripResult | undefined;
     text: string | null;
   } | null>(null);
+  // The engine says it apart from the keys: a read made before is refused, and is asked again
+  const covers = useEngineStore(() => coversOfNode(id).join());
   const cancelled = useEngineStore(s => s.cancelled[id] === true);
   /** Bumped to ask again: the engine restarted, or an edit made the read stale */
   const [retry, setRetry] = useState(0);
@@ -33,7 +36,8 @@ export function useFailuresCount(check: string): string | null {
     let gone = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     void import('@/bitsmixer/engine/runtime').then(({ runtime }) =>
-      runtime.ensureClient().then(async client => {
+      // How many failed is said also of covered values
+      runtime.ensureClient({ shown: coversOfNode(id) }).then(async client => {
         try {
           const w = await client.request(id, CHECK_FAILURES, 0, 16, { priority: 2 }).result;
           const text = valueWords({ type: 'number', head: w.bytes, size: w.size });
@@ -50,7 +54,7 @@ export function useFailuresCount(check: string): string | null {
       gone = true;
       clearTimeout(timer);
     };
-  }, [id, key, value, cancelled, retry]);
+  }, [id, key, value, covers, cancelled, retry]);
   const isKept = fresh?.key !== undefined && fresh.key !== key && n?.key === fresh.key;
   return n && !cancelled && (n.key === key || isKept) && n.value === value ? n.text : null;
 }

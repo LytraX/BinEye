@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import { readImageInfo } from '@shared/tools/bitsmixer/image-read';
 import type { ImageInfo } from '@shared/tools/bitsmixer/image-value';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { useIsLate } from '@/bitsmixer/features/nodes/use-is-late';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -22,6 +22,7 @@ export function useImageFacts(
   active: boolean,
   exact = false
 ): ImageInfo | null {
+  const ensureClient = useViewClient();
   const loads = useSheetStore(s => s.loads);
   const key = useValueKey(node, port);
   const place = JSON.stringify([loads, node, port]);
@@ -31,8 +32,7 @@ export function useImageFacts(
     if (!node || !active || key === undefined) return;
     const stop = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    runtime
-      .ensureClient()
+    ensureClient()
       .then(client => readImageInfo(client, node, port, { signal: stop.signal }))
       .then(
         info => {
@@ -48,7 +48,7 @@ export function useImageFacts(
       clearTimeout(timer);
       stop.abort();
     };
-  }, [node, port, active, key, place, retry]);
+  }, [node, port, active, key, place, retry, ensureClient]);
   const current = read?.key === key;
   const late = useIsLate(key === undefined || current);
   if (!active || read?.place !== place) return null;

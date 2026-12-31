@@ -46,6 +46,10 @@ json caughtErrorReply() {
         return r;
     } catch (const FormError& e) {
         return errorReply("bad-command", e.what());
+    } catch (const json::parse_error& e) {
+        // Its message quotes the text it read last, which can hold a secret
+        return errorReply("bad-command",
+                          "the JSON ends or breaks at byte " + std::to_string(e.byte));
     } catch (const json::exception& e) {
         return errorReply("bad-command", e.what());
     } catch (const std::exception& e) {
@@ -67,6 +71,7 @@ json completionReply(const Completion& c, uint64_t capacity) {
     } else if (c.outcome == Ticket::Outcome::Error) {
         r["error"] =
             Session::errorJson(c.status.errorKey, c.status.errorValues, c.status.errorNode);
+        if (!c.status.covered.empty()) r["covered"] = *c.status.covered.front().second;
     }
     if (c.status.repeat.on) r["repeat"] = Session::repeatToJson(c.status.repeat);
     if (c.status.lift.on) r["lift"] = Session::liftToJson(c.status.lift);

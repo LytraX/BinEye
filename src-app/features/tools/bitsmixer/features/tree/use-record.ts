@@ -38,7 +38,7 @@ import {
   PAGE_ITEMS,
   readFieldTables,
 } from '@shared/tools/bitsmixer/record/field-tables';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { STALE_MS } from '@/bitsmixer/stores/old-results';
@@ -165,6 +165,7 @@ export interface RecordView {
 }
 
 export function useRecord(end: RecordEnd | null): RecordView {
+  const ensureClient = useViewClient();
   // A new value is a new key of its node: an edit elsewhere keeps the reads
   const valueKey = useValueKey(end?.node, end?.port);
   const fresh = useRef(new Reads());
@@ -224,7 +225,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
       settle();
       bump();
     };
-    void runtime.ensureClient().then(client => {
+    void ensureClient().then(client => {
       if (gone) return;
       const first = sharedRequest(client, end.node, end.port, 0, 1, { priority: PRIORITY });
       pending.current.set('size', first);
@@ -272,7 +273,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
     (key: string, offset: number, length: number, done: (bytes: Uint8Array) => void) => {
       if (!end || pending.current.has(key)) return;
       const reads = fresh.current;
-      void runtime.ensureClient().then(client => {
+      void ensureClient().then(client => {
         if (fresh.current !== reads || pending.current.has(key)) return;
         const r = sharedRequest(client, end.node, end.port, offset, length, { priority: PRIORITY });
         pending.current.set(key, r);
@@ -296,7 +297,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
         );
       });
     },
-    [end]
+    [end, ensureClient]
   );
 
   const want = useCallback(
@@ -376,11 +377,11 @@ export function useRecord(end: RecordEnd | null): RecordView {
   const read = useCallback(
     async (offset: number, n: number): Promise<Uint8Array> => {
       if (!end) return new Uint8Array(0);
-      const client = await runtime.ensureClient();
+      const client = await ensureClient();
       const w = await client.request(end.node, end.port, offset, n, { priority: PRIORITY }).result;
       return w.bytes;
     },
-    [end]
+    [end, ensureClient]
   );
 
   const wantFieldTables = useCallback(() => {
@@ -401,7 +402,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
       return;
     }
     void (async () => {
-      const client = await runtime.ensureClient();
+      const client = await ensureClient();
       const tables = await readFieldTables(
         t,
         async (offset, n) =>
@@ -411,7 +412,7 @@ export function useRecord(end: RecordEnd | null): RecordView {
       reads.fieldTables = tables;
       bump();
     })().catch(failed);
-  }, [end]);
+  }, [end, ensureClient]);
 
   // One object per read that arrived (version) and per value (epoch): the effects that take it
   // run again only then

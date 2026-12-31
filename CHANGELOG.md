@@ -30,6 +30,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   certificates as PEM, with a list of what is in the file. It also reads the older files that Windows and Java
   wrote.
 
+- BitsMixer: **Secret** holds a password, a key or a token that you type and the document doesn't save. What is made
+  with it is covered on the sheet, in Reports and in pictures until you press *Show* in a view. The new example
+  *Webhook signature* checks a message with one, and the guide *Secrets* says how it works.
+
 ### Changed
 
 - BitsMixer: *Save the data as a file…* on an input shows how far a large save is, with a **Cancel**, and the sheet
@@ -51,6 +55,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: opening a document that is damaged says what is wrong with it, not only that it didn't work.
 - Agents: the layout they make leaves enough room under a node with a wired output that is otherwise hidden, such as
   Decode image's.
+- BitsMixer: a text that isn't hex, typed in a node's bytes field and clicked again, was lost when you then chose *TEXT*.
 - BitsMixer: An Input no longer shrinks to one line and grows again when you switch to its sheet.
 - BitsMixer: Compare images shows the whole of *Where* on its node, as in *67 × 84 at 244, 112*. It was cut before.
 - VS Code: a BitsMixer file that can't be read, because it's damaged, made with a newer version, in use or
@@ -60,6 +65,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   crashed, also when that was a few seconds after the change. If the file has changed since, Save asks first.
 - VS Code: when you compare a BitsMixer file with an older version in Source Control, the older side showed an
   empty sheet. It now says that it can't show that version.
+- BitsMixer: an exported picture of a Report could miss the line under a table's last row.
+- Windows: what you typed into BinEye's fields, keys and passwords too, was also kept in the form history of the web
+  view that BinEye is shown in, on your computer. It isn't any more, and what was there is cleared at the first start.
 
 ## 4.4.0 – 2026-12-30
 

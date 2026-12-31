@@ -11,7 +11,7 @@
 /** The first window's bytes, the shortest stretch's, and a piece's of a text the page writes */
 export const SAVE_CHUNK = 1024 * 1024;
 /** Why Save the data as a file… is greyed, or null when it isn't */
-export type SaveBlocked = 'noValue' | 'failed' | 'cancelled' | null;
+export type SaveBlocked = 'noValue' | 'failed' | 'cancelled' | 'covered' | null;
 
 export function saveBlocked(facts: {
   wired: boolean;

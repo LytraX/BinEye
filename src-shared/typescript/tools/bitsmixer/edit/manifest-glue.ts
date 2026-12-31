@@ -161,6 +161,8 @@ function fieldsToDoc(n: BmUiNode): NodeDoc {
         ...(n.height !== undefined ? { height: n.height } : {}),
         ...n.extra,
       };
+    case 'secret':
+      return { id: n.id, type: 'secret', x: n.x, y: n.y, name: n.name, form: n.form, ...n.extra };
     case 'reroute':
       // Write only angles that differ from their defaults.
       return {

@@ -29,6 +29,7 @@ import {
 import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/stores/sheet-store';
 import { finishTemplateBytes, finishTreeBytes } from '@/bitsmixer/stores/history';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { useSecrets } from '@/bitsmixer/stores/secrets';
 import { numbersKey, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { ReportRuntime } from './report-runtime';
 import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
@@ -59,7 +60,8 @@ import {
   isImagePixelsNode,
   isRecordJsonNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { engineEndOf, wireSource } from './graph-glue';
+import { checkGraphsOf, engineEndOf, wireSource } from './graph-glue';
+import { coversOfNode } from '@/bitsmixer/features/secrets/covers';
 import {
   chainInputHasValue,
   chainPromotedEmpty,
@@ -83,7 +85,7 @@ import type {
   BmWire,
 } from '@shared/tools/bitsmixer/client/types';
 import { converterReceiver, isConverterNode } from '@shared/tools/bitsmixer/projection/converters';
-import { isCheckStripNode } from '@shared/tools/bitsmixer/projection/check';
+import { isCheckStripNode, summaryId } from '@shared/tools/bitsmixer/projection/check';
 import { diffPatchOwner, isDiffPickNode } from '@shared/tools/bitsmixer/projection/diff';
 import { isProbeNode } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
@@ -98,7 +100,14 @@ import { isWorking, cancellations, workingCancelled } from './cancellations';
 import { cancellationKeys, downstreamOf, levelKey, scopeGraph } from './scope-graph';
 import { keptResults } from './kept-results';
 import { prefixProbe, withProbes, type ReportProbe } from './probes';
-import { engineEnd, enginePath, scopedClient, shownErrorNode, shownStatus } from './scoped-client';
+import {
+  engineEnd,
+  enginePath,
+  scopedClient,
+  shownErrorNode,
+  shownStatus,
+  type ScopedOptions,
+} from './scoped-client';
 
 setWireSource(wireSource);
 setChainTitleOfDiagnostic((id, definition) =>
@@ -151,8 +160,8 @@ class Runtime {
   private started = false;
   private sync: GraphSync | null = null;
   private client: BmClient | null = null;
-  private scoped: BmClient | null = null;
-  private scopedNow: BmClient | null = null;
+  /** The scoped clients, by their options: what a client has read is shared with its askers alone */
+  private readonly scoped = new Map<string, BmClient>();
   /** What the engine computes, and the shown sheet's place in it (open-chain.ts) */
   private scope: EngineScope = {
     sheet: { nodes: [], edges: [] },
@@ -164,7 +173,7 @@ class Runtime {
   /** The graph the engine was last given */
   private graph: BmGraph | null = null;
   /** The shown sheet's inner nodes' statuses are asked while one is under way, again after */
-  private innerStatusBusy = false;
+  private innerStatusRun: Promise<void> | null = null;
   private innerStatusAgain = false;
   /** Strips' answers waiting for the next turn (`inTurn`); null when none came just now */
   private answers: (() => boolean)[] | null = null;
@@ -401,7 +410,7 @@ class Runtime {
         if (store.problem?.kind === 'load') store.setProblem(null);
         for (const check of [...this.sentWaiters]) check();
         this.syncChanged();
-        this.refreshAll();
+        this.refreshSynced();
       },
       refused: (edit, error) => {
         const target = editNode(edit);
@@ -536,7 +545,7 @@ class Runtime {
         // The graph is the same, the shown sheet's nodes aren't (a node added inside). One change of
         // a definition comes here more than once, and would ask again for what is about to go
         if (this.sync?.syncing) this.refreshWanted = true;
-        else this.refreshAll();
+        else this.refreshSynced();
       }
       // After `update`: until it has the new graph, the sync says that the engine has the one wanted,
       // and the slots would be read from the graph before
@@ -606,7 +615,7 @@ class Runtime {
         // are read under the instance's path
         if (sameGraph) {
           reports.synced();
-          this.refreshAll();
+          this.refreshSynced();
           // Back on the tab: its nodes' statuses, asked once (the events say only what changes)
           if (!this.scope.prefix) void this.tabStatus();
           return;
@@ -719,6 +728,9 @@ class Runtime {
       sources = state.sources;
       changed();
     });
+    useSecrets.subscribe((state, prev) => {
+      if (state.values !== prev.values) changed();
+    });
     // Also under a definition shown: the tab's sheet feeds it
     useLinkedValues.subscribe((state, prev) => {
       const linked = linkedNumbers();
@@ -728,13 +740,18 @@ class Runtime {
 
   /**
    * The client, started at the first need, its node ids the shown sheet's (inside a definition
-   * opened from an instance, the engine's under its path). `now`: for what the user asks for, as a
-   * copy, a save or a field opened (`BmRequestOptions.now`)
+   * opened from an instance, the engine's under its path). A view gives the secrets it shows by
+   * `useViewClient`
    */
-  async ensureClient({ now = false } = {}): Promise<BmClient> {
+  async ensureClient(options: ScopedOptions = {}): Promise<BmClient> {
     const client = await this.rawClient();
-    const scoped = () => scopedClient(client, () => this.scope.prefix, this.asks, now);
-    return now ? (this.scopedNow ??= scoped()) : (this.scoped ??= scoped());
+    const key = JSON.stringify([!!options.now, options.shown ?? []]);
+    let scoped = this.scoped.get(key);
+    if (!scoped) {
+      scoped = scopedClient(client, () => this.scope.prefix, this.asks, options);
+      this.scoped.set(key, scoped);
+    }
+    return scoped;
   }
 
   /** The client with the engine's own node ids; its events feed the engine store */
@@ -763,6 +780,25 @@ class Runtime {
     useEngineStore.getState().forgetNodes();
   }
 
+  /**
+   * What the graph that just landed gives is asked for. With a secret in it, what is covered is
+   * known first: a view would ask for a covered value, and say that it was refused
+   */
+  private refreshSynced(): void {
+    const graph = this.sync?.engineGraph;
+    const hasSecret = Object.values(graph?.nodes ?? {}).some(n => n.type === 'input' && n.secret);
+    if (!hasSecret) {
+      useEngineStore.getState().setCovered({}, true);
+      this.refreshAll();
+      return;
+    }
+    const statuses = this.scope.prefix ? this.innerStatus() : this.tabStatus();
+    void statuses.then(() => {
+      if (this.sync?.syncing) this.refreshWanted = true;
+      else this.refreshAll();
+    });
+  }
+
   /** Every engine node's status of the graph, asked once */
   private async tabStatus(): Promise<void> {
     if (!this.client) return;
@@ -777,6 +813,7 @@ class Runtime {
         tab.documentLoad !== documentLoad
       )
         return;
+      useEngineStore.getState().setCovered(r.nodes, true);
       this.mergeStatus(r.nodes, r.generation);
     } catch (error) {
       console.warn('BitsMixer: the statuses failed', error);
@@ -820,6 +857,7 @@ class Runtime {
         return;
       }
       const before = store.status;
+      store.setCovered(e.nodes);
       this.mergeStatus(e.nodes, e.generation);
       for (const [id, s] of Object.entries(e.nodes)) {
         const result = useEngineStore.getState().results[id];
@@ -954,14 +992,18 @@ class Runtime {
     return out;
   }
 
-  /** The shown nodes' statuses inside an instance, asked by their paths */
+  /** The shown nodes' statuses inside an instance, asked by their paths; done once they're merged */
   private async innerStatus(): Promise<void> {
+    if (this.innerStatusRun) this.innerStatusAgain = true;
+    else
+      this.innerStatusRun = this.askInnerStatus().finally(() => {
+        this.innerStatusRun = null;
+      });
+    return this.innerStatusRun;
+  }
+
+  private async askInnerStatus(): Promise<void> {
     if (!this.scope.prefix || !this.client) return;
-    if (this.innerStatusBusy) {
-      this.innerStatusAgain = true;
-      return;
-    }
-    this.innerStatusBusy = true;
     try {
       do {
         this.innerStatusAgain = false;
@@ -999,6 +1041,7 @@ class Runtime {
           if (st) nodes[id] = shownStatus(prefix, st);
         }
         const before = useEngineStore.getState().status;
+        useEngineStore.getState().setCovered(nodes, true);
         this.mergeStatus(nodes, r.generation);
         // A value whose size wasn't known has finished: its strip is asked again for the size
         for (const [id, st] of Object.entries(nodes)) {
@@ -1015,8 +1058,6 @@ class Runtime {
       } while (this.innerStatusAgain);
     } catch (error) {
       console.warn('BitsMixer: the inner statuses failed', error);
-    } finally {
-      this.innerStatusBusy = false;
     }
   }
 
@@ -1222,6 +1263,14 @@ class Runtime {
     answer();
   }
 
+  /** Whether a check passed, a row or all of them: that is said also of covered values */
+  private isCheckResult(id: string): boolean {
+    if (!isCheckStripNode(id) || !useEngineStore.getState().covered[id]) return false;
+    const check = hiddenOwner(id);
+    const rows = checkGraphsOf(currentSheet()).get(check)?.rows.values() ?? [];
+    return id === summaryId(check) || [...rows].some(ends => ends.final === id);
+  }
+
   refreshStrip(id: string): void {
     const client = this.client;
     if (!client || useEngineStore.getState().cancelled[id]) return;
@@ -1271,6 +1320,9 @@ class Runtime {
       client.request(end.node, end.port, 0, STRIP_WINDOW, {
         priority: STRIP_PRIORITY,
         value,
+        // A covered node works as any other: its strip says that it did, or its error
+        runCovered: true,
+        shown: this.isCheckResult(id) ? coversOfNode(id) : undefined,
         ...(format ? { format: true } : {}),
         ...stepOptions(end.node),
       })
@@ -1411,8 +1463,9 @@ class Runtime {
         }
         // The value ended in its error: the node's run is over, as for a complete value, whatever
         // status came last (a snapshot taken while it ran) or never came. Its status gives way to
-        // the error below, so the icon shows the refusal, not the spinner
-        store.endRuns([id]);
+        // the error below, so the icon shows the refusal, not the spinner. A covered value's start
+        // can be there while the rest of it is still made
+        if (error.state !== 'running' && error.state !== 'waiting') store.endRuns([id]);
         this.stopped.delete(id);
         this.setError(id, key, {
           key: error.key ?? 'engine.errors.ioError',

@@ -44,6 +44,12 @@ export const CONTROLS = {
     group: ['node', 'param:group'],
     as: ['node', 'param:as'],
   },
+  secret: {
+    form: ['node', 'tools.bitsmixer.nodes.secret.form'],
+    show: ['node', 'tools.bitsmixer.nodes.secret.show'],
+    change: ['menu', 'tools.bitsmixer.nodes.secret.change'],
+    forget: ['menu', 'tools.bitsmixer.nodes.secret.forget'],
+  },
   reroute: {
     delete: ['menu', 'tools.bitsmixer.nodes.reroute.delete'],
   },

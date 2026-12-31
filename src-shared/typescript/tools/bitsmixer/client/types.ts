@@ -32,6 +32,8 @@ export interface BmPatchPiece {
 export type BmInputValue =
   | { pending: string; valueType: 'text' }
   | { error: 'reportGrouped'; valueType: 'text' }
+  // A secret without a value here: its name, for the error of what needs it
+  | { missing: string; valueType: 'bytes' | 'text' }
   | { content: { id: string; hash: string }; valueType: 'text' }
   | { file: string; patch?: BmPatchPiece[]; valueType?: 'bytes' | 'text' }
   | {
@@ -98,7 +100,8 @@ export interface BmRefused {
 }
 
 export type BmNode =
-  | { type: 'input'; value: BmInputValue; valueType?: 'bytes' | 'text' }
+  // `secret`: what is made from it is covered (ENGINE.md, "The cover")
+  | { type: 'input'; value: BmInputValue; valueType?: 'bytes' | 'text'; secret?: true }
   | {
       type: 'op';
       op: string;
@@ -210,6 +213,11 @@ export interface BmNodeStatus {
   repeat?: BmRepeatFacts;
   /** A node run per item */
   lift?: BmLiftFacts;
+  /**
+   * The covered outputs and the secrets' nodes each is made with (ENGINE.md, "The cover"). Such a
+   * node's status has its state and, of its progress, the share out of 100
+   */
+  covered?: Record<string, string[]>;
 }
 
 export interface BmRequestOptions {
@@ -225,6 +233,13 @@ export interface BmRequestOptions {
    */
   item?: number;
   pass?: number;
+  /** The secrets' nodes the user chose to show here: a value made with another one is refused */
+  shown?: readonly string[];
+  /**
+   * A covered value is made all the same, and refused once it's there: with the node's state, and its
+   * error without values. For what shows no more than that
+   */
+  runCovered?: boolean;
   /** The key of the value asked for, when its asker knows it: work that ended an engine is known by it */
   value?: string;
   /** The user asked for this one: it isn't kept waiting with what the views ask (`waitsAfterStops`) */
@@ -416,6 +431,8 @@ export interface BmPieceRequest {
   format?: boolean;
   item?: number;
   pass?: number;
+  shown?: readonly string[];
+  runCovered?: boolean;
 }
 
 /**
@@ -435,6 +452,7 @@ export interface BmWritePiece {
   /** As a request's (BmRequestOptions) */
   item?: number;
   pass?: number;
+  shown?: readonly string[];
 }
 
 /** The engine's reply to a window request (the host's own errors share the shape) */
@@ -450,6 +468,8 @@ export interface BmPieceReply {
   repeat?: BmRepeatFacts;
   lift?: BmLiftFacts;
   formats?: BmWindow['formats'];
+  /** The secrets' nodes of a value that was refused for them */
+  covered?: string[];
   error?: {
     code?: string;
     key?: string;

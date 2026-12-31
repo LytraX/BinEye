@@ -291,11 +291,21 @@ export function errorText(
 }
 
 /** What kind of error a key is, for the status icon (bitsmixer-nodes.md 4.4) */
-export type ErrorKind = 'input' | 'limit' | 'noInput' | 'cancelled';
+export type ErrorKind =
+  | 'input'
+  | 'limit'
+  | 'noInput'
+  | 'cancelled'
+  /** A value made with a secret, which only a view that was asked to shows */
+  | 'covered'
+  /** What it needs is a secret that has no value */
+  | 'noSecret';
 
 export function errorKind(key: string): ErrorKind {
   if (key === 'engine.errors.inputMissing') return 'noInput';
   if (key === 'engine.errors.cancelled') return 'cancelled';
+  if (key === 'engine.errors.covered') return 'covered';
+  if (key === 'engine.errors.secretMissing') return 'noSecret';
   if (/^engine\.errors\.(limit|outOfMemory)/.test(key)) return 'limit';
   return 'input';
 }

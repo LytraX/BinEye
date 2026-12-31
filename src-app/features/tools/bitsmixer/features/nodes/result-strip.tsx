@@ -12,7 +12,7 @@ import React, { memo, useState } from 'react';
 import cc from 'classcat';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { errorKind, errorText, opText, specOf } from '@shared/tools/bitsmixer/ops';
+import { errorKind, errorText, opText, specOf, type ErrorKind } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { STRIP_BYTES } from '@/bitsmixer/engine/strip-sizes';
 import { isWorking } from '@/bitsmixer/engine/cancellations';
@@ -30,6 +30,7 @@ import { firstLine } from '@shared/tools/bitsmixer/byte-text';
 import { hexPairs } from '@shared/utils/hex';
 import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { hintProps } from '@ui/controls/hint-tooltip';
+import { coveredText, coversOf } from '@/bitsmixer/features/secrets/covers';
 import { nodeTitle } from './node-look';
 import { waitedPortName } from './port-hover';
 import { ScalarSummary } from './scalar-value';
@@ -143,6 +144,23 @@ function useLastingRun(nodeId: string): BmNodeStatus | null {
   const since = useEngineStore(s => (run ? s.runningSince[nodeId] : undefined));
   const now = useRunClock(since);
   return since !== undefined && now - since >= RUNNING_DELAY_MS ? run : null;
+}
+
+/** Errors that are no fault: the strip says them in quiet words, and an instance names no node in it */
+const QUIET_ERRORS: ReadonlySet<ErrorKind> = new Set(['noInput', 'covered', 'noSecret']);
+
+function CoveredWord({ nodeId, port }: { nodeId: string; port: string }) {
+  const { t } = useTranslation();
+  const coveredBy = useEngineStore(s => coversOf(s.covered, nodeId, port));
+  return (
+    <span
+      className={styles.stripQuiet}
+      {...hintProps({ state: coveredText(coveredBy) })}
+      data-bm-strip-covered
+    >
+      {t('tools.bitsmixer.covered.word')}
+    </span>
+  );
 }
 
 export const ResultStrip = memo(function ResultStrip({
@@ -301,7 +319,7 @@ export const ResultStrip = memo(function ResultStrip({
   const chainError = useSheetStore(s => {
     const node = s.nodes.find(n => n.id === nodeId);
     if (node?.kind !== 'chain' || unwired) return null;
-    if (!error || errorKind(error.key) === 'noInput') return null;
+    if (!error || QUIET_ERRORS.has(errorKind(error.key))) return null;
     if (error.node && error.node !== nodeId && !error.node.startsWith(nodeId + '/')) return null;
     return chainErrorText(s, nodeId, error, status?.innerOp);
   });
@@ -359,6 +377,21 @@ export const ResultStrip = memo(function ResultStrip({
     );
   } else if (error && errorKind(error.key) === 'noInput') {
     content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.noInput')}</span>;
+  } else if (error && errorKind(error.key) === 'covered') {
+    content = <CoveredWord nodeId={nodeId} port={shownPort ?? 'out'} />;
+  } else if (error && errorKind(error.key) === 'noSecret') {
+    // It names the secret, which says more than the node before this one
+    const text = errorText(error, opId);
+    content = (
+      <span
+        className={cc([styles.stripError, styles.stripAbsent])}
+        data-bm-two-lines
+        {...hintProps({ state: text })}
+        data-bm-strip-no-secret
+      >
+        {text}
+      </span>
+    );
   } else if (error && error.node && converterReceiver(error.node)?.node === nodeId) {
     // A converter's on a wire into this node: its error is this node's to show
     const text = errorText(error, converterOpAt(useSheetStore.getState(), error.node) ?? opId);

@@ -24,6 +24,11 @@ describe('the custom scheme URL', () => {
     );
   });
 
+  it('names the secrets that are shown as a list', () => {
+    const url = windowUrl({ rid: 1, node: 'n', offset: 0, length: 3, shown: ['k 1', 'k&2'] });
+    expect(JSON.parse(new URL(url).searchParams.get('shown') ?? '')).toEqual(['k 1', 'k&2']);
+  });
+
   it('leaves out what is unset', () => {
     expect(windowUrl({ rid: 1, node: 'n', offset: 5, length: 3 })).toBe(
       'bineye-bm://engine/w?rid=1&node=n&offset=5&length=3'

@@ -4,6 +4,7 @@
  * on-screen scale, as the engine's `measureNode` does, so the zoom cancels out. See
  * docs/en/architecture/sheets/calculator/EXPORT.md#2-measure-the-walker.
  */
+import { cssPx } from '@utils/graphics/css-px';
 import { parseCssColor } from '@utils/graphics/css-color';
 import { isSvgPicture } from '@utils/graphics/picture-url';
 import { SvgContext2D } from '@utils/graphics/svg-context-2d';
@@ -34,6 +35,7 @@ import {
   ellipsisHides,
   ellipsisOf,
   pushInputValue,
+  pushStandIn,
   pushText,
   pushTextArea,
 } from './walk-text';
@@ -283,6 +285,17 @@ function fillsParent(el: Element): el is HTMLElement & { parentElement: HTMLElem
   return (el as HTMLElement).dataset?.export === 'fill' && !!el.parentElement;
 }
 
+/**
+ * A cell that shares its borders is measured to the middle of its lines, and each cell draws them
+ * whole: two on one line meet, and the last row's ends where the table does, which may cut it
+ */
+function withLines({ x, y, width, height }: SceneRect, cs: CSSStyleDeclaration): SceneRect {
+  const [top, right, bottom, left] = SIDES.map(
+    side => cssPx(cs.getPropertyValue(`border-${side}-width`)) / 2
+  );
+  return { x: x - left, y: y - top, width: width + left + right, height: height + top + bottom };
+}
+
 /** An element's box where it's measured, `null` without one */
 function elementRect(
   el: Element,
@@ -298,6 +311,7 @@ function elementRect(
     return parent && { ...parent, rect: insideBorders(parent.rect, borderSides(style)) };
   }
   let rect = ctx.toWorld(el.getBoundingClientRect());
+  if (cs.borderCollapse === 'collapse' && cs.display === 'table-cell') rect = withLines(rect, cs);
   if (!rotated) {
     rect = snapRect(rect);
   } else if (el instanceof HTMLElement) {
@@ -308,14 +322,6 @@ function elementRect(
       y: rect.y + rect.height / 2 - height / 2,
       width,
       height,
-    };
-  }
-  // Cells that share their borders: each draws them all, and the two on one line meet
-  if (cs.borderCollapse === 'collapse' && cs.display === 'table-cell') {
-    rect = {
-      ...rect,
-      width: rect.width + (parseFloat(cs.borderRightWidth) || 0),
-      height: rect.height + (parseFloat(cs.borderBottomWidth) || 0),
     };
   }
   return isEmpty(rect) ? null : { rect, rotated };
@@ -771,7 +777,9 @@ function walk(el: Element, ctx: WalkContext) {
     pushBox(el, cs, ctx);
   }
 
-  if (el instanceof SVGSVGElement) {
+  if (el instanceof HTMLElement && el.dataset.exportText !== undefined) {
+    if (visible) pushStandIn(el, el.dataset.exportText, cs, ctx);
+  } else if (el instanceof SVGSVGElement) {
     if (visible) pushIcon(el, cs, ctx);
   } else if (el instanceof HTMLCanvasElement) {
     if (visible) pushCanvas(el, ctx);

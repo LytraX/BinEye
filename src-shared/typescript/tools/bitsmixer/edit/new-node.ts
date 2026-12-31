@@ -13,6 +13,7 @@ import { wholePlace } from '@shared/domain/geometry';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { TREE_ROOT } from '@shared/tools/bitsmixer/projection/tree-rows';
+import { newSecretName, type SecretForm } from '@shared/tools/bitsmixer/projection/secret';
 import {
   ENTROPY_BLOCK_DEFAULT,
   TEXT_AUTO,
@@ -39,6 +40,7 @@ export type NewNode =
   // The Number and List inputs
   | { kind: 'input.number' }
   | { kind: 'input.list' }
+  | { kind: 'secret'; name?: string; form?: SecretForm }
   // The Reroute: a dot on the sheet — its sides are all it is
   | { kind: 'reroute' }
   | { kind: 'monitor.hex' }
@@ -77,6 +79,12 @@ export function nextNodeId(nodes: readonly BmUiNode[]): number {
   }
   return next;
 }
+
+/** A Secret without a name gets one that no node of the document has: with another's it is that one */
+export const withSecretName = (node: NewNode, ofDocument: readonly BmUiNode[]): NewNode =>
+  node.kind === 'secret' && node.name === undefined
+    ? { ...node, name: newSecretName(ofDocument) }
+    : node;
 
 /**
  * The node a picker entry makes, as the sheet holds it (no side effects): what `addNode` adds, and
@@ -132,6 +140,9 @@ export function newNodeOf(
       group: 'none',
       as: 'automatic',
     };
+  } else if (node.kind === 'secret') {
+    const { name = newSecretName(nodes), form = 'text' } = node;
+    created = { id, x: at.x, y: at.y, kind: 'secret', name, form };
   } else if (node.kind === 'chainInput' || node.kind === 'chainOutput') {
     const raw = boundary(node.kind, nodes);
     if (!raw) return null;

@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import type { WindowSlice } from '@/bitsmixer/features/hex/use-hex-windows';
 import { readListItem } from '@shared/tools/bitsmixer/list-read';
 import {
@@ -81,6 +81,7 @@ export function useListView(
   active: boolean,
   shared?: string
 ): ListView {
+  const ensureClient = useViewClient();
   const list = useListFacts(node ?? '', port, active && node !== null);
   const info = list.state === 'value' ? list.facts.info : null;
   const infoOf = list.state === 'value' ? list.facts.of : null;
@@ -126,7 +127,7 @@ export function useListView(
       return;
     }
     let gone = false;
-    void runtime.ensureClient().then(async client => {
+    void ensureClient().then(async client => {
       try {
         const isImage = info.item === 'image';
         const it = await readListItem(
@@ -158,7 +159,7 @@ export function useListView(
     return () => {
       gone = true;
     };
-  }, [node, port, info, infoOf, index]);
+  }, [node, port, info, infoOf, index, ensureClient]);
   const listShown = active && node !== null;
   useEffect(() => {
     if (shared === undefined || !listShown) return;

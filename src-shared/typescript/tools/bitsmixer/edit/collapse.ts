@@ -140,8 +140,8 @@ export interface Collapsed {
   omitted: string[];
 }
 
-/** Kinds that stay outside: their wires cross in (a linked file; a definition's own ports) */
-const STAY_KINDS = new Set<BmUiNode['kind']>(['file', 'chainInput', 'chainOutput']);
+/** Kinds that stay outside: their wires cross in (what's the document's; a definition's own ports) */
+const STAY_KINDS = new Set<BmUiNode['kind']>(['file', 'secret', 'chainInput', 'chainOutput']);
 /** A Number linked to a document does too: a chain reads none */
 const stays = (node: BmUiNode) =>
   STAY_KINDS.has(node.kind) || (node.kind === 'input.number' && !!node.link);

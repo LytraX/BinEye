@@ -3,14 +3,14 @@ import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import { converterOpAt } from '@shared/tools/bitsmixer/edit/wires';
-import { errorText, opTitle } from '@shared/tools/bitsmixer/ops';
+import { errorKind, errorText, opTitle } from '@shared/tools/bitsmixer/ops';
 import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
 import { hiddenOwner } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { engineScope, nodeOfEnginePath } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { nodeTitle } from './node-look';
 
-type ErrorAt = Pick<BmErrorInfo, 'node'> | null | undefined;
+type ErrorAt = Partial<BmErrorInfo> | null | undefined;
 
 /** The title of the node an error comes from; '' for one without a node, and for `nodeId`'s own */
 export function useErrorNodeTitle(error: ErrorAt, nodeId?: string): string {
@@ -42,12 +42,22 @@ export function useInputErrorText(error: BmErrorInfo | null, endNode: string | n
   const isOwn = !!error?.node && hiddenOwner(error.node) === endNode;
   const title = useErrorNodeTitle(isOwn ? null : error, endNode ?? undefined);
   if (!error) return '';
-  return title ? t('tools.bitsmixer.strip.upstream', { node: title }) : errorText(error);
+  return (
+    missingSecretText(error) ??
+    (title ? t('tools.bitsmixer.strip.upstream', { node: title }) : errorText(error))
+  );
 }
 
-/** What failed before a view: the error's own node, else the one wired into it */
-export function useFailedTitle(error: ErrorAt, source: string | null): string {
+/** Why a view has nothing: the node that failed before it, else the one wired into it */
+export function useFailedText(error: ErrorAt, source: string | null): string {
+  const { t } = useTranslation();
   const title = useErrorNodeTitle(error);
   const wired = useSheetStore(s => (source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''));
-  return title || wired;
+  return missingSecretText(error) ?? t('tools.bitsmixer.strip.upstream', { node: title || wired });
+}
+
+/** A secret without a value: nothing failed, and the sentence names the secret; null for another error */
+export function missingSecretText(error: ErrorAt): string | null {
+  const { key, values = {}, node } = error ?? {};
+  return key && errorKind(key) === 'noSecret' ? errorText({ key, values, node }) : null;
 }

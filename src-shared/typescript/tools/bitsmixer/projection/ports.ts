@@ -6,6 +6,7 @@ import { bypassRules } from './bypass';
 import { edgesInto, edgeTo, nodeIn } from './lookup';
 import { chainPair, chainPorts, enginePair, promotedParams } from './chain-interface';
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
+import { secretType } from './secret';
 import { nodeSpec, TEMPLATE_OP, templateSlotOf, templateSlotWord } from './template';
 import { REPORT_HTML, reportMarkdown, reportPortId } from './report-markdown';
 import { treeOutline, treeSockets, treePorts, TREE_SLOTS_MAX } from './tree-rows';
@@ -99,6 +100,8 @@ export function portRules(specOf: OpLookup) {
         return [{ id: FILE_OUT, direction: 'out', type: 'number' }];
       case 'input.list':
         return [{ id: FILE_OUT, direction: 'out', type: `list<${node.itemType}>` }];
+      case 'secret':
+        return [{ id: FILE_OUT, direction: 'out', type: secretType(node.form) }];
       // The Reroute: a wire's dot — its input in, any number of wires out
       case 'reroute':
         return [

@@ -45,7 +45,8 @@ export function nodeAccent(node: BmUiNode): string {
     node.kind === 'file' ||
     node.kind === 'input' ||
     node.kind === 'input.number' ||
-    node.kind === 'input.list'
+    node.kind === 'input.list' ||
+    node.kind === 'secret'
   )
     return categoryColor('input');
   if (node.kind === 'opaque') return themeCssColor('nodeCanvas.nodes.unknown');

@@ -681,3 +681,34 @@ describe('what the walker cannot translate', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+it('keeps the last line of a table that cuts its content, wherever it stands', () => {
+  const css = { 'border-collapse': 'collapse', display: 'table-cell', border: `1px solid ${RED}` };
+  for (const at of [0, 0.2, 0.3, 0.5, 0.7]) {
+    // Two rows, measured to the middle of their lines
+    const cells = [16.5, 46.5].map(y => el('td', { at: [16.5, y + at, 60, 30], css }));
+    const scene = walked([el('div', { at: [16, 16 + at, 300, 61], css: CUTS }, ...cells)]);
+    const [first, last] = boxes(scene).map(({ rect }) => rect);
+    // Nothing is past the table's edge, and the two rows share a line
+    expect([at, clips(scene)]).toEqual([at, []]);
+    expect([at, last.y]).toEqual([at, first.y + first.height - 1]);
+  }
+});
+
+it('writes what stands for an element in the place of all that it holds', () => {
+  const held = [el('p', { at: [10, 10, 80, 20] }, 'the value'), icon({ at: [0, 0, 12, 12] }, '')];
+  const attributes = { 'data-export-text': '(covered)' };
+  const drawn = walked([
+    el('div', { at: [0, 0, 200, 100], css: { color: RED }, attributes }, ...held),
+  ]);
+  expect(written(drawn)).toEqual(['(covered)']);
+  expect(flat(drawn).filter(p => p.type === 'icon')).toEqual([]);
+});
+
+it('writes what stands for a field from the start of its line', () => {
+  const css = { color: RED, 'padding-left': '7px' };
+  const attributes = { 'data-export-text': 'Type here', 'data-export-text-start': '' };
+  const drawn = walked([el('div', { at: [20, 0, 200, 24], css, attributes })]);
+  const [text] = flat(drawn).filter(p => p.type === 'text');
+  expect(text).toMatchObject({ text: 'Type here', x: 27, anchor: 'start' });
+});

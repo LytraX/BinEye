@@ -39,6 +39,9 @@ If the same name is on two sheets, use `Sheet/Name`. For an input or output with
 ID with `--in-id` or `--out-id`. Add `--values` to `describe` only when you want to print saved
 input values, which may contain secrets.
 
+A [Secret](/help/en/guides/bitsmixer/secrets) has no value on the command line. An output that needs one fails with
+*API_KEY is a secret and has no value here*, and the others are given.
+
 ## Give an input and get a result
 
 `--in` sets an input as if you typed in it. Inputs you leave out keep their saved values. Quote an

@@ -17,10 +17,10 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { BmError, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
-import { useOutputRead } from '@/bitsmixer/features/nodes/use-wired-source';
+import { useOutputRead, useViewResult } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { STALE_MS } from '@/bitsmixer/stores/old-results';
 import { MAX_OFFSET, planWindows, ShownWindows, WINDOW_BYTES, type HexView } from './hex-windows';
@@ -88,7 +88,8 @@ export function useHexWindows(
   /** Nothing new is asked while paused: what's been read is kept for when it's shown again */
   paused = false
 ): HexWindows {
-  const result = useEngineStore(s => (sourceNode ? s.results[sourceNode] : undefined));
+  const ensureClient = useViewClient();
+  const result = useViewResult(sourceNode);
   // The strip's result is the first output's: another one's bytes, size and error come by its own
   // windows, but for an error upstream, which stopped them all
   const output = slice?.port ?? port;
@@ -139,14 +140,12 @@ export function useHexWindows(
     setFindingEnd(false);
     // A value changed and changed back: the strip's result is this value's already, and no new one
     // comes to say its size
-    const strip = useEngineStore.getState();
-    const known = sourceNode ? strip.results[sourceNode] : undefined;
     const current =
       output === undefined &&
-      known?.key !== undefined &&
-      known.key === (sourceNode ? strip.keys[sourceNode] : undefined);
+      result?.key !== undefined &&
+      result.key === (sourceNode ? useEngineStore.getState().keys[sourceNode] : undefined);
     if (slice) setFound({ size: slice.length, extent: slice.length });
-    else if (current) setFound({ size: known.size, extent: known.size ?? known.known });
+    else if (current) setFound({ size: result.size, extent: result.size ?? result.known });
     else setFound({ size: null, extent: 0 });
     setError(null);
     setEpoch(e => e + 1);
@@ -225,7 +224,7 @@ export function useHexWindows(
       }
     }
     let gone = false;
-    void runtime.ensureClient().then(client => {
+    void ensureClient().then(client => {
       // Asked before the engine was there, and since then another source is shown
       if (gone) return;
       // The node's value changed since this drawing: a window asked now is the new one's
@@ -319,7 +318,7 @@ export function useHexWindows(
     if (!sourceNode) return null;
     if (slice) return slice.length;
     if (size !== null) return size;
-    const client = await runtime.ensureClient();
+    const client = await ensureClient();
     endRequest.current?.cancel();
     const r = client.request(sourceNode, port, MAX_OFFSET, 1, { priority: VISIBLE_PRIORITY });
     endRequest.current = r;

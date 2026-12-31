@@ -2,7 +2,7 @@
  * BitsMixer's client errors: one class, a code the UI switches on, and the engine's i18n key and
  * values when the engine said why (docs/en/architecture/bitsmixer/HOST.md, "Errors").
  */
-import type { BmErrorInfo, BmGoneReason, BmPieceReply } from './types';
+import type { BmErrorInfo, BmGoneReason, BmNodeState, BmPieceReply } from './types';
 
 export type BmErrorCode =
   /** The engine stopped (a crash, a kill, a limit): the next request starts it again */
@@ -32,6 +32,10 @@ export class BmError extends Error {
   readonly node?: string;
   /** For engine-gone: why; for a document: the container's code (notBitsMixer, badName, ...) */
   readonly reason?: BmGoneReason | string;
+  /** The secrets' nodes a covered value is made with (BmRequestOptions.shown) */
+  readonly covered?: readonly string[];
+  /** A covered value's node, when the refusal says how far it is (BmRequestOptions.runCovered) */
+  readonly state?: BmNodeState;
 
   constructor(
     code: BmErrorCode,
@@ -41,6 +45,8 @@ export class BmError extends Error {
       values?: Record<string, string>;
       node?: string;
       reason?: BmGoneReason | string;
+      covered?: readonly string[];
+      state?: BmNodeState;
     } = {}
   ) {
     super(message);
@@ -50,6 +56,8 @@ export class BmError extends Error {
     this.values = extra.values;
     this.node = extra.node;
     this.reason = extra.reason;
+    this.covered = extra.covered;
+    this.state = extra.state;
   }
 }
 
@@ -108,6 +116,8 @@ export function errorOfReply(reply: BmPieceReply | Record<string, unknown>): BmE
     key: e.key,
     values: e.values,
     node: e.node,
+    covered: r.covered,
+    ...(r.covered ? { state: r.state } : {}),
   });
 }
 

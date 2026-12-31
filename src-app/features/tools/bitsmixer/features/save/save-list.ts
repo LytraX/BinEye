@@ -4,6 +4,7 @@ import { focusedWindow } from '@ui/owner-window';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { FillFile } from '@/bitsmixer/features/document/links';
+import { coversInto, mayBeSaved } from '@/bitsmixer/features/secrets/covers';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
@@ -68,6 +69,8 @@ export async function writeList(
 ): Promise<ListWritten | null> {
   const v = valueOf(monitor);
   if (!v || v.missing || !savesList(v.type)) return null;
+  const shown = coversInto(monitor);
+  if (!(await mayBeSaved(shown))) return null;
   if (writing.has(folder.identity)) throw new SaidError(i18n.t(`${K}.inUse`));
   writing.add(folder.identity);
   const win = focusedWindow();
@@ -87,7 +90,7 @@ export async function writeList(
   known.set(`${monitor}\n${folder.identity}`, asked);
   const permitted = asked.names;
   try {
-    const client = await runtime.ensureClient({ now: true });
+    const client = await runtime.ensureClient({ now: true, shown });
     const still = steadyReads(
       client,
       () => {
@@ -100,7 +103,7 @@ export async function writeList(
       },
       { signal }
     );
-    const options = { priority: PRIORITY, signal };
+    const options = { priority: PRIORITY, signal, shown };
     const list = await still.first(() => readListInfo(client, v.node, v.port, PRIORITY, signal));
     if (!list || (list.item !== 'image' && list.item !== 'bytes')) throw invalidList();
     count = list.count;

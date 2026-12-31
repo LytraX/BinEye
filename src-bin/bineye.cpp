@@ -27,6 +27,7 @@
 #include "infrastructure/WindowGeometry.h"
 #include "infrastructure/InitializeFrontend.h"
 #include "system/CliArgs.h"
+#include "system/FormHistory.h"
 #include "system/GtkLayers.h"
 #include "system/GtkProxy.h"
 #include "system/MacMenu.h"
@@ -287,6 +288,7 @@ int main(int argc, char* argv[]) {
 
     Appearance::registerBindings(w);
     IconManager::setIcon(w);
+    FormHistory::turnOff(w);
     GtkLayers::turnOff(w);
     GtkProxy::turnOffInSandbox(w);
     // How this copy was installed: whether it checks for updates itself (UPDATES.md)

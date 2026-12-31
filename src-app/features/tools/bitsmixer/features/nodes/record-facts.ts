@@ -7,10 +7,10 @@ import {
   type RecordFacts,
 } from '@shared/tools/bitsmixer/record/record-facts';
 import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useHeld } from '@/bitsmixer/stores/use-held';
-import { useOutputRead } from './use-wired-source';
+import { useOutputRead, useViewResult } from './use-wired-source';
 
 const PRIORITY = 10;
 
@@ -29,10 +29,8 @@ export function useRecordFacts(
   /** Nothing new is asked while paused */
   paused = false
 ): RecordFacts | null {
-  const result = useHeld(
-    useEngineStore(s => (node ? s.results[node] : undefined)),
-    paused
-  );
+  const ensureClient = useViewClient();
+  const result = useHeld(useViewResult(node), paused);
   // A value that comes back after another keeps its result, and what was read meanwhile was the
   // other one's: it's read again as its key comes back
   const valueKey = useHeld(useValueKey(node), paused);
@@ -54,7 +52,7 @@ export function useRecordFacts(
     if (!node || !ready || !isLatest) return;
     if (port === undefined && (firstSize === null || firstSize < TRAILER_SIZE)) return;
     let gone = false;
-    void runtime.ensureClient().then(async client => {
+    void ensureClient().then(async client => {
       try {
         // The port's own size: a window of its start says it once the value is complete
         const size =
@@ -77,7 +75,7 @@ export function useRecordFacts(
       gone = true;
     };
     // result: a new value (a new generation of the same size too)
-  }, [node, port, ready, isLatest, valueKey, firstSize, query, result, retry]);
+  }, [node, port, ready, isLatest, valueKey, firstSize, query, result, retry, ensureClient]);
 
   return facts.key === result && ready ? facts.facts : null;
 }

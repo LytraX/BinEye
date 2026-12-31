@@ -18,6 +18,7 @@ import { create } from 'zustand';
 import {
   flushShownSheet,
   readsSource,
+  setOtherSheetsNodes,
   setOtherSheetsReader,
   useSheetStore,
   type ShownSheet,
@@ -36,6 +37,7 @@ import {
   linkedFileKey,
   type LinkedNumberNode,
 } from '@shared/tools/bitsmixer/links/words-link';
+import { secretsFollower } from './secrets';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { nextSheetId, nextSheetName } from '@shared/tools/bitsmixer/edit/sheet-names';
 
@@ -309,6 +311,20 @@ export function allSheets(): DocSheet[] {
     };
   });
 }
+
+setOtherSheetsNodes(() => {
+  const { activeId, held } = useSheetsStore.getState();
+  return Object.entries(held).flatMap(([id, { nodes }]) => (id === activeId ? [] : nodes));
+});
+
+// A secret's value goes along with its node's name, by an edit as by an undo
+const followSecrets = secretsFollower();
+useSheetStore.subscribe((state, before) => {
+  if (state.nodes !== before.nodes) followSecrets(allSheets());
+});
+useSheetsStore.subscribe((state, before) => {
+  if (state.held !== before.held || state.tabs !== before.tabs) followSecrets(allSheets());
+});
 
 /** The Numbers linked to Words, of every sheet */
 export const linkedNumbers = (): LinkedNumberNode[] =>

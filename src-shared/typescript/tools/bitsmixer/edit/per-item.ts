@@ -35,7 +35,13 @@ const NONE: Ids = new Set();
 /** The nodes that compute with what they get */
 const runs = (n: BmUiNode) => n.kind === 'op' || n.kind === 'chain';
 /** The values a sheet holds itself: they never fail */
-const HOLDS = new Set<BmUiNode['kind']>(['input', 'input.number', 'input.list', 'chainInput']);
+const HOLDS = new Set<BmUiNode['kind']>([
+  'input',
+  'input.number',
+  'input.list',
+  'secret',
+  'chainInput',
+]);
 
 /**
  * Whether a chain inside, run per item, fails exactly when its only output does. Its inputs and its

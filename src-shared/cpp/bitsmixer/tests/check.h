@@ -62,6 +62,9 @@ void runContainerTests(Tally& t, const std::string& spillRoot, const std::string
                        std::ofstream* report);
 // The hosts' session (session_tests.cpp)
 void runSessionTests(Tally& t, const std::string& spillRoot);
+// The cover (engine/cover.h) against a model of random graphs, and the ways a value leaves a
+// session (cover_tests.cpp)
+void runCoverTests(Tally& t, const std::string& spillRoot);
 // A session's writes of a value into a file (value_write_tests.cpp)
 void runValueWriteTests(Tally& t, const std::string& spillRoot);
 // The patched input (patch_tests.cpp): the vectors in tests/patch-vectors.json, found from the ops

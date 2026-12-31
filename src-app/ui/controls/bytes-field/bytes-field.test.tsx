@@ -148,6 +148,18 @@ describe('BytesField', () => {
       enter();
       expect(onChange.mock.calls).toEqual([['68656c6c6f']]);
     });
+
+    it('takes it, too, when it was come back to and left again', () => {
+      render(<Owner start="00" startForm="hex" />);
+      fireEvent.click(view());
+      type('hello');
+      fireEvent.blur(editor() as HTMLTextAreaElement);
+      fireEvent.click(view());
+      fireEvent.blur(editor() as HTMLTextAreaElement);
+      press('text');
+      enter();
+      expect(onChange.mock.calls).toEqual([['68656c6c6f']]);
+    });
   });
 
   it('a wired value is shown, not editable', () => {

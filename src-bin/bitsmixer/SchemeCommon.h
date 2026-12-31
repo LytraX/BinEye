@@ -58,9 +58,12 @@ inline std::string requestFromQuery(const std::string& query) {
                 if (end && *end == '\0' && !v.empty()) {
                     json_object_object_add(o, k.c_str(), json_object_new_int64(n));
                 }
-            } else if (k == "pin" || k == "format") {
-                json_object_object_add(o, k == "pin" ? "pin" : "format",
-                                       json_object_new_boolean(v == "1"));
+            } else if (k == "pin" || k == "format" || k == "runCovered") {
+                json_object_object_add(o, k.c_str(), json_object_new_boolean(v == "1"));
+            } else if (k == "shown") {
+                // A JSON list of node ids; the engine refuses a request with anything else in it
+                if (json_object* ids = json_tokener_parse(v.c_str()))
+                    json_object_object_add(o, "shown", ids);
             }
         }
         start = amp + 1;

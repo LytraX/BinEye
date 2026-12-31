@@ -22,6 +22,7 @@ import {
   MonitorSaveButton,
   useMonitorSaveBlocked,
 } from '@/bitsmixer/features/save/monitor-save-button';
+import { coverable, CoverAgain } from '@/bitsmixer/features/secrets/view-cover';
 import { LuArrowDownToLine, LuArrowUpToLine, LuLocateFixed } from 'react-icons/lu';
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
@@ -40,7 +41,7 @@ import {
 } from '@/bitsmixer/features/hex/hex-windows';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { useOutputState, useStop } from './use-wired-source';
-import { useFailedTitle, useInputErrorText } from './error-node-title';
+import { useFailedText, useInputErrorText } from './error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { firstOutputPort, outputTypeOf, portOf } from '@shared/tools/bitsmixer/edit/wires';
@@ -154,7 +155,7 @@ function HexMonitorViewImpl({
   // Another output's bytes or list say what it gave by their own reads: only a record's is asked
   const wired = useOutputState(isRecord || !sourcePort ? engineSource : null, sourcePort);
   const stop = useStop(engineSource, sourcePort, true);
-  const failedTitle = useFailedTitle(wired?.error ?? stop, source);
+  const failedText = useFailedText(wired?.error ?? stop, source);
   const facts = useRecordFacts(
     isRecord && !noInput ? engineSource : null,
     isRecord,
@@ -312,10 +313,8 @@ function HexMonitorViewImpl({
   else if (inputError) empty = inputError;
   else if (isListValue && listView.info?.count === 0) empty = t('tools.bitsmixer.list.noItems');
   else if (!wired && (isRecord ? !facts : bytes === 0 && windows.shownSize === null))
-    empty = stop
-      ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
-      : t('tools.bitsmixer.nodes.hex.loading');
-  else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
+    empty = stop ? failedText : t('tools.bitsmixer.nodes.hex.loading');
+  else if (wired?.error) empty = failedText;
 
   const endHint = () =>
     windows.findingEnd
@@ -401,6 +400,7 @@ function HexMonitorViewImpl({
               disabled={bytes === 0 || (isListValue && !listView.slice)}
             />
           )}
+          <CoverAgain />
           <MonitorSaveButton
             node={node.id}
             input={input}
@@ -453,7 +453,7 @@ function HexMonitorViewImpl({
   );
 }
 /** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
-export const HexMonitorView = memo(HexMonitorViewImpl);
+export const HexMonitorView = coverable(memo(HexMonitorViewImpl));
 
 function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const { node } = props;

@@ -392,7 +392,8 @@ export class GraphSync {
           if (input && !this.reloadWanted) this.refusedInputs.set(input.node, input.value);
           const probe = isProbeEdit(edit, sheet, this.probeChains);
           (probe ? this.refusedProbe : this.refusedSheet).add(JSON.stringify(edit));
-          console.warn('BitsMixer: the engine refused an edit', edit, error);
+          // Its name alone: the desktop keeps the console in a log, and an edit can hold a secret
+          console.warn('BitsMixer: the engine refused an edit', Object.keys(edit)[0], error);
           this.listener.refused?.(edit, error);
         }
         this.forgetProbeChains();

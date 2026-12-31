@@ -25,8 +25,10 @@ export function windowUrl(req: BmPieceRequest): string {
   if (req.priority !== undefined) q.push(`priority=${Math.trunc(req.priority)}`);
   if (req.pin) q.push('pin=1');
   if (req.format) q.push('format=1');
+  if (req.runCovered) q.push('runCovered=1');
   if (req.item) q.push(`item=${Math.trunc(req.item)}`);
   if (req.pass) q.push(`pass=${Math.trunc(req.pass)}`);
+  if (req.shown?.length) q.push(`shown=${encodeURIComponent(JSON.stringify(req.shown))}`);
   return `${SCHEME}://engine/w?${q.join('&')}`;
 }
 
