@@ -922,8 +922,8 @@ bool fillStaged(const StagingFile& temp, std::string_view bytes, std::error_code
     return code == 0;
 }
 
-bool write(const fs::path& target, std::string_view bytes, std::string* error,
-           const std::function<void()>& beforeReplace) {
+static bool writeAs([[maybe_unused]] unsigned mode, const fs::path& target, std::string_view bytes,
+                    std::string* error, const std::function<void()>& beforeReplace) {
 #ifdef _WIN32
     fs::path temp;
     HANDLE f = INVALID_HANDLE_VALUE;
@@ -945,7 +945,7 @@ bool write(const fs::path& target, std::string_view bytes, std::string* error,
     int fd = -1;
     for (int attempt = 0; attempt < kNameTries && fd < 0; ++attempt) {
         temp = tempFor(target);
-        fd = ::open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
+        fd = ::open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, mode);
         if (fd < 0 && errno != EEXIST) break;
     }
     if (fd < 0) {
@@ -967,6 +967,15 @@ bool write(const fs::path& target, std::string_view bytes, std::string* error,
     if (!ok) ::unlink(temp.c_str());
 #endif
     return ok;
+}
+
+bool write(const fs::path& target, std::string_view bytes, std::string* error,
+           const std::function<void()>& beforeReplace) {
+    return writeAs(0644, target, bytes, error, beforeReplace);
+}
+
+bool writePrivate(const fs::path& target, std::string_view bytes) {
+    return writeAs(0600, target, bytes, nullptr, {});
 }
 
 size_t sweep(const fs::path& dir, std::string_view prefix, std::chrono::seconds minAge) {
