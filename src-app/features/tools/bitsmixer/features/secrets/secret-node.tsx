@@ -83,6 +83,7 @@ function SecretField({
           className={cc([styles.value, !isSeen && styles.dotted])}
           check={check}
           lines={form === 'text'}
+          isSecret
           placeholder={t(`${K}.placeholder`)}
           label={t(`${K}.value`, { name })}
           editRequest={isChange ? 1 : undefined}

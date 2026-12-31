@@ -58,6 +58,11 @@ export interface EdgeFieldProps {
   check?: (text: string) => string | null;
   /** The field may hold line breaks: the Lines chip, and a pasted line break edits in lines */
   lines?: boolean;
+  /**
+   * No browser may keep what is typed. Edge keeps the text of a field with `off`, and of a new
+   * password's, in its form history; a code that is used once it doesn't
+   */
+  isSecret?: boolean;
   /** The quiet text of an empty field */
   placeholder: string;
   /** The field's name, for its accessible label */
@@ -151,6 +156,7 @@ export function EdgeField({
   view,
   textOffset,
   check,
+  isSecret,
   lines = false,
   placeholder,
   label,
@@ -382,7 +388,7 @@ export function EdgeField({
             aria-invalid={problem !== null}
             rows={1}
             spellCheck={false}
-            autoComplete="off"
+            autoComplete={isSecret ? 'one-time-code' : 'off'}
             onChange={e => {
               const next = e.target.value;
               shownRef.current = next;

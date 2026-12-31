@@ -114,6 +114,12 @@ it('Forget… asks first', async () => {
   expect(screen.getByLabelText('The value of API_KEY')).toBeInTheDocument();
 });
 
+it('is a field whose text no browser keeps', () => {
+  show();
+  fireEvent.click(screen.getByLabelText('The value of API_KEY'));
+  expect(editor()).toHaveAttribute('autocomplete', 'one-time-code');
+});
+
 it('a picture has nothing of what is being typed', () => {
   const { container } = show();
   type(VALUE);

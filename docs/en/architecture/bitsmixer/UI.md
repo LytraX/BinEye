@@ -3857,9 +3857,11 @@ names and doesn't hold (DOCUMENT.md, "The manifest"). What is made with it is co
   engine that starts again does too. Another document, a revert or a reload empties the store. A
   rename takes the value along.
 - **Typing it:** dots from the first letter (`-webkit-text-security`, not a password field: a
-  browser would offer to keep it), the eye beside it shows them. Copy, cut and drag do nothing until
-  it does. It's taken on Enter or on leaving the field. One that isn't in the chosen form is said
-  under the field, without repeating it. Set, it's a row of dots of one length for every value.
+  browser would offer to keep it). `EdgeField`'s `isSecret` keeps it out of a browser's form history,
+  which Edge also has for fields with `autocomplete="off"`. The eye beside it shows the letters. Copy,
+  cut and drag do nothing until it does. It's taken on Enter or on leaving the field. One that isn't
+  in the chosen form is said under the field, without repeating it. Set, it's a row of dots of one
+  length for every value.
 - **The node's menu** has _Change…_, where Escape keeps the old value, and _Forget…_, which asks.
 
 **A view on a covered value** (`features/secrets/view-cover.tsx`): `coverable()` wraps each view, and
