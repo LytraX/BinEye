@@ -16,6 +16,9 @@ export function saveNodeIds(manifest: ManifestDoc): string[] {
   );
 }
 
+export const hasSecrets = (manifest: ManifestDoc): boolean =>
+  manifest.sheets.some(sheet => sheet.nodes.some(n => n.type === 'secret'));
+
 /**
  * Each sheet's monitors the sidebar can show (Save to file isn't one), in every form a pin of one is
  * stored in: what its pins entries may name

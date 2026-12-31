@@ -90,7 +90,13 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { isEngineOffline } from '@/bitsmixer/engine/engine-client';
 import { flushShownSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { SECRETS_KEY } from '@shared/tools/bitsmixer/links/save-bindings';
 import { coverAllViews } from '@/bitsmixer/features/secrets/covers';
+import {
+  checkSecretsFile,
+  moveSecretsFile,
+  openSecretsFile,
+} from '@/bitsmixer/features/secrets/secrets-file';
 import { clearSecrets } from '@/bitsmixer/stores/secrets';
 import { allSheets, onBeforeSwitch, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { type DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
@@ -178,7 +184,13 @@ import {
   markNumbersSaved,
   withNumbersNow,
 } from './words-links';
-import { parseManifest, pinnableMonitors, saveNodeIds, sourceUse } from './manifest-parts';
+import {
+  hasSecrets,
+  parseManifest,
+  pinnableMonitors,
+  saveNodeIds,
+  sourceUse,
+} from './manifest-parts';
 import {
   DEAD_MAX,
   DEAD_RATIO,
@@ -607,7 +619,9 @@ export class Documents {
       }
       this.changed(historyDirty());
     });
-    installFocusChecks(checkLinkedDocuments);
+    installFocusChecks(async () => {
+      await Promise.all([checkLinkedDocuments(), checkSecretsFile()]);
+    });
     if (this.host === 'desktop') watchWordsLinks(() => this.loading > 0 || this.retired);
     if (this.host === 'vscode') {
       let tokens: string[] = [];
@@ -964,7 +978,7 @@ export class Documents {
           op: 'savePrune',
           doc,
           docPath: this.docPathNow(),
-          nodes,
+          nodes: hasSecrets(manifest) ? [...nodes, SECRETS_KEY] : nodes,
           pins,
         });
       } else if (this.host === 'vscode') {
@@ -1013,6 +1027,8 @@ export class Documents {
       useSourceStore.getState().replaceAll(sources);
       useChainsStore.getState().loadRead(read.chains);
       useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
+      if (this.host === 'desktop' && !this.keepHistory)
+        openSecretsFile(m.id, this.docPathNow(), hasSecrets(shown));
       if (shown !== m) useDocStore.getState().set({ viewChanged: true });
       if (useDocStore.getState().dirty) markHistorySaved(undefined);
       this.pending.clear();
@@ -2794,6 +2810,7 @@ export class Documents {
         }).catch(error =>
           useDocStore.getState().set({ message: { kind: 'error', text: docErrorText(error) } })
         );
+      moveSecretsFile(path);
       // The working copy this session wrote goes (the old file's name, or the id's for a document
       // with no file yet); the note follows the new file (noteWork). The old file's
       // note stays, as it is that file's; a document with no file had only this session's

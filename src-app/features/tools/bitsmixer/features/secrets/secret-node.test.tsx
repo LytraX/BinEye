@@ -6,7 +6,13 @@ import type { SecretForm } from '@shared/tools/bitsmixer/projection/secret';
 import type { SecretNode as SecretNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import type { BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import type { NodeMenuItem } from '@/bitsmixer/features/nodes/node-menu';
-import { clearSecrets, secretOf, setSecret } from '@/bitsmixer/stores/secrets';
+import {
+  clearSecrets,
+  secretOf,
+  setSecret,
+  takeSecretsFile,
+  type SecretsFile,
+} from '@/bitsmixer/stores/secrets';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { SecretNode } from './secret-node';
 
@@ -62,7 +68,7 @@ beforeEach(() => {
 
 it('takes the value on Enter, and then shows a row of dots of one length', () => {
   const { container } = show();
-  expect(mockMenu).toBeUndefined();
+  expect(mockMenu).toEqual([]);
   type(VALUE);
   expect(secretOf('API_KEY')).toBeUndefined();
   press('Enter');
@@ -171,4 +177,81 @@ it('a picture has nothing of what is being typed', () => {
   const stand = editor().closest('[data-export-text]');
   expect(stand).toHaveAttribute('data-export-text', 'Type or paste the value');
   expect(container.querySelectorAll('textarea')).toHaveLength(1);
+});
+
+describe('with a .env file', () => {
+  const FILE: SecretsFile = { name: '.env', path: 'C:\\work\\.env' };
+  const read = (values: Record<string, string>, file = FILE) =>
+    act(() => takeSecretsFile(file, { values: new Map(Object.entries(values)), refused: [] }));
+  const labels = () => mockMenu?.map(({ label }) => label);
+
+  it('says where the value is from, and offers another one to type, but not to forget it', () => {
+    const { container } = show();
+    read({ API_KEY: VALUE });
+    expect(container.textContent).toContain('From .env');
+    expect(container.innerHTML).not.toContain(VALUE);
+    expect(container.innerHTML).not.toContain('work');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(labels()).toEqual(['Type another value…', 'Don’t use the .env file']);
+    choose('Type another value…');
+    type('typed');
+    press('Enter');
+    expect(secretOf('API_KEY')).toBe('typed');
+    expect(container.textContent).toContain('Kept until you close');
+    expect(labels()).toEqual(['Change…', 'Forget…', 'Don’t use the .env file']);
+  });
+
+  it('forgets a typed value for the one in the file, and says so', async () => {
+    show();
+    read({ API_KEY: VALUE });
+    act(() => setSecret('API_KEY', 'typed'));
+    mockAsk.mockResolvedValue(true);
+    await act(async () => mockMenu?.find(({ label }) => label === 'Forget…')?.onAction());
+    expect(mockAsk.mock.calls[0][0]).toMatchObject({
+      content: 'Then the value in .env is used.',
+    });
+    expect(secretOf('API_KEY')).toBe(VALUE);
+  });
+
+  it.each([
+    [{ ...FILE }, 'API_KEY isn’t in .env'],
+    [{ ...FILE, unreadLine: 7 }, 'API_KEY isn’t in .env, and line 7 can’t be read'],
+    [{ ...FILE, problem: 'gone' }, '.env isn’t there any more'],
+    [{ ...FILE, problem: 'notUtf8' }, '.env isn’t UTF-8 text'],
+  ] satisfies [SecretsFile, string][])('without a value there is the field: %j', (file, says) => {
+    const { container } = show();
+    read({}, file);
+    expect(container.textContent).toContain(says);
+    expect(screen.getByLabelText('The value of API_KEY')).toBeTruthy();
+  });
+
+  it('names the line that it doesn’t fill in, and not its text', () => {
+    const { container } = show();
+    act(() =>
+      takeSecretsFile(FILE, {
+        values: new Map(),
+        refused: [{ name: 'API_KEY', line: 4, why: 'fillsIn' }],
+      })
+    );
+    expect(container.textContent).toContain('Line 4 uses ${…} or $(…), which BinEye doesn’t');
+  });
+
+  it('what is being typed goes on when the file brings a value, and comes before it', () => {
+    show();
+    act(() => takeSecretsFile(FILE));
+    type('half');
+    read({ API_KEY: VALUE });
+    expect(editor()).toHaveValue('half');
+    press('Enter');
+    expect(secretOf('API_KEY')).toBe('half');
+  });
+
+  it('a held text stays in its field when the file brings a value', () => {
+    show('hex');
+    type('zz');
+    press('Enter');
+    read({ API_KEY: '00ff' });
+    expect(screen.getByLabelText('The value of API_KEY')).toBeTruthy();
+    expect(secretOf('API_KEY')).toBe('00ff');
+  });
 });

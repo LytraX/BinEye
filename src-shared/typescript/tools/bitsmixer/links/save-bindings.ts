@@ -1,6 +1,6 @@
 /**
  * The per-device map of a document's choices (DOCUMENT.md, "The per-device map"): by owner (the
- * approvals' owner: the document's id and its file), three kinds of entry.
+ * approvals' owner: the document's id and its file), these kinds of entry.
  * - **A Save to file node's destination:** keyed by the node's id, its value the file chosen (a
  *   path, or a web file handle).
  * - **A Save to file node’s folder:** keyed `folder:<node id>`, its value a path or directory handle.
@@ -10,7 +10,8 @@
  *   them, under the same rules. A pin's entry says more of its tab in the id's own letters
  *   (`pinEntry`, domain/pin-entry.ts), so every host keeps it as it keeps an id: a Report's mode, and the lock on the
  *   view shown.
- * Save As copies every entry to the new owner, whose own pins go first; an open prunes the entries of nodes, sheets and
+ * - **The document's `.env` file:** keyed `secrets:file`, on the desktop alone.
+ * Save As copies every entry to the new owner, whose own pins and `.env` file go first; an open prunes the entries of nodes, sheets and
  * monitors the document doesn't have.
  */
 import { isPinsValue, pinEntry, pinsFromValue } from '../../../domain/pin-entry';
@@ -18,6 +19,9 @@ import { isPinsValue, pinEntry, pinsFromValue } from '../../../domain/pin-entry'
 const FOLDER = 'folder:';
 export const folderKey = (node: string) => FOLDER + node;
 export const isFolderKey = (key: string) => key.startsWith(FOLDER);
+
+/** The desktop's key of the `.env` file, as its host has it (`kSecretsKey`, Links.h) */
+export const SECRETS_KEY = 'secrets:file';
 
 export type SaveBindings<T> = Map<string, Map<string, T>>;
 
