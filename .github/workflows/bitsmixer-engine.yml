@@ -49,6 +49,7 @@ on:
       - 'src-shared/typescript/format/detection/types.ts'
       - 'src-shared/typescript/format/words/**'
       - 'src-shared/typescript/format/__frozen__/document-v1.ts'
+      - 'src-shared/typescript/utils/base64.ts'
       - 'src-shared/typescript/utils/hex.ts'
       - 'src-shared/typescript/utils/first-sentence.ts'
       - 'src-shared/typescript/utils/length-constraint.ts'
