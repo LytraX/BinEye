@@ -7,6 +7,7 @@ import type { SecretNode as SecretNodeModel } from '@shared/tools/bitsmixer/proj
 import type { BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import type { NodeMenuItem } from '@/bitsmixer/features/nodes/node-menu';
 import { clearSecrets, secretOf, setSecret } from '@/bitsmixer/stores/secrets';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { SecretNode } from './secret-node';
 
 let mockMenu: readonly NodeMenuItem[] | undefined;
@@ -22,10 +23,17 @@ jest.mock('@shared/ui/dialog-system/ask', () => ({ ask: (...a: unknown[]) => moc
 
 const VALUE = 'zq#7Vk';
 
-const nodeOf = (form: SecretForm, name = 'API_KEY') => {
-  const node: SecretNodeModel = { id: 'n1', kind: 'secret', x: 0, y: 0, name, form };
-  return <SecretNode {...({ node } as BmNodeProps<SecretNodeModel>)} />;
-};
+const secret = (form: SecretForm, name = 'API_KEY'): SecretNodeModel => ({
+  id: name,
+  kind: 'secret',
+  x: 0,
+  y: 0,
+  name,
+  form,
+});
+const nodeOf = (form: SecretForm, name?: string) => (
+  <SecretNode {...({ node: secret(form, name) } as BmNodeProps<SecretNodeModel>)} />
+);
 const show = (form: SecretForm = 'text') => render(nodeOf(form));
 const editor = () => screen.getByRole('textbox', { name: 'The value of API_KEY' });
 const type = (text: string) => {
@@ -39,6 +47,16 @@ const choose = (label: string) =>
 
 beforeEach(() => {
   clearSecrets();
+  const sheet = {
+    id: 'sheet-1',
+    displayName: '',
+    nodes: [secret('text'), secret('text', 'OTHER')],
+    edges: [],
+    viewport: { x: 0, y: 0, zoom: 1 },
+    hideSpeedNotes: false,
+    frames: [],
+  };
+  useSheetsStore.getState().loadAll([sheet], sheet.id);
   mockAsk.mockReset();
 });
 

@@ -74,10 +74,14 @@ it('Forget takes away what a rename put aside too', () => {
   const second = add('TWO');
   setSecret('ONE', 'first');
   setSecret('TWO', 'second');
+  flushHistory();
   nameNode(second, 'ONE');
-  forgetSecret('TWO');
   forgetSecret('ONE');
-  expect(useSecrets.getState()).toEqual({ values: {}, left: {} });
+  undo();
+  expect(nameOf(second)).toBe('TWO');
+  expect(useSecrets.getState().values).toEqual({ TWO: 'second' });
+  forgetSecret('TWO');
+  expect(useSecrets.getState().values).toEqual({});
 });
 
 it('a switch of sheets is no rename, though their nodes have the same ids', () => {

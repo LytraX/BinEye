@@ -1,104 +1,133 @@
 /**
- * The values of the document's secrets, by name: typed by the user, and only here. They go with the
+ * The values of the document's secrets: typed by the user, and only here. They go with the
  * document (`clearSecrets`) and with the page. Nothing else in the page keeps one: the sheet, its
  * history and what is saved have the name alone, and the engine gets the value with its graph.
+ *
+ * A node's secret is known by the node itself, not by its name, which others can have before and
+ * after it: the history puts the very nodes of a step back, so an undo gives each its own again.
  */
 import { create } from 'zustand';
-import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmUiNode, SecretNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { SecretOf } from '@shared/tools/bitsmixer/projection/secret';
 
-interface SecretsState {
-  values: Readonly<Record<string, string>>;
-  /**
-   * What a node's own secret had when the node took the name of another one, by node: an undo
-   * gives the node that name again, and its value with it
-   */
-  left: Readonly<Record<string, { name: string; value: string }>>;
-}
-
-const NONE: SecretsState = { values: {}, left: {} };
-
-export const useSecrets = create<SecretsState>(() => NONE);
-
-export const secretOf: SecretOf = name => useSecrets.getState().values[name];
-
-export function setSecret(name: string, value: string): void {
-  useSecrets.setState(({ values }) => ({ values: { ...values, [name]: value } }));
-}
-
-export function forgetSecret(name: string): void {
-  useSecrets.setState(({ values: { [name]: _gone, ...values }, left }) => ({
-    values,
-    left: Object.fromEntries(Object.entries(left).filter(([, own]) => own.name !== name)),
-  }));
-}
-
-export function clearSecrets(): void {
-  useSecrets.setState(NONE);
-}
-
-/**
- * A node has another name: its value goes along, and stays with the old name too while another node
- * has that one. A name that another node has already keeps its own value. `isUsed`: by another node
- */
-export function secretRenamed(
-  node: string,
-  from: string,
-  to: string,
-  isUsed: (name: string) => boolean
-): void {
-  useSecrets.setState(({ values, left: { [node]: own, ...left } }) => {
-    const value = values[from];
-    const next = { ...values };
-    if (!isUsed(from)) delete next[from];
-    if (isUsed(to) && to in values)
-      return {
-        values: next,
-        left:
-          value === undefined || from in next ? left : { ...left, [node]: { name: from, value } },
-      };
-    const carried = own?.name === to ? own.value : value;
-    if (carried !== undefined) next[to] = carried;
-    return { values: next, left };
-  });
+/** One secret, the same for all nodes that have its name at a time */
+interface Secret {
+  value?: string;
+  /** Every name it has had */
+  names: Set<string>;
 }
 
 /** The nodes of each sheet, by its id */
 type Sheets = readonly { id: string; nodes: readonly BmUiNode[] }[];
 
-const NO_NAMES: ReadonlyMap<string, string> = new Map();
-const namesOf = new WeakMap<readonly BmUiNode[], ReadonlyMap<string, string>>();
+/** The values of the secrets that the sheets have now, by name */
+export const useSecrets = create<{ values: Readonly<Record<string, string>> }>(() => ({
+  values: {},
+}));
 
-/** The names of a sheet's secrets, by node */
-function secretsIn(nodes: readonly BmUiNode[]): ReadonlyMap<string, string> {
-  let names = namesOf.get(nodes);
-  if (!names) {
-    const secrets = nodes.flatMap(n => (n.kind === 'secret' ? [[n.id, n.name] as const] : []));
-    names = secrets.length ? new Map(secrets) : NO_NAMES;
-    namesOf.set(nodes, names);
-  }
-  return names;
+/** Those that the sheets have now, by name */
+let inUse: ReadonlyMap<string, Secret> = new Map();
+/** Also those that only an undo or a redo brings back */
+const all = new Set<Secret>();
+let secretOfNode = new WeakMap<SecretNode, Secret>();
+
+export const secretOf: SecretOf = name => useSecrets.getState().values[name];
+
+function publish(): void {
+  const { values } = useSecrets.getState();
+  const next: Record<string, string> = {};
+  for (const [name, { value }] of inUse) if (value !== undefined) next[name] = value;
+  const names = Object.keys(next);
+  if (names.length === Object.keys(values).length && names.every(n => next[n] === values[n]))
+    return;
+  useSecrets.setState({ values: next });
 }
 
-/** Follows the names of the secrets from one state of the sheets to the next: a rename, its undo */
+export function setSecret(name: string, value: string): void {
+  const secret = inUse.get(name);
+  if (!secret) return;
+  secret.value = value;
+  publish();
+}
+
+/** Its value goes, and from what only an undo brings back, that of its name and any copy of it */
+export function forgetSecret(name: string): void {
+  const forgotten = inUse.get(name);
+  const value = forgotten?.value;
+  delete forgotten?.value;
+  const used = new Set(inUse.values());
+  for (const secret of all)
+    if (!used.has(secret) && (secret.names.has(name) || secret.value === value))
+      delete secret.value;
+  publish();
+}
+
+export function clearSecrets(): void {
+  for (const secret of all) delete secret.value;
+  all.clear();
+  inUse = new Map();
+  secretOfNode = new WeakMap();
+  publish();
+}
+
+const NO_NODES: readonly SecretNode[] = [];
+const secretNodes = new WeakMap<readonly BmUiNode[], readonly SecretNode[]>();
+
+function secretsIn(nodes: readonly BmUiNode[]): readonly SecretNode[] {
+  let secrets = secretNodes.get(nodes);
+  if (!secrets) {
+    secrets = nodes.filter(n => n.kind === 'secret');
+    if (!secrets.length) secrets = NO_NODES;
+    secretNodes.set(nodes, secrets);
+  }
+  return secrets;
+}
+
+function newSecret(name: string, value?: string): Secret {
+  const secret: Secret = { names: new Set([name]), value };
+  all.add(secret);
+  return secret;
+}
+
+/** Follows the secrets' nodes from one state of the sheets to the next */
 export function secretsFollower(): (sheets: Sheets) => void {
   let before: Sheets = [];
   return sheets => {
     // Halfway through a switch the sheet to show has the nodes of the one shown until now
     if (sheets.some(({ id, nodes }) => before.some(b => b.id !== id && b.nodes === nodes))) return;
-    const was = new Map(before.map(({ id, nodes }) => [id, secretsIn(nodes)]));
+    const was = new Map(
+      before.flatMap(({ id, nodes }) => secretsIn(nodes).map(n => [`${id}/${n.id}`, n] as const))
+    );
     before = sheets;
-    for (const { id, nodes } of sheets)
-      for (const [node, name] of secretsIn(nodes)) {
-        const old = was.get(id)?.get(node);
-        if (old === undefined || old === name) continue;
-        secretRenamed(`${id}/${node}`, old, name, used =>
-          sheets.some(other =>
-            [...secretsIn(other.nodes)].some(
-              ([at, has]) => has === used && !(at === node && other.id === id)
-            )
-          )
-        );
-      }
+    const placed = sheets.flatMap(({ id, nodes }) =>
+      secretsIn(nodes).map(node => ({ node, old: was.get(`${id}/${node.id}`) }))
+    );
+    if (!placed.length && !inUse.size) return;
+
+    const now = new Map<string, Secret>();
+    // Those with the name they had, or put back by an undo: a name that is there keeps its secret
+    const others = placed.filter(({ node, old }) => {
+      const own =
+        secretOfNode.get(node) ?? (old?.name === node.name ? secretOfNode.get(old) : undefined);
+      if (own && !now.has(node.name)) now.set(node.name, own);
+      return !own;
+    });
+    const taken = new Set(now.values());
+    for (const { node, old } of others) {
+      if (now.has(node.name)) continue;
+      // A new name: the secret goes along, or a copy of it while another node still has it
+      const own = old && old.name !== node.name ? secretOfNode.get(old) : undefined;
+      const secret = own && !taken.has(own) ? own : newSecret(node.name, own?.value);
+      now.set(node.name, secret);
+      taken.add(secret);
+    }
+    for (const { node } of placed) {
+      const secret = now.get(node.name);
+      if (!secret) continue;
+      secret.names.add(node.name);
+      if (!secretOfNode.has(node)) secretOfNode.set(node, secret);
+    }
+    inUse = now;
+    publish();
   };
 }
