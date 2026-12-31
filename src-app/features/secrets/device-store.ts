@@ -18,7 +18,7 @@ interface DeviceState {
   /** Null until it's read, and while it can't be */
   list: DeviceSecretsList | null;
   isFailed: boolean;
-  /** The system has been asked for the key, and hasn't answered for a while: its question is open */
+  /** The system was asked for the key and hasn't answered for a while: its question is open */
   isWaiting: boolean;
 }
 

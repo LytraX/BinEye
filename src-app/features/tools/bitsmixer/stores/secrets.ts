@@ -1,8 +1,8 @@
 /**
  * The values of the document's secrets: typed by the user, read from their `.env` file, or kept on
- * this device, and in the document's part of the page only here. They go with the document (`clearSecrets`) and with the page. Nothing else in the page keeps
- * one: the sheet, its history and what is saved have the name alone, and the engine gets the value
- * with its graph.
+ * this device, and in the document's part of the page only here. They go with the document
+ * (`clearSecrets`) and with the page. Nothing else in the page keeps one: the sheet, its history
+ * and what is saved have the name alone, and the engine gets the value with its graph.
  *
  * What is typed for a secret comes first, then what the file has, then what the device keeps. The
  * last two are known by names alone, as they are themselves: a node has what they have for the name

@@ -1,4 +1,4 @@
-/** A question in the app's dialog that is answered by typing, and stays until the answer is taken */
+/** A question in the app's dialog that is answered by typing, and stays until that is taken */
 import { useEffect, useState } from 'react';
 import Box from '@mui/joy/Box';
 import FormControl from '@mui/joy/FormControl';

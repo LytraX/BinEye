@@ -1,4 +1,4 @@
-/** A question answered by typing: what it starts with, its switch, and a problem that keeps it open */
+/** A question answered by typing: its first text, its switch, and a problem that keeps it open */
 import '@i18n';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { DialogSystem } from '@shared/ui/dialog-system/dialog-system';

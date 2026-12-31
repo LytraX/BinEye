@@ -1,4 +1,4 @@
-/** Settings, Secrets, where the host keeps them (secrets-section.tsx, loaded when it first shows) */
+/** Settings, Secrets, where the host keeps them (secrets-section.tsx, loaded as it first shows) */
 import { LuKeyRound } from 'react-icons/lu';
 import { registerSettingsSection } from './registry';
 

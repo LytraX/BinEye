@@ -454,7 +454,7 @@ export default {
       hide: 'Hide the value',
       set: '{{name}} has a value',
       none: 'no value',
-      kept: 'Kept until you close the document.',
+      kept: 'Kept until you close the document',
       notHex: 'This isn’t hex: use digits 0 to 9 and letters A to F, two for each byte.',
       notBase64: 'This isn’t Base64.',
       change: 'Change…',

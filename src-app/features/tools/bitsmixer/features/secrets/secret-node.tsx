@@ -1,7 +1,7 @@
 /**
  * The Secret node: a value typed here, from the document's `.env` file or kept on this device, that
- * the sheet doesn't have (stores/secrets.ts). Its field shows dots; a value that is set shows a fixed row of them,
- * whatever its length.
+ * the sheet doesn't have (stores/secrets.ts). Its field shows dots; a value that is set shows a
+ * fixed row of them, whatever its length.
  */
 import React, { memo, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import cc from 'classcat';
