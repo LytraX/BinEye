@@ -379,7 +379,7 @@ describe('Save the data as a file… from a monitor’s menu', () => {
       });
     });
     act(() => saveMonitorDataFromMenu('v'));
-    const progress = await screen.findByRole('status', {}, { timeout: 3000 });
+    const progress = await screen.findByRole('status');
     expect(progress.getAttribute('data-bm-save-notice')).toBe('progress');
     expect(progress.textContent).toContain('Saving the data… 1 MiB of 3 MiB');
     expect(signal?.aborted).toBe(false);
@@ -520,7 +520,7 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     mockRequest.mockReturnValue(reply(new Uint8Array(SAVE_CHUNK), 3 * SAVE_CHUNK));
     mockWrite.mockRejectedValue(new BmError('stale', 'an edit made the request stale'));
     act(() => saveMonitorDataFromMenu('v'));
-    await waitFor(() => expect(useSaveNotice.getState().failed).not.toBeNull(), { timeout: 4000 });
+    await waitFor(() => expect(useSaveNotice.getState().failed).not.toBeNull());
     expect(screen.getByRole('status').textContent).toContain('the value changed');
   });
 
@@ -549,7 +549,7 @@ describe('Save the data as a file… from a monitor’s menu', () => {
         })
     );
     act(() => saveMonitorDataFromMenu('v'));
-    const progress = await screen.findByRole('status', {}, { timeout: 3000 });
+    const progress = await screen.findByRole('status');
     expect(progress.textContent).toContain('Writing the chosen file… 2 MiB of 4 MiB');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     act(() => release());
@@ -702,7 +702,7 @@ describe('a save asked in another window', () => {
     act(() => saveMonitorDataFromMenu('v'));
     // The focus gone elsewhere since the press changes nothing
     focused = false;
-    await waitFor(() => expect(said()).toEqual([null, 'progress']), { timeout: 3000 });
+    await waitFor(() => expect(said()).toEqual([null, 'progress']));
     expect((mockSave.mock.calls[0] as [string, unknown, { win: Window }])[2].win).toBe(win);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     end();
@@ -733,7 +733,7 @@ describe('a save asked in another window', () => {
   it('goes on in the page’s notice when the window closes', async () => {
     const end = longSave();
     act(() => saveMonitorDataFromMenu('v'));
-    await waitFor(() => expect(said()).toEqual([null, 'progress']), { timeout: 3000 });
+    await waitFor(() => expect(said()).toEqual([null, 'progress']));
     close();
     expect(said()).toEqual(['progress', null]);
     end();
