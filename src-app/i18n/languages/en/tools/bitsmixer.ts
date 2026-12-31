@@ -491,7 +491,7 @@ export default {
         forgetText: 'Then the value kept on this device is used.',
         replaceTitle: 'Replace the value of {{name}}?',
         replaceText:
-          '{{name}} is already kept on this device. Other documents that use it get the new value.',
+          '{{name}} is already kept on this device.\nOther documents that use it get the new value.',
         replaceConfirm: 'Replace',
       },
       // Its value from a file of the user's own, on the desktop
@@ -2233,10 +2233,6 @@ export default {
       linked: 'read where it is',
       browser: 'Picked in the browser: its folder isn’t known to the page',
       browserFolder: 'Picked in the browser: only the folder’s name is known to the page',
-      copyPath: 'Copy path',
-      copied: 'Copied',
-      showInFolder: 'Show in folder',
-      openFolder: 'Open folder',
       // Show in folder on a path not approved for this sheet: the links' Allow, asked in place
       ask: 'Show {{folder}} in the file manager?',
       askNetwork:

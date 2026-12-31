@@ -48,6 +48,13 @@ export default {
   // At the end of an exported file, before the app's linked name
   madeWith: 'Made with',
   // The file row (ui/file-toolbar)
+  // Where a file is: the popover of a node's file, and of the document's name
+  fileLocation: {
+    label: 'File details',
+    copyPath: 'Copy path',
+    showInFolder: 'Show in folder',
+    openFolder: 'Open folder',
+  },
   fileToolbar: {
     newMenu: 'New document of a kind',
     openMenu: 'Recent documents',
@@ -460,7 +467,7 @@ export default {
     startEmpty: {
       open: 'Start an empty list…',
       title: 'Start an empty list?',
-      text: 'The secrets there are now won’t be in it. BinEye keeps their file, under another name.',
+      text: 'The secrets there are now won’t be in it.\nBinEye keeps their file, under another name.',
       confirm: 'Start an empty list',
     },
     // Why this computer can't keep the key

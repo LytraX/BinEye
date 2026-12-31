@@ -14,7 +14,10 @@ jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
   revealFile: (win: unknown, req: { path: string }) => mockReveal(win, req),
 }));
 const mockCopied = jest.fn<Promise<'copied'>, [string]>(() => Promise.resolve('copied'));
-jest.mock('@ui/clipboard', () => ({ writeTextClipboard: (text: string) => mockCopied(text) }));
+jest.mock('@ui/clipboard', () => ({
+  ...jest.requireActual<object>('@ui/clipboard'),
+  writeTextClipboard: (text: string) => mockCopied(text),
+}));
 
 jest.mock('@utils/system', () => ({
   ...jest.requireActual<object>('@utils/system'),
@@ -173,6 +176,51 @@ describe('the menu of the name', () => {
     act(() => button('a.bineye').focus());
     fireEvent.keyDown(button('a.bineye'), { key: 'Enter' });
     expect(screen.getByRole('menuitem', { name: 'Copy file name' })).toHaveFocus();
+  });
+});
+
+describe('where the document is', () => {
+  const path = 'C:\\docs\\a.bineye';
+  const popover = () => screen.queryByRole('dialog', { name: 'File details' });
+
+  beforeEach(() => {
+    mockReveal.mockReset().mockResolvedValue(undefined);
+    mockCopied.mockClear();
+    mockHost.mockReturnValue(true);
+  });
+
+  it('a click on the name shows its path, to copy or to open its folder', async () => {
+    render(<FileToolbar {...props} path={path} />);
+    fireEvent.click(button('a.bineye'), { detail: 1 });
+    expect(popover()).toHaveTextContent(path);
+    expect(screen.queryByRole('menu', { name: 'File details' })).toBeNull();
+    await act(async () => {
+      fireEvent.click(button('Copy path'));
+      await Promise.resolve();
+    });
+    expect(mockCopied.mock.calls).toEqual([[path]]);
+    await act(async () => {
+      fireEvent.click(button('Show in folder'));
+      await Promise.resolve();
+    });
+    expect(mockReveal.mock.calls.map(([, req]) => req)).toEqual([{ path }]);
+  });
+
+  it('Enter does the same, and a right-click puts the menu in its place', () => {
+    render(<FileToolbar {...props} path={path} />);
+    fireEvent.keyDown(button('a.bineye'), { key: 'Enter' });
+    expect(popover()).not.toBeNull();
+    fireEvent.contextMenu(button('a.bineye'), { clientX: 5, clientY: 5 });
+    expect(popover()).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Copy file name' })).toBeInTheDocument();
+  });
+
+  it('has no folder to show without the desktop', () => {
+    mockHost.mockReturnValue(false);
+    render(<FileToolbar {...props} path={path} />);
+    fireEvent.click(button('a.bineye'), { detail: 1 });
+    expect(button('Copy path')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show in folder' })).toBeNull();
   });
 });
 

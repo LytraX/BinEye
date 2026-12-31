@@ -37,6 +37,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   a key out of a document that has it. A document can also take its secrets from your project's `.env` file, and
   `bineye-cli run` takes them from such a file or from environment variables. The new example *Webhook signature* checks
   a message with one, and the guide *Secrets* says how it works.
+- The desktop app: a click on the document's name, beside the toolbar's buttons, shows where its file is, with
+  *Copy path* and *Show in folder*.
 
 ### Changed
 

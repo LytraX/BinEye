@@ -434,8 +434,8 @@ engine ended about 7 ms after the host's kill.
 
 **`__bmReveal({ path, doc?, docPath?, folder? })`**: *Show in folder*. The host asks its
 own `known` (above) first, and refuses any other path (`not-approved`): a page can't make it open
-the file manager anywhere it names. The menu on the document's name in the file row asks it in both
-tools (`ui/file-toolbar/document-name.tsx`); Words' document reopened at launch was picked in an
+the file manager anywhere it names. The document's name in the file row asks it in both tools, from
+its popover and its menu (`ui/file-toolbar/document-name.tsx`); Words' document reopened at launch was picked in an
 earlier session, so the app's own documents are known by their extension. Then, on the UI thread, the platform's file manager opens the
 file's folder with the file selected (`revealInFileManager`, in each platform's route file, as
 they're the files built one per platform):

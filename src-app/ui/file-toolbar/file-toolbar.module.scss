@@ -94,6 +94,17 @@
     outline-offset: -2px;
   }
 
+  // As a file's name on a node, which opens the same popover
+  &.pressable {
+    cursor: pointer;
+
+    &:hover,
+    &.open {
+      text-decoration: underline dotted;
+      color: var(--joy-palette-text-primary);
+    }
+  }
+
   &[data-copy-complete] {
     color: transparent;
 
@@ -101,6 +112,12 @@
       display: flex;
     }
   }
+}
+
+.location {
+  max-width: 340px;
+  padding: 4px 10px 6px;
+  font-size: 13px;
 }
 
 // In the name's place for a moment after one of its menu's copies
