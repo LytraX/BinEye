@@ -108,6 +108,13 @@ public:
     using std::runtime_error::runtime_error;
 };
 
+// The document's `.env` file, in the map of its nodes' files (no node's id has a colon)
+inline constexpr const char* kSecretsKey = "secrets:file";
+
+// Whether a snap can't read `path`: the hidden files and folders straight in the home folder are
+// closed to it, whoever asks
+bool isHiddenFromSnap(const std::string& path, const std::string& home);
+
 // Where the sidebar is drawn, each with pins of its own: the page's panel, or its own window
 enum class PinsPlace { Panel, Window };
 

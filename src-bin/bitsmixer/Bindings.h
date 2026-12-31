@@ -58,7 +58,9 @@ constexpr const char* kScheme = "bineye-bm";
 // - 10: __bmDocFile's `resolve` with `read`, and `head` with `whole`: the bytes of a linked or a
 //   picked file, for the page.
 // - 11: `docCheck`.
-constexpr int kBindingsVersion = 11;
+// - 12: a document's `.env` file: bmChooseSecretsFile, and __bmDocFile's `secretsFile`,
+//   `secretsRead` and `secretsForget`.
+constexpr int kBindingsVersion = 12;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a
@@ -92,6 +94,10 @@ void approveSaveTarget(const std::string& dialogResultJson);
 bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
                              const std::string& node, const std::string& dialogResultJson,
                              bool folder = false);
+// The `.env` file a document's secrets are read from, of the open dialog's JSON result
+bool rememberSecretsFile(const std::string& doc, const std::string& docPath,
+                         const std::string& dialogResultJson);
+std::string secretsFolder(const std::string& doc, const std::string& docPath);
 // A file the user handed over another way (the command line, a double-click, the Finder)
 void approveHandedFile(const std::string& path);
 

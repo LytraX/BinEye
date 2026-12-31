@@ -151,9 +151,8 @@ void approveHandedFile(const std::string& path) {
     if (!path.empty()) bineye::bitsmixer::host::EngineHost::instance().approvePath(path);
 }
 
-bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
-                             const std::string& node, const std::string& dialogResultJson,
-                             bool folder) {
+// The path a dialog's JSON result has, empty for a cancelled one
+static std::string chosenPath(const std::string& dialogResultJson) {
     std::string path;
     json_object* o = json_tokener_parse(dialogResultJson.c_str());
     if (o) {
@@ -164,8 +163,26 @@ bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
             path = json_object_get_string(value);
         json_object_put(o);
     }
+    return path;
+}
+
+bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
+                             const std::string& node, const std::string& dialogResultJson,
+                             bool folder) {
+    const std::string path = chosenPath(dialogResultJson);
     return path.empty() || bineye::bitsmixer::host::EngineHost::instance().rememberSaveDestination(
                                doc, docPath, node, path, folder);
+}
+
+bool rememberSecretsFile(const std::string& doc, const std::string& docPath,
+                         const std::string& dialogResultJson) {
+    const std::string path = chosenPath(dialogResultJson);
+    return path.empty() ||
+           bineye::bitsmixer::host::EngineHost::instance().rememberSecretsFile(doc, docPath, path);
+}
+
+std::string secretsFolder(const std::string& doc, const std::string& docPath) {
+    return bineye::bitsmixer::host::EngineHost::instance().secretsFolder(doc, docPath);
 }
 
 void prepareScheme(const Options& options) {

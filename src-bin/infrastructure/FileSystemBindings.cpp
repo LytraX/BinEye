@@ -271,6 +271,7 @@ void showOpenDialogAsync(const std::string& filterName, const std::string& filte
             dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST |
                                FOS_NOCHANGEDIR |
                                (pick == Pick::files ? FOS_ALLOWMULTISELECT : 0) |
+                               (pick == Pick::hidden ? FOS_FORCESHOWHIDDEN : 0) |
                                (pick == Pick::folder ? FOS_PICKFOLDERS : FOS_FILEMUSTEXIST));
             // The folder of the last file opened (the page keeps it): Windows' own memory is one
             // folder per executable name, shared by every dialog of every BinEye.exe
@@ -475,6 +476,7 @@ std::string showOpenDialog([[maybe_unused]] const std::string& filterName,
         [panel setCanChooseDirectories:pickFolder];
         [panel setCanCreateDirectories:pickFolder];
         [panel setAllowsMultipleSelection:pick == Pick::files];
+        panel.showsHiddenFiles = pick == Pick::hidden;
 
         // Parse extensions: "*.words.bineye;*.bineye" -> the allowed content types
         if (!pickFolder && !filterExtensions.empty()) {
@@ -597,6 +599,13 @@ static void keepOnScreen(GtkWidget* dialog) {
     g_list_free(parts);
 }
 
+// GTK takes over its setting for hidden files as a chooser appears and saves it again as it goes, for
+// every program: this shows them in one chooser, and the setting is put back before it goes
+static void showHidden(GtkWidget* dialog, gpointer asSet) {
+    *static_cast<gboolean*>(asSet) = gtk_file_chooser_get_show_hidden(GTK_FILE_CHOOSER(dialog));
+    gtk_file_chooser_set_show_hidden(GTK_FILE_CHOOSER(dialog), TRUE);
+}
+
 // The folder a chooser starts in, when it exists
 static void startIn(GtkWidget* dialog, const std::string& folder) {
     if (!folder.empty() && g_file_test(folder.c_str(), G_FILE_TEST_IS_DIR))
@@ -690,9 +699,14 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
     gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(dialog), pick == Pick::files);
 
     if (!pickFolder) addOpenFilters(GTK_FILE_CHOOSER(dialog), filterName, filterExtensions);
+    gboolean hiddenAsSet = FALSE;
+    if (pick == Pick::hidden)
+        g_signal_connect_after(dialog, "map", G_CALLBACK(showHidden), &hiddenAsSet);
 
     gint res = gtk_dialog_run(GTK_DIALOG(dialog));
     result = openAnswer(GTK_FILE_CHOOSER(dialog), res, pick);
+    if (pick == Pick::hidden)
+        gtk_file_chooser_set_show_hidden(GTK_FILE_CHOOSER(dialog), hiddenAsSet);
 
     gtk_widget_destroy(dialog);
 
@@ -1103,26 +1117,27 @@ void registerBindings(webview::webview& w) {
     });
 
 #ifdef BINEYE_HAS_ENGINE
-    BindingGuard::bindGuardedAsync(
-        w, "bmChooseSaveFolder", [](const std::string& args, BindingGuard::Done done) {
-            std::array<std::string, 3> fields;
-            json_object* values = json_tokener_parse(args.c_str());
-            bool valid = values && json_object_get_type(values) == json_type_array &&
-                         json_object_array_length(values) == fields.size();
-            for (size_t i = 0; valid && i < fields.size(); ++i) {
+    // The texts of a call with just so many; none of any other
+    auto textArgs = [](const std::string& args, size_t count) {
+        std::vector<std::string> fields;
+        json_object* values = json_tokener_parse(args.c_str());
+        if (values && json_object_get_type(values) == json_type_array &&
+            json_object_array_length(values) == count) {
+            for (size_t i = 0; i < count; ++i) {
                 auto* value = json_object_array_get_idx(values, i);
-                valid = value && json_object_get_type(value) == json_type_string;
-                if (valid) fields[i] = json_object_get_string(value);
+                if (json_object_get_type(value) != json_type_string) break;
+                fields.emplace_back(json_object_get_string(value));
             }
-            if (values) json_object_put(values);
-            if (!valid) {
-                done(createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS));
-                return;
-            }
-            auto chosen = [fields, done = std::move(done)](const std::string& result) {
+        }
+        if (values) json_object_put(values);
+        if (fields.size() != count) fields.clear();
+        return fields;
+    };
+    // The end of an open dialog whose choice the host keeps: the page isn't told the path
+    auto kept = [](std::function<bool(const std::string&)> remember, BindingGuard::Done done) {
+            return [remember = std::move(remember), done = std::move(done)](const std::string& result) {
                 try {
-                    if (!BitsMixerBindings::rememberSaveDestination(fields[0], fields[1], fields[2],
-                                                                    result, true)) {
+                    if (!remember(result)) {
                         done(createJsonResponse(false, "", "save-choice"));
                         return;
                     }
@@ -1143,6 +1158,23 @@ void registerBindings(webview::webview& w) {
                     done(createJsonResponse(false, "", e.what()));
                 }
             };
+    };
+
+    // Args: [doc, docPath, node]
+    BindingGuard::bindGuardedAsync(
+        w, "bmChooseSaveFolder",
+        [textArgs, kept](const std::string& args, BindingGuard::Done done) {
+            const auto fields = textArgs(args, 3);
+            if (fields.empty()) {
+                done(createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS));
+                return;
+            }
+            auto chosen = kept(
+                [fields](const std::string& result) {
+                    return BitsMixerBindings::rememberSaveDestination(fields[0], fields[1],
+                                                                      fields[2], result, true);
+                },
+                std::move(done));
 #ifdef _WIN32
             showOpenDialogAsync("", "", "", std::move(chosen), Pick::folder);
 #else
@@ -1150,18 +1182,31 @@ void registerBindings(webview::webview& w) {
 #endif
         });
 
-    BindingGuard::bindGuarded(w, "bmChooseSaveDestination", [](const std::string& args) {
-        std::array<std::string, 4> fields;
-        json_object* values = json_tokener_parse(args.c_str());
-        bool valid = values && json_object_get_type(values) == json_type_array &&
-                     json_object_array_length(values) == fields.size();
-        for (size_t i = 0; valid && i < fields.size(); ++i) {
-            auto* value = json_object_array_get_idx(values, i);
-            valid = value && json_object_get_type(value) == json_type_string;
-            if (valid) fields[i] = json_object_get_string(value);
-        }
-        if (values) json_object_put(values);
-        if (!valid) return createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS);
+    // The `.env` file a document's secrets are read from. Args: [doc, docPath]
+    BindingGuard::bindGuardedAsync(
+        w, "bmChooseSecretsFile",
+        [textArgs, kept](const std::string& args, BindingGuard::Done done) {
+            const auto fields = textArgs(args, 2);
+            if (fields.empty()) {
+                done(createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS));
+                return;
+            }
+            const auto folder = BitsMixerBindings::secretsFolder(fields[0], fields[1]);
+            auto chosen = kept(
+                [fields](const std::string& result) {
+                    return BitsMixerBindings::rememberSecretsFile(fields[0], fields[1], result);
+                },
+                std::move(done));
+#ifdef _WIN32
+            showOpenDialogAsync("", "", folder, std::move(chosen), Pick::hidden);
+#else
+            chosen(showOpenDialog("", "", folder, Pick::hidden));
+#endif
+        });
+
+    BindingGuard::bindGuarded(w, "bmChooseSaveDestination", [textArgs](const std::string& args) {
+        const auto fields = textArgs(args, 4);
+        if (fields.empty()) return createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS);
         const auto result = showSaveDialog(fields[3], "All Files", "*.*", "", "");
         try {
             if (!BitsMixerBindings::rememberSaveDestination(fields[0], fields[1], fields[2], result))

@@ -465,6 +465,67 @@ int main(int argc, char** argv) {
     }
 #endif
 
+    {
+        // A document's .env file: read by the document it was chosen for, and by no other
+        const auto env = dir / ".env";
+        std::ofstream(env, std::ios::binary) << "A=1\n";
+        const auto ask = [&](const std::string& action, const std::string& owner,
+                             const std::string& extra = "") {
+            return docFile("{\"op\":\"" + action + "\",\"doc\":\"sheet\",\"docPath\":\"" +
+                           esc(owner) + "\"" + extra + "}");
+        };
+        const auto says = [](const std::string& reply, const std::string& text) {
+            return reply.find(text) != std::string::npos;
+        };
+        r = ask("secretsRead", doc);
+        check(ok(r) && !says(r, "path") && !says(r, "data"), "no .env file was chosen: " + r);
+        check(host.rememberSecretsFile("sheet", doc, u8s(env)), "the dialog's file is kept");
+        check(host.secretsFolder("sheet", doc) == u8s(dir), "the dialog starts where it is");
+        r = ask("secretsFile", doc);
+        check(ok(r) && says(r, "\"name\":\".env\"") && !says(r, "data"), "its name: " + r);
+        r = ask("secretsRead", doc);
+        check(says(r, "\"ready\"") && says(r, "QT0xCg=="), "its bytes: " + r);
+        const auto at = r.find("\"stamp\":\"") + 9;
+        const auto known = ",\"known\":\"" + r.substr(at, r.find('"', at) - at) + "\"";
+        r = ask("secretsRead", doc, known);
+        check(says(r, "\"same\"") && !says(r, "data"), "unchanged, it isn't read: " + r);
+        std::ofstream(env, std::ios::binary) << "A=12\n";
+        r = ask("secretsRead", doc, known);
+        check(says(r, "\"ready\"") && says(r, "QT0xMgo="), "changed, it is: " + r);
+        const auto other = u8s(dir / "other-copy.bitsmixer.bineye");
+        std::ofstream(fs::u8path(other), std::ios::binary) << "a copy";
+        host.approvePath(other);
+        r = ask("secretsFile", other);
+        check(ok(r) && !says(r, "path") && !says(r, "offer"), "a copy has none: " + r);
+        {
+            // Another program has it open for writing
+            std::ofstream writer(env, std::ios::binary | std::ios::app);
+            check(says(ask("secretsRead", doc), "\"ready\""), "one that is being written is read");
+        }
+#ifdef _WIN32
+        {
+            HANDLE held =
+                CreateFileW(env.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+            check(says(ask("secretsRead", doc), "\"locked\""), "one that is held says so");
+            CloseHandle(held);
+        }
+#else
+        const auto link = dir / "env-link";
+        fs::create_symlink(".env", link);
+        check(host.rememberSecretsFile("sheet", doc, u8s(link)) &&
+                  says(ask("secretsRead", doc), "QT0xMgo="),
+              "a link to a file is followed");
+        check(host.rememberSecretsFile("sheet", doc, u8s(env)), "and back");
+#endif
+        std::ofstream(env, std::ios::binary) << std::string((1u << 20) + 1, 'x');
+        r = ask("secretsRead", doc);
+        check(says(r, "\"tooLarge\"") && !says(r, "data"), "one over 1 MiB isn't read");
+        fs::remove(env);
+        check(says(ask("secretsRead", doc), "\"gone\""), "one that is gone says so");
+        check(ok(ask("secretsForget", doc)) && !says(ask("secretsFile", doc), "path"),
+              "given up, it is forgotten");
+    }
+
     const fs::path bound = dir / "bound.bin";
     const fs::path copied = dir / "B.bitsmixer.bineye";
     std::ofstream(copied, std::ios::binary) << "A's bytes";

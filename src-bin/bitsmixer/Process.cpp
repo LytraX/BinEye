@@ -278,6 +278,7 @@ bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& erro
                     FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
                     FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
     if (h == INVALID_HANDLE_VALUE) {
+        f.code = static_cast<long>(GetLastError());
         error = lastError("CreateFile");
         return false;
     }
@@ -688,6 +689,7 @@ static std::string stampOf(const struct stat& st) {
 bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& error) {
     int fd = ::open(lent::openable(utf8Path).c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
     if (fd < 0) {
+        f.code = errno;
         error = errnoText("open");
         return false;
     }

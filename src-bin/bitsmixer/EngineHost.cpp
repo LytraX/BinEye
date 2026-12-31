@@ -955,6 +955,67 @@ bool EngineHost::rememberSaveDestination(const std::string& doc, const std::stri
     return true;
 }
 
+bool EngineHost::rememberSecretsFile(const std::string& doc, const std::string& docPath,
+                                     const std::string& dialogPath) {
+    return impl_->destinations.choose(documentOwner(doc, docPath), links::kSecretsKey, dialogPath);
+}
+
+std::string EngineHost::secretsFolder(const std::string& doc, const std::string& docPath) {
+    try {
+        const auto now = impl_->destinations.get(documentOwner(doc, docPath), links::kSecretsKey);
+        if (!now.empty()) return links::parentOf(now);
+    } catch (const std::exception&) {
+        // The choices can't be read: the document's folder
+    }
+    return docPath.empty() ? std::string{} : links::parentOf(docPath);
+}
+
+// The most a `.env` file has: the page's parser takes no more (utils/dotenv.ts)
+constexpr uint64_t kMostSecrets = 1ull << 20;
+
+// Why a `.env` file can't be opened, of the system's `code`
+static const char* secretsRefusal(const std::string& path, long code) {
+#ifdef _WIN32
+    (void)path;
+    if (code == ERROR_SHARING_VIOLATION || code == ERROR_LOCK_VIOLATION) return "locked";
+    // Of a drive or a share that isn't there Windows says many things
+    const bool denied =
+        code == ERROR_ACCESS_DENIED || code == ERROR_LOGON_FAILURE || code == ERROR_VIRUS_INFECTED;
+    return denied ? "denied" : "gone";
+#else
+    if (code == ENOENT || code == ENOTDIR) return "gone";
+    const char* home = std::getenv("SNAP_REAL_HOME");
+    if (std::getenv("SNAP") && links::isHiddenFromSnap(path, home ? home : "")) return "snapHidden";
+    return "denied";
+#endif
+}
+
+// The reply of `secretsRead`. An editor puts a new file in the old one's place, or holds it for a
+// moment: one that isn't there or is held is tried again
+static std::string readSecrets(const std::string& path, const std::string& known) {
+    Json r = Json::object();
+    r.setB("ok", true).set("path", path).set("name", u8string(u8path(path).filename()));
+    OpenedFile f;
+    std::string error, bytes;
+    for (int attempt = 0;; ++attempt) {
+        f = OpenedFile{};
+        if (openForEngine(path, f, error)) break;
+        const std::string state = f.code ? secretsRefusal(path, f.code) : "notFile";
+        if (attempt == 3 || (state != "gone" && state != "locked"))
+            return r.set("state", state).dump();
+        std::this_thread::sleep_for(std::chrono::milliseconds(40));
+    }
+    if (!known.empty() && f.stamp == known) {
+        closeOpened(f);
+        return r.set("state", "same").dump();
+    }
+    const bool fits = f.size <= kMostSecrets;
+    const bool read = fits && readOpened(f, bytes, error);
+    closeOpened(f);
+    if (!read) return r.set("state", fits ? "denied" : "tooLarge").dump();
+    return r.set("state", "ready").set("stamp", f.stamp).set("data", Base64::encode(bytes)).dump();
+}
+
 static bool saveEntryName(const std::string& name) {
     if (name.empty() || name.size() > 720 || name.front() == ' ' || name.back() == ' ' ||
         name.back() == '.' || name.find_first_of("<>:\"/\\|?*") != std::string::npos)
@@ -1475,6 +1536,35 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         } catch (const std::exception& e) {
             done(hostError("save-choice", e.what()));
         }
+        return;
+    }
+    if (op == "secretsFile" || op == "secretsRead" || op == "secretsForget") {
+        const auto owner = documentOwner(in.str("doc"), in.str("docPath"));
+        if (owner.empty()) {
+            done(hostError("not-approved", "a .env file needs its document"));
+            return;
+        }
+        std::string path;
+        try {
+            if (op == "secretsForget")
+                d->destinations.forget(owner, links::kSecretsKey);
+            else
+                path = d->destinations.get(owner, links::kSecretsKey);
+        } catch (const std::exception& e) {
+            done(hostError("save-destinations-unreadable", e.what()));
+            return;
+        }
+        if (op == "secretsRead" && !path.empty()) {
+            // On a thread of its own: a share that is gone takes long to say so
+            std::thread([path, known = in.str("known"), done] {
+                done(readSecrets(path, known));
+            }).detach();
+            return;
+        }
+        Json r = Json::object();
+        r.setB("ok", true);
+        if (!path.empty()) r.set("path", path).set("name", u8string(u8path(path).filename()));
+        done(r.dump());
         return;
     }
     if (op == "saveCommit" || op == "saveAbort") {
