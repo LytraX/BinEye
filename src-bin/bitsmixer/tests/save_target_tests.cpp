@@ -25,8 +25,14 @@
 #endif
 #include <windows.h>
 #else
+#include <signal.h>
+#include <sys/file.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
+#ifdef __linux__
+#include <sys/xattr.h>
+#endif
 #endif
 
 namespace fs = std::filesystem;
@@ -133,7 +139,69 @@ static DWORD mappedFile(const fs::path&, const fs::path&) {
 }
 #endif
 
+// A document's file replaced again and again, by a process that is killed at some moment of it
+static int swapForever(const fs::path& target) {
+    for (char byte = 'a';; byte = byte == 'z' ? 'a' : static_cast<char>(byte + 1)) {
+        std::error_code error;
+        const auto temp = AtomicFile::reserve(target, error);
+        const bool swapped =
+            !temp.path.empty() && AtomicFile::fillStaged(temp, std::string(5000, byte), error) &&
+            AtomicFile::swapStaged(temp, target, nullptr) == AtomicFile::ReplaceResult::replaced;
+        if (!swapped) return 1;
+    }
+}
+
+class Killed {
+public:
+    Killed(const std::string& program, const fs::path& target) {
+#ifdef _WIN32
+        STARTUPINFOW start{};
+        start.cb = sizeof start;
+        std::wstring line =
+            L"\"" + fs::u8path(program).native() + L"\" --swap \"" + target.native() + L"\"";
+        started = CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr,
+                                 &start, &process) != 0;
+#else
+        pid = ::fork();
+        if (pid == 0) {
+            ::execl(program.c_str(), program.c_str(), "--swap", target.c_str(), nullptr);
+            ::_exit(1);
+        }
+        started = pid > 0;
+#endif
+    }
+    // Whether it still ran
+    bool kill() {
+        if (!started) return false;
+#ifdef _WIN32
+        const bool ran = WaitForSingleObject(process.hProcess, 0) == WAIT_TIMEOUT;
+        TerminateProcess(process.hProcess, 1);
+        WaitForSingleObject(process.hProcess, INFINITE);
+        CloseHandle(process.hProcess);
+        CloseHandle(process.hThread);
+        return ran;
+#else
+        int status = 0;
+        const bool ran = ::waitpid(pid, &status, WNOHANG) == 0;
+        if (ran) {
+            ::kill(pid, SIGKILL);
+            ::waitpid(pid, &status, 0);
+        }
+        return ran;
+#endif
+    }
+
+private:
+    bool started = false;
+#ifdef _WIN32
+    PROCESS_INFORMATION process{};
+#else
+    pid_t pid = -1;
+#endif
+};
+
 int main(int argc, char** argv) {
+    if (argc == 3 && std::strcmp(argv[1], "--swap") == 0) return swapForever(fs::u8path(argv[2]));
     // The host starts its engine as this program with --engine (closing a file closes the engine's
     // handle first): no engine here, so that start ends at once
     for (int i = 1; i < argc; ++i)
@@ -1029,6 +1097,208 @@ int main(int argc, char** argv) {
     r = request("saveOpen", doc);
     check(ok(r) && !ok(finish("saveCommit", r)) && slurp(blocked / "keep") == "keep these bytes",
           "a failed replacement keeps the destination as it was");
+
+    // The document's own file, open here, written anew by a Save
+    {
+        const fs::path folder = dir / "own";
+        const fs::path file = folder / "own.bitsmixer.bineye";
+        const std::string path = u8s(file);
+        fs::create_directories(folder);
+        const auto write = [](const fs::path& to, const std::string& text) {
+            std::ofstream(to, std::ios::binary) << text;
+        };
+        write(file, "the old document");
+        host.approvePath(path);
+        const auto openIt = [&] {
+            return docFile("{\"op\":\"open\",\"path\":\"" + esc(path) + "\"}");
+        };
+        std::string own = fileId(openIt());
+        const auto anew = [&](const std::string& id) {
+            return docFile("{\"op\":\"open\",\"path\":\"" + esc(path) +
+                           "\",\"create\":true,\"target\":\"save\",\"own\":\"" + esc(id) + "\"}");
+        };
+        const auto leftBeside = [&] {
+            size_t n = 0;
+            for (const auto& entry : fs::directory_iterator(folder))
+                n += AtomicFile::isTemp(u8s(entry.path().filename()));
+            return n;
+        };
+        const auto cannot = [&](const std::string& reply, const std::string& bytes) {
+            return !ok(reply) && reply.find("cannot-replace") != std::string::npos &&
+                   leftBeside() == 0 && slurp(file) == bytes;
+        };
+        r = anew("d99999");
+        check(cannot(r, "the old document"), "only the file that is open is written anew: " + r);
+        r = anew(own);
+        check(ok(r) && leftBeside() == 1 && slurp(file) == "the old document",
+              "a new file is made beside it: " + r);
+        check(ok(done("saveAbort", r)) && leftBeside() == 0 && slurp(file) == "the old document",
+              "a save that stops leaves the old one");
+
+#ifdef _WIN32
+        write(file.native() + L":Zone.Identifier", "[ZoneTransfer]");
+        write(file.native() + L":note", "a stream");
+        const auto run = [](const std::wstring& what) {
+            return _wsystem((L"\"" + what + L" >nul\"").c_str()) == 0;
+        };
+        const auto quoted = L"\"" + file.native() + L"\"";
+        check(run(L"icacls " + quoted + L" /inheritance:d") &&
+                  run(L"icacls " + quoted + L" /grant *S-1-5-19:(R)") &&
+                  run(L"attrib +h " + quoted),
+              "the file has rights and attributes of its own");
+        const auto times = [&] {
+            WIN32_FILE_ATTRIBUTE_DATA data{};
+            GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &data);
+            return data;
+        };
+        const auto rightsOf = [&] {
+            const fs::path list = dir / "rights.txt";
+            _wsystem((L"\"icacls " + quoted + L" > \"" + list.native() + L"\"\"").c_str());
+            return slurp(list);
+        };
+        const auto before = times();
+        const std::string rights = rightsOf();
+#else
+        const auto stateOf = [&] {
+            struct stat now{};
+            ::stat(file.c_str(), &now);
+            return now;
+        };
+        ::chmod(file.c_str(), 0640);
+#ifdef __linux__
+        ::setxattr(file.c_str(), "user.note", "a value", 7, 0);
+#endif
+        const auto before = stateOf();
+#endif
+        r = anew(own);
+        check(ok(r) && ok(done("saveCommit", r)) && leftBeside() == 0 && slurp(file).empty(),
+              "a save that finishes puts it in the old one's place, which is open here: " + r);
+#ifdef _WIN32
+        const auto after = times();
+        check((after.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) &&
+                  CompareFileTime(&after.ftCreationTime, &before.ftCreationTime) == 0,
+              "with its attributes and its creation time");
+        check(!rights.empty() && rightsOf() == rights, "its access list: " + rights);
+        check(slurp(file.native() + L":Zone.Identifier") == "[ZoneTransfer]" &&
+                  slurp(file.native() + L":note") == "a stream",
+              "and its streams");
+#else
+        const auto after = stateOf();
+        check((after.st_mode & 07777) == 0640 && after.st_uid == before.st_uid &&
+                  after.st_gid == before.st_gid && after.st_ino != before.st_ino,
+              "with its mode and its owner");
+#ifdef __linux__
+        char value[8] = {};
+        check(::getxattr(file.c_str(), "user.note", value, sizeof value) == 7 &&
+                  std::string(value) == "a value",
+              "and its attributes");
+#endif
+#endif
+        r = docFile("{\"op\":\"sameFile\",\"file\":\"" + esc(own) + "\",\"path\":\"" + esc(path) +
+                    "\"}");
+        check(isAt(r, "other"), "the file open here is the one before: " + r);
+        r = anew(own);
+        check(cannot(r, ""), "which isn't written anew any more: " + r);
+        const std::string next = fileId(openIt());
+        check(!next.empty() && next != own &&
+                  ok(docFile("{\"op\":\"close\",\"file\":\"" + esc(own) + "\"}")),
+              "the new one opens, and the one before closes");
+        own = next;
+
+        // A working copy is written anew in the same way
+        const auto work = [&](const std::string& more) {
+            return docFile("{\"op\":\"work\",\"doc\":\"sheet\",\"docPath\":\"\"" + more + "}");
+        };
+        const fs::path workFile = dir / "work" / "sheet.bitsmixer.bineye";
+        r = work(",\"create\":true");
+        const std::string worked = fileId(r);
+        r = work(",\"own\":\"" + worked + "\"");
+        check(ok(r) && ok(done("saveCommit", r)), "a working copy is replaced: " + r);
+        r = work("");
+        check(ok(r) && fileId(r) != worked && stagedIn(dir / "work") == 0,
+              "and the new one opens: " + r);
+        docFile("{\"op\":\"close\",\"file\":\"" + esc(worked) + "\"}");
+        check(ok(docFile("{\"op\":\"workRemove\",\"doc\":\"sheet\",\"docPath\":\"\"}")) &&
+                  !fs::exists(workFile),
+              "it goes as any other");
+
+        // Another program puts its own file there while the new one is written
+        r = anew(own);
+        const fs::path aside = folder / "aside";
+        fs::rename(file, aside);
+        write(file, "another program's");
+        const std::string late = done("saveCommit", r);
+        check(ok(r) && cannot(late, "another program's"), "another file is left alone: " + late);
+        fs::remove(file);
+        r = anew(own);
+        check(!ok(r) && r.find("cannot-replace") != std::string::npos && !fs::exists(file) &&
+                  leftBeside() == 0,
+              "a file that is gone isn't made again: " + r);
+        fs::rename(aside, file);
+
+        const fs::path otherName = folder / "other-name";
+        std::error_code linkError;
+        fs::create_hard_link(file, otherName, linkError);
+        r = anew(own);
+        check(!linkError && cannot(r, ""), "nor is one with another name replaced: " + r);
+        fs::remove(otherName);
+
+#ifdef _WIN32
+        const auto hold = [&](DWORD share) {
+            return CreateFileW(file.c_str(), GENERIC_READ, share, nullptr, OPEN_EXISTING, 0,
+                               nullptr);
+        };
+        HANDLE other = hold(FILE_SHARE_READ | FILE_SHARE_WRITE);
+        r = anew(own);
+        check(other != INVALID_HANDLE_VALUE && cannot(r, ""),
+              "nor one that another program holds: " + r);
+        CloseHandle(other);
+        r = anew(own);
+        other = hold(FILE_SHARE_READ | FILE_SHARE_WRITE);
+        const std::string held = done("saveCommit", r);
+        check(ok(r) && other != INVALID_HANDLE_VALUE && cannot(held, ""),
+              "also when it comes while the new one is written: " + held);
+        CloseHandle(other);
+        other = hold(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE);
+        r = anew(own);
+        check(other != INVALID_HANDLE_VALUE && ok(r) && ok(done("saveAbort", r)),
+              "one that lets it be deleted does no harm: " + r);
+        CloseHandle(other);
+        run(L"attrib -h " + quoted);
+        const std::wstring in = L"icacls \"" + folder.native() + L"\"";
+        check(run(in + L" /deny *S-1-1-0:(WD)"), "the folder allows no new file");
+        r = anew(own);
+        check(cannot(r, ""), "nothing is made there: " + r);
+        run(in + L" /remove:d *S-1-1-0");
+#else
+        if (::geteuid() != 0) {
+            fs::permissions(folder, fs::perms::owner_read | fs::perms::owner_exec);
+            r = anew(own);
+            check(cannot(r, ""), "a folder that allows no new file: " + r);
+            fs::permissions(folder, fs::perms::owner_all);
+        }
+#endif
+        docFile("{\"op\":\"close\",\"file\":\"" + esc(own) + "\"}");
+
+        // Killed at any moment, one of both is there whole
+        const auto isWhole = [&] {
+            const std::string now = slurp(file);
+            return now.size() == 5000 && now.find_first_not_of(now[0]) == std::string::npos;
+        };
+        write(file, std::string(5000, '0'));
+        int unharmed = 0, ran = 0;
+        const int rounds = 60;
+        for (int round = 0; round < rounds; ++round) {
+            Killed writer(argv[0], file);
+            std::this_thread::sleep_for(std::chrono::microseconds(40000 + round * 377 % 5000));
+            ran += writer.kill();
+            unharmed += isWhole();
+        }
+        check(ran == rounds && unharmed == rounds && slurp(file)[0] != '0',
+              "killed " + std::to_string(ran) + " times, whole " + std::to_string(unharmed));
+        AtomicFile::sweepAbandoned(file);
+        check(leftBeside() == 0, "what the killed ones left goes with the next save");
+    }
 
 #ifdef BM_SAVE_TARGET_TEST_HOOKS
 #ifdef _WIN32
