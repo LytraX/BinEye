@@ -184,6 +184,14 @@ bool isLeftOut(const ModelNode& n, const std::string& port) {
     return false;
 }
 
+bool hasLeftOutWire(const Body& body) {
+    return std::any_of(body.nodes.begin(), body.nodes.end(), [&](const ModelNode& n) {
+        return std::any_of(n.ins.begin(), n.ins.end(), [&](const auto& in) {
+            return isLeftOut(*body.node(in.second.node), in.second.port);
+        });
+    });
+}
+
 class Maker {
 public:
     explicit Maker(uint32_t seed) : random_(seed) {}
@@ -654,10 +662,10 @@ bool isBare(const json& status) {
         if (status.contains(fact)) return false;
     if (status.contains("total") && status["total"] != 100) return false;
     if (!status.contains("error")) return true;
-    // These name nodes, ports and parameters, not values
+    // These name nodes, ports, parameters and types, not values
     static const std::set<std::string> ofTheGraph = {
-        "inputMissing",  "bypassNoValue", "repeatNoPair",    "paramType",
-        "secretMissing", "covered",       "graphUnknownNode"};
+        "inputMissing",  "bypassNoValue", "repeatNoPair",     "paramType",
+        "secretMissing", "covered",       "graphUnknownNode", "graphTypeMismatch"};
     const std::string key = status["error"]["key"];
     const bool isOfTheGraph = ofTheGraph.count(key.substr(key.rfind('.') + 1)) > 0;
     for (auto& [name, value] : status["error"]["values"].items()) {
@@ -770,9 +778,14 @@ std::map<std::string, json> openFacts(Asker& asker, const Sheet& s) {
             asked[asker.ask(o.path, o.port, {}, o.grouped ? k : 0, o.grouped ? k : 0)] =
                 o.path + "." + o.port + " at " + std::to_string(k);
     }
-    for (auto& [rid, r] : asker.answers()) facts[asked[rid]] = r;
+    // That two items are equal, a secret's and another's, isn't covered
+    const auto withoutReused = [](json fact) {
+        if (fact.contains("lift")) fact["lift"].erase("reused");
+        return fact;
+    };
+    for (auto& [rid, r] : asker.answers()) facts[asked[rid]] = withoutReused(r);
     for (auto& node : nodes) {
-        json status = asker.status(node);
+        json status = withoutReused(asker.status(node));
         // What is covered is asked by neither session, so how far it is says nothing
         if (!status.contains("covered")) facts[node] = std::move(status);
     }
@@ -894,7 +907,13 @@ void modelTests(Tally& t, const std::string& spillRoot) {
             for (auto& c : asker.session.takeCompletions()) waiting.erase(c.rid);
             json command{{"cmd", "edit"}};
             command[edit->is_array() ? "edits" : "edit"] = *edit;
-            asker.session.command(command);
+            try {
+                asker.session.command(command);
+            } catch (const InputError&) {
+                // A load takes such a wire, and no edit before it: the page then loads the sheet
+                if (!hasLeftOutWire(s.body)) throw;
+                asker.session.command({{"cmd", "load"}, {"graph", graphOf(s)}});
+            }
             std::map<std::string, Ids> now;
             for (auto& o : outputsOf(s)) now[o.path + "." + o.port] = o.secrets;
             for (auto& [rid, r] : asker.answers()) {
@@ -1064,7 +1083,7 @@ void wayTests(Tally& t, const std::string& spillRoot) {
     // A wire from an output that is left out refuses the whole definition: nothing in it is there
     json refusedChain{
         {"nodes", {{"key", secret({{"hex", "01"}})}, {"n", {{"type", "chain"}, {"chain", "d"}}}}},
-        {"wires", {wire("key.out", "n.i")}}};
+        {"wires", json::array({wire("key.out", "n.i")})}};
     refusedChain["chains"]["d"] = {
         {"nodes",
          {{"in", {{"type", "chainInput"}, {"port", "i"}, {"valueType", "bytes"}}},
