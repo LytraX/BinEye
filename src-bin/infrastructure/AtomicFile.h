@@ -88,6 +88,8 @@ void setStagingDenied(bool denied);
 // reason in `error` when it's given, when nothing was replaced.
 bool write(const std::filesystem::path& target, std::string_view bytes,
            std::string* error = nullptr, const std::function<void()>& beforeReplace = {});
+// The same, and on POSIX no other user may read the file
+bool writePrivate(const std::filesystem::path& target, std::string_view bytes);
 
 // A name a write's temp file has
 bool isTemp(std::string_view name);

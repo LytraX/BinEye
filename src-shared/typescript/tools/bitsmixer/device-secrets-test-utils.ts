@@ -134,6 +134,7 @@ export function fakeDeviceSecrets(
       }
       case 'unlock':
         if (disk.trouble || disk.file?.by !== 'password') return said();
+        if (request.password === undefined) return said();
         if (request.password !== disk.file.password) return refuse('wrongPassword');
         held = disk.file.key;
         return said();
