@@ -463,6 +463,17 @@ export default {
       forgetText: 'What needs it waits until you type it again.',
       forgetConfirm: 'Forget',
       another: 'Type another value…',
+      // An Input made one, on the desktop
+      make: {
+        open: 'Make this a secret…',
+        title: 'Make this a secret',
+        name: 'Name',
+        keep: 'Keep it on this device',
+        note: 'After the next Save it’s no longer in this document. Older copies of the file still have it. You can’t undo this.',
+        confirm: 'Make it a secret',
+        tooLong: 'The value is too long for a secret.',
+        unread: 'The value can’t be read right now.',
+      },
       // Its value kept on this device, on the desktop (the rest: ui.secrets)
       device: {
         keep: 'Keep on this device',

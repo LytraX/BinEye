@@ -1,10 +1,12 @@
 /** The Secret node: how its value is read, and what the engine's graph has of it */
-import type { SecretNodeDoc } from '../../../format/bitsmixer/schema';
+import { SECRET_NAME, type SecretNodeDoc } from '../../../format/bitsmixer/schema';
 import { base64ToBytes } from '../../../utils/base64';
 import { bytesToHex, hexToBytes, parseHexInput } from '../../../utils/hex';
 import type { BmNode } from '../client/types';
 import type { FlowSheet } from './ports';
 import type { BmUiNode } from './sheet';
+
+const SECRET_NAME_MAX = 64;
 
 export type SecretForm = SecretNodeDoc['form'];
 export const SECRET_FORMS: readonly SecretForm[] = ['text', 'hex', 'base64'];
@@ -58,6 +60,24 @@ export function secretInput(
     secret: true,
     value: bytes ? { hex: bytesToHex(bytes), valueType } : { missing: name, valueType },
   };
+}
+
+/** A secret's name out of another node's, as such names are written: "API key" is API_KEY */
+export function secretNameFrom(name: string, isTaken: (name: string) => boolean): string {
+  const words = name
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^A-Za-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '')
+    .toUpperCase();
+  let base = words || 'SECRET';
+  if (/^\d/.test(base)) base = `_${base}`;
+  if (SECRET_NAME.test(name)) base = name;
+  for (let k = 1; ; k++) {
+    const end = k === 1 ? '' : `_${k}`;
+    const made = base.slice(0, SECRET_NAME_MAX - end.length) + end;
+    if (!isTaken(made)) return made;
+  }
 }
 
 /** A new secret's name: one that no secret here has, as two with one name are one secret */

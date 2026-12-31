@@ -20,6 +20,22 @@ export function editedName(node: BmUiNode): string {
 }
 
 /**
+ * Why a node of a sheet can't become a secret of its own with this name, or null: on the sheet no
+ * other node has it, and in the document no other secret, as two with one name are one
+ */
+export function newSecretRefusal(
+  name: string,
+  id: string,
+  nodes: readonly BmUiNode[],
+  otherSheets: readonly BmUiNode[]
+): NameRefusal | null {
+  if (!SECRET_NAME.test(name)) return { key: 'ui.names.secretName', values: {} };
+  const isTaken = [...nodes, ...otherSheets].some(n => n.kind === 'secret' && n.name === name);
+  if (isTaken) return { key: 'ui.names.secretTaken', values: { name } };
+  return nameRefusalOf(name, namesOf(nodes, storedName, id), 'nodeTaken');
+}
+
+/**
  * What naming a node `text` does: its name, none taking it away, on the node or its chain port
  * (`port`); why it can't, or null where nothing changes (a port keeps the name it has)
  */

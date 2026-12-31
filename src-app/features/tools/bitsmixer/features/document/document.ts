@@ -1611,13 +1611,14 @@ export class Documents {
     const { saveAnew, ...rest }: WorkManifest = manifest;
     this.saveAnew = saveAnew === true;
     // The window may have ended before the working copy was written anew
-    if (this.saveAnew) void this.leaveNothingOld().catch((error: unknown) => this.fail(error));
+    if (this.saveAnew) void this.leaveNothingOld();
     return rest;
   }
 
   /**
    * What was taken out of the sheet is to be nowhere any more: it leaves the working copy now, and
-   * the file with the next Save. The sheet, its sources and its history no longer have it
+   * the file with the next Save. The sheet, its sources and its history no longer have it. What
+   * goes wrong is said here
    */
   leaveNothingOld(): Promise<void> {
     return this.run(async () => {
@@ -1630,7 +1631,7 @@ export class Documents {
       await this.workAnew().catch((error: unknown) =>
         console.warn('bitsmixer: the working copy goes with the next Save only', error)
       );
-    });
+    }).catch((error: unknown) => this.fail(error));
   }
 
   /**
