@@ -279,19 +279,32 @@ export function copiesInPlace(
     ...end,
     node: placed.ids.get(end.node) ?? end.node,
   });
+  /** The Reroute that gives `from`, the one before it, and so on: a loop's once */
+  const reroutesTo = function* ({ node }: PortRef, wireInto: (node: string) => BmEdge | undefined) {
+    const seen = new Set<string>();
+    for (let id: string | undefined = node; id !== undefined; id = wireInto(id)?.from.node) {
+      if (nodes.get(id)?.kind !== 'reroute' || seen.has(id)) return;
+      seen.add(id);
+      yield id;
+    }
+  };
   /** Whether a Reroute left behind brings what a copy gives out */
   const bringsCopies = (from: PortRef): boolean => {
-    const wire =
-      nodes.get(from.node)?.kind === 'reroute' && edges.find(e => e.to.node === from.node);
-    return !!wire && (copies.has(wire.from.node) || bringsCopies(wire.from));
+    const wireInto = (node: string) => edges.find(e => e.to.node === node);
+    for (const reroute of reroutesTo(from, wireInto)) {
+      const wire = wireInto(reroute);
+      if (wire && copies.has(wire.from.node)) return true;
+    }
+    return false;
   };
   /** What a copied Reroute's wire comes from, past any others before it */
-  const comesFrom = ({ node }: PortRef): PortRef | undefined => {
-    if (nodes.get(node)?.kind !== 'reroute') return undefined;
-    const outside = into.find(e => ofCopy(e.to).node === node);
-    if (outside) return outside.from;
-    const inside = placed.edges.find(e => e.to.node === node);
-    return inside && comesFrom(inside.from);
+  const comesFrom = (from: PortRef): PortRef | undefined => {
+    const wireInto = (node: string) => placed.edges.find(e => e.to.node === node);
+    for (const reroute of reroutesTo(from, wireInto)) {
+      const outside = into.find(e => ofCopy(e.to).node === reroute);
+      if (outside) return outside.from;
+    }
+    return undefined;
   };
   /** Free, or with the wire that joined the two ends when the Reroute between them was cut */
   const isFree = (to: PortRef, from: PortRef): boolean => {

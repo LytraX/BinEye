@@ -1,5 +1,6 @@
 import type { Edge, PortRef } from '../../../format/words';
 import type { BmChain } from '../client/types';
+import { walkDeep, type DeepWalk } from '../../../utils/deep-walk';
 import { bypassPair, isBypassPair, type OpSpec } from '../op-spec';
 import { isList, itemOf, liftOutputs, typing, type NoListOf, type Typing } from '../list-types';
 import { bypassRules } from './bypass';
@@ -296,10 +297,22 @@ export function portRules(specOf: OpLookup) {
    * into a single-value port), an output that follows an input (Split, Item at) or a parameter
    * (Query's Values), a bypassed pair's output its input's type. Memoised per sheet
    */
-  function flowOf(sheet: FlowSheet, nodeId: string, seen = new Set<string>()): NodeFlow {
+  function flowOf(sheet: FlowSheet, nodeId: string): NodeFlow {
     const memo = memoOf(sheet);
     const known = memo.get(nodeId);
     if (known) return known;
+    const seen = new Set<string>();
+    const walk = (id: string) => flowWalk(sheet, id, memo, seen);
+    return walkDeep(walk(nodeId), walk, id => memo.get(id));
+  }
+
+  /** `flowOf` of one node, from the flows of the nodes wired into it. `seen`: the nodes begun */
+  function* flowWalk(
+    sheet: FlowSheet,
+    nodeId: string,
+    memo: Map<string, NodeFlow>,
+    seen: Set<string>
+  ): DeepWalk<string, NodeFlow> {
     const node = nodeIn(sheet.nodes, nodeId);
     const fixed: NodeFlow = { typing: null, outputs: {} };
     if (!node || seen.has(nodeId)) return fixed;
@@ -308,20 +321,22 @@ export function portRules(specOf: OpLookup) {
     // The Reroute: its output carries whatever feeds its input; with nothing on it, `any`
     if (node.kind === 'reroute') {
       const e = edgeTo(sheet.edges, { node: nodeId, port: 'in' });
-      fixed.outputs.out = e ? outputTypeOf(sheet, e.from, seen) : 'any';
-      if (e && !typeKnown(sheet, e.from, seen)) fixed.unknown = new Set(['out']);
+      const from = e && (yield e.from.node);
+      fixed.outputs.out = from ? typeAt(from, e.from.port) : 'any';
+      if (from && !isKnownAt(from, e.from.port)) fixed.unknown = new Set(['out']);
       memo.set(nodeId, fixed);
       return fixed;
     }
     // A Tree view on a list: each pin is an item, of the list's item type
     if (node.kind === 'monitor.tree') {
       const e = edgeTo(sheet.edges, { node: nodeId, port: MONITOR_IN });
-      const item = e ? itemOf(outputTypeOf(sheet, e.from, seen)) : null;
+      const from = e && (yield e.from.node);
+      const item = from ? itemOf(typeAt(from, e.from.port)) : null;
       if (item) for (const p of node.pins) fixed.outputs[p.id] = item;
-      if (e && !typeKnown(sheet, e.from, seen)) fixed.unknown = new Set(node.pins.map(p => p.id));
+      if (from && !isKnownAt(from, e.from.port)) fixed.unknown = new Set(node.pins.map(p => p.id));
     }
     if (node.kind === 'chain') {
-      const flow = chainFlow(sheet, node, fixed, seen);
+      const flow = yield* chainFlow(sheet, node, fixed);
       memo.set(nodeId, flow);
       return flow;
     }
@@ -338,11 +353,12 @@ export function portRules(specOf: OpLookup) {
     const inputs: Record<string, string> = {};
     const unsure = new Set<string>();
     for (const e of edgesInto(sheet.edges, nodeId)) {
-      if (!typeKnown(sheet, e.from, seen)) {
+      const from = yield e.from.node;
+      if (!isKnownAt(from, e.from.port)) {
         unsure.add(e.to.port);
         continue;
       }
-      const carried = outputTypeOf(sheet, e.from, seen);
+      const carried = typeAt(from, e.from.port);
       const port = portsOf(node).find(p => p.id === e.to.port && p.direction === 'in');
       const op = converterOpFor(carried, port?.type, port?.accepts);
       inputs[e.to.port] = typeGiven(carried, op && activeConverter(e, op));
@@ -365,22 +381,22 @@ export function portRules(specOf: OpLookup) {
    * output gives a list or is left out, as an op's. A bypassed instance's pair gives what its input
    * gets.
    */
-  function chainFlow(
+  function* chainFlow(
     sheet: FlowSheet,
     node: Extract<BmUiNode, { kind: 'chain' }>,
-    fixed: NodeFlow,
-    seen: Set<string>
-  ): NodeFlow {
+    fixed: NodeFlow
+  ): DeepWalk<string, NodeFlow> {
     const ports = portsOf(node);
     const inputs: Record<string, string> = {};
     const liftedPorts: string[] = [];
     const unsure = new Set<string>();
     for (const e of edgesInto(sheet.edges, node.id)) {
-      if (!typeKnown(sheet, e.from, seen)) {
+      const from = yield e.from.node;
+      if (!isKnownAt(from, e.from.port)) {
         unsure.add(e.to.port);
         continue;
       }
-      const carried = outputTypeOf(sheet, e.from, seen);
+      const carried = typeAt(from, e.from.port);
       const port = ports.find(p => p.id === e.to.port && p.direction === 'in');
       const op = converterOpFor(carried, port?.type, port?.accepts);
       inputs[e.to.port] = typeGiven(carried, op && activeConverter(e, op));
@@ -406,9 +422,14 @@ export function portRules(specOf: OpLookup) {
     };
   }
 
+  const typeAt = (flow: NodeFlow, port: string): string => flow.outputs[port] ?? 'bytes';
+
+  const isKnownAt = ({ outputs, unknown }: NodeFlow, port: string): boolean =>
+    port in outputs && !unknown?.has(port);
+
   /** The type an output port gives in this sheet (`flowOf`) */
-  function outputTypeOf(sheet: FlowSheet, from: PortRef, seen?: Set<string>): string {
-    return flowOf(sheet, from.node, seen).outputs[from.port] ?? 'bytes';
+  function outputTypeOf(sheet: FlowSheet, from: PortRef): string {
+    return typeAt(flowOf(sheet, from.node), from.port);
   }
 
   /** Why an output of a node run per item has no value (`Typing`'s `leftOut`), or null */
@@ -421,9 +442,8 @@ export function portRules(specOf: OpLookup) {
    * Whether this build can tell the type an output gives: not an opaque node's, an op's it doesn't
    * have, a port's a newer version added, nor what gives on the value of one (a reroute, First)
    */
-  function typeKnown(sheet: FlowSheet, from: PortRef, seen?: Set<string>): boolean {
-    const { outputs, unknown } = flowOf(sheet, from.node, seen);
-    return from.port in outputs && !unknown?.has(from.port);
+  function typeKnown(sheet: FlowSheet, from: PortRef): boolean {
+    return isKnownAt(flowOf(sheet, from.node), from.port);
   }
 
   /**
@@ -470,19 +490,62 @@ export function portRules(specOf: OpLookup) {
       );
   }
 
+  /** What `missingInput` is asked of: a node, or one port or output of it */
+  interface Asked {
+    node: string;
+    port?: string;
+    output?: string;
+  }
+
+  /** A walk up the wires that asks `missingInput` of the nodes before */
+  type Missing<R> = Generator<Asked, R, string | null>;
+
+  const askedKey = (sheet: BmSheet, { node, port, output }: Asked): string =>
+    JSON.stringify([
+      node,
+      port ?? null,
+      nodeIn(sheet.nodes, node)?.kind === 'chain' ? output : null,
+    ]);
+
+  /** Runs a walk with the answers found so far (`facts.known`), or none */
+  function answer<R>(sheet: BmSheet, facts: ValueFacts, ask: (facts: ValueFacts) => Missing<R>): R {
+    const known = facts.known ?? new Map<string, string | null>();
+    const all = { ...facts, known };
+    let given!: R;
+    walkDeep(
+      (function* (): Missing<string | null> {
+        given = yield* ask(all);
+        return null;
+      })(),
+      asked => missingWalk(sheet, asked, all, known),
+      asked => known.get(askedKey(sheet, asked))
+    );
+    return given;
+  }
+
   /** A chain's ports with nothing in them: a needed input with no wire, or a wire that brings nothing */
   function emptyPorts(
     sheet: BmSheet,
     node: Extract<BmUiNode, { kind: 'chain' }>,
     facts: ValueFacts = {}
   ): string[] {
+    return answer(sheet, facts, all => emptyPortsWalk(sheet, node, all));
+  }
+
+  function* emptyPortsWalk(
+    sheet: BmSheet,
+    node: Extract<BmUiNode, { kind: 'chain' }>,
+    facts: ValueFacts
+  ): Missing<string[]> {
     const needed = chainPorts(node.definition)
       .inputs.filter(p => !p.default)
       .map(p => p.port);
     const promoted = facts.promoted?.(node.id) ?? [];
-    return [...new Set([...needed, ...wiredPorts(sheet, node), ...promoted])].filter(
-      port => promoted.includes(port) || portEmpty(sheet, { node: node.id, port }, facts)
-    );
+    const empty: string[] = [];
+    for (const port of new Set([...needed, ...wiredPorts(sheet, node), ...promoted]))
+      if (promoted.includes(port) || (yield* portEmpty(sheet, { node: node.id, port }, facts)))
+        empty.push(port);
+    return empty;
   }
 
   /** Whether a chain's port has nothing wired into it and a default to take */
@@ -495,9 +558,9 @@ export function portRules(specOf: OpLookup) {
   }
 
   /** Whether what's asked for has no value: nothing is wired into the port, or `wireEmpty` */
-  function portEmpty(sheet: BmSheet, to: PortRef, facts: ValueFacts): boolean {
+  function* portEmpty(sheet: BmSheet, to: PortRef, facts: ValueFacts): Missing<boolean> {
     const edge = edgeTo(sheet.edges, to);
-    return !edge || wireEmpty(sheet, edge, facts);
+    return !edge || (yield* wireEmptyWalk(sheet, edge, facts));
   }
 
   /**
@@ -505,6 +568,10 @@ export function portRules(specOf: OpLookup) {
    * inputs and parameters, a chain's ports, a view, a Check's letter, a Report's slot
    */
   function wireEmpty(sheet: BmSheet, edge: BmEdge, facts: ValueFacts = {}): boolean {
+    return answer(sheet, facts, all => wireEmptyWalk(sheet, edge, all));
+  }
+
+  function* wireEmptyWalk(sheet: BmSheet, edge: BmEdge, facts: ValueFacts): Missing<boolean> {
     // A newer BinEye's converter on the wire: this build doesn't run it
     if (edge.converter?.raw) return true;
     const from = nodeIn(sheet.nodes, edge.from.node);
@@ -512,8 +579,7 @@ export function portRules(specOf: OpLookup) {
     const pair = passingPair(from);
     if (pair && edge.from.port !== pair.to) return true;
     if (leftOutAt(sheet, edge.from)) return true;
-    if (missingInput(sheet, edge.from.node, facts, { output: edge.from.port }) !== null)
-      return true;
+    if ((yield { node: edge.from.node, output: edge.from.port }) !== null) return true;
     // A Tree monitor's pin with no value (not in this data, no data, a wrong kind, several
     // matches): its wire stays and gives what an unwired input gives
     if (from?.kind === 'monitor.tree') return facts.pin?.(from.id, edge.from.port) === false;
@@ -536,14 +602,22 @@ export function portRules(specOf: OpLookup) {
     /** `port` asks of this one port of the node, a Check's letter or a parameter, and no other */
     { port, output }: { port?: string; output?: string } = {}
   ): string | null {
-    const known = facts.known ?? new Map<string, string | null>();
-    const node = nodeIn(sheet.nodes, nodeId);
-    const key = JSON.stringify([nodeId, port ?? null, node?.kind === 'chain' ? output : null]);
-    const found = known.get(key);
-    if (found !== undefined) return found;
+    return answer(sheet, facts, function* (): Missing<string | null> {
+      return yield { node: nodeId, port, output };
+    });
+  }
+
+  function* missingWalk(
+    sheet: BmSheet,
+    asked: Asked,
+    facts: ValueFacts,
+    known: Map<string, string | null>
+  ): Missing<string | null> {
+    const node = nodeIn(sheet.nodes, asked.node);
+    const key = askedKey(sheet, asked);
     // Met again on its own way up, in a loop
     known.set(key, null);
-    const missing = node ? missingOf(sheet, node, { ...facts, known }, port, output) : null;
+    const missing = node ? yield* missingOf(sheet, node, facts, asked) : null;
     known.set(key, missing);
     return missing;
   }
@@ -569,13 +643,12 @@ export function portRules(specOf: OpLookup) {
     return waits(sheet, nodeId, facts).every(port => port !== null);
   }
 
-  function missingOf(
+  function* missingOf(
     sheet: BmSheet,
     node: BmUiNode,
     facts: ValueFacts,
-    onlyPort: string | undefined,
-    output: string | undefined
-  ): string | null {
+    { port: onlyPort, output }: Asked
+  ): Missing<string | null> {
     const { source = () => true, boundary = () => true, promoted } = facts;
     if (node.kind === 'file' || node.kind === 'input' || node.kind === 'input.list')
       return source(node.source) ? null : FILE_OUT;
@@ -585,13 +658,14 @@ export function portRules(specOf: OpLookup) {
     if (node.kind === 'opaque') return FILE_OUT;
     const empty = (port: string) => portEmpty(sheet, { node: node.id, port }, facts);
     if (onlyPort !== undefined)
-      return empty(onlyPort) || promoted?.(node.id).includes(onlyPort) ? onlyPort : null;
+      return (yield* empty(onlyPort)) || promoted?.(node.id).includes(onlyPort) ? onlyPort : null;
     // The Check monitor's outputs always have a value: a row without one counts as not passed
     if (node.kind === 'monitor.check' || node.kind === 'tree') return null;
     // Bypassed (an op, or a chain): only the input it passes on, or the default of a chain's
     const pair = passingPair(node);
-    if (pair) return empty(pair.from) && !defaulted(sheet, node, pair.from) ? pair.from : null;
-    if (node.kind === 'chain') return waitedPort(sheet, node, facts, output);
+    if (pair)
+      return (yield* empty(pair.from)) && !defaulted(sheet, node, pair.from) ? pair.from : null;
+    if (node.kind === 'chain') return yield* waitedPort(sheet, node, facts, output);
     const inputs =
       node.kind === 'monitor.diff'
         ? [DIFF_A, DIFF_B]
@@ -608,21 +682,19 @@ export function portRules(specOf: OpLookup) {
           : node.kind === 'op'
             ? (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id)
             : [];
-    return (
-      [...new Set([...inputs, ...wiredPorts(sheet, node)])].find(empty) ??
-      promoted?.(node.id)[0] ??
-      null
-    );
+    for (const port of new Set([...inputs, ...wiredPorts(sheet, node)]))
+      if (yield* empty(port)) return port;
+    return promoted?.(node.id)[0] ?? null;
   }
 
   /** The port a chain's output waits on, or null: one of its empty ports, when it's made from it */
-  function waitedPort(
+  function* waitedPort(
     sheet: BmSheet,
     node: Extract<BmUiNode, { kind: 'chain' }>,
     facts: ValueFacts,
     output: string | undefined
-  ): string | null {
-    const ports = emptyPorts(sheet, node, facts);
+  ): Missing<string | null> {
+    const ports = yield* emptyPortsWalk(sheet, node, facts);
     if (!ports.length) return null;
     const chain = sheet.chains?.graph[node.definition.hash];
     const lifted = emptyLift(sheet, node.id, ports);
@@ -670,20 +742,20 @@ export function portRules(specOf: OpLookup) {
     const wires = new Map(chain.wires.map(wire => [wire.to, wire.from]));
     const given = new Map<string, boolean>();
     /** Whether an inner node's output, `node.port`, has none */
-    const empty = (end: string): boolean => {
-      const known = given.get(end);
-      if (known !== undefined) return known;
+    const empty = (end: string): boolean =>
+      given.get(end) ?? walkDeep(emptyWalk(end), emptyWalk, from => given.get(from));
+    function* emptyWalk(end: string): DeepWalk<string, boolean> {
       given.set(end, false);
       const dot = end.lastIndexOf('.');
-      const value = without(end.slice(0, dot), end.slice(dot + 1));
+      const value = yield* without(end.slice(0, dot), end.slice(dot + 1));
       given.set(end, value);
       return value;
-    };
-    const wireInto = (to: string): boolean | null => {
+    }
+    function* wireInto(to: string): Generator<string, boolean | null, boolean> {
       const from = wires.get(to);
-      return from === undefined ? null : empty(from);
-    };
-    const without = (id: string, port: string): boolean => {
+      return from === undefined ? null : yield from;
+    }
+    function* without(id: string, port: string): DeepWalk<string, boolean> {
       const node = chain.nodes[id];
       if (!node || node.type === 'input') return false;
       if (node.type === 'chainInput') return ports.includes(node.port);
@@ -699,31 +771,33 @@ export function portRules(specOf: OpLookup) {
           const pair = enginePair(inner);
           if (!pair || port !== pair.to) return false;
           if (stopped.includes(pair.from)) return true;
-          return wireInto(`${id}.${pair.from}`) ?? !hasDefault(inner, pair.from);
+          return (yield* wireInto(`${id}.${pair.from}`)) ?? !hasDefault(inner, pair.from);
         }
-        const wired = Object.values(inner.nodes)
-          .flatMap(n => (n.type === 'chainInput' ? [n] : []))
-          .filter(n => wireInto(`${id}.${n.port}`) ?? !hasDefault(inner, n.port))
-          .map(n => n.port);
-        const params = inner.params.map(p => p.id).filter(p => wireInto(`${id}.${p}`));
-        const nothing = [...new Set([...stopped, ...wired, ...params])];
+        const nothing = new Set(stopped);
+        for (const n of Object.values(inner.nodes)) {
+          if (n.type !== 'chainInput') continue;
+          if ((yield* wireInto(`${id}.${n.port}`)) ?? !hasDefault(inner, n.port))
+            nothing.add(n.port);
+        }
+        for (const p of inner.params) if (yield* wireInto(`${id}.${p.id}`)) nothing.add(p.id);
         const around = definitionOfProjection(chain)?.sheet;
-        if (around && emptyLift(around, id, nothing) !== null) return true;
-        return emptyOutputs(sheet, inner, nothing, !!node.repeat).has(port);
+        if (around && emptyLift(around, id, [...nothing]) !== null) return true;
+        return emptyOutputs(sheet, inner, [...nothing], !!node.repeat).has(port);
       }
       const spec = specOf(node.op);
       if (!spec) return false;
       if (node.bypass) {
         const pair = bypassPair(spec);
-        return isBypassPair(pair) && port === pair.to && wireInto(`${id}.${pair.from}`) !== false;
+        if (!isBypassPair(pair) || port !== pair.to) return false;
+        return (yield* wireInto(`${id}.${pair.from}`)) !== false;
       }
       const goesOn = new Set(spec.inputs.flatMap(p => (p.absentWhenFailed ? [p.id] : [])));
-      return (
-        stopped.some(to => !goesOn.has(to)) ||
-        spec.inputs.some(p => !goesOn.has(p.id) && (wireInto(`${id}.${p.id}`) ?? !p.optional)) ||
-        spec.params.some(p => !!p.port && wireInto(`${id}.${p.id}`) === true)
-      );
-    };
+      if (stopped.some(to => !goesOn.has(to))) return true;
+      for (const p of spec.inputs)
+        if (!goesOn.has(p.id) && ((yield* wireInto(`${id}.${p.id}`)) ?? !p.optional)) return true;
+      for (const p of spec.params) if (p.port && (yield* wireInto(`${id}.${p.id}`))) return true;
+      return false;
+    }
     const outputs = new Set(
       chain.outputs.flatMap(({ port, from }) => (!from || empty(from) ? [port] : []))
     );

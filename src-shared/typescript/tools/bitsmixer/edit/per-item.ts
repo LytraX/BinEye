@@ -20,6 +20,7 @@ import { chainPorts } from '../projection/chain-interface';
 import { passesThrough } from '../projection/converters';
 import type { BmEdge, BmUiNode } from '../projection/sheet';
 import type { ChainDoc } from '../../../format/bitsmixer/schema';
+import { walkDeep, type DeepWalk } from '../../../utils/deep-walk';
 import { converterOf, flowOf, outputTypeOf, portsOf, typeKnown } from './wires';
 
 interface Inner {
@@ -104,27 +105,30 @@ function listsPerItem(inner: Inner): { lists: Ids; from: (node: string) => Ids }
   const look = (memo: Map<string, Ids>): Ids | true | null => {
     let whole: Ids | null = null;
     let unclear = false;
-    const from = (id: string): Ids => {
-      const known = memo.get(id);
-      if (known) return known;
+    function* from(id: string): DeepWalk<string, Ids> {
       memo.set(id, NONE);
       const node = byId.get(id);
-      const comes = node ? of(node) : NONE;
+      const comes = node ? yield* of(node) : NONE;
       memo.set(id, comes);
       return comes;
-    };
-    const of = (node: BmUiNode): Ids => {
+    }
+    function* of(node: BmUiNode): DeepWalk<string, Ids> {
       if (node.kind === 'chainInput') return lists.has(node.id) ? new Set([node.id]) : NONE;
       const into = inner.edges.filter(e => e.to.node === node.id);
-      const listed = into.filter(e => from(e.from.node).size);
+      const given = new Map<BmEdge, Ids>();
+      for (const e of into) {
+        const lists = yield e.from.node;
+        if (lists.size) given.set(e, lists);
+      }
+      const listed = [...given.keys()];
       if (!listed.length) return NONE;
-      const all = new Set(listed.flatMap(e => [...from(e.from.node)]));
+      const all = new Set([...given.values()].flatMap(lists => [...lists]));
       if (node.kind === 'reroute' || node.kind === 'chainOutput') return all;
       const typing = flowOf(inner, node.id).typing;
       const each = typing?.ok ? typing.liftedPorts : [];
       const taken = listed.filter(e => !each.includes(e.to.port));
       if (!runs(node) || taken.length) {
-        whole ??= new Set((runs(node) ? taken : listed).flatMap(e => [...from(e.from.node)]));
+        whole ??= new Set((runs(node) ? taken : listed).flatMap(e => [...(given.get(e) ?? NONE)]));
         return NONE;
       }
       const pair = passingPair(node);
@@ -138,8 +142,9 @@ function listsPerItem(inner: Inner): { lists: Ids; from: (node: string) => Ids }
       )
         unclear = true;
       return all;
-    };
-    for (const n of inner.nodes) from(n.id);
+    }
+    for (const n of inner.nodes)
+      if (!memo.has(n.id)) walkDeep(from(n.id), from, id => memo.get(id));
     return whole ?? (unclear ? null : true);
   };
   while (lists.size) {

@@ -148,6 +148,22 @@ function step(node: GraphNode | undefined, id: string): string {
   return node.name === undefined ? `${node.title} (${id})` : `${node.name} (${node.title}, ${id})`;
 }
 
+/** A node on the way up, and the one it feeds */
+interface Way {
+  id: string;
+  text: string;
+  after?: Way;
+}
+
+function* stepsOf(first: Way): Generator<Way> {
+  for (let way: Way | undefined = first; way; way = way.after) yield way;
+}
+
+function isPassed(id: string, way: Way): boolean {
+  for (const step of stepsOf(way)) if (step.id === id) return true;
+  return false;
+}
+
 /**
  * Every way up from a node to where its values begin, a line each: `website (Input, n2) → Generate
  * QR (n1).image → The QR (Image view, n3)`. A port is named where it isn't a node's only output
@@ -162,23 +178,20 @@ function pathsUp({ sheet, node }: FoundNode): { lines: string[]; more: boolean }
     return port !== undefined && (outPorts.get(id)?.size ?? 0) > 1 ? `${text}.${port}` : text;
   };
   const lines: string[] = [];
-  let more = false;
-  const walk = (id: string, after: string[], seen: ReadonlySet<string>) => {
-    if (lines.length >= PATHS_MOST) {
-      more = true;
-      return;
-    }
-    const wires = sheet.wires.filter(({ to }) => to.node === id);
-    const ways = wires.filter(({ from }) => !seen.has(from.node));
-    if (!ways.length) {
-      if (after.length > 1) lines.push(after.join(' → '));
-      return;
-    }
-    for (const { from } of ways)
-      walk(from.node, [shown(from.node, from.port), ...after], new Set([...seen, from.node]));
-  };
-  walk(node.id, [shown(node.id)], new Set([node.id]));
-  return { lines, more };
+  // The ways not gone yet, the next one last
+  const left: Way[] = [{ id: node.id, text: shown(node.id) }];
+  for (let way = left.pop(); way; way = left.pop()) {
+    if (lines.length >= PATHS_MOST) return { lines, more: true };
+    const after = way;
+    const ways = sheet.wires.filter(
+      ({ from, to }) => to.node === after.id && !isPassed(from.node, after)
+    );
+    if (!ways.length && after.after)
+      lines.push(Array.from(stepsOf(after), ({ text }) => text).join(' → '));
+    for (const { from } of ways.reverse())
+      left.push({ id: from.node, text: shown(from.node, from.port), after });
+  }
+  return { lines, more: false };
 }
 
 /** One node: what it is, what it gives, its wires each way, and the ways up to its values */
