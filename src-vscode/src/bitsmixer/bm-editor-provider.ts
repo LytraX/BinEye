@@ -7,6 +7,8 @@
  * - **Opening:** the page asks for the file (`open`), and copies it into its private file system
  *   4 MiB at a time (`read`), as the web's copy does; the engine reads the copy. A backup the same
  *   way, when VS Code restores one.
+ * - **Writing:** nothing is written for a document before its page says that it `opened` it: a page
+ *   that couldn't read the file has an empty sheet, which would replace it.
  * - **Edits:** a completed page edit carries its step id and label. VS Code calls back with
  *   that id to undo or redo it.
  * - **Save and Save As:** the page compacts the sheet into a file it serves; this side pulls it
@@ -43,6 +45,8 @@ import {
 } from './files';
 import { EditTracker, readHistoryReply, trackedSave } from './edit-model';
 import {
+  closeRecord,
+  findRecord,
   localBackupFile,
   newSideName,
   readRecord,
@@ -85,6 +89,17 @@ export class BmDocument implements vscode.CustomDocument {
   private queue: Promise<unknown> = Promise.resolve();
   /** The document's id, as the page last said it (approvals follow it at Save As) */
   docId = '';
+  /** VS Code closed the document, or is ending: what it still wants of the backups, it names */
+  closed = false;
+  /** The page said that it shows the document; until then nothing is written for it */
+  opened = false;
+  /** It has shown it since VS Code opened the document, whatever happened after */
+  shown = false;
+  /**
+   * The file that the changes shown were made over, where it may be another one by now: a backup's,
+   * and an empty file, which another program may have filled. A save asks before it replaces that
+   */
+  over: { size: number; mtime?: string } | null = null;
   /** VS Code's list of this document's steps, and whether it shows the document modified */
   tracker: EditTracker | null = null;
 
@@ -111,7 +126,15 @@ export class BmDocument implements vscode.CustomDocument {
     return p;
   }
 
+  /** A backup that the page never showed can still be found: nobody chose to lose it */
+  closeBackups(): void {
+    this.closed = true;
+    for (const file of this.live.keys()) closeRecord(file);
+    if (this.restoredRecord && this.shown) closeRecord(this.restoredRecord);
+  }
+
   dispose(): void {
+    this.closeBackups();
     this.onDispose();
   }
 }
@@ -164,6 +187,11 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     this.library = new LibraryHost(context.globalStorageUri.fsPath);
     context.subscriptions.push(
       this.changes,
+      {
+        dispose: () => {
+          for (const document of this.documents) document.closeBackups();
+        },
+      },
       // Trusting the workspace lifts Restricted Mode without reopening (VSCODE.md, "Trust")
       vscode.workspace.onDidGrantWorkspaceTrust(() =>
         this.broadcast({ event: 'trust', trusted: true })
@@ -201,21 +229,21 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
 
   // ---- the document ------------------------------------------------------------------------------
 
-  openCustomDocument(
+  async openCustomDocument(
     uri: vscode.Uri,
     openContext: vscode.CustomDocumentOpenContext,
     _token: vscode.CancellationToken
-  ): BmDocument {
-    bmLog().info(
-      `open ${uri.toString()}${openContext.backupId ? ` from the backup ${openContext.backupId}` : ''}`
-    );
+  ): Promise<BmDocument> {
+    const backupId = await this.newestBackup(uri, openContext.backupId);
+    const told = backupId === openContext.backupId ? '' : ' that VS Code didn’t name';
+    bmLog().info(`open ${uri.toString()}${backupId ? ` from the backup ${backupId}${told}` : ''}`);
     const start = this.starts.get(uri.toString());
     this.starts.delete(uri.toString());
     const onDispose = () => {
       this.documents.delete(doc);
       void doc.editor?.files.closeAll();
     };
-    const doc: BmDocument = new BmDocument(uri, openContext.backupId, onDispose, start);
+    const doc: BmDocument = new BmDocument(uri, backupId, onDispose, start);
     this.documents.add(doc);
     doc.tracker = new EditTracker(
       {
@@ -234,13 +262,35 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     return doc;
   }
 
+  /** The backup a file's document opens from: VS Code's, or a newer one that a crash left behind */
+  private async newestBackup(
+    uri: vscode.Uri,
+    named: string | undefined
+  ): Promise<string | undefined> {
+    const folder = backupPath(this.context.storageUri ?? this.context.globalStorageUri);
+    if (uri.scheme !== 'file' || !folder) return named;
+    const known = this.backupFile(named);
+    const file = await findRecord(folder, uri.toString(), known);
+    return !file || file === known ? named : vscode.Uri.file(file).toString();
+  }
+
   /** VS Code undoes or redoes a step: the page does it in its own history */
-  private moveHistory(doc: BmDocument, direction: 'undo' | 'redo', step: number): Promise<void> {
-    return (doc.tracker as EditTracker).move(direction, step, async () => {
+  private async moveHistory(
+    doc: BmDocument,
+    direction: 'undo' | 'redo',
+    step: number
+  ): Promise<void> {
+    const tracker = doc.tracker as EditTracker;
+    await tracker.move(direction, step, async () => {
       const reply = await this.channelOf(doc).ask({ op: 'history', direction, step });
       bmLog().info(`${direction} step ${step}: ${String(reply.outcome)}`);
       return readHistoryReply(reply);
     });
+    // Back at the file: VS Code forgets its backup, which a crash must not bring back
+    if (!tracker.model.modified)
+      void doc.run(async () => {
+        if (!tracker.model.modified) await this.discardBackups(doc);
+      });
   }
 
   async resolveCustomEditor(
@@ -311,9 +361,13 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
   ): Promise<Record<string, unknown>> {
     switch (req.op) {
       case 'ready':
+        doc.opened = false;
         return this.init(doc) as unknown as Record<string, unknown>;
       case 'open': {
         const p = req.what === 'document' ? doc.file : doc.restoreFrom;
+        // An older version in a comparison (`git:`), or a file system of another extension's
+        if (!p && req.what === 'document' && !doc.untitled)
+          throw new BmHostError('notOnDisk', `${doc.uri.scheme}: is no file on this computer`);
         if (!p) throw new BmHostError('missing', `no ${req.what} file`);
         const { token, size, mtime } = await files.open(p);
         return { token, size, mtime };
@@ -326,11 +380,26 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       case 'liveSources':
         files.setLiveSources(req.tokens);
         return {};
+      case 'opened':
+        // A file that has something in it is never a new sheet
+        if (req.from === 'new' && !doc.untitled) {
+          const file = doc.file && (await statFile(doc.file));
+          if (!file) throw new BmHostError('missing', 'the file is gone');
+          if (file.size > 0) throw new BmHostError('short', 'the file is not empty');
+        }
+        doc.opened = true;
+        doc.shown = true;
+        doc.over = req.from === 'file' ? null : (req.from === 'backup' && req.over) || { size: 0 };
+        // The user gave up the changes that couldn't be read
+        if (req.from !== 'backup' && doc.restoredRecord) await this.discardBackups(doc);
+        return {};
       case 'edit':
+        this.assertOpened(doc);
         bmLog().info(`step ${req.step}: ${req.label}${req.dirty ? '' : ' (clean)'}`);
         doc.tracker?.edit(req.step, req.label, req.dirty);
         return {};
       case 'unsaved':
+        this.assertOpened(doc);
         doc.tracker?.unsaved();
         return {};
       case 'pick': {
@@ -612,10 +681,10 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? os.homedir();
   }
 
-  private backupFile(doc: BmDocument): string | null {
-    if (!doc.backupId) return null;
+  private backupFile(backupId: string | undefined): string | null {
+    if (!backupId) return null;
     try {
-      return backupPath(vscode.Uri.parse(doc.backupId));
+      return backupPath(vscode.Uri.parse(backupId));
     } catch {
       return null;
     }
@@ -624,7 +693,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
   private async init(doc: BmDocument): Promise<BmInit> {
     const file = doc.file ? await statFile(doc.file) : null;
     let backup: BmInit['backup'] = null;
-    const record = this.backupFile(doc);
+    const record = this.backupFile(doc.backupId);
     if (record) {
       const r = await readRecord(record);
       const st = r ? await statFile(r.side) : null;
@@ -660,9 +729,38 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     return c;
   }
 
+  /** Whatever the page serves, nothing is written for a document that it didn't open */
+  private assertOpened(doc: BmDocument): void {
+    if (!doc.opened)
+      throw new BmHostError(
+        'not-opened',
+        `BitsMixer hasn’t opened ${baseName(doc.uri)}, so it writes nothing.`
+      );
+  }
+
+  /** Another program's version of the file is replaced only when the user says so */
+  private async askIfChanged({ over, file, uri }: BmDocument): Promise<void> {
+    const now = over && file ? await statFile(file) : null;
+    if (!over || !now) return;
+    if (now.size === over.size && (over.mtime === undefined || now.mtime === over.mtime)) return;
+    const replace = 'Replace';
+    const answer = await vscode.window.showWarningMessage(
+      `${baseName(uri)} has changed since these changes were made. Replace it?`,
+      { modal: true, detail: 'To see the file as it is now, use File: Revert File.' },
+      replace
+    );
+    if (answer !== replace) throw new vscode.CancellationError();
+  }
+
   saveCustomDocument(document: BmDocument, cancellation: vscode.CancellationToken): Thenable<void> {
     if (!document.file) {
-      return Promise.reject(new Error('An untitled sheet is saved with Save As.'));
+      return Promise.reject(
+        new Error(
+          document.untitled
+            ? 'An untitled sheet is saved with Save As.'
+            : 'BitsMixer saves to local files only.'
+        )
+      );
     }
     return this.saveTo(document, document.file, false, cancellation);
   }
@@ -689,6 +787,8 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     return trackedSave(doc.tracker, saveAs, acknowledge, began =>
       doc.run(async () => {
         const channel = this.channelOf(doc);
+        this.assertOpened(doc);
+        if (!saveAs) await this.askIfChanged(doc);
         const t0 = performance.now();
         const a = await channel.ask({ op: 'save', saveAs });
         // The cover describes the snapshot taken before compaction. Steps are reported as they occur.
@@ -702,10 +802,14 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         const docId = typeof a.docId === 'string' ? a.docId : '';
         const t1 = performance.now();
         try {
-          const w = await writeAtomically(target, size, write =>
-            channel.pull(src, 0, size, write, () => cancellation.isCancellationRequested)
+          const w = await writeAtomically(
+            target,
+            size,
+            write => channel.pull(src, 0, size, write, () => cancellation.isCancellationRequested),
+            () => Promise.resolve(this.assertOpened(doc))
           );
           const t2 = performance.now();
+          doc.over = null;
           if (saveAs && docId) {
             // The user's own Save As: the document's approvals follow it (an Open never does)
             await this.links
@@ -818,6 +922,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
   ): Thenable<void> {
     document.tracker?.beginRevert();
     return document.run(async () => {
+      document.opened = false;
       try {
         const reply = await this.channelOf(document).ask({ op: 'revert' });
         document.tracker?.reverted(typeof reply.standing === 'number' ? reply.standing : undefined);
@@ -842,6 +947,14 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       await fs.promises.mkdir(folder, { recursive: true });
       await this.sweep(folder);
       const channel = this.channelOf(document);
+      if (!document.opened) {
+        // A backup that the page couldn't show, or doesn't yet, is all there is of the changes: it
+        // stays as it is
+        const { backupId } = document;
+        const kept = this.backupFile(backupId);
+        if (!backupId || !kept || !(await readRecord(kept))) this.assertOpened(document);
+        else return { id: backupId, delete: () => undefined };
+      }
       // What the side file already holds of the same working copy (VSCODE.md, "Backups")
       let have: { gen: string; size: number } | null = null;
       const m = document.mirror;
@@ -868,7 +981,9 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         side: path.basename(side),
         size,
         gen,
+        open: { uri: document.uri.toString(), pid: process.pid },
       });
+      if (document.closed) closeRecord(file);
       const previous = document.mirror?.side;
       document.mirror = { side, gen, size };
       document.live.set(file, side);

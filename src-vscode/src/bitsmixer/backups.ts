@@ -32,6 +32,11 @@ export interface BackupRecord {
   size: number;
   /** The working copy's generation it mirrors */
   gen: string;
+  /**
+   * The document it's of and the program that wrote it, until that document was closed: its changes
+   * were saved, thrown away or left to VS Code, which names the backup itself then
+   */
+  open?: { uri: string; pid: number };
 }
 
 export function newSideName(): string {
@@ -72,7 +77,17 @@ export function parseRecord(text: string): BackupRecord | null {
   if (typeof r.side !== 'string' || !isSideName(r.side)) return null;
   if (typeof r.size !== 'number' || !Number.isSafeInteger(r.size) || r.size < 0) return null;
   if (typeof r.gen !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(r.gen)) return null;
-  return { kind: RECORD_KIND, version: 1, side: r.side, size: r.size, gen: r.gen };
+  const { uri, pid } = (r.open ?? {}) as Record<string, unknown>;
+  const record: BackupRecord = {
+    kind: RECORD_KIND,
+    version: 1,
+    side: r.side,
+    size: r.size,
+    gen: r.gen,
+  };
+  if (typeof uri === 'string' && typeof pid === 'number' && Number.isSafeInteger(pid))
+    record.open = { uri, pid };
+  return record;
 }
 
 /** The record in `file` and its side file's path; null when the file isn't a record */
@@ -99,6 +114,61 @@ export async function writeRecord(file: string, record: BackupRecord): Promise<v
   } finally {
     await fh.close();
   }
+}
+
+/**
+ * The document of the record in `file` is closed: only VS Code brings it back now. Written in one
+ * piece and before it returns, as the program may be ending
+ */
+export function closeRecord(file: string): void {
+  try {
+    const record = parseRecord(fs.readFileSync(file, 'utf8'));
+    if (!record?.open) return;
+    delete record.open;
+    fs.writeFileSync(`${file}.tmp`, JSON.stringify(record));
+    fs.renameSync(`${file}.tmp`, file);
+  } catch {
+    // Gone, or left as it is: it is found again, and a save asks before it replaces a newer file
+  }
+}
+
+function isRunning(pid: number): boolean {
+  if (pid === process.pid) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/**
+ * The newest of a document's backups that can be read: the one VS Code names (`named`), or one in
+ * `folder` left by a program that ended before it closed the document. VS Code writes down which
+ * backup it holds once a minute and when it closes, so after a crash it names none, or an older one.
+ * The others left behind are closed
+ */
+export async function findRecord(
+  folder: string,
+  uri: string,
+  named: string | null
+): Promise<string | null> {
+  const names = await fs.promises.readdir(folder).catch((): string[] => []);
+  const files = new Set(names.filter(n => !isSideName(n)).map(n => path.join(folder, n)));
+  if (named) files.add(named);
+  const found: { file: string; time: number }[] = [];
+  for (const file of files) {
+    const r = await readRecord(file);
+    if (!r) continue;
+    const { open } = r.record;
+    if (file !== named && (open?.uri !== uri || isRunning(open.pid))) continue;
+    const side = await fs.promises.stat(r.side).catch(() => null);
+    if (!side || side.size < r.record.size) continue;
+    found.push({ file, time: (await fs.promises.stat(file)).mtimeMs });
+  }
+  const [newest, ...older] = found.sort((a, b) => b.time - a.time).map(f => f.file);
+  for (const file of older) closeRecord(file);
+  return newest ?? null;
 }
 
 /**

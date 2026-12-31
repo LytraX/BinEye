@@ -45,7 +45,7 @@ export interface DocState {
    * The session's document couldn't be reopened at start (its file, or its working copy). The session's
    * record and its working copy stay until the user decides
    * (features/sheets/bitsmixer-sheet/reopen-notice.tsx); meanwhile the sheet is empty and nothing
-   * is written.
+   * is written. In VS Code, the editor's document couldn't be opened.
    */
   reopen: ReopenFailure | null;
   /**
@@ -66,9 +66,19 @@ export interface ReopenFailure {
   name: string;
   path: string;
   /** Why, in a word: the file is gone, another program holds it, access is denied, it's another
-   * document, its unsaved changes can't be read (or only by a newer BinEye), or anything else
-   * (`detail` says these) */
-  reason: 'missing' | 'locked' | 'denied' | 'otherDocument' | 'keptUnread' | 'keptNewer' | 'other';
+   * document, its unsaved changes can't be read (or only by a newer BinEye), the VS Code extension
+   * is of another version, it's no file on this computer (VS Code's older version of one), or
+   * anything else (`detail` says these) */
+  reason:
+    | 'missing'
+    | 'locked'
+    | 'denied'
+    | 'otherDocument'
+    | 'keptUnread'
+    | 'keptNewer'
+    | 'protocol'
+    | 'notOnDisk'
+    | 'other';
   detail: string;
   /** The working copy holds edits the file doesn't have */
   hasWork: boolean;

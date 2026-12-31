@@ -5,6 +5,7 @@
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { ReopenFailure } from '@/bitsmixer/stores/doc-store';
+import { VscodeHostError } from './vscode-host';
 
 /** The session's file opened, but it holds another document (Locate… picked the wrong one) */
 export class OtherDocument extends Error {
@@ -96,6 +97,12 @@ export function reopenReason(
   if (error instanceof KeptUnread)
     return { reason: error.isNewer ? 'keptNewer' : 'keptUnread', detail: otherText(error) };
   const text = error instanceof Error ? error.message : String(error);
+  if (error instanceof VscodeHostError) {
+    const { code } = error;
+    if (code === 'protocol') return { reason: code, detail: text };
+    if (code === 'missing' || code === 'locked' || code === 'denied' || code === 'notOnDisk')
+      return { reason: code, detail: text };
+  }
   // The host's "base" with no file in the note
   if (error instanceof BmError && error.reason === 'not-found') {
     return { reason: 'missing', detail: text };

@@ -44,7 +44,8 @@ export function useDocumentPlaced(): boolean {
 /** Whether no document waits for the user's answer to why it didn't reopen: else it's said */
 function isAnswered(): boolean {
   if (!useDocStore.getState().reopen) return true;
-  showSnack(i18n.t('tools.bitsmixer.sheet.notReopened'), {
+  const which = documents.host === 'vscode' ? 'notOpened' : 'notReopened';
+  showSnack(i18n.t(`tools.bitsmixer.sheet.${which}`), {
     variant: 'warning',
     preventDuplicate: true,
   });

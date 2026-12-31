@@ -26,9 +26,10 @@ import { isPlainObject } from '../../../utils/object';
 
 /**
  * Raised on any change to these messages or their fields. 4: a step is reported when it opens, with
- * whether the document differs from its file; a history request is answered with what it did
+ * whether the document differs from its file; a history request is answered with what it did. 5: the
+ * page says that it `opened` the document
  */
-export const BM_VSCODE_PROTOCOL = 4;
+export const BM_VSCODE_PROTOCOL = 5;
 
 /** The largest piece of a file one message carries (as the web's copy into OPFS) */
 export const BM_PIECE = 4 << 20;
@@ -46,6 +47,9 @@ export interface BmOpened {
   mtime: string;
 }
 
+/** Which version of a file it was: its size, and its time as `BmOpened` has it */
+export type BmFileStamp = Pick<BmOpened, 'size' | 'mtime'>;
+
 /** What the page needs to start: the `ready` request's reply */
 export interface BmInit {
   /** The document's file name (`Untitled-1.bitsmixer.bineye` for a new one) */
@@ -57,7 +61,7 @@ export interface BmInit {
   trusted: boolean;
   platform: BmPlatform;
   /** The document's file now: null when there is none (untitled, or gone) */
-  file: { size: number; mtime: string } | null;
+  file: BmFileStamp | null;
   /**
    * VS Code restores the document from a backup (a window reload, hot exit): the working copy's
    * size and generation, which the page keeps, so the next backup only appends
@@ -80,6 +84,14 @@ export type BmRequest =
   | { op: 'open'; what: 'document' | 'backup' }
   | { op: 'read'; token: string; offset: number; length: number }
   | { op: 'close'; token: string }
+  /**
+   * The page shows the document: a new sheet (an untitled one, or an empty file), its file, or a
+   * backup. Until it says so, and again from `ready` or a `revert` on, the extension takes no edit
+   * and writes nothing for it, so a page that couldn't read the file never replaces it. `over`: the
+   * file that a backup's changes were made over, null for an empty one. A save over any other asks
+   */
+  | { op: 'opened'; from: 'new' | 'file' }
+  | { op: 'opened'; from: 'backup'; over: BmFileStamp | null }
   /** The sheet changed: VS Code marks the document dirty */
   | { op: 'edit'; step: number; label: string; dirty: boolean }
   /**
@@ -242,6 +254,10 @@ function isFileFilter(v: unknown): boolean {
   );
 }
 
+function isFileStamp(v: unknown): v is BmFileStamp {
+  return isPlainObject(v) && isBmOffset(v.size) && typeof v.mtime === 'string';
+}
+
 function isLength(v: unknown): v is number {
   return isBmOffset(v) && v <= BM_PIECE;
 }
@@ -306,6 +322,12 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
         return isBmToken(v.token) && isBmOffset(v.offset) && isLength(v.length);
       case 'close':
         return isBmToken(v.token);
+      case 'opened':
+        return (
+          v.from === 'new' ||
+          v.from === 'file' ||
+          (v.from === 'backup' && (v.over === null || isFileStamp(v.over)))
+        );
       case 'edit':
         return (
           isBmId(v.step) &&
