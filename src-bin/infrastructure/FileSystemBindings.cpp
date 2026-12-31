@@ -1135,29 +1135,30 @@ void registerBindings(webview::webview& w) {
     };
     // The end of an open dialog whose choice the host keeps: the page isn't told the path
     auto kept = [](std::function<bool(const std::string&)> remember, BindingGuard::Done done) {
-            return [remember = std::move(remember), done = std::move(done)](const std::string& result) {
-                try {
-                    if (!remember(result)) {
-                        done(createJsonResponse(false, "", "save-choice"));
-                        return;
-                    }
-                    json_object* reply = json_tokener_parse(result.c_str());
-                    json_object* ok = nullptr;
-                    const bool picked = reply && json_object_object_get_ex(reply, "success", &ok) &&
-                                        json_object_get_boolean(ok);
-                    if (reply) {
-                        json_object_object_del(reply, "path");
-                        done(json_object_to_json_string_ext(reply, JSON_C_TO_STRING_PLAIN));
-                        json_object_put(reply);
-                    } else {
-                        done(createJsonResponse(picked));
-                    }
-                } catch (const bineye::bitsmixer::links::SaveDestinationsReadError&) {
-                    done(createJsonResponse(false, "", "save-destinations-unreadable"));
-                } catch (const std::exception& e) {
-                    done(createJsonResponse(false, "", e.what()));
+        return [remember = std::move(remember),
+                done = std::move(done)](const std::string& result) {
+            try {
+                if (!remember(result)) {
+                    done(createJsonResponse(false, "", "save-choice"));
+                    return;
                 }
-            };
+                json_object* reply = json_tokener_parse(result.c_str());
+                json_object* ok = nullptr;
+                const bool picked = reply && json_object_object_get_ex(reply, "success", &ok) &&
+                                    json_object_get_boolean(ok);
+                if (reply) {
+                    json_object_object_del(reply, "path");
+                    done(json_object_to_json_string_ext(reply, JSON_C_TO_STRING_PLAIN));
+                    json_object_put(reply);
+                } else {
+                    done(createJsonResponse(picked));
+                }
+            } catch (const bineye::bitsmixer::links::SaveDestinationsReadError&) {
+                done(createJsonResponse(false, "", "save-destinations-unreadable"));
+            } catch (const std::exception& e) {
+                done(createJsonResponse(false, "", e.what()));
+            }
+        };
     };
 
     // Args: [doc, docPath, node]
