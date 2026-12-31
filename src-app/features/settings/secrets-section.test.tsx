@@ -46,7 +46,7 @@ beforeEach(() => {
   mockSnack.mockReset();
   disk = deviceSecretsDisk();
   host = fakeDeviceSecrets(disk, () => Date.UTC(2026, 11, 31, 12));
-  Object.assign(globalThis, { bmDeviceSecrets: host.bmDeviceSecrets });
+  Object.assign(globalThis, { bmDeviceSecrets: host.bmDeviceSecrets.bind(host) });
 });
 
 it('is no section where the host keeps no secrets', () => {
