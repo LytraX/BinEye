@@ -257,8 +257,8 @@ the same one for every host, by three commands of `__bmCommand`:
 - **An agent's server refuses all three** (`headless/script_host.cpp`), so an agent learns that a document keeps a secret and no more.
   `bineye-cli run --password-env` opens them for the user.
 - **A refusal is a word**, `refused`: `locked`, `wrongPassword`, `damaged`, `newer`, `noMemory` or `tooLarge`. An error of the
-  form names the member that is wrong and never what was in it. The texts of the command and of its answer are wiped after
-  their use; the page's own copies can't be.
+  form names the member that is wrong and never what was in it. The engine wipes the key, the values and the texts of
+  the command and of its answer after their use. The copies that the page, the web view and the host make on the way aren't wiped.
 
 **Files without a path.** No webview tells the page where a dropped or a pasted file is, only its bytes. The
 host may know, and the page asks it with `__bmGivenFiles(from)`, answered
