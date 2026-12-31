@@ -90,8 +90,8 @@ frames, no shared memory, no OS handles.
 | --- | --- | --- |
 | `hello` | `protocol`, `budget`, `spillLimit`, `glue` (the Emscripten glue's URL), `wasm` (its bytes), `test?` | `{ ok, folder, sweep, estimate, ms }`; the first message |
 | `command` | `cmd`: `{ cmd: load \| edit \| status \| stats \| closeFile \| doc… \| fileQuick, ... }` (HOST.md), or `slices` (the worker's slice numbers) | the engine's reply |
-| `request` | `id` is the request's own; `node`, `port?`, `offset`, `length` (≤ 4 MiB), `priority?`, `pin?` | `{ ok, outcome, state, length, size, cut?, error? }` and the window's bytes as a transferred `ArrayBuffer` |
-| `write` | `id` is the write's own; `node`, `port?`, `offset`, `length` (≤ 64 MiB), `priority?`, `file`, `at`, `last?`: HOST.md's `valueWrite` | `{ ok, outcome, state, written, size, cut?, error? }`, once it's written |
+| `request` | `id` is the request's own; `node`, `port?`, `offset`, `length` (≤ 4 MiB), `priority?`, `pin?`, `shown?`, `runCovered?` (ENGINE.md, "The cover") | `{ ok, outcome, state, length, size, cut?, error?, covered? }` and the window's bytes as a transferred `ArrayBuffer` |
+| `write` | `id` is the write's own; `node`, `port?`, `offset`, `length` (≤ 64 MiB), `priority?`, `shown?`, `file`, `at`, `last?`: HOST.md's `valueWrite` | `{ ok, outcome, state, written, size, cut?, error? }`, once it's written |
 | `cancel` | `rid`: the request's or the write's id | `{ found }`; it then ends as `cancelled` |
 | `file` | `file` (its id in the graph), and `source`: a `File` or an OPFS `FileSystemFileHandle`, or `opfsPath`: the file's path in the origin's OPFS, for a browser that can't post the handle (Safari); `writable?` (an OPFS file only: a document the engine writes), `saveTarget?` (an OPFS file a save fills: writable, and the only kind `write` and `fileWrite` take) | `{ ok, size, stamp }` |
 | `test` | `test`: `trap`, `abort`, `fill`, `release`, `stall`, `generate`, `opfs`; only for a worker whose hello said `test` | per test |

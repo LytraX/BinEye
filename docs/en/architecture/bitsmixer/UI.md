@@ -3846,6 +3846,35 @@ says what each does. Their hovers say a character is a code point and that no lo
 - **Change case's To** has five choices (Upper, Lower, Title, Upper first, Lower first): a select,
   as UI.md's segmented control takes two to four.
 
+## The Secret node
+
+`features/secrets/secret-node.tsx`, kind `secret`: a password, a key or a token that the document
+names and doesn't hold (DOCUMENT.md, "The manifest"). What is made with it is covered by the engine
+(ENGINE.md, "The cover").
+
+- **The value** is in `stores/secrets.ts`, by name, and nowhere else: not in the sheet, so no undo
+  step, copy, working copy or log can have it. The graph for the engine takes it from there, and an
+  engine that starts again does too. Another document, a revert or a reload empties the store. A
+  rename takes the value along.
+- **Typing it:** dots from the first letter (`-webkit-text-security`, not a password field: a
+  browser would offer to keep it), the eye beside it shows them. Copy, cut and drag do nothing until
+  it does. It's taken on Enter or on leaving the field. One that isn't in the chosen form is said
+  under the field, without repeating it. Set, it's a row of dots of one length for every value.
+- **The node's menu** has _Change…_, where Escape keeps the old value, and _Forget…_, which asks.
+
+**A view on a covered value** (`features/secrets/view-cover.tsx`): `coverable()` wraps each view, and
+while it's covered the view isn't mounted, so nothing of it can ask, copy or be found. In its place is
+what it was made with, and **Show**. What was shown is in memory only (`covers.ts`), with the secrets
+it was pressed for and the view's wires, so another wire or another secret covers it again. A view on
+the canvas and in the sidebar are one. _Cover again_ is in the view's bar.
+
+- **A place that asks for a value has to pass `shown`**, and only a view that the user opened may:
+  `permission.test.ts` lists the files that do. Everything else says _Covered_: strips, wired
+  settings, tooltips, pins, a Check's and a Diff's rows. A Check says whether it passed.
+- **A Report** writes `(covered)` for such a value, so its own page isn't covered.
+- **Saving** a covered value asks first. For a file that the view itself makes (a Diff's patch, a
+  list's lines, counts), it is off until the view shows it.
+
 ## The Tree node
 
 The picker's **Tree** in Records builds a record. Object rows have keys and array rows show their

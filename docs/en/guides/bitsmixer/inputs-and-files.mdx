@@ -2,7 +2,7 @@
 title: Inputs and files
 description: Type text or hex, bring in a file, and choose between an Input, a File, a Number and a List.
 order: 2
-words: open a file, drop, paste, hex, text, encoding, UTF-8, Latin-1, embed, link, linked file, large file, input, number, list
+words: open a file, drop, paste, hex, text, encoding, UTF-8, Latin-1, embed, link, linked file, large file, input, number, list, secret
 ---
 
 Everything on a sheet starts from an input. What you type goes into an <Node id="bitsmixer/input" />, and a file from
@@ -81,6 +81,7 @@ press **Hex** or **Text** on it first.
 | A file to read as it is | <Node id="bitsmixer/file" /> |
 | A number, for a calculation or a setting | <Node id="bitsmixer/input.number" /> |
 | Several values, one a line | <Node id="bitsmixer/input.list" /> |
+| A key or a password that shouldn't be saved | <Node id="bitsmixer/secret" />. See [Secrets](/help/en/guides/bitsmixer/secrets) |
 
 **Number** keeps every digit of a large integer, and takes `0x` before hex digits. **List** gives out all of its lines, and
 the next operation works on each one.

@@ -18,7 +18,9 @@ A tool gives the sheet shown (its engine, its nodes, its name, how to clear the 
 `ExportedSheet`), keeps the PNG scale in its settings, and draws its kinds' bodies.
 
 **A file shows everything on the sheet**: keys and passwords too, wherever the sheet shows them.
-Nothing is left out or covered for being secret.
+Only what is made with a BitsMixer Secret isn't there: an element with `data-export-text` is drawn as
+that text and nothing of what it holds is read, so a view that shows such a value gives *(covered)*
+([The cover](../../bitsmixer/ENGINE.md#the-cover)).
 
 ## Summary of decisions
 

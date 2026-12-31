@@ -223,6 +223,17 @@ the app rounds and clamps. An op's `params` are the op's (below).
   - `displayName` is a sheet's name; no two sheets get the same one in the app, and a document that
     has two opens and saves as it is.
   - An earlier build keeps `name` as a field it doesn't know. UI.md, "Names", has the app's side.
+- **A Secret** is `{ "id": "n5", "type": "secret", "x": 40, "y": 60, "name": "API_KEY", "form": "text" }`,
+  without a source: no value of it is ever in the document, the undo steps, the working copy or the
+  session.
+  - `form` is `text` (the value is a text), `hex` or `base64` (bytes).
+  - `name` is required, and stricter than another node's: letters, digits and `_`, no digit first, 1
+    to 64 characters. All Secrets of one name, on every sheet, are one secret; two on one sheet are
+    no mistake.
+  - A chain's definition has none (`format/bitsmixer/chains.ts` refuses it), as a chain goes from
+    document to document.
+  - A build before it keeps the node as one it doesn't know (UI.md, "Opaque nodes"), with its wires,
+    and saves it unchanged.
 - **`activeSheet`** (optional): the id of the sheet shown when the document opens.
 
   ```jsonc

@@ -179,6 +179,19 @@ function appOf(page, size) {
     box,
     /** A press on it, or as many `times` */
     press,
+    /** Types a text where the caret is, and takes it with Enter */
+    enter: async text => {
+      await page.send('Input.insertText', { text });
+      for (const type of ['keyDown', 'keyUp'])
+        await page.send('Input.dispatchKeyEvent', {
+          type,
+          key: 'Enter',
+          code: 'Enter',
+          windowsVirtualKeyCode: 13,
+          ...(type === 'keyDown' ? { text: '\r' } : {}),
+        });
+      await sleep(300);
+    },
     /** Selects a node by a press on its title */
     select: title => press('[data-node-canvas-title]', { within: title }),
     /** A press on the sheet where nothing is: no node stays selected */
