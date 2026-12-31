@@ -52,7 +52,11 @@ function keysOf(password, { memory, passes, lanes, salt }) {
   };
 }
 
-const associated = ({ values: _values, ...readable }) => Buffer.from(canonical(readable), 'utf8');
+function associated(block) {
+  const readable = { ...block };
+  delete readable.values;
+  return Buffer.from(canonical(readable), 'utf8');
+}
 
 /** `readable`: the block without its `key.check` and its `values`; `plain`: the text inside */
 function seal(password, readable, plain) {
