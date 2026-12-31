@@ -463,6 +463,17 @@ export default {
       forgetText: 'What needs it waits until you type it again.',
       forgetConfirm: 'Forget',
       another: 'Type another value…',
+      // An Input made one, on the desktop
+      make: {
+        open: 'Make this a secret…',
+        title: 'Make this a secret',
+        name: 'Name',
+        keep: 'Keep it on this device',
+        note: 'After the next Save it’s no longer in this document. Older copies of the file still have it. You can’t undo this.',
+        confirm: 'Make it a secret',
+        tooLong: 'The value is too long for a secret.',
+        unread: 'The value can’t be read right now.',
+      },
       // Its value kept on this device, on the desktop (the rest: ui.secrets)
       device: {
         keep: 'Keep on this device',
@@ -2604,6 +2615,8 @@ export default {
     ownEmptied: '{{name}} is empty until you save it again.',
     chosenRemoved: '{{name}} was left empty, so BinEye removed it.',
     partWritten: '{{name}} holds only part of the document.',
+    // After a Save that couldn't write the file anew
+    oldLeft: 'Saved, but what you removed is still in the file. Save as… leaves it behind.',
     // Before why
     savedNotOpened: '{{name}} was saved, but BinEye couldn’t open it.',
     discardTitle: 'Unsaved changes',

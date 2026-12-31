@@ -37,6 +37,7 @@ import {
   linkedFileKey,
   type LinkedNumberNode,
 } from '@shared/tools/bitsmixer/links/words-link';
+import type { SecretForm } from '@shared/tools/bitsmixer/projection/secret';
 import { secretsFollower } from './secrets';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { nextSheetId, nextSheetName } from '@shared/tools/bitsmixer/edit/sheet-names';
@@ -312,10 +313,12 @@ export function allSheets(): DocSheet[] {
   });
 }
 
-setOtherSheetsNodes(() => {
+/** The nodes of the sheets that aren't shown */
+export function nodesOfOtherSheets(): BmUiNode[] {
   const { activeId, held } = useSheetsStore.getState();
   return Object.entries(held).flatMap(([id, { nodes }]) => (id === activeId ? [] : nodes));
-});
+}
+setOtherSheetsNodes(nodesOfOtherSheets);
 
 // A secret's value goes along with its node's name, by an edit as by an undo
 const followSecrets = secretsFollower();
@@ -346,6 +349,31 @@ function changeHeldNodes(change: (node: BmUiNode) => BmUiNode): void {
 }
 
 /**
+ * The Inputs of every sheet that read a source become the secret `name` in their place, with their
+ * wires, and the source goes. No step has it: the caller empties the history
+ */
+export function makeInputsSecret(source: string, name: string, form: SecretForm): void {
+  const changed = (n: BmUiNode): BmUiNode =>
+    n.kind === 'input' && n.source === source
+      ? { id: n.id, x: n.x, y: n.y, kind: 'secret', name, form }
+      : n;
+  changeHeldNodes(changed);
+  useSheetStore.setState(({ nodes }) => ({ nodes: nodes.map(changed) }));
+  dropUnreadSource(source);
+}
+
+/** A source that no sheet reads now goes, as when its last node goes */
+function dropUnreadSource(source: string): void {
+  if (
+    useSourceStore.getState().sources[source] &&
+    !readsSource(useSheetStore.getState().nodes, source) &&
+    !heldRead(source)
+  ) {
+    useSourceStore.getState().remove(source);
+  }
+}
+
+/**
  * The file nodes of every sheet that read a source lose it (Remove the link): the held sheets'
  * here, the active one's by its store
  */
@@ -355,14 +383,7 @@ export function unsetSourceEverywhere(source: string): void {
   for (const n of sheet.nodes) {
     if (n.kind === 'file' && n.source === source) sheet.setSource(n.id, null);
   }
-  // Read by no sheet now: it goes, as when its last node goes
-  if (
-    useSourceStore.getState().sources[source] &&
-    !readsSource(useSheetStore.getState().nodes, source) &&
-    !heldRead(source)
-  ) {
-    useSourceStore.getState().remove(source);
-  }
+  dropUnreadSource(source);
 }
 
 /** Every Number linked to a value of one document is led to another file (Locate…) */

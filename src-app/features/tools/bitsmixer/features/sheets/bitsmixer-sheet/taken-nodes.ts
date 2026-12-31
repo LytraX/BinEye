@@ -59,6 +59,11 @@ export function copiedEntries(): string[] {
     .flatMap(ref => (isEmbedded(ref) ? ref.entry : []));
 }
 
+/** A source's value is to be nowhere any more: a copy that has it is kept no longer */
+export function dropCopyOf(source: string): void {
+  if (last?.sources.has(source) && last.place.load === placeNow().load) last = null;
+}
+
 export const lastCopy = (): OwnCopy | null => last;
 
 /** Which of these sources' values are damaged in the document's file, once that's known */

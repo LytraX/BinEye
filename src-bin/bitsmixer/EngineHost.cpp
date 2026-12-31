@@ -204,7 +204,17 @@ struct EngineHost::Impl {
         // again at the end, as the file may have come meanwhile
         bool folderItem = false;
         bool replaceItem = false;
+        std::string own; // the id of the document's file that this staging file is to replace
     };
+    // Whether what has the path is still the file open under this id. With the lock held
+    bool isOwnFile(const std::string& id, const std::string& path) const {
+        FileId held, there;
+        for (const auto& [p, rec] : files)
+            if (rec.id == id)
+                return fileIdOfHandle(rec.f.handle, held) && fileIdOfPath(path, there) &&
+                       held == there;
+        return false;
+    }
     // The bytes of files the page has no path for (dropped, pasted), as they come in pieces
     struct Taking {
         std::filesystem::path path;
@@ -1166,6 +1176,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             return hostError("file-read-only", "the save target is not writable");
         }
         std::string id;
+        bool isDocument = false;
         {
             std::lock_guard<std::mutex> l(d->mu);
             freePath(path);
@@ -1175,12 +1186,20 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 d->files.erase(it);
             }
             // A document's Save may have to write its file anew
-            if (writable && !saveTarget && d->approved.count(path)) d->saveApproved.insert(path);
+            isDocument = writable && !saveTarget && d->approved.count(path);
+            if (isDocument) d->saveApproved.insert(path);
             id = "d" + std::to_string(d->nextFile++);
             d->files[path] =
                 Impl::FileRec{id, f, writable, saveTarget && writable, destination, mode};
             d->files[path].made = made;
         }
+        // What a killed save left beside it is as large as the document
+        if (isDocument)
+            std::thread([path] {
+                std::error_code error;
+                const auto file = AtomicFile::destination(here(path), error);
+                if (!file.empty()) AtomicFile::sweepAbandoned(file);
+            }).detach();
         intptr_t handle = f.handle;
         std::string stamp = f.stamp;
         uint64_t size = f.size;
@@ -1205,8 +1224,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     };
     // Saving into any open file could invalidate a reader or replace a writer's handle.
     // Compare its identity first, then its real path for file systems without ids.
-    auto saveConflict = [d](const std::string& path,
-                            const std::string& ignore = {}) -> const char* {
+    auto saveConflict = [d](const std::string& path, const std::string& ignore = {},
+                            const std::string& own = {}) -> const char* {
         FileId want;
         const bool wantId = fileIdOfPath(path, want);
         std::string real;
@@ -1214,7 +1233,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         const std::string wantName = bineye::bitsmixer::links::normcase(real);
         const auto lexical = links::normcase(path);
         for (const auto& [p, rec] : d->files) {
-            if (rec.id == ignore) continue;
+            if (rec.id == ignore || (!own.empty() && rec.id == own)) continue;
             const char* code = rec.saveTarget ? "being-written" : "being-read";
             if (!rec.destination.empty()) {
                 if (links::normcase(rec.destination) == lexical) return code;
@@ -1236,6 +1255,38 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 return code;
         }
         return nullptr;
+    };
+    // A staging file for the document's own file or its working copy, which the host has open as
+    // `own` and which only a whole new one may replace, in one step. Refused with `cannot-replace`
+    // where that can't be: nothing is written then, and the caller appends to the file instead
+    auto openOwn = [&](const std::string& path, const std::string& own) {
+        const auto refuse = [](const std::string& why) { return hostError("cannot-replace", why); };
+        std::error_code error;
+        const auto target = AtomicFile::destination(here(path), error);
+        if (target.empty()) return refuse(error.message());
+        // A file that is lent has a folder of its own, where nothing replaces it
+        if (lent::lends(lent::openable(path))) return refuse("a lent file");
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (!d->isOwnFile(own, u8string(target))) return refuse("another file is there");
+            if (saveConflict(u8string(target), own)) return refuse("the file is in use here");
+        }
+        AtomicFile::sweepAbandoned(target);
+        const auto temp = AtomicFile::reserve(target, error);
+        if (temp.path.empty()) return refuse(error.message());
+        std::string why;
+        std::string reply;
+        if (AtomicFile::canSwap(temp, target, &why) != AtomicFile::ReplaceResult::replaced)
+            reply = refuse(why);
+        else
+            reply = open(u8string(temp.path), false, true, u8string(target), temp.mode);
+        if (!json_object_get_boolean(Json::parse(reply).get("ok"))) {
+            fs::remove(temp.path, error);
+            return reply;
+        }
+        std::lock_guard<std::mutex> l(d->mu);
+        d->files[u8string(temp.path)].own = own;
+        return reply;
     };
     // Opens a staging file beside the chosen one. `fromDialog`: a save into the file its dialog
     // just returned, which may also be written directly. From here on the names are those the files
@@ -1701,8 +1752,26 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 bool removeStaging = !commit || !rec.created;
                 if (commit && !rec.created) {
                     std::string error;
-                    if (const char* conflict = saveConflict(rec.destination, id)) {
+                    if (const char* conflict = saveConflict(rec.destination, id, rec.own)) {
                         reply = hostError(conflict, "the destination is open in BinEye");
+                    } else if (!rec.own.empty()) {
+                        reply = kOk;
+                        const auto result =
+                            d->isOwnFile(rec.own, rec.destination)
+                                ? AtomicFile::swapStaged({u8path(temp), rec.destinationMode},
+                                                         u8path(rec.destination), &error)
+                                : AtomicFile::ReplaceResult::unsupported;
+                        if ((result == AtomicFile::ReplaceResult::accessDenied ||
+                             result == AtomicFile::ReplaceResult::locked) &&
+                            attempt < 9) {
+                            l.unlock();
+                            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                            continue;
+                        }
+                        if (result == AtomicFile::ReplaceResult::replaced)
+                            removeStaging = false;
+                        else
+                            reply = hostError("cannot-replace", error);
                     } else if (rec.folderItem &&
                                !(reply = checkFolderItem(u8path(rec.destination), rec.replaceItem))
                                     .empty()) {
@@ -1762,6 +1831,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         // A save target (target "save"): data saved into a file the save dialog gave; the engine
         // writes data into nothing else
         const bool saveTarget = in.str("target") == "save";
+        const std::string own = in.str("own");
         bool approved;
         {
             std::lock_guard<std::mutex> l(d->mu);
@@ -1773,7 +1843,10 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(hostError("not-approved", "only a path the user chose can hold a document"));
             return;
         }
-        done(saveTarget ? openSave(path, true) : open(path, create, false));
+        if (saveTarget && !own.empty())
+            done(openOwn(path, own));
+        else
+            done(saveTarget ? openSave(path, true) : open(path, create, false));
         return;
     }
     if (op == "take") {
@@ -1935,6 +2008,10 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         fs::path p = u8path(workDir) / u8path(name + bineye::bitsmixer::work::kWorkExt);
         fs::path meta = u8path(workDir) / u8path(name + bineye::bitsmixer::work::kNoteExt);
         if (op == "work") {
+            if (const std::string own = in.str("own"); !own.empty()) {
+                done(openOwn(u8string(p), own));
+                return;
+            }
             bool create = flag("create");
             if (!create && !fs::exists(p, ec)) {
                 done(hostError("not-found", "no working copy of this document"));
@@ -1984,6 +2061,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 d->files.erase(it);
             }
         }
+        AtomicFile::sweepUnpublished(p);
         fs::remove(p, ec);
         if (!flag("keepMeta")) fs::remove(meta, ec);
         done(kOk);

@@ -57,6 +57,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - The desktop app: a save in a folder where files can be made but not deleted finishes for a new file too, and says
   so when a temporary file is left beside it.
 - BitsMixer: opening a document that is damaged says what is wrong with it, not only that it didn't work.
+- The desktop app: what you removed from a BitsMixer document stayed in its file, unseen, until you used *Save as…*.
+  Now a Save writes the file anew once too much has gathered in it, or when you make an Input's value a secret.
 - Agents: the layout they make leaves enough room under a node with a wired output that is otherwise hidden, such as
   Decode image's.
 - BitsMixer: a text that isn't hex, typed in a node's bytes field and clicked again, was lost when you then chose *TEXT*.
