@@ -469,10 +469,12 @@ export default {
         title: 'Make this a secret',
         name: 'Name',
         keep: 'Keep it on this device',
-        note: 'After the next Save it’s no longer in this document. Older copies of the file still have it. You can’t undo this.',
+        note: 'After the next Save it’s no longer in this document. Older copies of the file still have it. You can’t undo this, or any step before it.',
         confirm: 'Make it a secret',
         tooLong: 'The value is too long for a secret.',
         unread: 'The value can’t be read right now.',
+        onlyKept:
+          'The value is kept on this device as {{name}}. The document changed meanwhile, so the Input isn’t a secret yet.',
       },
       // Its value kept on this device, on the desktop (the rest: ui.secrets)
       device: {
@@ -2616,7 +2618,8 @@ export default {
     chosenRemoved: '{{name}} was left empty, so BinEye removed it.',
     partWritten: '{{name}} holds only part of the document.',
     // After a Save that couldn't write the file anew
-    oldLeft: 'Saved, but what you removed is still in the file. Save as… leaves it behind.',
+    oldLeft:
+      'Saved, but what you removed is still in the file. Use Save as… to make a file without it.',
     // Before why
     savedNotOpened: '{{name}} was saved, but BinEye couldn’t open it.',
     discardTitle: 'Unsaved changes',

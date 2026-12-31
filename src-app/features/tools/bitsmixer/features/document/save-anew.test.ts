@@ -39,7 +39,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 const FILE = 'C:\\Cases\\A.bitsmixer.bineye';
 const OLD = {
   kind: 'info',
-  text: 'Saved, but what you removed is still in the file. Save as… leaves it behind.',
+  text: 'Saved, but what you removed is still in the file. Use Save as… to make a file without it.',
 };
 let doc: Documents;
 let warned: jest.SpyInstance;

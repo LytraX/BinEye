@@ -76,7 +76,7 @@ one is there, whole, and the working copy fits both. Where the file can't be rep
 always and doesn't fail for it: another program has the file open, the folder allows no new file, the drive is a
 network one or can't replace a file that is open, the file has another name (a hard link), it was lent to a
 sandbox, or the disk has no room for both. When something had to be gone, the toolbar then says that it's still
-in the file and that *Save as…* leaves it behind.
+in the file and that *Save as…* makes a file without it.
 
 **What has to be gone** (`leaveNothingOld`) is no longer in the sheet, its sources or its history when that is
 called. It then leaves the working copy, which is written anew in the same way, and the container that keeps
@@ -1484,7 +1484,8 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
 - **An Input made a secret** (*Make this a secret…*, desktop only, `make-secret.ts`): every Input of the document that
   reads its source becomes a Secret in its place, with its wires and as text or hex. The undo and redo steps go, as
   any could hold the value, and so does what was last copied from it. `leaveNothingOld` does the rest (above,
-  "Compaction"). The value is then in the page's secrets alone, or on this device when the user keeps it there.
+  "Compaction"). The value is then in the page's secrets alone, or on this device when the user keeps it there. That is
+  done first: the document is changed only once the value is kept, and only if the Input still has it then.
   Older copies of the file have it still, as has the clipboard when it was copied.
 - **A document's `.env` file** (desktop only) is in the same map under `secrets:file`, no node's key. The value is the
   file's full path, and nothing that was read in it.
