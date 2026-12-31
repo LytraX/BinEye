@@ -201,7 +201,8 @@ src-shared/typescript/mcp/
   chain-save.ts       nodes put into a chain of the document (save_chain)
 scripts/cli/          the script's bundle, the check of the ops' examples, check-mcp.mjs: the
                       folder check's cases against a built program, check-writes.mjs: a
-                      result of each kind written into a file, and check-images.mjs: an image
+                      result of each kind written into a file, check-images.mjs: an image, and
+                      check-secrets.mjs: what run gives of a document's secrets
 ```
 
 How to build it: [Development, The command-line program](../setup/development.md#the-command-line-program).
@@ -228,6 +229,10 @@ How to build it: [Development, The command-line program](../setup/development.md
   depend on the file is worked out once. `glob.ts` finds the files, by the script's own rules on
   every system; `**` never goes through a linked folder, so a link can't make it loop. Each file is opened so that the host can let go of it once its line is printed
   (`releaseFile`), so a batch holds one of its files open at a time.
+- What is made with a secret is refused by the engine ([ENGINE.md, The cover](bitsmixer/ENGINE.md#the-cover)).
+  `bitsmixer/engine-window.ts` has the secrets that are shown while one result is read and written,
+  and `commands/run-secrets.ts` the options. A server for an agent has neither: its host shows no secret
+  and reads no environment variable, whatever the script asks.
 - `ops` searches with the palette's own search (`utils/sidebar-search.ts`) through the same entries
   (`tools/bitsmixer/op-entries.ts`). `ops --id` prints an op's reference page as text: the pages
   are a second file the program embeds (`reference.json`, made by `scripts/cli/build-script.mjs`

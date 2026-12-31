@@ -394,7 +394,8 @@ refuses, so a view, a strip or a tool that forgets to ask gets a refusal and nev
 - **The permission** is `shown` on a request or a write: the ids of the secrets' nodes that the user
   chose to show there. All of an output's have to be among them. As it names secrets and not the
   output, a secret wired in later covers again, also for a request already under way: it's checked
-  when the answer is made, not when the request comes.
+  when the answer is made, not when the request comes. `bineye-cli run` names the sheet's secrets for
+  the results of `--show-secret`, and a server for an agent can name none (`headless/script_host.cpp`).
 - **The refusal** is the error `covered`, with the ids (`covered` in the reply). `runCovered` runs the
   node all the same and refuses then, with its state and its error, for a strip or a Check that says
   no more than that.
@@ -410,8 +411,9 @@ refuses, so a view, a strip or a tool that forgets to ask gets a refusal and nev
 
 `tests/cover_tests.cpp` makes random graphs with secrets in them, asks for everything in every way,
 and looks for the secrets' bytes in each reply. `client/covered-ways.test.ts` lists each command of
-the engine, each function of the web's and each method of the page's client, and what it gives of a
-covered value; one it doesn't list fails.
+the engine, each function of the web's, each method of the page's client and each function that the
+program without a window gives its script, and what it gives of a covered value; one it doesn't list
+fails. `scripts/cli/check-secrets.mjs` searches all that a built `bineye-cli` prints and writes.
 
 ## Text encodings
 
