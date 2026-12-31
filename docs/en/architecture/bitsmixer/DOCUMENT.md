@@ -65,7 +65,8 @@ On the web that is both halves: the copy, then its way into the chosen file. VS 
 **The desktop's Save** appends only what's new, in one step without a *Cancel*. It writes the file anew
 instead (`saveOver`), as a Save As does:
 
-- when something was taken out that has to be gone (`leaveNothingOld`, which *Make this a secret…* calls);
+- when something was taken out that has to be gone (`leaveNothingOld`, which *Make this a secret…* calls,
+  and so does a secret or a password that the document no longer has);
 - when what nothing uses would pass 25 % of the file or 256 MiB after an append. Up to 64 KiB it never does:
   in a small document each old manifest is more than 25 %, and an ordinary Save would take three times as long
   (44 ms for 13 ms, most of it the disk's flushes).
@@ -82,7 +83,8 @@ in the file and that *Save as…* makes a file without it.
 called. It then leaves the working copy, which is written anew in the same way, and the container that keeps
 what the undo steps need. The working copy's manifest says so until the next Save (`saveAnew`; never in the
 user's file), so a BinEye that ended before it goes on with it: whichever of the two files a start reads, the
-removed value doesn't come back from the other.
+removed value doesn't come back from the other. On the web, whose working copy stays after a Save, the Save writes that
+one anew too (`webWorkAnew`): into a file beside it, and from there back into its own. VS Code's files are written whole.
 
 **A source that no node uses** isn't written into the file by a save. It stays in the page, where undo
 can bring back a node that uses it, and in the working copy. On the desktop, whose sheet reads its
@@ -1500,6 +1502,11 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
 - **The secrets kept in the document** are encrypted with a password of the user's
   ([the format](../formats/DOCUMENT_SECRETS.md)). Whoever has the file can try passwords on it for as long as they like, so
   the password alone protects them; its key takes 64 MiB and a while each time. An older copy of the file still opens with the password it had.
+  - The page has the values once the password was given, and writes the block before each write of a manifest
+    (`features/secrets/in-document.ts`). It has the values of the Secrets there are, so a deleted Secret's is left out,
+    and comes back with an undo. While it's locked the block is written as it is.
+  - Keeping one, taking one out and another password mark the document as changed and are no steps of undo.
+  - The session, the undo steps and the working copy's own fields have nothing of it but the block.
 - **The secrets on this device that a document may use** (desktop only) are in the same map under `secrets:device`:
   the secrets' ids, separated by spaces, and neither a name nor a value. The secrets themselves are in a file for all
   documents ([HOST.md](HOST.md#secrets-on-this-device)).

@@ -3849,7 +3849,7 @@ says what each does. Their hovers say a character is a code point and that no lo
 ## The Secret node
 
 `features/secrets/secret-node.tsx`, kind `secret`: a password, a key or a token that the document
-names and doesn't hold (DOCUMENT.md, "The manifest"). What is made with it is covered by the engine
+names and holds only when asked to, encrypted (DOCUMENT.md, "The manifest"). What is made with it is covered by the engine
 (ENGINE.md, "The cover").
 
 - **The value** is in `stores/secrets.ts`, by name, and nowhere else: not in the sheet, so no undo
@@ -3869,11 +3869,21 @@ names and doesn't hold (DOCUMENT.md, "The manifest"). What is made with it is co
   has for the new one, and a view that showed it is covered again. The store keeps the names in use alone. A value that
   changed in the file is no undo step.
 - **Kept on this device** (desktop only, `features/secrets/device.ts`; `bmDeviceSecrets` in HOST.md): what is typed comes
-  first, then the file's, then this device's. The document gets a value only after _Keep on this device_ or _Use it
+  first, then the file's, then this device's, then the document's own. The document gets a value only after _Keep on this device_ or _Use it
   here_, which the host records for it. A document whose Secret has a kept name says so in the hint line and asks
   nothing, and so does a locked one: _Unlock…_ is the user's press. While the `.env` file is still being read, the kept
   value waits. Why the secrets can't be opened is one sentence on the node, whose button opens Settings. The store asks
   the host again when a Secret with a new name comes, and when the window gets the focus.
+- **Kept in the document** (every host, `features/secrets/in-document.ts`; DOCUMENT.md, "Security"): used where nothing
+  is typed, nor in the `.env` file, nor on this device. _Keep in this document…_ is the button under a typed value where
+  there is no device to keep it on, and in the menu everywhere. It asks for a new password twice, or for the document's
+  while that is locked, and for nothing while it's open. It stays open until the document is closed or the page is loaded
+  again.
+  - Opening a document asks nothing: the node says that it's locked, with _Unlock…_, which opens all of them.
+  - An engine that starts again has no key (HOST.md, "The secrets in a document"). The values stay, and the password is
+    asked for at the next change. What the block doesn't have yet counts as typed until then.
+  - A damaged block says so, and the next value kept takes its place under a new password. A newer one is left alone.
+  - When a Save can't leave out what no Secret uses, as the document is locked, the toolbar says it once for those names.
 - **An Input made a secret** (desktop only, `features/secrets/make-secret.ts`): _Make this a secret…_ is in the menu of an
   Input that has a value of at most 1 MiB, not inside a chain. Its dialog has the name, taken from the node's, and
   _Keep it on this device_, which asks for the master password when it has to. Without an answer, or when the value can't
