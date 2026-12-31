@@ -43,7 +43,8 @@ public:
     virtual NoSystem unavailable() = 0;
     virtual SystemAnswer look(const std::string& id) = 0;
 
-    /// A new key, kept under `id`. `blob`: what the file has to hold of it
+    /// A new key, kept under `id`. `blob`: what the file has to hold of it. The caller takes it
+    /// back once, to see that it was kept
     virtual SystemAnswer make(const std::string& id, SecretBytes& key, std::string& blob,
                               const Question& question) = 0;
     virtual SystemAnswer take(const std::string& id, const std::string& blob, SecretBytes& key,

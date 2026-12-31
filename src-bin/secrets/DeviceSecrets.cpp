@@ -252,7 +252,15 @@ DeviceSecrets::NewKey DeviceSecrets::newKey(const Password& password) {
         return made;
     }
     made.keeper.system = system_->kind();
-    const auto answer = system_->make(made.id, made.key, made.keeper.blob, *turn.question);
+    auto answer = system_->make(made.id, made.key, made.keeper.blob, *turn.question);
+    // A system that says it kept the key and didn't would cost every secret at the next start
+    if (answer == SystemAnswer::ok && !isGivenUp) {
+        SecretBytes back;
+        answer = system_->take(made.id, made.keeper.blob, back, *turn.question);
+        if (answer == SystemAnswer::missing || (answer == SystemAnswer::ok && back != made.key))
+            // KWallet's portal answers a cancelled question with new bytes each time
+            answer = system_->asksUnforeseen() ? SystemAnswer::locked : SystemAnswer::noSystem;
+    }
     if (answer == SystemAnswer::ok && !isGivenUp) return made;
     dropKey(made);
     throw refusalOf(answer == SystemAnswer::noSystem ? State::noSystem : State::locked);

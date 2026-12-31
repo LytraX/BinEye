@@ -220,9 +220,11 @@ and when a Secret gets a name that is new: nothing watches the file. The page ta
     that build of BinEye, and macOS would ask for the keychain's password after each update. Started over SSH, BinEye can't use the
     keychain (`overSsh`).
   - Linux: the Secret Service over D-Bus, without libsecret. A desktop where the user has no keyring yet says
-    `noKeyring`: one is never made. A snap and a Flatpak use the Secret portal, which is asked twice before the
-    first file is written, as a key that differs the second time would lose everything. KDE's answers
+    `noKeyring`: one is never made. A snap and a Flatpak use the Secret portal. KDE's answers
     a cancelled question with new bytes each time, so there the store says `keyLost` until it's asked again.
+- **A new key is read back** from the system and compared before a file is written with it: one that says it kept the key and
+  didn't would cost every secret at the next start. If it isn't there the file stays as it was, and the answer is `noSystem`
+  (`locked` from a portal, where it's what a cancelled question on KDE gives).
 - **Several windows** are several processes, each with the key in its own memory. The file is read again for each
   request, and changed under `secrets.lock`. A window whose key was changed by another one is `locked` for a
   password, and asks the system for the new key by itself otherwise.
