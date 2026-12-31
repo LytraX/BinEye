@@ -140,7 +140,7 @@ export default {
         },
         'secret-env': {
           value: 'NAME[=VARIABLE]',
-          help: 'Takes the value of the secret NAME from the environment variable of that name, or from VARIABLE. It goes before the value in the file. describe shows the names',
+          help: 'Takes the value of the secret NAME from the environment variable of that name, or from VARIABLE. It is used where the file has the name too. describe shows the names',
         },
         'show-secret': {
           value: 'NAME',
