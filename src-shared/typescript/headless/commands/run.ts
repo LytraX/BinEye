@@ -280,7 +280,7 @@ async function run(given: Given): Promise<number> {
   const secrets = secretsAsked(given, opened, asked);
   const set = assignments(given, opened);
   refuseReadFiles(files.values(), readKeys(filesRead(path, set, given)));
-  const warnings = giveSecrets(secrets, opened, [...asked, ...(checks ?? [])]);
+  const warnings = await giveSecrets(secrets, opened, [...asked, ...(checks ?? [])]);
   const values = openValues(set);
   if (seconds !== undefined) bineyeHost.setDeadline(seconds);
 
@@ -394,6 +394,11 @@ export const runDocument: Command = {
       value: 'cli.commands.run.options.secret-env.value',
       help: 'cli.commands.run.options.secret-env.help',
       repeats: true,
+    },
+    {
+      name: 'password-env',
+      value: 'cli.commands.run.options.password-env.value',
+      help: 'cli.commands.run.options.password-env.help',
     },
     {
       name: 'show-secret',

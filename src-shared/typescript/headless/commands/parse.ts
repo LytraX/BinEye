@@ -100,7 +100,9 @@ export function parseCommandLine(commands: readonly Command[], words: readonly s
   }
 
   // `--secret-env API_KEY the-value`: the word that is one too many isn't repeated
-  const mayHoldSecret = found.has('secret-env') || found.has('secrets-file');
+  const mayHoldSecret = ['secret-env', 'secrets-file', 'password-env'].some(name =>
+    found.has(name)
+  );
   if (found.has('help')) return { kind: 'help', command };
   if (found.has('version')) return { kind: 'version' };
   if (!command) {

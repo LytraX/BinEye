@@ -70,7 +70,8 @@ export interface SealSecrets {
 }
 
 export interface OpenSecrets {
-  block: DocumentSecretsBlock;
+  /** What the manifest has, a block or not: the engine tells */
+  block: unknown;
   password: string;
 }
 

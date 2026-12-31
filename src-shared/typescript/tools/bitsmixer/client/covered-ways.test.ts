@@ -243,6 +243,10 @@ test('a server for an agent shows no secret and reads no variable', () => {
   // The only two places: what the script asks is no part of either
   expect([...host.matchAll(/request\.shown/g)]).toHaveLength(1);
   expect(host).toContain('if (!guard_.active()) request.shown = cover.shown;');
+  expect(host).toContain(
+    `if (guard_.active() && cmd.value("cmd", "").starts_with("secrets"))
+            throw std::runtime_error("a server opens no secrets");`
+  );
   expect([...host.matchAll(/\bGetEnvironmentVariableW?\(|\bgetenv\(/g)]).toHaveLength(3);
   expect(host).toContain(
     'if (host.guard().active()) throw std::runtime_error("a server reads no environment variable");'

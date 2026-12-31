@@ -253,6 +253,8 @@ the same one for every host, by three commands of `__bmCommand`:
 - **A password's key takes 64 MiB and a while**, so it's made in steps: on a thread of its own in the desktop's engine, and between the
   other work in the browser's. Other requests are answered meanwhile, and a cancel gives it up. The memory is part of the store's
   budget; when it can't be had, the answer is `noMemory`.
+- **An agent's server refuses all three** (`headless/script_host.cpp`), so an agent learns that a document keeps a secret and no more.
+  `bineye-cli run --password-env` opens them for the user.
 - **A refusal is a word**, `refused`: `locked`, `wrongPassword`, `damaged`, `newer`, `noMemory` or `tooLarge`. An error of the
   form names the member that is wrong and never what was in it. The texts of the command and of its answer are wiped after
   their use; the page's own copies can't be.

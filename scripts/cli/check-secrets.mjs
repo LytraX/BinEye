@@ -35,6 +35,7 @@ const TIMEOUT_MS = 60_000;
 const KEY = 'Zq7#kλειδί-w9X!pL2';
 const SALT = 'f3a19c5e7b2d8846';
 const SPARE = 'Spare-Vb3$tQ8zR1';
+const PASSWORD = 'Mό-word-of-the-doc5';
 const MESSAGE = 'an ordinary message';
 const hmac = (key, text) => createHmac('sha256', key).update(text).digest();
 const SIGNATURE = hmac(KEY, MESSAGE).toString('hex');
@@ -63,7 +64,7 @@ function traceOf(value, found) {
   return null;
 }
 
-const SECRETS = { KEY, SALT, SPARE };
+const SECRETS = { KEY, SALT, SPARE, PASSWORD };
 const MADE = { SIGNATURE, SALTED };
 
 // ---- The document ------------------------------------------------------------------------------
@@ -153,12 +154,35 @@ const manifest = {
   ],
 };
 
+/** KEY and SALT with PASSWORD, as `scripts/bitsmixer/document-secrets-oracle.mjs --make` gives them */
+const BLOCK = {
+  version: 1,
+  key: {
+    derivation: 'argon2id',
+    memory: 65536,
+    passes: 3,
+    lanes: 4,
+    salt: 'TPo10pAHb1WcOXd8h8xzTg==',
+    check: 'NY16gwjWrzGHt72+rIilDg==',
+  },
+  names: ['API_KEY', 'SALT'],
+  nonce: '3Ivj1nvJ1LyghVan',
+  values:
+    'KY9NuNuk+3/g32603Pfjs5AxnDiQBQGA6iERJ6cftlxvFhbdxsamI0a+cVg9lPEJRsuM3ooDc4/6Tkse2++Y3Fc/bIhBQUucLquvF37sg5iXq9ykxXriSHu//lo+l9We47dZR26NiubD5DwKhtkNuaH2zhyp25GvOeJPzCXvu7t1gM2iqD6iLRH/6Uhoq32O2KPPGTMmiUO0qlYVrzwBv2m5YEQFpk5PujEyRgs5OPqQ4DpqvglbutwZvM6AqlpanrSEQVV/O7XmjxuRzkltqXUoc/Or1eLz8/00Uq9COfoybUqq+Nc5VghOtFMXdCnVDp4Vr7LSPvMpDXSRcml4s+ky00ltSEXqVDSKC4mts9/jcOXm3g==',
+};
+
 // ---- The runs ----------------------------------------------------------------------------------
 
 rmSync(work, { recursive: true, force: true });
 for (const folder of ['data', 'in', 'out']) mkdirSync(join(work, folder), { recursive: true });
 const put = (file, bytes) => writeFileSync(join(work, file), bytes);
 put('doc.bitsmixer.bineye', containerBytes(manifest));
+for (const [name, secrets] of [
+  ['kept', BLOCK],
+  ['newer', { version: 2, names: ['API_KEY'] }],
+  ['damaged', { ...BLOCK, names: ['API_KEY'] }],
+])
+  put(`${name}.bitsmixer.bineye`, containerBytes({ ...manifest, secrets }));
 const DOTENV = `# keys\nexport API_KEY='${KEY}'\nSALT=${SALT}\nSPARE=${SPARE}\n`;
 put('.env', DOTENV);
 put('κλειδιά é.env', DOTENV);
@@ -176,6 +200,7 @@ const env = {
   ...{ APPDATA: join(work, 'data'), LOCALAPPDATA: join(work, 'data') },
   ...{ XDG_DATA_HOME: join(work, 'data'), HOME: join(work, 'data') },
   ...{ API_KEY: KEY, SALT_HEX: SALT, ΚΛΕΙΔΊ_ñ: KEY, EMPTY_ONE: '', SPARE_ONE: SPARE },
+  DOC_PASSWORD: PASSWORD,
 };
 const FILE = ['--secrets-file', '.env'];
 const HINT = (name, names = 'secret API_KEY') =>
@@ -516,6 +541,72 @@ expect(
     shows: ['SIGNATURE'],
   }
 );
+
+// What the document keeps itself, with a password
+const KEPT = 'kept.bitsmixer.bineye';
+const OPENS = ['--password-env', 'DOC_PASSWORD'];
+const kept = (...args) => ['run', KEPT, ...args];
+const inDocument = name =>
+  `“${name}”: It is kept in the document. Give the document’s password with --password-env NAME, or a value with --secret-env ${name}.`;
+expect('a kept secret without the password', kept('--out', 'Signature'), {
+  ...{ exit: 1, out: '', err: [NO_VALUE, inDocument('API_KEY')] },
+});
+expect('two of them', kept('--out', 'Salted'), {
+  ...{ exit: 1, out: '' },
+  err: new RegExp(`${inDocument('API_KEY')}\n${inDocument('SALT')}\n$`),
+});
+expect('a covered result of a kept secret', kept('--out', 'Signature', ...OPENS), {
+  ...{ exit: 1, out: '', err: [HINT('Signature')] },
+});
+expect('every result of them', kept('--all', '--checks', '--format', 'json', ...OPENS), {
+  exit: 1,
+});
+expect('a shown result of one', kept('--out', 'Signature', ...SHOW, ...OPENS), SHOWN);
+expect('a shown result of two', kept('--out', 'Salted', '--show-secret', 'Salted', ...OPENS), {
+  ...{ out: SALTED, err: '', shows: ['SALTED'] },
+});
+const key = kept('--out', 'Key', '--show-secret', 'Key', ...OPENS);
+const OTHER = ['--secrets-file', 'other.env'];
+expect('the document alone', key, { out: KEY, err: '', shows: ['KEY'] });
+expect('a file before the document', [...key, ...OTHER], { out: SPARE, err: '', shows: ['SPARE'] });
+expect('the environment before the document', [...key, '--secret-env', 'API_KEY=SPARE_ONE'], {
+  ...{ out: SPARE, err: '', shows: ['SPARE'] },
+});
+expect('a batch with kept secrets', kept(...each(...SHOW, ...OPENS).slice(2)), {
+  ...{ out: new RegExp(`one\\.txt: Signature = ${SIGNATURE.slice(0, 60)}`), shows: ['SIGNATURE'] },
+});
+refused('a wrong password', kept('--password-env', 'SPARE_ONE'), [
+  usage('The secrets in the document don’t open with this password.'),
+]);
+refused('a password in place of a variable', kept('--password-env', PASSWORD), [
+  usage(
+    'There is no environment variable with the name given to --password-env, which takes a variable’s name and never the password.'
+  ),
+]);
+refused('a password after its variable', kept(...OPENS, PASSWORD), /There is a word too many/);
+refused('a document that keeps none', run(...OPENS), [
+  usage('The document keeps no secrets, so it has no password.'),
+]);
+for (const [name, said] of [
+  ['newer', 'were made by a newer BinEye. Update to open them.'],
+  ['damaged', 'are damaged and can’t be read.'],
+])
+  refused(
+    `${name} secrets`,
+    ['run', `${name}.bitsmixer.bineye`, ...OPENS],
+    [usage(`The secrets in the document ${said}`)]
+  );
+expect('newer ones without a password', ['run', 'newer.bitsmixer.bineye', '--out', 'Signature'], {
+  ...{ exit: 1, out: '' },
+  err: [
+    NO_VALUE,
+    '“API_KEY”: The secrets in the document were made by a newer BinEye. Update to open them.',
+  ],
+});
+expect('describe what the document keeps', ['describe', KEPT], {
+  out: /, --password-env NAME:\n.*KEPT\n {2}API_KEY +sheet-1\/key +Text +Signing +in the document\n/,
+});
+refused('an agent’s server with a password', ['mcp', ...OPENS], /mcp has no option --password-env/);
 
 // `describe` says what to give
 expect('describe', ['describe', DOC], {

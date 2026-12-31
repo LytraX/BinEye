@@ -5,6 +5,11 @@ import { definitionsIn, type ChainRead } from '../../format/bitsmixer/chains';
 import { loadChainTexts } from '../../tools/bitsmixer/projection/inline-data';
 import { isEmbedded, type ChainDoc, type SourceDoc } from '../../format/bitsmixer/schema';
 import type { BmInputValue } from '../../tools/bitsmixer/client/types';
+import {
+  readSecretsBlock,
+  type DocumentSecretsRead,
+  type OpenedSecrets,
+} from '../../tools/bitsmixer/document-secrets';
 import { isEffectOp, opText, registerOpTexts, specOf } from '../../tools/bitsmixer/ops';
 import { kindTitle, opaqueKind } from '../../tools/bitsmixer/node-titles';
 import { chainPortLabel } from '../../tools/bitsmixer/chain-texts';
@@ -37,6 +42,7 @@ import {
   type OpenDocument,
 } from '../document';
 import { framesOf } from '../frames';
+import { headlessClient } from './client';
 import { probePrefix } from '../../tools/bitsmixer/projection/hidden-ids';
 import { bytesToHex } from '../../utils/hex';
 import { EngineRefusal, engineCommand, runError, type EngineError } from '../host';
@@ -135,6 +141,7 @@ class BitsMixerDocument implements OpenDocument {
   readonly inputs: readonly DocumentInput[];
   readonly outputs: readonly Output[];
   readonly secrets: readonly DocumentSecret[];
+  readonly keptSecrets: DocumentSecretsRead | null;
   private readonly sheets = new Map<string, ReadSheet>();
   private readonly lacking = new Map<string, ValueWarning>();
   private readonly refs: ReadonlyMap<string, SourceDoc>;
@@ -160,8 +167,10 @@ class BitsMixerDocument implements OpenDocument {
     sheets: readonly ReadSheet[],
     refs: readonly SourceDoc[],
     private readonly chains: ChainRead,
-    private readonly embedded: Embedded
+    private readonly embedded: Embedded,
+    private readonly secretsBlock: unknown
   ) {
+    this.keptSecrets = readSecretsBlock(secretsBlock);
     this.refs = new Map(refs.map(ref => [ref.id, ref]));
     this.own = sheets;
     for (const sheet of sheets) this.sheets.set(sheet.id, sheet);
@@ -174,10 +183,24 @@ class BitsMixerDocument implements OpenDocument {
     this.secrets = sheets.flatMap(sheet =>
       sheet.nodes.flatMap(node =>
         node.kind === 'secret'
-          ? [{ ...namedNode(this.placeOf(sheet, node)), name: node.name, form: node.form }]
+          ? [
+              {
+                ...namedNode(this.placeOf(sheet, node)),
+                ...{ name: node.name, form: node.form },
+                ...this.keptOf(node.name),
+              },
+            ]
           : []
       )
     );
+  }
+
+  private keptOf(name: string): { keptInDocument?: true } {
+    return this.keptSecrets?.names.includes(name) ? { keptInDocument: true } : {};
+  }
+
+  openSecrets(password: string): Promise<OpenedSecrets> {
+    return headlessClient().secretsOpen({ block: this.secretsBlock, password });
   }
 
   private readonly refOf = (source: string) => this.refs.get(source);
@@ -294,7 +317,7 @@ class BitsMixerDocument implements OpenDocument {
         ? { repeat: engineRepeat(node.repeat) }
         : {}),
       ...(node.kind === 'monitor.check' ? { rules: node.rows } : {}),
-      ...(node.kind === 'secret' ? { form: node.form } : {}),
+      ...(node.kind === 'secret' ? { form: node.form, ...this.keptOf(node.name) } : {}),
       ...(node.kind === 'chain'
         ? {
             chain: { id: node.definition.id, version: node.definition.defVersion },
@@ -806,7 +829,7 @@ export function bitsMixerDocument(manifest: string, embedded: Embedded): OpenDoc
     throw new DocumentError(manifestError(parsed.error));
   }
   const { sheets, sources, chains } = fromManifest(parsed.manifest);
-  return new BitsMixerDocument(sheets, sources, chains, embedded);
+  return new BitsMixerDocument(sheets, sources, chains, embedded, parsed.manifest.secrets);
 }
 
 /** Opens one that the host has open; throws a `DocumentError` when it can't be read */

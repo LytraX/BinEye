@@ -132,20 +132,28 @@ function sections(
   });
 }
 
+const COLUMNS = ['name', 'id', 'form', 'sheet'] as const;
+
 function secretsSection(secrets: readonly DocumentSecret[]): string[][] {
   if (!secrets.length) return [];
-  const heads = (['name', 'id', 'form', 'sheet'] as const).map(key =>
-    say(`cli.describe.columns.${key}`)
-  );
+  const isKept = secrets.some(secret => secret.keptInDocument);
+  const columns = [...COLUMNS, ...(isKept ? (['kept'] as const) : [])];
+  const heads = columns.map(key => say(`cli.describe.columns.${key}`));
   const rows = secrets.map(secret => ({
     cells: [
       secret.name,
       idOf(secret),
       say(`tools.bitsmixer.nodes.secret.forms.${secret.form}`),
       secret.sheet,
+      ...(isKept ? [secret.keptInDocument ? say('cli.describe.inDocument') : ''] : []),
     ],
   }));
-  return [[`${say('cli.describe.secrets')}:`, ...table(heads, rows)]];
+  return [
+    [
+      `${say(isKept ? 'cli.describe.secretsKept' : 'cli.describe.secrets')}:`,
+      ...table(heads, rows),
+    ],
+  ];
 }
 
 function describedText(

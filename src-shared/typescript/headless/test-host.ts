@@ -62,6 +62,8 @@ export interface StandIn {
   otherValues?: StandInValue;
   /** The secrets' nodes that an output is made with, by `node:port` */
   covered?: Record<string, readonly string[]>;
+  /** What the engine answers to the password of the document's own secrets; else it's wrong */
+  passwords?: Record<string, { values: Record<string, string> } | { refused: string }>;
   /** The environment's variables; null for one that isn't text */
   environment?: Record<string, string | null>;
   /** What the engine's format detection finds in a node's output, by `node:port` */
@@ -458,6 +460,13 @@ export function installHost(given: StandIn): StandInLog {
       }
       if (given.failsCommand?.(command))
         return JSON.stringify({ ok: false, error: { code: 'internal', message: 'failed' } });
+      if (command.cmd === 'secretsOpen') {
+        const refused = { refused: 'wrongPassword' };
+        return JSON.stringify({
+          ok: true,
+          ...(given.passwords?.[String(command.password)] ?? refused),
+        });
+      }
       if (command.cmd === 'readInputBytes') {
         const { value: read, at, length } = command as unknown as ReadsInput;
         const bytes = read.entry ? entryBytes[read.entry.name] : files.get(String(read.file));
