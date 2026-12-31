@@ -10,6 +10,7 @@ import type {
   BmInputValue,
   BmPatchPiece,
 } from '@shared/tools/bitsmixer/client/types';
+import { secretsCommands } from '@/bitsmixer/features/secrets/block-test-utils';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { bytesToHex, hexToBytes } from '@shared/utils/hex';
 
@@ -150,6 +151,7 @@ export function documentsOver(files: {
     /** The text a source's value gives, read as the engine reads it: an error for one it can't */
     readValue: (id: string): string | null => read(useSourceStore.getState().sources[id]?.value),
     client: {
+      ...secretsCommands,
       readInputBytes: (value: BmInputValue, at: number, length: number) =>
         Promise.resolve().then(() => {
           // As the engine refuses it (session.cpp)

@@ -10,6 +10,7 @@ import {
 } from '@shared/tools/bitsmixer/device-secrets';
 import { askFields, type FieldProblem } from './ask-fields';
 import { changeDevice, readDeviceList, useDeviceSecrets } from './device-store';
+import { askPasswordTwice, askThePassword, askToChangePassword } from './password-dialogs';
 
 const K = 'ui.secrets';
 
@@ -42,13 +43,13 @@ const isByPassword = () => useDeviceSecrets.getState().list?.by === 'password';
 
 /** Asks for the password that opens them. Whether they are open */
 export function askPassword(): Promise<boolean> {
-  return askFields({
+  return askThePassword({
     title: i18n.t(`${K}.unlock.title`),
-    fields: [{ name: 'password', label: i18n.t(`${K}.password`), isSecret: true }],
+    label: i18n.t(`${K}.password`),
     confirm: i18n.t(`${K}.unlock.confirm`),
-    run: async ({ password }) => {
+    run: async password => {
       const reply = await changeDevice({ op: 'unlock', password });
-      return isRefused(reply) ? { field: 'password', text: passwordProblem(reply.error) } : null;
+      return isRefused(reply) ? passwordProblem(reply.error) : null;
     },
   });
 }
@@ -75,67 +76,44 @@ export async function openDevice(): Promise<boolean> {
 /** This computer can't keep the key, and there is no file yet: a password can */
 export function askPasswordInstead(): Promise<boolean> {
   const why = noSystemText() ?? i18n.t(`${K}.why.noService`);
-  return askNewPassword(`${why} ${i18n.t(`${K}.passwordInstead`)}`);
+  return askNewPassword(`${why}\n${i18n.t(`${K}.passwordInstead`)}`);
 }
 
 /** A new master password in the place of the system's key. Whether it's set */
 export function askNewPassword(about?: string): Promise<boolean> {
-  return askFields({
+  return askPasswordTwice({
     title: i18n.t(`${K}.newPassword.title`),
     about,
-    fields: [
-      { name: 'password', label: i18n.t(`${K}.newPassword.password`), isSecret: true },
-      { name: 'again', label: i18n.t(`${K}.again`), isSecret: true },
-    ],
-    note: i18n.t(`${K}.forgotten`),
+    label: i18n.t(`${K}.newPassword.password`),
     confirm: i18n.t(`${K}.newPassword.confirm`),
-    run: async ({ password, again }) => {
-      if (password !== again) return { field: 'again', text: i18n.t(`${K}.notSame`) };
+    run: async password => {
       const reply = await changeDevice({ op: 'protect', by: 'password', password });
-      return isRefused(reply) ? { field: 'password', text: deviceErrorText(reply.error) } : null;
+      return isRefused(reply) ? deviceErrorText(reply.error) : null;
     },
   });
 }
 
-const currentField = () =>
-  ({
-    name: 'current',
-    label: i18n.t(`${K}.changePassword.current`),
-    isSecret: true,
-  }) as const;
-
 /** Another master password for the one there is, which is asked for whether they're open or not */
 export function askOtherPassword(): Promise<boolean> {
-  type Field = 'current' | 'password' | 'again';
-  const run = async (typed: Record<Field, string>): Promise<FieldProblem<Field> | null> => {
-    const { current, password, again } = typed;
-    if (password !== again) return { field: 'again', text: i18n.t(`${K}.notSame`) };
-    const reply = await changeDevice({ op: 'protect', by: 'password', password, current });
-    return isRefused(reply) ? { field: 'current', text: passwordProblem(reply.error) } : null;
-  };
-  return askFields<Field>({
+  return askToChangePassword({
     title: i18n.t(`${K}.changePassword.title`),
-    fields: [
-      currentField(),
-      { name: 'password', label: i18n.t(`${K}.changePassword.password`), isSecret: true },
-      { name: 'again', label: i18n.t(`${K}.changePassword.again`), isSecret: true },
-    ],
-    note: i18n.t(`${K}.forgotten`),
-    confirm: i18n.t(`${K}.changePassword.confirm`),
-    run,
+    run: async (current, password) => {
+      const reply = await changeDevice({ op: 'protect', by: 'password', password, current });
+      return isRefused(reply) ? passwordProblem(reply.error) : null;
+    },
   });
 }
 
 /** Gives the key to this computer in the place of the master password, which is asked for */
 export function askToStopPassword(): Promise<boolean> {
-  return askFields({
+  return askThePassword({
     title: i18n.t(`${K}.noPassword.title`),
     about: i18n.t(`${K}.noPassword.text`),
-    fields: [currentField()],
+    label: i18n.t(`${K}.changePassword.current`),
     confirm: i18n.t(`${K}.noPassword.confirm`),
-    run: async ({ current }) => {
+    run: async current => {
       const reply = await changeDevice({ op: 'protect', by: 'system', current });
-      return isRefused(reply) ? { field: 'current', text: passwordProblem(reply.error) } : null;
+      return isRefused(reply) ? passwordProblem(reply.error) : null;
     },
   });
 }

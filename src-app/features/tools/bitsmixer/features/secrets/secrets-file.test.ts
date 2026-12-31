@@ -94,6 +94,7 @@ it('reads the file of a document as it opens, for the names it has', async () =>
     notes: { A: 'file', B: 'notInFile' },
     file: { name: '.env', path: ENV },
     device: {},
+    document: {},
   });
 });
 
@@ -155,7 +156,13 @@ it('a slow reading for the document before gives nothing to the next one', async
   await open('A');
   late();
   await settled();
-  expect(useSecrets.getState()).toEqual({ values: {}, notes: {}, file: null, device: {} });
+  expect(useSecrets.getState()).toEqual({
+    values: {},
+    notes: {},
+    file: null,
+    device: {},
+    document: {},
+  });
 });
 
 it('chooses a file, takes another, and leaves it', async () => {
@@ -171,7 +178,13 @@ it('chooses a file, takes another, and leaves it', async () => {
   await chooseSecretsFile();
   expect(secretOf('A')).toBe('two');
   await leaveSecretsFile();
-  expect(useSecrets.getState()).toEqual({ values: {}, notes: {}, file: null, device: {} });
+  expect(useSecrets.getState()).toEqual({
+    values: {},
+    notes: {},
+    file: null,
+    device: {},
+    document: {},
+  });
   expect(chosen.size).toBe(0);
   expect(mockSnack).not.toHaveBeenCalled();
   picks = { success: false, error: 'save-destinations-unreadable' };

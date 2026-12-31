@@ -147,7 +147,7 @@ it('without a keyring it goes on with a master password, or leaves the value as 
   setSecret('API_KEY', 'blue');
   await keepTyped('API_KEY');
   expect(mockAsked).toEqual([
-    'Set a master password: No keyring is set up on this desktop yet. A master password works without it.',
+    'Set a master password: No keyring is set up on this desktop yet.\nA master password works without it.',
   ]);
   expect(useSecrets.getState().notes.API_KEY).toBe('typed');
   expect(mockSnack).not.toHaveBeenCalled();

@@ -39,6 +39,7 @@ import {
   setSecret,
   useSecrets,
   type DeviceNote,
+  type DocumentNote,
   type SecretNote,
   type SecretsFile,
 } from '@/bitsmixer/stores/secrets';
@@ -48,6 +49,7 @@ import { goToSettings } from '@features/agents/agent-navigation';
 import { unlockDevice } from '@features/secrets/device-dialogs';
 import { stopWaiting, useDeviceSecrets } from '@features/secrets/device-store';
 import { canKeepOnDevice, keepTyped, leaveOnDocument, allowOnDocument } from './device';
+import { changeDocumentPassword, keepInDocument, takeOut, unlockDocument } from './in-document';
 import { chooseSecretsFile, leaveSecretsFile } from './secrets-file';
 import styles from './secret-node.module.scss';
 
@@ -155,7 +157,7 @@ function fileText(
   t: Translate,
   name: string,
   file: SecretsFile,
-  note: Exclude<SecretNote, 'typed' | 'device'>
+  note: Exclude<SecretNote, 'typed' | 'device' | 'document'>
 ): string {
   const E = `${K}.env` as const;
   const values = { name, file: file.name };
@@ -210,12 +212,32 @@ function OnDevice({
   }
 }
 
+/** What the document keeps for the name, where it isn't said with the device's */
+function InDocument({ note }: { note: DocumentNote }) {
+  const { t } = useTranslation();
+  const D = `${K}.document` as const;
+  switch (note) {
+    case 'locked':
+      return (
+        <KeptLine act={[t(`${K}.device.unlock`), () => void unlockDocument()]}>
+          {t(`${D}.locked`)}
+        </KeptLine>
+      );
+    case 'damaged':
+    case 'newer':
+      return <KeptLine>{t(`${D}.${note}`)}</KeptLine>;
+    default:
+      return <KeptLine>{t(`${D}.kept`)}</KeptLine>;
+  }
+}
+
 /** Where the value is from and how long it's there */
 function Kept({ name }: { name: string }) {
   const { t } = useTranslation();
   const file = useSecrets(s => s.file);
   const note = useSecrets(s => s.notes[name]);
   const onDevice = useSecrets(s => s.device[name]);
+  const inDocument = useSecrets(s => s.document[name]);
   const isWaiting = useDeviceSecrets(s => s.isWaiting);
   const [isAsked, setAsked] = useState(false);
   const run = (work: () => Promise<unknown>) => {
@@ -229,20 +251,21 @@ function Kept({ name }: { name: string }) {
         {t('ui.secrets.waiting')}
       </KeptLine>
     );
-  if (note === 'typed')
-    return (
-      <KeptLine
-        act={
-          canKeepOnDevice() ? [t(`${K}.device.keep`), () => run(() => keepTyped(name))] : undefined
-        }
-      >
-        {t(`${K}.kept`)}
-      </KeptLine>
-    );
+  if (note === 'typed') {
+    let act: [string, () => void] | undefined;
+    if (canKeepOnDevice()) act = [t(`${K}.device.keep`), () => run(() => keepTyped(name))];
+    else if (inDocument !== 'newer')
+      act = [t(`${K}.document.keep`), () => void keepInDocument(name)];
+    return <KeptLine act={act}>{t(`${K}.kept`)}</KeptLine>;
+  }
   const isElsewhere = note === 'file' || note === 'reading';
+  const hasIt = inDocument === 'open' || inDocument === 'other';
+  if (onDevice === 'ready' && !isElsewhere && (hasIt || inDocument === 'locked'))
+    return <KeptLine>{t(`${K}.document.keptOnBoth`)}</KeptLine>;
+  const isOffered = onDevice === 'offered' && !!inDocument;
   return (
     <>
-      {file && note && note !== 'device' && (
+      {file && note && note !== 'device' && note !== 'document' && (
         <div className={styles.kept} data-bm-secret-file>
           <span className={styles.file}>
             {fileText(t, name, file, note)}
@@ -250,8 +273,9 @@ function Kept({ name }: { name: string }) {
           </span>
         </div>
       )}
-      {onDevice && !isElsewhere && <OnDevice name={name} note={onDevice} run={run} />}
-      {!onDevice && !(file && note) && <KeptLine>{t(`${K}.kept`)}</KeptLine>}
+      {onDevice && !isElsewhere && !isOffered && <OnDevice name={name} note={onDevice} run={run} />}
+      {inDocument && (hasIt || !isElsewhere) && <InDocument note={inDocument} />}
+      {!onDevice && !inDocument && !(file && note) && <KeptLine>{t(`${K}.kept`)}</KeptLine>}
     </>
   );
 }
@@ -260,7 +284,9 @@ function Kept({ name }: { name: string }) {
 function forgetText(t: Translate, name: string): string {
   if (isInSecretsFile(name))
     return t(`${K}.env.forgetText`, { file: useSecrets.getState().file?.name });
-  return t(isOnDevice(name) ? `${K}.device.forgetText` : `${K}.forgetText`);
+  if (isOnDevice(name)) return t(`${K}.device.forgetText`);
+  const isKept = useSecrets.getState().document[name] === 'other';
+  return t(isKept ? `${K}.document.forgetText` : `${K}.forgetText`);
 }
 
 function SecretNodeComponent(props: BmNodeProps<SecretNodeModel>) {
@@ -272,6 +298,7 @@ function SecretNodeComponent(props: BmNodeProps<SecretNodeModel>) {
   const value = useSecrets(s => s.values[name]);
   const note = useSecrets(s => s.notes[name]);
   const onDevice = useSecrets(s => s.device[name]);
+  const inDocument = useSecrets(s => s.document[name]);
   const isTyped = note === 'typed';
   const hasFile = useSecrets(s => s.file !== null);
   // The name whose value is being changed: another name, or another document's, is another value
@@ -298,13 +325,27 @@ function SecretNodeComponent(props: BmNodeProps<SecretNodeModel>) {
     deviceItems.push({ label: t(`${K}.device.use`), onAction: () => void allowOnDocument(name) });
   else if (onDevice && onDevice !== 'offered' && !isTyped && note !== 'file')
     deviceItems.push({ label: t(`${K}.device.leave`), onAction: () => void leaveOnDocument(name) });
+  const canKeep = isSet && inDocument !== 'open' && inDocument !== 'newer';
+  const isKept = inDocument === 'open' || inDocument === 'other' || inDocument === 'locked';
   const menuItems = [
     ...(isSet ? [{ label: t(`${K}.${isTyped ? 'change' : 'another'}`), onAction: change }] : []),
     ...(isTyped && canKeepOnDevice()
       ? [{ label: t(`${K}.device.keep`), onAction: () => void keepTyped(name) }]
       : []),
+    ...(canKeep
+      ? [{ label: t(`${K}.document.keep`), onAction: () => void keepInDocument(name) }]
+      : []),
     ...(isTyped ? [{ label: t(`${K}.forget`), onAction: () => void forget() }] : []),
     ...deviceItems,
+    ...(isKept
+      ? [
+          { label: t(`${K}.document.take`), onAction: () => void takeOut(name) },
+          {
+            label: t(`${K}.document.changePassword`),
+            onAction: () => void changeDocumentPassword(),
+          },
+        ]
+      : []),
     ...(documents.host === 'desktop'
       ? [
           {

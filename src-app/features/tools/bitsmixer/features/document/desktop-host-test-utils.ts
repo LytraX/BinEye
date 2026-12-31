@@ -186,6 +186,8 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
       handles.clear();
       documents.containers.clear();
       return { ok: true };
+    // No document has a .env file
+    case 'secretsFile':
     case 'approvalsCopy':
     case 'savePrune':
       return { ok: true };

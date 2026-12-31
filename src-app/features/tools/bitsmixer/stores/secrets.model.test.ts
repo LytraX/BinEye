@@ -190,8 +190,11 @@ class Model {
       if (!used.has(secret) && (isLast || secret.names.has(name) || secret.doc === doc))
         this.untie(secret);
   }
-  documentNoteOf({ name, secret }: ModelNode): DocumentNote | undefined {
-    if (secret.doc !== undefined) return 'open';
+  documentNoteOf(node: ModelNode): DocumentNote | undefined {
+    const { name, secret } = node;
+    const used = this.valueOf(node);
+    if (secret.doc !== undefined)
+      return used === undefined || used === secret.doc ? 'open' : 'other';
     return this.isDocLocked && this.block.has(name) ? 'locked' : undefined;
   }
   valueOf(node: ModelNode): string | undefined {

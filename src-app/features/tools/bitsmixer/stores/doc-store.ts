@@ -40,6 +40,8 @@ export interface DocState {
     waiting?: string;
     /** The name of the document that waits, when the message offers to discard its work too */
     discards?: string;
+    /** It offers to unlock the document's secrets */
+    unlocks?: boolean;
   } | null;
   /**
    * The session's document couldn't be reopened at start (its file, or its working copy). The session's

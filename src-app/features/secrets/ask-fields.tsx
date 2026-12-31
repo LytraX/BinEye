@@ -67,7 +67,12 @@ function Fields<Name extends string>({
   }, [isReady]);
   // Joy's dialog gives a level inside it the dialog's own size
   const line = (text: string) => (
-    <Typography level="body-sm" fontSize="sm" textColor="text.tertiary">
+    <Typography
+      level="body-sm"
+      fontSize="sm"
+      textColor="text.tertiary"
+      sx={{ whiteSpace: 'pre-line' }}
+    >
       {text}
     </Typography>
   );

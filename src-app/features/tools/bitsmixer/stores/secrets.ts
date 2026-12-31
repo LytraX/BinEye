@@ -93,8 +93,8 @@ export type SecretNote =
 /** What the device has for a name. `offered`: it's there, and this document may not use it yet */
 export type DeviceNote = 'ready' | 'reading' | 'offered' | 'locked' | DeviceProblem;
 
-/** What the document has for a name */
-export type DocumentNote = 'open' | 'locked' | DocumentProblem;
+/** What the document has for a name. `other`: another value than the one that is used */
+export type DocumentNote = 'open' | 'other' | 'locked' | DocumentProblem;
 
 interface SecretsState {
   /** The values of the secrets that the sheets have now, by name */
@@ -169,8 +169,12 @@ function deviceNoteOf(name: string): DeviceNote | undefined {
   return values.has(name) ? 'ready' : 'reading';
 }
 
-function documentNoteOf(name: string, { inDocument }: Secret): DocumentNote | undefined {
-  if (inDocument !== undefined) return 'open';
+function documentNoteOf(
+  name: string,
+  { inDocument }: Secret,
+  used: string | undefined
+): DocumentNote | undefined {
+  if (inDocument !== undefined) return used === undefined || used === inDocument ? 'open' : 'other';
   if (!closed) return undefined;
   const { state, names } = closed;
   // One whose names can't be read may have any
@@ -212,17 +216,16 @@ function publish(file = useSecrets.getState().file): void {
   for (const [name, secret] of inUse) {
     const onDevice = deviceNoteOf(name);
     if (onDevice) deviceNotes[name] = onDevice;
-    const inDocument = documentNoteOf(name, secret);
-    if (inDocument) documentNotes[name] = inDocument;
     const note = noteOf(name, secret, file);
-    if (!note) continue;
-    notes[name] = note;
     let found: string | RefusedLine | null | undefined;
     if (note === 'typed') found = secret.value;
     else if (note === 'document') found = secret.inDocument;
     else if (note === 'file') found = ofFile.get(name);
     else if (note === 'device') found = device?.values.get(name);
+    if (note) notes[name] = note;
     if (typeof found === 'string') values[name] = found;
+    const inDocument = documentNoteOf(name, secret, values[name]);
+    if (inDocument) documentNotes[name] = inDocument;
   }
   const isValuesSame = isSame(values, now.values);
   if (
@@ -379,6 +382,9 @@ export function openDocumentSecrets(values: ReadonlyMap<string, string>): void {
   placeOpened();
   publish();
 }
+
+/** Every name that a node has now, with a value or without */
+export const secretNamesInUse = (): ReadonlySet<string> => new Set(inUse.keys());
 
 /** A value that the document keeps. `was`: the name the block has it by, where it's another */
 export interface DocumentSecret {
