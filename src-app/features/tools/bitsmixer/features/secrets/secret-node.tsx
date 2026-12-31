@@ -11,6 +11,7 @@ import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { ask } from '@shared/ui/dialog-system/ask';
 import { FIELD_BAR_HEIGHT } from '@shared/tools/bitsmixer/input-field-layout';
 import {
+  SECRET_FORMS,
   secretBytes,
   secretType,
   type SecretForm,
@@ -36,7 +37,6 @@ const K = 'tools.bitsmixer.nodes.secret';
 const WIDTH = 300;
 const DOT = '•';
 const DOTS = DOT.repeat(12);
-const FORMS: readonly SecretForm[] = ['text', 'hex', 'base64'];
 
 const dots = (text: string) => text.replace(/[^\r\n]/g, DOT);
 const seen = (text: string) => text;
@@ -198,7 +198,7 @@ function SecretNodeComponent(props: BmNodeProps<SecretNodeModel>) {
             <span className={nodeStyles.monitorTools} data-monitor-tools>
               <span className={nodeStyles.entropyMode} data-node-control>
                 <Segmented<SecretForm>
-                  options={FORMS.map(value => ({ value, label: t(`${K}.forms.${value}`) }))}
+                  options={SECRET_FORMS.map(value => ({ value, label: t(`${K}.forms.${value}`) }))}
                   value={form}
                   label={t(`${K}.form`)}
                   onChange={form => useSheetStore.getState().setInputFields(id, { form })}

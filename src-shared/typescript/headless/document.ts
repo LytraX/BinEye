@@ -140,6 +140,8 @@ export interface GraphNode {
   value?: unknown;
   /** A Check's rules, each with its id */
   rules?: readonly unknown[];
+  /** What a Secret's value is typed as; the value itself is never here */
+  form?: string;
   /** The chain of the document it uses, and which version */
   chain?: { id: string; version: number };
   x?: number;

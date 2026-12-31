@@ -6,6 +6,7 @@ import type { BmNode } from '../client/types';
 import type { BmUiNode } from './sheet';
 
 export type SecretForm = SecretNodeDoc['form'];
+export const SECRET_FORMS: readonly SecretForm[] = ['text', 'hex', 'base64'];
 /** A typed value by its secret's name; undefined for one that has none */
 export type SecretOf = (name: string) => string | undefined;
 
