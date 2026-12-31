@@ -26,6 +26,8 @@ export function useFailuresCount(check: string): string | null {
     value: StripResult | undefined;
     text: string | null;
   } | null>(null);
+  // The engine says it apart from the keys: a read made before is refused, and is asked again
+  const covers = useEngineStore(() => coversOfNode(id).join());
   const cancelled = useEngineStore(s => s.cancelled[id] === true);
   /** Bumped to ask again: the engine restarted, or an edit made the read stale */
   const [retry, setRetry] = useState(0);
@@ -52,7 +54,7 @@ export function useFailuresCount(check: string): string | null {
       gone = true;
       clearTimeout(timer);
     };
-  }, [id, key, value, cancelled, retry]);
+  }, [id, key, value, covers, cancelled, retry]);
   const isKept = fresh?.key !== undefined && fresh.key !== key && n?.key === fresh.key;
   return n && !cancelled && (n.key === key || isKept) && n.value === value ? n.text : null;
 }

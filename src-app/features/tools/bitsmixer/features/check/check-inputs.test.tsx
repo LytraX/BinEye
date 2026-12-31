@@ -27,6 +27,8 @@ const PORTS: Record<string, Uint8Array> = {};
 const LATER: Record<string, Promise<Uint8Array>> = {};
 // A port that failed: its error's key
 const FAILS: Record<string, string> = {};
+// A port made with this secret: refused to a client that doesn't name it
+const COVERED: Record<string, string> = {};
 const asked: string[] = [];
 
 jest.mock('@/bitsmixer/engine/runtime', () => ({
@@ -36,13 +38,15 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
     {
       get: (_t, k) =>
         k === 'ensureClient'
-          ? () =>
+          ? ({ shown = [] }: { shown?: readonly string[] } = {}) =>
               Promise.resolve({
                 request: (node: string, port: string, _offset: number, length: number) => {
                   asked.push(`${node}.${port}`);
                   const bytes = PORTS[`${node}.${port}`];
                   const later = LATER[`${node}.${port}`];
-                  const key = FAILS[`${node}.${port}`];
+                  const secret = COVERED[`${node}.${port}`];
+                  const isRefused = secret !== undefined && !shown.includes(secret);
+                  const key = isRefused ? 'engine.errors.covered' : FAILS[`${node}.${port}`];
                   if (key) return { result: Promise.reject(new BmError('op-error', key, { key })) };
                   return {
                     result: bytes
@@ -97,6 +101,7 @@ beforeEach(() => {
   for (const k of Object.keys(PORTS)) delete PORTS[k];
   for (const k of Object.keys(LATER)) delete LATER[k];
   for (const k of Object.keys(FAILS)) delete FAILS[k];
+  for (const k of Object.keys(COVERED)) delete COVERED[k];
   asked.length = 0;
 });
 
@@ -230,6 +235,22 @@ describe('the Check’s failures output', () => {
     await act(() => Promise.resolve());
     expect(shown(container)).toBe('0');
     expect(asked.length).toBe(reads);
+  });
+
+  it('is read again when the page hears only then which secrets it is made with', async () => {
+    const id = summaryId('c1');
+    PORTS[`${id}.failures`] = count(1);
+    COVERED[`${id}.failures`] = 'key';
+    useEngineStore.setState({
+      keys: { [id]: 'k1' },
+      results: { [id]: strip(Uint8Array.of(0), 1) },
+    });
+    const { container } = render(<Failures check="c1" />);
+    await waitFor(() => expect(asked).toHaveLength(1));
+    await act(() => Promise.resolve());
+    expect(shown(container)).toBe('…');
+    act(() => useEngineStore.setState({ covered: { [id]: { failures: ['key'] } } }));
+    await waitFor(() => expect(shown(container)).toBe('1'));
   });
 
   it('compares two results by their bytes, state, size and error', () => {
