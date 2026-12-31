@@ -95,6 +95,20 @@ json writeReply(const Completion& c) {
     return r;
 }
 
+json secretsReply(const Completion& c) {
+    if (c.outcome == Ticket::Outcome::Cancelled) return {{"ok", true}, {"outcome", "cancelled"}};
+    if (c.secrets->failure) {
+        try {
+            std::rethrow_exception(c.secrets->failure);
+        } catch (...) {
+            return caughtErrorReply();
+        }
+    }
+    json r = c.secrets->answer;
+    r["ok"] = true;
+    return r;
+}
+
 json failedWindowReply(const json& reply) {
     json r{{"ok", true}, {"outcome", "error"}, {"state", "error"}};
     try {

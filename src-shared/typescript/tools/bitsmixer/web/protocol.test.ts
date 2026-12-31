@@ -29,6 +29,7 @@ describe('the worker protocol: checkToWorker', () => {
     expect(checkToWorker({ ...request, length: WORKER_MAX_PIECE })).toBeNull();
     expect(checkToWorker({ ...request, offset: 2 ** 53 - 1 - 65536 })).toBeNull();
     expect(checkToWorker(write)).toBeNull();
+    expect(checkToWorker({ t: 'secrets', id: 9, cmd: { cmd: 'secretsOpen' } })).toBeNull();
     expect(checkToWorker({ ...write, port: 'out', priority: 1, length: 0, last: true })).toBeNull();
     expect(checkToWorker({ t: 'command', id: 2, cmd: { cmd: 'stats' } })).toBeNull();
     expect(checkToWorker({ t: 'cancel', id: 3, rid: 7 })).toBeNull();
@@ -68,6 +69,7 @@ describe('the worker protocol: checkToWorker', () => {
     ['a port that is not a string', { ...request, port: 7 }],
     ['a priority that is not an integer', { ...request, priority: 'x' }],
     ['a pin that is not a bool', { ...request, pin: 'yes' }],
+    ['secrets without a command', { t: 'secrets', id: 9 }],
     ['a write over 64 MiB', { ...write, length: MAX_STRETCH + 1 }],
     ['a write past 2^53 of the value', { ...write, offset: 2 ** 53 - 5 }],
     ['a write past 2^53 of the file', { ...write, at: 2 ** 53 - 5 }],

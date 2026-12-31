@@ -39,6 +39,7 @@ interface EngineModule {
   _bm_command(json: number): number;
   _bm_request(rid: number, json: number): number;
   _bm_write(rid: number, json: number): number;
+  _bm_secrets(rid: number, json: number): number;
   _bm_cancel(rid: number): number;
   _bm_take(): number;
   _bm_window_ptr(): number;
@@ -511,6 +512,7 @@ function answer(m: EngineModule, r: Json): void {
   const write = r.write === true;
   delete r.rid;
   delete r.write;
+  // A secrets' answer has no outcome
   if (write || r.outcome !== 'value') {
     reply(rid, r);
     return;
@@ -710,6 +712,12 @@ async function handle(m: ToWorker): Promise<void> {
       else schedule();
       return;
     }
+    case 'secrets': {
+      const err = call(p => engine._bm_secrets(m.id, p), JSON.stringify(m.cmd));
+      if (err) reply(m.id, parse(err));
+      else schedule();
+      return;
+    }
     case 'cancel':
       reply(m.id, { ok: true, found: engine._bm_cancel(m.rid) === 1 });
       deliver();
@@ -729,7 +737,7 @@ async function handle(m: ToWorker): Promise<void> {
  * nothing in it caught. A file that can't be opened is thrown by the browser, and the engine goes on
  */
 function endsEngine(m: ToWorker, error: unknown): boolean {
-  if (m.t === 'command' || m.t === 'request' || m.t === 'write' || m.t === 'cancel') return true;
+  if (['command', 'request', 'write', 'secrets', 'cancel'].includes(m.t)) return true;
   return error instanceof WebAssembly.RuntimeError || /Aborted/.test(describe(error));
 }
 

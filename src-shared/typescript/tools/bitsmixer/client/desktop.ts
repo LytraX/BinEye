@@ -79,9 +79,9 @@ export const SHARED_SLOT = 4 << 20;
  * 8: `docCompact` in steps. 9: `__bmDocFile`'s `take`, and `__bmGivenFiles`.
  * 10: a linked or a picked file's bytes for the page (`resolve` with `read`, `head` with `whole`)
  * 11: `docCheck`. 12: a document's `.env` file (`secretsRead` and its like)
- * 13: the secrets on this device (`bmDeviceSecrets`)
+ * 13: the secrets on this device (`bmDeviceSecrets`). 14: `secretsOpen`, `secretsSeal`, `secretsLock`
  */
-export const BM_HOST_BINDINGS = 13;
+export const BM_HOST_BINDINGS = 14;
 
 /** How the host's bindings compare with this page's: the same, older (or without a version), newer */
 export type HostMatch = 'same' | 'older' | 'newer';
@@ -160,6 +160,10 @@ abstract class DesktopTransport implements BmTransport {
   async write(req: BmWritePiece): Promise<BmPieceReply> {
     const reply = await this.command({ cmd: 'valueWrite', ...req });
     return reply as unknown as BmPieceReply;
+  }
+
+  secrets(rid: number, cmd: Json): Promise<Json> {
+    return this.command({ ...cmd, rid });
   }
 
   cancel(rid: number): void {

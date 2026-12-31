@@ -10,7 +10,7 @@
 #include "../../infrastructure/AtomicFile.h"
 #include "../../infrastructure/FileLock.h"
 #include "../DeviceSecrets.h"
-#include "../JsonText.h"
+#include "../../../src-shared/cpp/bineye/secrets/json_text.h"
 
 #include <chrono>
 #include <cstdio>

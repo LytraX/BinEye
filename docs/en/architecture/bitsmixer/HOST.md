@@ -22,9 +22,11 @@ src-bin/bitsmixer/
   Library.*         the chain library: its files, the lock, the revision check, Removed
 src-bin/secrets/     the secrets kept on this device (below, "Secrets on this device")
   DeviceSecrets.*   what the page asks, the key in memory, several windows
-  SecretsFile.*     the file's text (../formats/DEVICE_SECRETS.md); JsonText.* reads it
+  SecretsFile.*     the file's text (../formats/DEVICE_SECRETS.md)
   SystemKey*        the key with Windows, macOS or the Linux desktop
-  SecretCrypto.*    AES-GCM, Argon2id and HKDF, and memory that is wiped
+src-shared/cpp/bineye/secrets/  for these and for the secrets in a document
+  crypto.*          AES-GCM, Argon2id and HKDF, and memory that is wiped
+  json_text.*       a file's JSON, read into such memory
 src-bin/infrastructure/
   AtomicFile.*      a file written whole (a temp file renamed over it): every file the host writes whole
   Bindings.*        the page's bindings and events

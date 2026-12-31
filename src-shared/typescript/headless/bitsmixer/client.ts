@@ -23,6 +23,8 @@ const transport: BmTransport = {
     return Promise.resolve({ reply: reply as BmPieceReply, bytes: new Uint8Array(bytes) });
   },
   write: () => Promise.reject(new Error('this host saves no files')),
+  // Done before it's answered here
+  secrets: (_rid, cmd) => transport.command(cmd),
   cancel: () => undefined,
   onEvent: () => () => undefined,
   dispose: () => undefined,

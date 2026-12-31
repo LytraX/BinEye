@@ -147,8 +147,13 @@ const char* guarded(F&& f) {
     }
 }
 
-// A finished request's or write's message; a value's window goes to g_windows
+// A finished request's, write's or secrets' message; a value's window goes to g_windows
 json completionJson(const bineye::bitsmixer::Completion& c) {
+    if (c.secrets) {
+        json r = bineye::bitsmixer::secretsReply(c);
+        r["rid"] = c.rid;
+        return r;
+    }
     if (c.isWrite) {
         json r = bineye::bitsmixer::writeReply(c);
         r["rid"] = c.rid;
@@ -324,6 +329,22 @@ EMSCRIPTEN_KEEPALIVE const char* bm_write(double rid, const char* text) {
         if (!j.is_object()) return errorReply("bad-json", "a write is a JSON object");
         auto id = static_cast<uint64_t>(rid);
         g_session->write(id, j, id);
+        return json{{"ok", true}};
+    });
+    return std::strcmp(r, "{\"ok\":true}") == 0 ? out("") : r;
+}
+
+// "secretsOpen" or "secretsSeal" as `rid` (Session::secrets) -> "" when it's under way, else the
+// error reply. Its answer comes from bm_take(), a cancel names it as a request.
+EMSCRIPTEN_KEEPALIVE const char* bm_secrets(double rid, const char* text) {
+    const char* r = guarded([&]() -> json {
+        if (!safeId(rid)) return errorReply("bad-request", "a request id is 1..2^53");
+        if (!g_session) return errorReply("bad-command", "the engine isn't started");
+        json j = json::parse(text);
+        if (!j.is_object() || !j.contains("cmd"))
+            return errorReply("bad-json", "a command is a JSON object");
+        auto id = static_cast<uint64_t>(rid);
+        g_session->secrets(id, j, id);
         return json{{"ok", true}};
     });
     return std::strcmp(r, "{\"ok\":true}") == 0 ? out("") : r;

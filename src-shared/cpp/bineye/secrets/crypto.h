@@ -1,10 +1,12 @@
 #pragma once
-// What the secrets on this device are encrypted with, on the engine's trimmed OpenSSL. C++17 with
-// nothing of the engine or of OpenSSL in sight: the desktop host includes it and links the library.
+// What secrets are encrypted with, on this device and in a document, on the engine's trimmed
+// OpenSSL. C++17 with nothing of the engine or of OpenSSL in sight: the desktop host includes it
+// and links the library.
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -77,11 +79,34 @@ constexpr uint32_t kMostPasses = 16;
 constexpr uint32_t kMostLanes = 16;
 bool isWithinBounds(const PasswordSettings& settings);
 
+/// Argon2id a step at a time, for who has something else to do between two of them. Throws
+/// std::bad_alloc without the memory for it
+class PasswordKey {
+public:
+    PasswordKey(std::string_view password, const PasswordSettings& settings);
+    ~PasswordKey();
+    /// Fills about that much of its memory; true once the key is there
+    bool run(uint32_t kib);
+    SecretBytes key() const;
+
+private:
+    struct Work;
+    std::unique_ptr<Work> work_;
+};
+
 /// Empty when `stopped` said so on the way. Throws std::bad_alloc without the memory for it
 SecretBytes keyOfPassword(std::string_view password, const PasswordSettings& settings,
                           const std::function<bool()>& stopped);
 
 /// HKDF-SHA-256 (RFC 5869): a key of `kKeyBytes` from more, or fewer, bytes than a key has
 SecretBytes keyOfBytes(std::string_view material, std::string_view salt, std::string_view info);
+
+/// Base64 with its padding. Read only as it's written here, so that no changed character goes
+/// unseen
+std::string toBase64(std::string_view bytes);
+std::optional<std::string> fromBase64(std::string_view text);
+
+/// A Secret's rule for its name
+bool isSecretName(std::string_view name);
 
 } // namespace bineye::secrets

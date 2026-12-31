@@ -26,6 +26,7 @@
 #include "core/chunk_sink.h"
 #include "engine/evaluator.h"
 #include "engine/patch.h"
+#include "session/document_secrets.h"
 #include "session/graph_form.h"
 #include "session/value_writes.h"
 
@@ -61,6 +62,8 @@ struct Completion {
     bool isWrite = false;
     uint64_t written = 0;
     std::exception_ptr failure;
+    // A secrets' command's (Session::secrets): its answer, or a failure. Its window stays empty
+    std::shared_ptr<const SecretsWork> secrets;
     std::shared_ptr<const detect::Result> formats;
     NodeStatus status;
 };
@@ -93,6 +96,9 @@ public:
     // { "cmd": "cancelNode", "node" } -> { "cancelled": n }: every pending request on the node
     //   or inside it
     // { "cmd": "stats" } -> the store's numbers
+    // { "cmd": "secretsLock" }: the key of the document's secrets is wiped (document_secrets.h)
+    // "secretsOpen" and "secretsSeal" too, answered once they're done: a host that answers other
+    //   commands meanwhile gives them to secrets()
     nlohmann::json command(const nlohmann::json& cmd);
     static nlohmann::json formatsToJson(const detect::Result&);
 
@@ -103,6 +109,9 @@ public:
     // `at`, where the file is cut first; `last` flushes it, and may come with no window (length 0).
     // Cancelled as a request is: its completion comes once nothing more is written
     void write(uint64_t rid, const nlohmann::json& cmd, uint64_t tag);
+    // "secretsOpen" or "secretsSeal" (document_secrets.h), whose answer comes as a completion.
+    // Cancelled as a request is. The texts of `cmd` are wiped
+    void secrets(uint64_t rid, nlohmann::json& cmd, uint64_t tag);
     // Cancels a pending request: it completes as cancelled. False if it isn't pending.
     bool cancel(uint64_t rid);
     // Cancels every pending request on a node or inside it (a chain instance's inner nodes, by
@@ -213,11 +222,12 @@ private:
     uint64_t nextToken_ = 1;
 
     struct Pending {
-        TicketPtr ticket; // none for a write without a window
+        TicketPtr ticket; // none for a write without a window, and for the secrets
         uint64_t tag = 0;
         NodeId node; // the node it asked for (an instance's id stays the instance's)
         std::shared_ptr<ValueWrite> write;
         bool writing = false; // the writer has it
+        std::shared_ptr<SecretsWork> secrets;
         // Room for the error that says a request's answer couldn't be built
         std::string noMemory = std::string(kNoMemoryError);
 
@@ -230,7 +240,8 @@ private:
     mutable std::mutex mu_;
     std::map<uint64_t, Pending> pending_;
     std::unique_ptr<ValueWrites> writes_;
-    bool wrote_ = false; // pump(): the last turn was a write's
+    std::unique_ptr<DocumentSecrets> secrets_;
+    size_t turn_ = 0; // pump()'s
     std::function<void()> listener_;
     std::mutex listenerMu_;
 };
