@@ -128,7 +128,41 @@ const ChainDef* Graph::chain(const std::string& name) const {
     return it == chains_.end() ? nullptr : it->second.get();
 }
 
+const Wire* Graph::passedOn(const Node& n, const std::string& port) const {
+    if (!n.bypass) return nullptr;
+    if (n.kind == Node::Kind::Chain)
+        return n.def && !n.def->pairFrom.empty() && n.def->pairTo == port
+                   ? wireInto(n.id, n.def->pairFrom)
+                   : nullptr;
+    int from, to;
+    if (n.kind != Node::Kind::Op || !n.spec || !n.spec->bypassPair(from, to) ||
+        n.spec->outputIndex(port) != to)
+        return nullptr;
+    return wireInto(n.id, n.spec->inputs[static_cast<size_t>(from)].id);
+}
+
+std::vector<Graph::Output> Graph::passedFrom(const Node& n, const std::string& port) const {
+    std::vector<Output> ways{{&n, &port}};
+    while (ways.size() <= nodes_.size()) {
+        const Wire* w = passedOn(*ways.back().node, *ways.back().port);
+        const Node* from = w ? node(w->from.node) : nullptr;
+        if (!from) break;
+        ways.push_back({from, &w->from.port});
+    }
+    return ways;
+}
+
 std::optional<VType> Graph::outputType(const Node& n, const std::string& port) const {
+    if (!n.bypass) return ownOutputType(n, port);
+    // Bypassed: the pair's output is the value its input gets, list or not. Where that has no type
+    // here, it's the bypassed node's own
+    const auto ways = passedFrom(n, port);
+    for (auto way = ways.rbegin(); way != ways.rend(); ++way)
+        if (auto t = ownOutputType(*way->node, *way->port)) return t;
+    return std::nullopt;
+}
+
+std::optional<VType> Graph::ownOutputType(const Node& n, const std::string& port) const {
     if (n.kind == Node::Kind::Input || n.kind == Node::Kind::ChainInput) {
         if (port != kInputPort)
             graphError(engine_errors::graphUnknownPort, {{"node", n.id}, {"port", port}});
@@ -140,12 +174,9 @@ std::optional<VType> Graph::outputType(const Node& n, const std::string& port) c
         if (!n.def) return std::nullopt;
         const ChainOutput* o = n.def->output(port);
         if (!o) graphError(engine_errors::graphUnknownPort, {{"node", n.id}, {"port", port}});
-        // Bypassed: the pair's output is the value its input gets, list or not
-        if (n.bypass && !n.def->pairFrom.empty() && n.def->pairTo == port) {
-            if (auto t = inputType(n.id, n.def->pairFrom)) return t;
-            if (!wireInto(n.id, n.def->pairFrom))
-                return n.def->inputNode(n.def->pairFrom)->valueType;
-        }
+        if (n.bypass && !n.def->pairFrom.empty() && n.def->pairTo == port &&
+            !wireInto(n.id, n.def->pairFrom))
+            return n.def->inputNode(n.def->pairFrom)->valueType;
         const Typing& ty = typing(n);
         if (!ty.ok || leftOut(n, port)) return std::nullopt;
         for (size_t i = 0; i < n.def->outputs.size() && i < ty.outputs.size(); ++i) {
@@ -156,11 +187,6 @@ std::optional<VType> Graph::outputType(const Node& n, const std::string& port) c
     if (!n.spec) return std::nullopt; // opaque: its ports are unknown here
     int i = n.spec->outputIndex(port);
     if (i < 0) graphError(engine_errors::graphUnknownPort, {{"node", n.id}, {"port", port}});
-    // Bypassed: the pair's output is the value its input gets, list or not
-    int from, to;
-    if (n.bypass && n.spec->bypassPair(from, to) && to == i) {
-        if (auto t = inputType(n.id, n.spec->inputs[static_cast<size_t>(from)].id)) return t;
-    }
     const Typing& ty = typing(n);
     if (!ty.ok || leftOut(n, port)) return std::nullopt;
     return ty.outputs[static_cast<size_t>(i)];
@@ -177,15 +203,38 @@ std::optional<VType> Graph::inputType(const NodeId& node, const std::string& por
 const Typing& Graph::typing(const Node& n) const {
     auto it = types_.find(n.id);
     if (it != types_.end()) return it->second;
-    // A placeholder while it's worked out: a loop (which connect refuses first) can't recurse
-    Typing loop;
-    loop.ok = false;
-    loop.error = &engine_errors::graphCycle;
-    loop.values = {{"node", n.id}};
-    Typing& slot = types_.emplace(n.id, std::move(loop)).first->second;
-    Typing t = computeTyping(n, 0);
-    slot = std::move(t);
-    return slot;
+    index();
+    // A placeholder while it's worked out: a loop (which connect refuses first) ends there
+    auto begin = [&](const Node& at) {
+        Typing loop;
+        loop.ok = false;
+        loop.error = &engine_errors::graphCycle;
+        loop.values = {{"node", at.id}};
+        return types_.emplace(at.id, std::move(loop)).second;
+    };
+    // The nodes before it have theirs first, so no call goes further up than one node: a row of
+    // some thousand would need more than a thread's stack
+    struct Step {
+        const Node* node;
+        size_t next = 0; // of the wires into it
+    };
+    begin(n);
+    std::vector<Step> steps{{&n}};
+    for (;;) {
+        Step& step = steps.back();
+        auto wires = in_.find(step.node->id);
+        if (wires != in_.end() && step.next < wires->second.size()) {
+            const Wire& w = wires_[wires->second[step.next++]];
+            const Node* from = node(w.from.node);
+            if (from && from->bypass) from = passedFrom(*from, w.from.port).back().node;
+            if (from && begin(*from)) steps.push_back({from});
+            continue;
+        }
+        Typing& slot = types_.find(step.node->id)->second;
+        slot = computeTyping(*step.node, 0);
+        if (steps.size() == 1) return slot;
+        steps.pop_back();
+    }
 }
 
 namespace {
@@ -694,14 +743,27 @@ void Graph::connectAll(const std::vector<Wire>& wires) {
     std::map<std::string, std::vector<const Wire*>> into;
     for (auto& w : wires) into[w.to.node].push_back(&w);
     std::set<std::string> done;
-    std::function<void(const std::string&)> visit = [&](const std::string& node) {
-        if (!done.insert(node).second) return;
-        auto it = into.find(node);
-        if (it == into.end()) return;
-        for (const Wire* w : it->second) visit(w->from.node);
-        for (const Wire* w : it->second) connect(*w);
+    struct Step {
+        const std::vector<const Wire*>* wires;
+        size_t next = 0;
     };
-    for (auto& w : wires) visit(w.to.node);
+    std::vector<Step> steps;
+    auto visit = [&](const std::string& node) {
+        if (!done.insert(node).second) return;
+        if (auto it = into.find(node); it != into.end()) steps.push_back({&it->second});
+    };
+    for (auto& w : wires) {
+        visit(w.to.node);
+        while (!steps.empty()) {
+            Step& step = steps.back();
+            if (step.next < step.wires->size()) {
+                visit((*step.wires)[step.next++]->from.node);
+                continue;
+            }
+            for (const Wire* ready : *step.wires) connect(*ready);
+            steps.pop_back();
+        }
+    }
 }
 
 void Graph::loadWires(const std::vector<Wire>& wires) {
