@@ -22,9 +22,12 @@ constexpr std::array<uint8_t, 256> ofBytes() {
 // A channel of 8 or 16 bits as one of `bits`
 template <uint32_t bits>
 uint32_t narrow(uint8_t v) {
-    if constexpr (bits == 8) return v;
-    static constexpr auto k = ofBytes<(1u << bits) - 1>();
-    return k[v];
+    if constexpr (bits == 8) {
+        return v;
+    } else {
+        static constexpr auto k = ofBytes<(1u << bits) - 1>();
+        return k[v];
+    }
 }
 template <uint32_t bits>
 uint32_t narrow(uint16_t v) {
