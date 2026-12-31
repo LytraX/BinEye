@@ -58,6 +58,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a text that isn't hex, typed in a node's bytes field and clicked again, was lost when you then chose *TEXT*.
 - BitsMixer: An Input no longer shrinks to one line and grows again when you switch to its sheet.
 - BitsMixer: Compare images shows the whole of *Where* on its node, as in *67 × 84 at 244, 112*. It was cut before.
+- BitsMixer: a sheet with about a thousand nodes in one row, each wired to the next, could stop with an error. Rows of
+  any length work now, also inside a chain.
 - VS Code: a BitsMixer file that can't be read, because it's damaged, made with a newer version, in use or
   gone, showed as an empty sheet without a word, and a change and Save replaced it. The editor now says why
   it can't be opened, and never writes over it.
