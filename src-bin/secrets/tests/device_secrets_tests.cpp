@@ -208,6 +208,8 @@ struct Keyring {
     std::atomic<bool> isAsking{false};
     NoSystem unavailable = NoSystem::none;
     std::atomic<int> asked{0};
+    // What it does with a new key, saying each time that it kept it
+    enum class Keeps { it, nothing, another } keeps = Keeps::it;
 };
 
 class TestKey : public SystemKey {
@@ -230,7 +232,8 @@ public:
         key = randomKey();
         blob = "a blob";
         std::lock_guard<std::mutex> lock(ring_.mu);
-        ring_.keys[id] = view(key);
+        if (ring_.keeps == Keyring::Keeps::it) ring_.keys[id] = view(key);
+        if (ring_.keeps == Keyring::Keeps::another) ring_.keys[id] = view(randomKey());
         return SystemAnswer::ok;
     }
     SystemAnswer take(const std::string& id, const std::string& blob, SecretBytes& key,
@@ -458,6 +461,42 @@ static void withoutASystem(const fs::path& root) {
     check("the system is gone", has(two.ask(kList), "noSystem") && has(two.ask(kList), "\"A\""));
 }
 
+// A system that says "kept" and didn't: no file is written with that key
+static void notKept(const fs::path& root) {
+    for (const auto keeps : {Keyring::Keeps::nothing, Keyring::Keeps::another}) {
+        const auto folder = fresh(root, keeps == Keyring::Keeps::nothing ? "nothing" : "another");
+        const auto file = folder / "secrets.json";
+        Keyring ring;
+        ring.keeps = keeps;
+        const auto no = R"({"error": "noSystem"})";
+        const auto keep = R"({"op":"keep","name":"API_KEY","value":"blue"})";
+        Window one(folder, ring);
+        check("no store with a key that isn't there", one.ask(keep) == no && !fs::exists(file) &&
+                                                          ring.keys.empty() &&
+                                                          has(one.ask(kList), "\"none\""));
+        check("one with a password", has(one.ask(withPassword("protect", "pw")), "ready"));
+        one.ask(withId("allow", one.keep("API_KEY", "blue")));
+        const auto before = slurp(file);
+        check("the password stays", one.ask(protect("", "pw")) == no && slurp(file) == before &&
+                                        ring.keys.empty() && has(one.ask(readOf("a")), "blue"));
+        Window two(folder, ring);
+        check("and opens it elsewhere", has(two.ask(withPassword("unlock", "pw")), "ready") &&
+                                            has(two.ask(readOf("a")), "blue"));
+        ring.keeps = Keyring::Keeps::it;
+        check("once it keeps it", has(one.ask(protect("", "pw")), "system"));
+    }
+    // A portal has nothing to look at, and is asked twice in all
+    const auto folder = fresh(root, "cancelled");
+    Keyring ring;
+    ring.keeps = Keyring::Keeps::another;
+    Window portal(folder, ring, true);
+    check("a cancelled question's bytes",
+          portal.keep("A", "x").empty() && !fs::exists(folder / "secrets.json"));
+    ring.keeps = Keyring::Keeps::it;
+    ring.asked = 0;
+    check("two questions", portal.keep("A", "x").size() == 32 && ring.asked == 2);
+}
+
 static void lostAndDamaged(const fs::path& root) {
     const auto folder = fresh(root, "lost");
     Keyring ring;
@@ -666,6 +705,7 @@ int main(int argc, char** argv) {
     keepAndUse(root);
     withThePassword(root);
     withoutASystem(root);
+    notKept(root);
     lostAndDamaged(root);
     questions(root);
     privateFile(root);

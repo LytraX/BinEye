@@ -305,13 +305,7 @@ public:
 
     SystemAnswer make(const std::string& id, SecretBytes& key, std::string& blob,
                       const Question& question) override {
-        // KWallet's answers a question that the user cancelled with a success and another new
-        // secret each time, which it keeps nowhere
-        SecretBytes again;
-        for (SecretBytes* one : {&key, &again})
-            if (const auto answer = take(id, blob, *one, question); answer != SystemAnswer::ok)
-                return answer;
-        return key == again ? SystemAnswer::ok : SystemAnswer::locked;
+        return take(id, blob, key, question);
     }
 
     SystemAnswer take(const std::string& id, const std::string&, SecretBytes& key,
