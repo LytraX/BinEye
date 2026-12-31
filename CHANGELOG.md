@@ -64,6 +64,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   crashed, also when that was a few seconds after the change. If the file has changed since, Save asks first.
 - VS Code: when you compare a BitsMixer file with an older version in Source Control, the older side showed an
   empty sheet. It now says that it can't show that version.
+- BitsMixer: an exported picture of a Report could miss the line under a table's last row.
 
 ## 4.4.0 – 2026-12-30
 
