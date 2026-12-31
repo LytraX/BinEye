@@ -250,8 +250,9 @@ the same one for every host, by three commands of `__bmCommand`:
   `docClose` doesn't do it, as Save As closes containers too.
 - **`old`** is the block there was: what this version doesn't know in it is kept. That can't be read without its key, so the
   block has to be the one that is open, or the answer is `locked`.
-- **A password's key takes 64 MiB and a while**, so it's made in steps: on a thread of its own in the desktop's engine, and between the
-  other work in the browser's. Other requests are answered meanwhile, and a cancel gives it up. The memory is part of the store's
+- **A password's key takes 64 MiB and about 0.2 s** (measured in Chrome and with `bineye-cli`), so it's made in steps: on a thread of
+  its own in the desktop's engine, and between the other work in the browser's. Other requests are answered meanwhile, in the
+  browser within 13 ms, and a cancel gives it up. The browser's engine keeps the 64 MiB for later work, as it does with all memory. The memory is part of the store's
   budget; when it can't be had, the answer is `noMemory`.
 - **An agent's server refuses all three** (`headless/script_host.cpp`), so an agent learns that a document keeps a secret and no more.
   `bineye-cli run --password-env` opens them for the user.
