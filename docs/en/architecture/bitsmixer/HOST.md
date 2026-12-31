@@ -198,7 +198,7 @@ and when a Secret gets a name that is new: nothing watches the file. The page ta
 | `allow`, `leave` | the document may use a secret, or not any more |
 | `keep`, `delete` | a new secret or a new value for one (`replaces`), or one gone. The first `keep` makes the file |
 | `unlock`, `lock` | the store opened with the master password, or with the system asked again; the key gone from memory |
-| `protect` | the key with the system or from a master password, or from another one: a new key, and everything written again |
+| `protect` | the key with the system or from a master password, or from another one: a new key, and everything written again. A store with a master password wants it for that (`current`), also while it's open: the key in memory isn't enough |
 | `startEmpty` | the file put aside under another name |
 | `giveUp` | ends the wait for the system's question |
 

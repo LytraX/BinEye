@@ -364,6 +364,12 @@ static void keepAndUse(const fs::path& root) {
     check("and not one more", one.keep("LARGER", std::string((1u << 20) + 1, 'x')).empty());
 }
 
+static std::string protect(const std::string& password, const std::string& current) {
+    return R"({"op":"protect","by":)" +
+           (password.empty() ? R"("system")" : R"("password","password":")" + password + "\"") +
+           (current.empty() ? "" : R"(,"current":")" + current + "\"") + "}";
+}
+
 static void withThePassword(const fs::path& root) {
     const auto folder = fresh(root, "password");
     Keyring ring;
@@ -380,8 +386,7 @@ static void withThePassword(const fs::path& root) {
           two.ask(readOf("a", true)) == R"({"state": "locked", "by": "password", "allowed": [")" +
                                             id + R"("], "values": {}})");
     check("no change while it's locked",
-          two.keep("B", "x").empty() && two.ask(withId("delete", id)) == R"({"error": "locked"})" &&
-              two.ask(withPassword("protect", "mine")) == R"({"error": "locked"})");
+          two.keep("B", "x").empty() && two.ask(withId("delete", id)) == R"({"error": "locked"})");
     check("a wrong one", two.ask(withPassword("unlock", "PW")) == R"({"error": "wrongPassword"})" &&
                              has(two.ask(kList), "locked"));
     check("the right one",
@@ -389,12 +394,48 @@ static void withThePassword(const fs::path& root) {
     check("each window locks itself", has(one.ask(R"({"op":"lock"})"), "locked") &&
                                           !has(one.ask(readOf("a", true)), "blue") &&
                                           has(two.ask(readOf("a")), "blue"));
-    check("another password", has(two.ask(withPassword("protect", "new")), "ready") &&
-                                  has(one.ask(withPassword("unlock", "pw")), "wrongPassword") &&
-                                  has(one.ask(withPassword("unlock", "new")), "ready"));
-    check("back to the system", has(one.ask(R"({"op":"protect","by":"system"})"), "system") &&
+    const auto wrong = R"({"error": "wrongPassword"})";
+    const auto before = slurp(folder / "secrets.json");
+    for (const std::string current : {"", "PW"})
+        check("a store that is open needs its password all the same",
+              two.ask(protect("new", current)) == wrong && two.ask(protect("", current)) == wrong);
+    check("nothing changed", slurp(folder / "secrets.json") == before && ring.keys.empty() &&
+                                 has(two.ask(readOf("a")), "blue"));
+    check("another password", has(two.ask(protect("new", "pw")), "ready") &&
+                                  has(one.ask(withPassword("unlock", "pw")), "wrongPassword"));
+    check("the one before is wrong in the other window",
+          one.ask(protect("mine", "pw")) == wrong && has(one.ask(kList), "locked"));
+    check("the right one opens a locked store too",
+          has(one.ask(protect("newer", "new")), "ready") && has(one.ask(readOf("a")), "blue"));
+
+    // The other window changes it after this one's password was found right
+    ring.isAsking = true;
+    ring.asked = 0;
+    std::string late;
+    std::thread waiting([&] { late = one.ask(protect("", "newer")); });
+    while (ring.asked == 0) std::this_thread::sleep_for(1ms);
+    check("changed in between", has(two.ask(protect("last", "newer")), "ready"));
+    ring.isAsking = false;
+    waiting.join();
+    check("the old one is wrong then",
+          late == wrong && ring.keys.empty() && has(two.ask(readOf("a")), "blue"));
+
+    check("back to the system", has(one.ask(protect("", "last")), "system") &&
                                     ring.keys.size() == 1 && ring.keys.begin()->first != old &&
                                     has(two.ask(readOf("a")), "blue"));
+    check("which needs none", has(two.ask(protect("pw", "")), "ready") &&
+                                  has(two.ask(protect("", "pw")), "ready") &&
+                                  has(two.ask(protect("pw", "never")), "ready"));
+
+    // Giving up ends the making of a key from the current one too
+    std::string given;
+    std::thread asks([&] { given = two.ask(protect("new", "pw")); });
+    const auto until = std::chrono::steady_clock::now() + 10ms;
+    while (std::chrono::steady_clock::now() < until) std::this_thread::yield();
+    two.ask(R"({"op":"giveUp"})");
+    asks.join();
+    check("given up", given == R"({"error": "locked"})" && has(two.ask(readOf("a")), "blue") &&
+                          has(one.ask(withPassword("unlock", "pw")), "ready"));
 }
 
 static void withoutASystem(const fs::path& root) {
@@ -408,10 +449,10 @@ static void withoutASystem(const fs::path& root) {
               !fs::exists(folder / "secrets.json"));
     check("but with a password",
           has(one.ask(withPassword("protect", "pw")), "ready") && one.keep("A", "x").size() == 32);
-    check("not back", one.ask(R"({"op":"protect","by":"system"})") == R"({"error": "noSystem"})" &&
+    check("not back", one.ask(protect("", "pw")) == R"({"error": "noSystem"})" &&
                           has(one.ask(kList), "\"password\""));
     ring.unavailable = NoSystem::none;
-    one.ask(R"({"op":"protect","by":"system"})");
+    one.ask(protect("", "pw"));
     ring.unavailable = NoSystem::noService;
     Window two(folder, ring);
     check("the system is gone", has(two.ask(kList), "noSystem") && has(two.ask(kList), "\"A\""));
@@ -600,7 +641,7 @@ static int real(const fs::path& folder) {
     check("the system's key was removed", key->look(file.id) != SystemAnswer::ok ||
                                               std::string(key->kind()) == "dpapi" ||
                                               std::string(key->kind()) == "portal");
-    check("back", has(text(two.answer(R"({"op":"protect","by":"system"})")), "ready"));
+    check("back", has(text(two.answer(protect("", "pw"))), "ready"));
     check("read again", has(text(one.answer(readOf("a"))), "blue-kettle-42"));
     readSecretsFile(slurp(folder / "secrets.json"), file);
     key->remove(file.id);

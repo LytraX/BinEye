@@ -258,6 +258,18 @@ DeviceSecrets::NewKey DeviceSecrets::newKey(const Password& password) {
     throw refusalOf(answer == SystemAnswer::noSystem ? State::noSystem : State::locked);
 }
 
+SecretBytes DeviceSecrets::keyFrom(const SecretsFile& file, const SecretBytes& password,
+                                   const Question& question) const {
+    SecretBytes key = keyOfPassword(view(password), file.keeper.password,
+                                    [&] { return question.isGivenUp.load(); });
+    if (key.empty()) return key;
+    Values values;
+    const Opened opened = openValues(file, view(key), values);
+    if (opened == Opened::wrongKey) throw Refused{"wrongPassword", {}};
+    if (opened == Opened::damaged) throw refusalOf(State::damaged);
+    return key;
+}
+
 void DeviceSecrets::dropKey(const NewKey& unused) {
     if (!unused.keeper.isPassword) system_->remove(unused.id);
 }
@@ -363,17 +375,11 @@ void DeviceSecrets::unlock(const Password& password) {
     }
     if (!password) return;
     const Turn turn(*this, true);
-    key = keyOfPassword(view(*password), now.file.keeper.password,
-                        [&] { return turn.question->isGivenUp.load(); });
-    if (key.empty()) return;
-    Values values;
-    const Opened opened = openValues(now.file, view(key), values);
-    if (opened == Opened::wrongKey) throw Refused{"wrongPassword", {}};
-    if (opened == Opened::damaged) throw refusalOf(State::damaged);
-    hold(*turn.question, now.file.id, key);
+    key = keyFrom(now.file, *password, *turn.question);
+    if (!key.empty()) hold(*turn.question, now.file.id, key);
 }
 
-void DeviceSecrets::protect(const Password& password) {
+void DeviceSecrets::protect(const Password& password, const Password& current) {
     if (password && password->empty()) throw Refused{"badRequest", {}};
     for (int attempt = 0; attempt < kTries; ++attempt) {
         const Now now = load();
@@ -383,8 +389,15 @@ void DeviceSecrets::protect(const Password& password) {
         }
         if (now.state != State::ready) throw refusalOf(now.state);
         SecretBytes old;
-        if (const State state = openKey(now.file, true, old); state != State::ready)
+        if (now.file.keeper.isPassword) {
+            // The key in memory isn't enough: whoever finds the window open would have the store
+            if (!current) throw Refused{"wrongPassword", {}};
+            const Turn turn(*this, true);
+            old = keyFrom(now.file, *current, *turn.question);
+            if (old.empty()) throw refusalOf(State::locked);
+        } else if (const State state = openKey(now.file, true, old); state != State::ready) {
             throw refusalOf(state);
+        }
         const NewKey made = newKey(password);
         try {
             const FileLock lock(folder_ / kLock, kLockMs);
@@ -560,7 +573,7 @@ SecretBytes DeviceSecrets::run(std::string_view request) {
         const std::string by = field("by");
         const Password password = secret("password");
         if (by == "password" ? !password : by != "system") throw Refused{"badRequest", {}};
-        protect(by == "password" ? password : std::nullopt);
+        protect(by == "password" ? password : std::nullopt, secret("current"));
     } else if (op == "startEmpty") {
         startEmpty();
     } else {
