@@ -228,13 +228,15 @@ const readDevice = (model: Model) => {
     ),
   });
   model.readDevice();
+  isDeviceAsked = false;
 };
 
 function start(): Model {
-  isAsked = isDeviceAsked = false;
   clearSecrets();
   sheets().loadAll(EMPTY, TABS[0]);
   resetHistory();
+  // The sheets change one after the other, with the nodes of the document before
+  isAsked = isDeviceAsked = false;
   return new Model();
 }
 
@@ -305,13 +307,11 @@ function check(model: Model): void {
   checkNow(model);
   const isNew = model.read !== null && [...model.names].some(name => !model.readFor.has(name));
   const { seen } = model;
-  const isNewHere =
-    !!seen &&
-    !seen.isLocked &&
-    [...model.names].some(name => {
-      const kept = seen.device.get(name);
-      return !!kept && seen.allowed.has(kept.id) && !model.seenFor.has(name);
-    });
+  const isNewHere = [...model.names].some(name => {
+    if (!seen) return true;
+    const kept = seen.device.get(name);
+    return !!kept && !seen.isLocked && seen.allowed.has(kept.id) && !model.seenFor.has(name);
+  });
   expect([isAsked, isDeviceAsked]).toEqual([isNew, isNewHere]);
   isAsked = isDeviceAsked = false;
   if (isNewHere) {
@@ -463,6 +463,7 @@ it('a name that comes back has what the file has now, not what it had', () => {
   write(model, 'A', 'file-a');
   const node = add(model, 'A');
   readDisk(model);
+  readDevice(model);
   remove(model, node);
   check(model);
   write(model, 'A', 'file-new');

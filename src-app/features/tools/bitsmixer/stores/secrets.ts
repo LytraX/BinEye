@@ -50,7 +50,7 @@ export type SecretsFileProblem =
   | 'notUtf8';
 
 /** Why the secrets of this device can't be opened */
-export type DeviceProblem = 'noSystem' | 'keyLost' | 'damaged' | 'newer';
+export type DeviceProblem = 'noSystem' | 'keyLost' | 'damaged' | 'newer' | 'failed';
 
 /** What this device keeps, as this document may see it */
 export interface DeviceSecrets {
@@ -118,7 +118,7 @@ export function setSecretsReader(read: () => void): void {
   askReader = read;
 }
 
-/** The same, for a name that the device has and this document may use */
+/** The same for the device, when it wasn't read yet or has a value for the name */
 export function setDeviceReader(read: () => void): void {
   askDevice = read;
 }
@@ -134,7 +134,8 @@ function deviceNoteOf(name: string): DeviceNote | undefined {
   const isOpen = state === 'ready' || state === 'locked';
   const id = ids.get(name);
   // A file that can't be read doesn't say which names it has
-  if (id === undefined) return !isOpen && !ids.size && allowed.size ? state : undefined;
+  if (id === undefined)
+    return state === 'failed' || (!isOpen && !ids.size && allowed.size) ? state : undefined;
   if (!allowed.has(id)) return isOpen ? 'offered' : undefined;
   if (state !== 'ready') return state;
   return values.has(name) ? 'ready' : 'reading';
@@ -236,11 +237,13 @@ export const isOnDevice = (name: string): boolean =>
 
 /** What no node names any more is dropped, and the device is read again for a name that is new */
 function followDevice(): void {
-  if (!device) return;
-  const values = new Map([...device.values].filter(([name]) => inUse.has(name)));
-  device = { ...device, values };
+  if (device) {
+    const values = new Map([...device.values].filter(([name]) => inUse.has(name)));
+    device = { ...device, values };
+  }
+  // Until the device was read, it may have any name
   const isNew = [...inUse.keys()].some(
-    name => !deviceAskedFor.has(name) && deviceNoteOf(name) === 'reading'
+    name => !deviceAskedFor.has(name) && (!device || deviceNoteOf(name) === 'reading')
   );
   deviceAskedFor = new Set(inUse.keys());
   if (isNew) askDevice();
