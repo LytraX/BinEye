@@ -74,6 +74,7 @@ function SecretField({
         className={styles.field}
         // A picture made while something is typed has none of it
         data-export-text={t(`${K}.placeholder`)}
+        data-export-text-start
         {...(isSeen ? {} : { onCopy: keepIn, onCut: keepIn, onDragStart: keepIn })}
       >
         <EdgeField

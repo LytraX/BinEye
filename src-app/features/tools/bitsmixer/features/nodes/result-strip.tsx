@@ -378,7 +378,12 @@ export const ResultStrip = memo(function ResultStrip({
     // It names the secret, which says more than the node before this one
     const text = errorText(error, opId);
     content = (
-      <span className={styles.stripQuiet} {...hintProps({ state: text })} data-bm-strip-no-secret>
+      <span
+        className={cc([styles.stripError, styles.stripAbsent])}
+        data-bm-two-lines
+        {...hintProps({ state: text })}
+        data-bm-strip-no-secret
+      >
         {text}
       </span>
     );

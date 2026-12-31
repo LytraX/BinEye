@@ -52,7 +52,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { useIsLate, useIsOld } from '@/bitsmixer/features/nodes/use-is-late';
 import { useOutputState, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
-import { useErrorNodeTitle } from '@/bitsmixer/features/nodes/error-node-title';
+import { missingSecretText, useErrorNodeTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
@@ -517,8 +517,10 @@ function DiffMonitorViewImpl({
   const stopB = useStop(detects.includes('b') ? diffDetectId(node.id, 'b') : null, undefined, true);
   const stopHere = useStop(mode ? answerId : null, undefined, true);
   const stop = stopA ?? stopB ?? stopHere;
-  const failedTitle =
-    useErrorNodeTitle(upstreamA ?? upstreamB ?? stop) || (upstreamA ? a : b).title;
+  const failure = upstreamA ?? upstreamB ?? stop;
+  const failedNode = useErrorNodeTitle(failure) || (upstreamA ? a : b).title;
+  const failedText =
+    missingSecretText(failure) ?? t('tools.bitsmixer.strip.upstream', { node: failedNode });
   // In Auto the diff not chosen is gated off: its value (no ranges, no hunks) is never an answer.
   // Its key is kept, so once a mode is picked that diff is read only under a key of its own: the
   // sheet changes at once, the keys only when the engine has the new graph
@@ -983,13 +985,11 @@ function DiffMonitorViewImpl({
     });
   else if (lacking === DIFF_A || lacking === DIFF_B)
     empty = t(`${K}.noValue`, { side: sideName(lacking) });
-  else if (upstreamA || upstreamB)
-    empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
+  else if (upstreamA || upstreamB) empty = failedText;
   else if (cancelled && !result) empty = t('tools.bitsmixer.strip.cancelled');
   else if (current?.error) empty = failureOf(current.error).text;
   else if (detected?.key === detectionKey && detected.error) empty = failureOf(detected.error).text;
-  else if (!result)
-    empty = stop ? t('tools.bitsmixer.strip.upstream', { node: failedTitle }) : t(`${K}.running`);
+  else if (!result) empty = stop ? failedText : t(`${K}.running`);
 
   // ---- the outputs' values beside a failure: as a node's strip shows its own failure (the error,
   // in its colour), one upstream (no value: …), or a cancel
@@ -997,7 +997,7 @@ function DiffMonitorViewImpl({
   if (!result) {
     if (upstreamA || upstreamB || stop)
       failed = {
-        text: t('tools.bitsmixer.strip.upstream', { node: failedTitle }),
+        text: failedText,
         error: false,
       };
     else if (cancelled) failed = { text: t('tools.bitsmixer.strip.cancelled'), error: false };

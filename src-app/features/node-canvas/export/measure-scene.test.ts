@@ -691,3 +691,11 @@ it('writes what stands for an element in the place of all that it holds', () => 
   expect(written(drawn)).toEqual(['(covered)']);
   expect(flat(drawn).filter(p => p.type === 'icon')).toEqual([]);
 });
+
+it('writes what stands for a field from the start of its line', () => {
+  const css = { color: RED, 'padding-left': '7px' };
+  const attributes = { 'data-export-text': 'Type here', 'data-export-text-start': '' };
+  const drawn = walked([el('div', { at: [20, 0, 200, 24], css, attributes })]);
+  const [text] = flat(drawn).filter(p => p.type === 'text');
+  expect(text).toMatchObject({ text: 'Type here', x: 27, anchor: 'start' });
+});

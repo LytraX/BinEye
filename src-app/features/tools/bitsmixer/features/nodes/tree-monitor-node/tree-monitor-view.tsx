@@ -88,7 +88,7 @@ import type { TreeMonitorNode as TreeMonitorModel } from '@shared/tools/bitsmixe
 import { formatSize } from '@shared/utils/format-size';
 import { NodeActionButton } from '../node-action-button';
 import { nodeTitle } from '../node-look';
-import { useFailedTitle } from '../error-node-title';
+import { useFailedText } from '../error-node-title';
 import { useStop, useViewResult } from '../use-wired-source';
 import { coverable, CoverAgain } from '@/bitsmixer/features/secrets/view-cover';
 import { MonitorCopyButton, useMonitorCopy } from '../monitor-copy-button';
@@ -501,18 +501,15 @@ function TreeMonitorViewImpl({
   // Parse YAML's Document: All (its root has no bytes of its own): every document is shown
   const rootItem = tree.root ? record.item(tree.root.item) : undefined;
   const allDocuments = !!rootItem && (rootItem.flags & FLAG.synthetic) !== 0;
-  const failedTitle = useFailedTitle(record.error ?? sourceError ?? stop, source);
-  const waits = stop
-    ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
-    : t('tools.bitsmixer.nodes.tree.loading');
+  const failedText = useFailedText(record.error ?? sourceError ?? stop, source);
+  const waits = stop ? failedText : t('tools.bitsmixer.nodes.tree.loading');
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.tree.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
-  else if (record.error?.node && record.error.node !== endNode)
-    empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
+  else if (record.error?.node && record.error.node !== endNode) empty = failedText;
   else if (record.error) empty = errorText(record.error);
-  else if (sourceError) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
+  else if (sourceError) empty = failedText;
   else if (isListValue) {
     if (listFacts.state === 'error') empty = errorText(listFacts.error);
     else if (listFacts.state !== 'value') empty = waits;

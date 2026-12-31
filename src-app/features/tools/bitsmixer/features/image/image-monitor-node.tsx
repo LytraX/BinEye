@@ -53,7 +53,7 @@ import {
 } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useIsOld } from '@/bitsmixer/features/nodes/use-is-late';
 import { useOutputState, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
-import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
+import { useFailedText } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { againHistoryStep, flushHistory } from '@/bitsmixer/stores/history';
 import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
@@ -144,7 +144,7 @@ function ImageMonitorViewImpl({
   const source = edge?.from.node ?? null;
   const wired = useOutputState(engineSource, sourcePort);
   const stop = useStop(engineSource, sourcePort, true);
-  const failedTitle = useFailedTitle(wired?.error ?? stop, source);
+  const failedText = useFailedText(wired?.error ?? stop, source);
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
@@ -259,7 +259,7 @@ function ImageMonitorViewImpl({
     if (!source) return t('tools.bitsmixer.nodes.image.noInput');
     if (noInput) return t('tools.bitsmixer.strip.noInput');
     if (sourceCancelled) return t('tools.bitsmixer.strip.cancelled');
-    if (wired?.error) return t('tools.bitsmixer.strip.upstream', { node: failedTitle });
+    if (wired?.error) return failedText;
     if (isListValue && listView.list.state === 'error') return errorText(listView.list.error);
     if (isListValue && listView.info?.count === 0) return t('tools.bitsmixer.list.noItems');
     return emptyText(data);
@@ -269,9 +269,7 @@ function ImageMonitorViewImpl({
     switch (d.state) {
       case 'idle':
       case 'reading':
-        return stop
-          ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
-          : t('tools.bitsmixer.nodes.image.loading');
+        return stop ? failedText : t('tools.bitsmixer.nodes.image.loading');
       case 'empty':
         return t('tools.bitsmixer.nodes.image.emptyValue');
       case 'notImage':
