@@ -5,7 +5,7 @@
 #include "Bindings.h"
 
 #include "../secrets/DeviceSecrets.h"
-#include "../secrets/JsonText.h"
+#include "../../src-shared/cpp/bineye/secrets/json_text.h"
 #include "EngineHost.h"
 #include "Links.h"
 #include "Process.h"

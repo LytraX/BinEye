@@ -3,7 +3,7 @@
 #include "../../src-shared/cpp/running/whole_file.h"
 #include "../infrastructure/AtomicFile.h"
 #include "../infrastructure/FileLock.h"
-#include "JsonText.h"
+#include "../../src-shared/cpp/bineye/secrets/json_text.h"
 
 #include <algorithm>
 #include <chrono>

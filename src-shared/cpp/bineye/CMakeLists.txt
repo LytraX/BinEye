@@ -10,8 +10,10 @@
 # The boundary: nothing here includes BitsMixer's engine. Its include folder is this one only, so
 # an #include of a bitsmixer/ header fails to compile.
 #
-# Target:
+# Targets:
 #   bineye_shared   a static library
+#   bineye_secrets  what secrets are encrypted with (secrets/), on OpenSSL, for the engine's session and the
+#                   desktop host
 set(BINEYE_SHARED_SOURCES
   compress/archive.cpp compress/bzip2.cpp compress/codec.cpp compress/deflate.cpp compress/tar.cpp
   compress/libarchive_data.cpp compress/rar.cpp compress/sevenzip.cpp compress/xz.cpp compress/zip.cpp compress/zstd.cpp
@@ -139,3 +141,14 @@ if(WIN32)
     _WIN32_WINNT=0x0A00)
 endif()
 target_link_libraries(bineye_json_check PRIVATE bineye_shared)
+
+# What secrets are encrypted with (secrets/crypto.h). The desktop host's C++17 links it too, so the
+# engine's C++20 and include folders stay inside it as well
+add_library(bineye_secrets STATIC secrets/crypto.cpp secrets/json_text.cpp)
+target_compile_features(bineye_secrets PRIVATE cxx_std_20)
+set_target_properties(bineye_secrets PROPERTIES CXX_EXTENSIONS OFF)
+target_compile_options(bineye_secrets PRIVATE ${BM_COMPILE_OPTIONS})
+if(WIN32)
+  target_compile_definitions(bineye_secrets PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00)
+endif()
+target_link_libraries(bineye_secrets PRIVATE bineye_shared OpenSSL::Crypto)

@@ -1,7 +1,7 @@
 #pragma once
 // The file of the secrets kept on this device (docs/en/architecture/formats/DEVICE_SECRETS.md): its
 // text read and written, and its values opened with a key. No disk and no system's key here. C++17
-#include "SecretCrypto.h"
+#include "../../src-shared/cpp/bineye/secrets/crypto.h"
 
 #include <cstdint>
 #include <map>
@@ -60,8 +60,6 @@ Opened openValues(const SecretsFile& file, std::string_view key, Values& out);
 std::string writeSecretsFile(const SecretsFile& file, std::string_view key, const Values& values);
 
 std::string newId();
-/// A Secret's rule for its name
-bool isSecretName(std::string_view name);
 
 /// The largest file that is read
 constexpr size_t kMostFile = 64u << 20;
