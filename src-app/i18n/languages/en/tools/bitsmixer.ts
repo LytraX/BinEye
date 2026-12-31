@@ -2586,6 +2586,8 @@ export default {
     ownEmptied: '{{name}} is empty until you save it again.',
     chosenRemoved: '{{name}} was left empty, so BinEye removed it.',
     partWritten: '{{name}} holds only part of the document.',
+    // After a Save that couldn't write the file anew
+    oldLeft: 'Saved, but what you removed is still in the file. Save as… leaves it behind.',
     // Before why
     savedNotOpened: '{{name}} was saved, but BinEye couldn’t open it.',
     discardTitle: 'Unsaved changes',

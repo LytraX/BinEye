@@ -1270,6 +1270,22 @@ export async function fillChosen(
 }
 
 /**
+ * The desktop: fills a file beside the document's own, or beside its working copy, open as `own`,
+ * and puts it in that one's place in one step. Never into the file itself, so it fails where that
+ * can't be, and the file is as it was
+ */
+export async function fillOwn(
+  request: Record<string, unknown>,
+  own: string,
+  fill: FillFile,
+  signal?: AbortSignal
+): Promise<void> {
+  const client = await runtime.ensureClient();
+  const opened = await docFile(globalThis, { ...request, own });
+  await fillStaged(client, String(opened.file), fill, 'untouched', signal);
+}
+
+/**
  * What a staged save that failed left, from the host's answers to its commit and its abort: a file
  * either couldn't remove, by its path. A commit that failed has ended the save, so its abort is
  * refused as not approved; any other refusal leaves the staged file's end unknown
