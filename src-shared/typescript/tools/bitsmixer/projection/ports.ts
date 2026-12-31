@@ -490,36 +490,47 @@ export function portRules(specOf: OpLookup) {
       );
   }
 
-  /** What `missingInput` is asked of: a node, or one port or output of it */
+  /** What `missingInput` is asked of: a node, or one port or output of it. `key`: its answer's */
   interface Asked {
-    node: string;
+    node: BmUiNode | undefined;
     port?: string;
     output?: string;
+    key: string;
   }
 
   /** A walk up the wires that asks `missingInput` of the nodes before */
   type Missing<R> = Generator<Asked, R, string | null>;
 
-  const askedKey = (sheet: BmSheet, { node, port, output }: Asked): string =>
-    JSON.stringify([
-      node,
-      port ?? null,
-      nodeIn(sheet.nodes, node)?.kind === 'chain' ? output : null,
-    ]);
+  function asked(sheet: BmSheet, id: string, output?: string, port?: string): Asked {
+    const node = nodeIn(sheet.nodes, id);
+    const key = JSON.stringify([id, port ?? null, node?.kind === 'chain' ? output : null]);
+    return { node, port, output, key };
+  }
 
-  /** Runs a walk with the answers found so far (`facts.known`), or none */
-  function answer<R>(sheet: BmSheet, facts: ValueFacts, ask: (facts: ValueFacts) => Missing<R>): R {
-    const known = facts.known ?? new Map<string, string | null>();
-    const all = { ...facts, known };
-    let given!: R;
-    walkDeep(
-      (function* (): Missing<string | null> {
-        given = yield* ask(all);
-        return null;
-      })(),
-      asked => missingWalk(sheet, asked, all, known),
-      asked => known.get(askedKey(sheet, asked))
+  type KnownFacts = ValueFacts & Required<Pick<ValueFacts, 'known'>>;
+
+  const withKnown = (facts: ValueFacts): KnownFacts => ({
+    ...facts,
+    known: facts.known ?? new Map<string, string | null>(),
+  });
+
+  function walkMissing(sheet: BmSheet, first: Missing<string | null>, facts: KnownFacts) {
+    return walkDeep(
+      first,
+      asks => missingWalk(sheet, asks, facts),
+      ({ key }) => facts.known.get(key)
     );
+  }
+
+  /** What another walk that asks `missingInput` gives */
+  function answer<R>(sheet: BmSheet, facts: ValueFacts, ask: (facts: KnownFacts) => Missing<R>): R {
+    const all = withKnown(facts);
+    let given!: R;
+    const first = function* (): Missing<null> {
+      given = yield* ask(all);
+      return null;
+    };
+    walkMissing(sheet, first(), all);
     return given;
   }
 
@@ -543,7 +554,10 @@ export function portRules(specOf: OpLookup) {
     const promoted = facts.promoted?.(node.id) ?? [];
     const empty: string[] = [];
     for (const port of new Set([...needed, ...wiredPorts(sheet, node), ...promoted]))
-      if (promoted.includes(port) || (yield* portEmpty(sheet, { node: node.id, port }, facts)))
+      if (
+        promoted.includes(port) ||
+        (yield* wireEmptyWalk(sheet, edgeTo(sheet.edges, { node: node.id, port }), facts))
+      )
         empty.push(port);
     return empty;
   }
@@ -557,12 +571,6 @@ export function portRules(specOf: OpLookup) {
     );
   }
 
-  /** Whether what's asked for has no value: nothing is wired into the port, or `wireEmpty` */
-  function* portEmpty(sheet: BmSheet, to: PortRef, facts: ValueFacts): Missing<boolean> {
-    const edge = edgeTo(sheet.edges, to);
-    return !edge || (yield* wireEmptyWalk(sheet, edge, facts));
-  }
-
   /**
    * Whether a wire brings no value to its port. Every reader asks this one question: an op's
    * inputs and parameters, a chain's ports, a view, a Check's letter, a Report's slot
@@ -571,7 +579,13 @@ export function portRules(specOf: OpLookup) {
     return answer(sheet, facts, all => wireEmptyWalk(sheet, edge, all));
   }
 
-  function* wireEmptyWalk(sheet: BmSheet, edge: BmEdge, facts: ValueFacts): Missing<boolean> {
+  /** `wireEmpty`, and so is a port with no wire */
+  function* wireEmptyWalk(
+    sheet: BmSheet,
+    edge: BmEdge | undefined,
+    facts: ValueFacts
+  ): Missing<boolean> {
+    if (!edge) return true;
     // A newer BinEye's converter on the wire: this build doesn't run it
     if (edge.converter?.raw) return true;
     const from = nodeIn(sheet.nodes, edge.from.node);
@@ -579,7 +593,7 @@ export function portRules(specOf: OpLookup) {
     const pair = passingPair(from);
     if (pair && edge.from.port !== pair.to) return true;
     if (leftOutAt(sheet, edge.from)) return true;
-    if ((yield { node: edge.from.node, output: edge.from.port }) !== null) return true;
+    if ((yield asked(sheet, edge.from.node, edge.from.port)) !== null) return true;
     // A Tree monitor's pin with no value (not in this data, no data, a wrong kind, several
     // matches): its wire stays and gives what an unwired input gives
     if (from?.kind === 'monitor.tree') return facts.pin?.(from.id, edge.from.port) === false;
@@ -602,22 +616,22 @@ export function portRules(specOf: OpLookup) {
     /** `port` asks of this one port of the node, a Check's letter or a parameter, and no other */
     { port, output }: { port?: string; output?: string } = {}
   ): string | null {
-    return answer(sheet, facts, function* (): Missing<string | null> {
-      return yield { node: nodeId, port, output };
-    });
+    const asks = asked(sheet, nodeId, output, port);
+    const found = facts.known?.get(asks.key);
+    if (found !== undefined) return found;
+    const all = withKnown(facts);
+    return walkMissing(sheet, missingWalk(sheet, asks, all), all);
   }
 
   function* missingWalk(
     sheet: BmSheet,
-    asked: Asked,
-    facts: ValueFacts,
-    known: Map<string, string | null>
+    { node, key, port, output }: Asked,
+    facts: KnownFacts
   ): Missing<string | null> {
-    const node = nodeIn(sheet.nodes, asked.node);
-    const key = askedKey(sheet, asked);
+    const { known } = facts;
     // Met again on its own way up, in a loop
     known.set(key, null);
-    const missing = node ? yield* missingOf(sheet, node, facts, asked) : null;
+    const missing = node ? yield* missingOf(sheet, node, facts, port, output) : null;
     known.set(key, missing);
     return missing;
   }
@@ -647,7 +661,8 @@ export function portRules(specOf: OpLookup) {
     sheet: BmSheet,
     node: BmUiNode,
     facts: ValueFacts,
-    { port: onlyPort, output }: Asked
+    onlyPort: string | undefined,
+    output: string | undefined
   ): Missing<string | null> {
     const { source = () => true, boundary = () => true, promoted } = facts;
     if (node.kind === 'file' || node.kind === 'input' || node.kind === 'input.list')
@@ -656,7 +671,8 @@ export function portRules(specOf: OpLookup) {
     if (node.kind === 'chainInput') return boundary(node.id) ? null : FILE_OUT;
     if (node.kind === 'chainOutput' && onlyPort === undefined) return null;
     if (node.kind === 'opaque') return FILE_OUT;
-    const empty = (port: string) => portEmpty(sheet, { node: node.id, port }, facts);
+    const empty = (port: string) =>
+      wireEmptyWalk(sheet, edgeTo(sheet.edges, { node: node.id, port }), facts);
     if (onlyPort !== undefined)
       return (yield* empty(onlyPort)) || promoted?.(node.id).includes(onlyPort) ? onlyPort : null;
     // The Check monitor's outputs always have a value: a row without one counts as not passed
