@@ -128,8 +128,21 @@ const secrets = guide('secrets', 'bitsmixer');
 output('secrets', run(secrets.take('secret-checks')), '', secrets.take('secret-checks-output'));
 const covered = secrets.take('covered-result');
 output('a covered result', run(covered, 1), '', secrets.take('covered-result-output'));
-const shown = run(`${covered} --show-secret "Signature of the message"`).stdout;
-assert.equal(shown, createHmac('sha256', 'blue-kettle-42').update(MESSAGE).digest('hex'));
+const show = `${covered} --show-secret "Signature of the message"`;
+const signature = key => createHmac('sha256', key).update(MESSAGE).digest('hex');
+assert.equal(run(show).stdout, signature('blue-kettle-42'));
+// Each name of the guide's own file, in the place of the example's
+put('.env', secrets.take('env-file'));
+for (const [name, value] of [
+  ['API_KEY', 'blue-kettle-42'],
+  ['SIGNING_KEY', 'two words'],
+]) {
+  put(
+    'named.bitsmixer.bineye',
+    containerBytes(JSON.parse(read(WEBHOOK).replaceAll('WEBHOOK_KEY', name)))
+  );
+  assert.equal(run(show.replace('webhook.', 'named.')).stdout, signature(value), name);
+}
 secrets.done();
 
 const batches = guide('batches-and-build-checks');
