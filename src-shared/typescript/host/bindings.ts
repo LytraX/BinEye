@@ -347,6 +347,14 @@ export interface DesktopBindings {
    * of several running BinEyes opens it (HOST.md, "The sidebar's window")
    */
   sidebarWindowWasOpen(tool: Tool): Promise<{ success: boolean; open: boolean }>;
+  /**
+   * What *Appearance* is and the mode that's shown: the web view's own colours, and those of a
+   * sidebar's window before its page paints
+   */
+  showAppearance?(
+    appearance: 'system' | 'light' | 'dark',
+    shown: 'light' | 'dark'
+  ): Promise<{ success: boolean }>;
   /** What is on the clipboard now; `window.bineye.clipboard` tells its changes */
   clipboardKind?(): Promise<{ success: boolean; kind: ClipboardKind }>;
   /**

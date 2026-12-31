@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **BinEye is light or dark as VS Code's theme is**, and follows a change at once.
+
 ## 4.4.0
 
 This release brings support for images to BitsMixer. You can open a JPEG, PNG, GIF, BMP, WebP or SVG, look at

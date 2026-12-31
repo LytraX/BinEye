@@ -220,14 +220,14 @@ async function takeStill(page, part) {
   }
 }
 
-/** Before the app's own code, in the page: what one scene did isn't there for the next one */
+/**
+ * Before the app's own code, in the page: what one scene did isn't there for the next one. With
+ * nothing chosen, the app is as light or dark as the system the page says it has
+ */
 function startAnew() {
   if (origin === 'null') return;
   localStorage.clear();
   sessionStorage.clear();
-  // Where the app's theme keeps its mode, which it doesn't take from the system
-  const light = matchMedia('(prefers-color-scheme: light)').matches;
-  localStorage.setItem('joy-mode', light ? 'light' : 'dark');
 }
 
 /** A headless browser for scenes, on the app at `url` */

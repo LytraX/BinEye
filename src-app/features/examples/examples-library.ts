@@ -15,7 +15,7 @@ export const examples = listExamples({
     eager: true,
     import: 'default',
   }),
-  pictures: import.meta.glob<string>('./library/*/picture.png', {
+  pictures: import.meta.glob<string>('./library/*/picture*.png', {
     eager: true,
     import: 'default',
     query: '?url',

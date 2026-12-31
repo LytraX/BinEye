@@ -322,6 +322,8 @@ export default {
     groupApp: 'App',
     groupTools: 'Tools',
     general: 'General',
+    appearance: 'Appearance',
+    appearances: { system: 'System', light: 'Light', dark: 'Dark' },
     showTooltips: 'Show tooltips',
     showTooltipsHint: 'Errors and cut-off text are always shown.',
     loading: 'Loading…',

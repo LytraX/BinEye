@@ -1,6 +1,7 @@
 // The start screen's example pictures (docs/en/architecture/START_SCREEN.md#pictures): opens each
-// example with a click on its card, exports its sheet through the app's own export, and writes the
-// part its example.json names as library/<id>/picture.png. Run it by hand, with the dev server up,
+// example with a click on its card, exports its sheet through the app's own export, dark and light,
+// and writes the part its example.json names as library/<id>/picture.png and picture-light.png. Run
+// it by hand, with the dev server up,
 // when an example or the sheet's look changes.
 //
 // Usage: node scripts/examples/make-pictures.mjs [--only id,id] [--whole dir] [--port N]
@@ -11,7 +12,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
-import { openApp, parseOptions } from '../e2e/cdp.mjs';
+import { openApp, parseOptions, systemMode } from '../e2e/cdp.mjs';
 import { exportSheet } from '../e2e/export-sheet.mjs';
 import { LIBRARY, openExample, readExamples } from './library.mjs';
 
@@ -65,19 +66,23 @@ try {
     const scale = options.whole ? 1 : size.width / info.picture.width;
 
     await openExample(page, id);
-    const sheet = await page.evaluate(`(${exportSheet})(${JSON.stringify(info.kind)}, ${scale})`);
-    if (sheet.scale !== scale) throw new Error(`${id}: exported at ${sheet.scale}, not ${scale}`);
+    for (const mode of options.whole ? ['dark'] : ['dark', 'light']) {
+      await systemMode(page, mode);
+      const sheet = await page.evaluate(`(${exportSheet})(${JSON.stringify(info.kind)}, ${scale})`);
+      if (sheet.scale !== scale) throw new Error(`${id}: exported at ${sheet.scale}, not ${scale}`);
 
-    if (options.whole) {
-      mkdirSync(options.whole, { recursive: true });
-      const file = resolve(options.whole, `${id}.png`);
-      writeFileSync(file, Buffer.from(sheet.png, 'base64'));
-      console.log(`${file}: from (${sheet.bounds.x}, ${sheet.bounds.y})`);
-      continue;
+      if (options.whole) {
+        mkdirSync(options.whole, { recursive: true });
+        const file = resolve(options.whole, `${id}.png`);
+        writeFileSync(file, Buffer.from(sheet.png, 'base64'));
+        console.log(`${file}: from (${sheet.bounds.x}, ${sheet.bounds.y})`);
+        continue;
+      }
+      const picture = await cut(sheet, info.picture, size);
+      const name = mode === 'dark' ? 'picture.png' : 'picture-light.png';
+      pictures.push({ file: join(LIBRARY, id, name), picture });
+      console.log(`${id}/${name}: ${picture.length} bytes`);
     }
-    const picture = await cut(sheet, info.picture, size);
-    pictures.push({ file: join(LIBRARY, id, 'picture.png'), picture });
-    console.log(`${id}: ${picture.length} bytes`);
   }
 } finally {
   await page.close();

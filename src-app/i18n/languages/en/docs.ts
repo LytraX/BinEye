@@ -286,7 +286,7 @@ const page: DocsPageTexts = {
     line: 'What each setting does, its values and its default',
     intro: 'Open the settings',
     vscode:
-      'from the side menu. In VS Code they are in its own Settings, under BinEye: the command is BinEye: Settings.',
+      'from the side menu. In VS Code they are in its own Settings, under BinEye: the command is BinEye: Settings. There BinEye is light or dark as VS Code’s theme is.',
     kinds: { switch: 'on or off', choice: 'choice' },
     asked: 'Off, until you answer yes when BinEye asks at its start',
     updateCheck: [

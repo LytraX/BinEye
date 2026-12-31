@@ -46,8 +46,16 @@
   padding: 0 10px;
   font-size: 13px;
   font-weight: 600;
-  background-color: var(--category);
+  background-color: var(--category-header);
   border-radius: 8px 8px 0 0;
+
+  // The dark header is its own outline
+  :global([data-joy-color-scheme='light']) & {
+    box-shadow:
+      inset 1px 0 var(--category),
+      inset -1px 0 var(--category),
+      inset 0 1px var(--category);
+  }
 
   a {
     min-width: 0;

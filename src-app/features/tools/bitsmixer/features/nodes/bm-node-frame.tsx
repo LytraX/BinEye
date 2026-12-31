@@ -11,6 +11,7 @@
 import React, { ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
+import { lineOfColour } from '@shared/theme/node-lines';
 import { themeCssColor } from '@shared/theme/theme';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import { selectedOutline } from '@features/node-canvas/nodes/selected-outline';
@@ -170,6 +171,7 @@ export function BmNodeFrame({
     },
     [node.id, t]
   );
+  const header = bypassed ? BYPASSED_HEADER : accent;
   return (
     <NodeShell
       node={node}
@@ -178,7 +180,8 @@ export function BmNodeFrame({
       style={
         {
           '--node-background-color': NODE_BACKGROUND,
-          '--node-accent-color': bypassed ? BYPASSED_HEADER : accent,
+          '--node-header-color': header,
+          '--node-accent-color': lineOfColour(header),
           '--node-text-color': bypassed ? BYPASSED_TEXT : textColor,
           ...(width !== undefined ? { width: `${width}px` } : {}),
           ...(minWidth !== undefined ? { minWidth: `${minWidth}px` } : {}),
@@ -214,7 +217,6 @@ export function BmNodeFrame({
       >
         <NodeHeader
           nodeId={node.id}
-          backgroundColor="var(--node-accent-color)"
           textColor="var(--node-text-color)"
           spacePressed={spacePressed}
           onDragStart={onDragStart}

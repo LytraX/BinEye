@@ -100,13 +100,12 @@ The host (`src-bin/bineye.cpp`) starts an embedded HTTP server, opens a webview 
 2. **BitsMixer's scheme** (macOS, Linux; before the web view exists).
 3. **The webview.**
    - **Windows:** the window appears as it's created, with BinEye's title and icon, its size
-     (800 × 600) and the page's background (`app.yaml`'s `styles.app.bgcolor`, which CMake passes
-     as `BINEYE_APP_BGCOLOR`). WebView2's environment and controller then start inside it (the
+     (800 × 600) and the page's background ([Light and dark](#light-and-dark)). WebView2's environment and controller then start inside it (the
      webview fork's `early_window`, set before the webview is created).
      - The window is cloaked (`DWMWA_CLOAK`) while it's shown and paints its background. Windows'
        open animation would otherwise fade in its unpainted, white surface.
      - WebView2's `DefaultBackgroundColor` is the same colour, so nothing white shows before the
-       page paints. (In Windows' dark mode WebView2 paints its own `#121212` for the empty document
+       page paints. (In the dark mode WebView2 paints its own `#121212` for the empty document
        first, a few levels off.)
      - Before this, the window waited for WebView2 hidden and appeared 0.7–0.8 s after the process
        started (LOADING.md).
@@ -127,6 +126,24 @@ The host (`src-bin/bineye.cpp`) starts an embedded HTTP server, opens a webview 
   - A runtime that's there but fails is tried again by the library, 60 times with 200 ms between
     tries. The early window stays, empty, until it gives up (8 to 69 s when measured).
 - **The user closed the early window before WebView2 was ready:** a quiet exit, with 0.
+
+### Light and dark
+
+The page decides the mode ([Appearance](SETTINGS.md#appearance)). The host needs it for what shows
+before a page paints (`src-bin/infrastructure/Appearance.h`):
+- **The window's colour** is the page's background in that mode: `app.yaml`'s `styles.app.bgcolor` or
+  `bgcolorLight`, which CMake passes as `BINEYE_APP_BGCOLOR` and `BINEYE_APP_BGCOLOR_LIGHT`. The choice
+  is read from the storage file's text before the window is created (`StoredAppearance.h`; its test is
+  the target `stored-appearance-tests`). For *System* the host asks Windows (`AppsUseLightTheme`). The
+  other systems' windows show the page from their first frame.
+- **WebView2's own colours** (its profile's `PreferredColorScheme`): the empty document before the
+  page, the scroll bars, its menus. By themselves they follow Windows, so a light BinEye on a dark
+  Windows would show a dark document between its window and its page. *System* leaves them to Windows,
+  which the page's `prefers-color-scheme` then says.
+- **A sidebar's window** opens in the mode that the page told last (`showAppearance`, at the start and
+  at each change). Its page takes the mode from the one that opened it before it paints.
+- **The title bar** follows Windows' own mode for apps, whatever *Appearance* is: the webview library
+  sets it.
 
 ### The UI's origin
 
@@ -197,6 +214,7 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `lookForFile` | `path` | `{ success, path? }`: the file is there, and where its path leads in the file system's own spelling. On a thread of its own: a network folder that sleeps holds up nothing | `file-not-found` (the system says that nothing is there), `file-read-failed` (it can't tell), `invalid-arguments` |
 | `approveRecent` | `path` | `{ success }`: BitsMixer may open this file, which the user chose in an earlier session (one of the [recent documents](START_SCREEN.md#recent-documents)) | `invalid-arguments` |
 | `raiseSidebarWindow` | `tool` (`'bitsmixer'`, `'words'`) | `{ success }`: that tool's sidebar's window brought to the front; `false` while there's none; see [The sidebar's window](#the-sidebars-window) | – |
+| `showAppearance` | `appearance` (`'system'`, `'light'`, `'dark'`), `shown` (`'light'`, `'dark'`) | `{ success }`: [the host's own colours](#light-and-dark) follow it | – |
 | `sidebarWindowWasOpen` | `tool` | `{ success, open }`: whether the page is to open that tool's sidebar's window: it was open at the last quit, or before the page was loaded again | – |
 | `checkForUpdate` | – | `{ success, version?, status? }`: the newest released version. Only in a copy that checks for updates; see [Updates](UPDATES.md#the-request) | `offline`, `timeout`, `http` (with `status`), `invalid` |
 | `menuEntry` | – | `{ success, state, path? }`: what the applications menu has of BinEye. This and the next two are there only in an AppImage; see [The applications menu](#the-applications-menu) | – |
@@ -392,8 +410,8 @@ app's localStorage keys: `bineye.session`, its kept copies (`bineye.session.unre
 `app-settings` and their `.unreadable.<ISO time>` copies; [Settings](SETTINGS.md)),
 `bineye.lastTool`, `bineye.updates` ([Updates](UPDATES.md)), and the dialogs' last folders.
 The values are the same strings ([Session v2](formats/SESSION_V2.md),
-[Other persisted data](formats/OTHER_PERSISTED_DATA.md)). The MUI Joy theme keys stay in
-localStorage: they aren't app data.
+[Other persisted data](formats/OTHER_PERSISTED_DATA.md)). `joy-mode` is [Appearance](SETTINGS.md#appearance);
+MUI Joy's other keys stay in localStorage: they aren't app data.
 
 **Reading.** An init script reads the file before the page's scripts run, because the session is
 restored synchronously when `persistence.ts` loads. The script makes a synchronous `XMLHttpRequest`
@@ -773,7 +791,7 @@ webview fork's `new_window_hook`).
   nothing in the document calls.
 - **Its own window.** It has no owner or parent: minimizing, restoring or raising one of the app's
   windows leaves the others as they are. It has the app's icon and is in the main window's group in the taskbar or the Dock,
-  and its title is its document's. It has the app's background until the document paints, the
+  and its title is its document's. It has the app's background, in [the mode that's shown](#light-and-dark), until the document paints, the
   developer tools only in a Debug build, and the scale of the screen it's on.
 - **Its place** is kept by the rules of [the window](#the-window), with the same code
   (`WindowGeometry`, a `Kept` for each window), under `"sidebar"` or `"words-sidebar"`. Its smallest size is 296 × 313. With no

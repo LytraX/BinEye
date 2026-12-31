@@ -18,7 +18,6 @@ export interface NodeHeaderActions {
 
 export interface NodeHeaderProps {
   nodeId: string;
-  backgroundColor: string;
   textColor: string;
   spacePressed: boolean;
   children: ReactNode;
@@ -81,7 +80,6 @@ function ActionButtons({
 
 export function NodeHeader({
   nodeId,
-  backgroundColor,
   textColor,
   spacePressed,
   children,
@@ -98,10 +96,8 @@ export function NodeHeader({
       }}
       className={styles.root}
       style={{
-        backgroundColor,
         color: textColor,
         cursor: spacePressed ? 'grab' : 'move',
-        borderColor: backgroundColor,
         paddingInline: 32 + 24 * Math.max(0, left.length - 1, right.length - 1),
       }}
     >

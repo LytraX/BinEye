@@ -37,6 +37,7 @@ the key is left as it is until the next change.
 | `tool-bitsmixer-settings` | `localStorage` | storage file | settings `bineye.bitsmixer.*`; the panels' state in `globalState` |
 | `tool-words-panes`, `tool-bitsmixer-panes` | `localStorage` | storage file | not written ([below](#panes-of-pinned-monitors-tool-words-panes-and-tool-bitsmixer-panes)) |
 | `bineye.lastTool` | `localStorage` | storage file | not kept (see below) |
+| `joy-mode` | `localStorage` | storage file | not kept: VS Code's theme ([below](#appearance-joy-mode)) |
 | `tooltip-settings` | localStorage | storage file | application setting `bineye.showTooltips` |
 | `app-settings` | not kept | storage file, in a copy that checks for updates | not kept |
 | `bineye.updates` | not kept | storage file, in a copy that checks for updates | not kept |
@@ -297,10 +298,16 @@ them: Words' in `tool-words-pins`, and BitsMixer's in the per-device map
   (`windowPanes` above): a pane that was closed is the one that got its tabs, and a pin without a number, or
   with one that no pane has had, is in the first.
 
-## Theme
+## Appearance: `joy-mode`
 
-MUI Joy's `CssVarsProvider` (`src-app/app.tsx`, `defaultMode="dark"`) keeps its own keys in
-`localStorage`: `joy-mode`, `joy-color-scheme-light` and `joy-color-scheme-dark`. Each is written with
-its default on start when it is absent. They are not app data: there is no mode switch in the UI, and nothing needs to
-migrate them. They stay in `localStorage` on the desktop too (not in its storage file), so there they
-are written again on every launch.
+`system`, `light` or `dark`, a plain string: *Appearance* in Settings
+([SETTINGS.md](../SETTINGS.md#appearance)). Any other text is read as `system`.
+
+- **Before 4.5** there was no such setting. MUI Joy wrote `dark` under this key on the web, at each first
+  start. The desktop's storage file didn't have it: a file with other keys and without this one is read
+  as `dark`, no file or an empty one as `system`. The choice is written at the first start with 4.5.
+- The desktop's host reads the file's text for this key before the window appears (`StoredAppearance.h`),
+  so it stays a key of the storage object itself, with its value beside it: `"joy-mode":"dark"`.
+- MUI Joy (`src-app/ui/app-colours.tsx`) also keeps `joy-color-scheme-light` and `joy-color-scheme-dark`
+  in `localStorage`, always `light` and `dark`, and on the desktop a copy of `joy-mode` there, written again
+  on every launch. These aren't app data.

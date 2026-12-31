@@ -11,13 +11,10 @@ type RolesOf<Table, Above extends string = ''> = {
 /** A colour of the table, by its path (`app.text.soft`): a name the table lacks is a type error */
 export type ThemeRole = RolesOf<typeof colors>;
 
-/** What a role without a `light` value has in the light mode: nobody has chosen one yet */
-const OPEN = '#fff';
-
 /** A table's entry in one mode; undefined where it's a group of others */
 function valueOf(entry: Record<string, unknown>, mode: ThemeMode): string | undefined {
-  if (typeof entry.dark !== 'string') return undefined;
-  return mode === 'light' && typeof entry.light !== 'string' ? OPEN : (entry[mode] as string);
+  const value = entry[mode];
+  return typeof value === 'string' ? value : undefined;
 }
 
 /** The colours' key in the app's theme, which begins the name of each one's CSS variable */

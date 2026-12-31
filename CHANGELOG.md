@@ -16,6 +16,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Added
 
+- **BinEye has a light look.** Choose *System*, *Light* or *Dark* in Settings, General, under *Appearance*. A
+  BinEye that you already use stays dark until you choose, and a new one follows your system. The pictures and
+  SVGs you export look as your screen does. In VS Code, BinEye is light or dark as VS Code's theme is.
 - Linux: BinEye works inside a Flatpak's sandbox, without access to the network or to your folders. It sees the
   files you pick, double-click, drop or paste, and shows them by their real names and places. When a sheet's
   linked files are missing there, *Pick folder…* brings them all back at once.

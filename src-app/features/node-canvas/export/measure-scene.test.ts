@@ -401,6 +401,17 @@ describe('inputs and text areas', () => {
     check.checked = true;
     expect(walked([check]).map(p => p.type)).toEqual(['box', 'stroke']);
   });
+
+  it('draws a checkbox as light as the page is', () => {
+    const fill = (scheme: string) => {
+      const attributes = { type: 'checkbox' };
+      const css = { 'color-scheme': scheme };
+      const [box] = walked([el('input', { at: [0, 0, 13, 13], css, attributes })]);
+      return box.type === 'box' && box.fill;
+    };
+    expect(fill('light')).toMatchObject({ color: '#ffffff' });
+    expect(fill('dark')).toMatchObject({ color: '#3b3b3b' });
+  });
 });
 
 describe('pictures', () => {

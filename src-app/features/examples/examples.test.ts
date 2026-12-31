@@ -35,16 +35,19 @@ it.each(ids)('%s has its texts, its picture, its document and its values', id =>
   expect(EXAMPLE_KINDS).toContain(example?.kind);
   expect(example?.title).toEqual(expect.stringMatching(/\S/));
   expect(example?.line).toEqual(expect.stringMatching(/\S/));
-  for (const name of ['picture.png', 'document.json', 'expected.json']) {
+  for (const name of ['document.json', 'expected.json']) {
     expect([name, existsSync(file(id, name))]).toEqual([name, true]);
   }
-  // A PNG's width and height, as make-pictures.mjs cuts it
-  const png = readFileSync(file(id, 'picture.png'));
-  expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
-    example?.featured ? 1230 : 600,
-    360,
-  ]);
+  // Each PNG's width and height, as make-pictures.mjs cuts it
+  for (const name of ['picture.png', 'picture-light.png']) {
+    const png = readFileSync(file(id, name));
+    expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
+    expect([name, png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
+      name,
+      example?.featured ? 1230 : 600,
+      360,
+    ]);
+  }
 });
 
 it('no two examples of a kind have the same place', () => {
@@ -68,11 +71,18 @@ it('the featured one is first, then each kind by its order', () => {
       './library/e/example.json': info('number', 9),
     },
     texts: { './library/a/texts.en.json': { title: 'A', line: 'a' } },
-    pictures: { './library/a/picture.png': '/a.png' },
+    pictures: {
+      './library/a/picture.png': '/a.png',
+      './library/a/picture-light.png': '/a-light.png',
+    },
     documents: {},
   });
   expect(listed.map(({ id }) => id)).toEqual(['d', 'e', 'c', 'b', 'a']);
-  expect(listed[4]).toMatchObject({ title: 'A', line: 'a', picture: '/a.png' });
+  expect(listed[4]).toMatchObject({
+    title: 'A',
+    line: 'a',
+    pictures: { dark: '/a.png', light: '/a-light.png' },
+  });
 });
 
 it('a document is read by its id: the library’s, an op’s by its page’s name, or none', async () => {

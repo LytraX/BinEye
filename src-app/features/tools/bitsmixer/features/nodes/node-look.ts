@@ -48,7 +48,7 @@ export function nodeAccent(node: BmUiNode): string {
     node.kind === 'input.list'
   )
     return categoryColor('input');
-  if (node.kind === 'opaque') return themeCssColor('tools.bitsmixer.nodes.line');
+  if (node.kind === 'opaque') return themeCssColor('nodeCanvas.nodes.unknown');
   // The Reroute: the dot carries no category colour, just the sheet's line
   if (node.kind === 'reroute') return themeCssColor('tools.bitsmixer.nodes.line');
   if (isMonitorNode(node)) return categoryColor('monitor');

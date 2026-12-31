@@ -1,3 +1,4 @@
 styles:
   app:
     bgcolor: '#0f1214'
+    bgcolorLight: '#f1f4f8'

@@ -34,13 +34,6 @@ describe("the app's colours", () => {
     }
   });
 
-  it('have #fff in the light mode where no value is chosen yet', () => {
-    const chosen = JSON.stringify(colors).split('"light"').length - 1;
-    const shown = all.map(path => themeColor(path, 'light'));
-    expect(shown.filter(value => value !== '#fff')).toHaveLength(chosen);
-    expect(themeColor('tools.bitsmixer.sheet.accent', 'light')).not.toBe('#fff');
-  });
-
   it('have one for the category of every operation', () => {
     const missing = allOps().filter(
       ({ category }) => !all.includes(`tools.bitsmixer.categories.${category}`)

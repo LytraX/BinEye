@@ -18,6 +18,7 @@
 //   for the page's own handling; the app shows a short snack when a link cannot be opened
 //   (src-app/ui/markdown-links.tsx).
 
+#include <cstddef>
 #include <functional>
 #include <json-c/json.h>
 #include <optional>
@@ -37,18 +38,22 @@ inline std::string errorJson(const std::string& message) {
     return result;
 }
 
-/// The first argument of a binding's call (`args`, a JSON list), when it's a text
-inline std::optional<std::string> firstText(const std::string& args) {
+/// An argument of a binding's call (`args`, a JSON list), when it's a text
+inline std::optional<std::string> textAt(const std::string& args, std::size_t at) {
     json_object* list = json_tokener_parse(args.c_str());
     std::optional<std::string> text;
     if (list && json_object_get_type(list) == json_type_array &&
-        json_object_array_length(list) > 0) {
-        json_object* first = json_object_array_get_idx(list, 0);
-        if (first && json_object_get_type(first) == json_type_string)
-            text = json_object_get_string(first);
+        json_object_array_length(list) > at) {
+        json_object* argument = json_object_array_get_idx(list, at);
+        if (argument && json_object_get_type(argument) == json_type_string)
+            text = json_object_get_string(argument);
     }
     if (list) json_object_put(list);
     return text;
+}
+
+inline std::optional<std::string> firstText(const std::string& args) {
+    return textAt(args, 0);
 }
 
 /**

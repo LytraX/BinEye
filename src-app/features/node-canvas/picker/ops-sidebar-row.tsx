@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { LuPin } from 'react-icons/lu';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
+import { lineOfColour } from '@shared/theme/node-lines';
 import { hintProps } from '@ui/controls/hint-tooltip';
 import { PinnedIcon, RowAction, type SidebarEntry, type SidebarSlots } from './ops-sidebar-parts';
 import styles from './ops-sidebar.module.scss';
@@ -67,7 +68,7 @@ export function SidebarRow<E extends SidebarEntry>({
       {...(ownHint ? {} : hintProps(words))}
       {...own}
       className={cc([styles.entry, own?.className])}
-      style={{ '--entry-color': entry.color } as CSSProperties}
+      style={{ '--entry-color': lineOfColour(entry.color) } as CSSProperties}
       data-picker-entry={entry.key}
       data-picker-pinned={pinned || undefined}
       data-picker-nav

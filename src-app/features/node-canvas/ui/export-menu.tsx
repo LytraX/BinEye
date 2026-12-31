@@ -57,6 +57,7 @@ export function ExportMenu({ disabled, pngScale, onPngScaleChange, onExport }: E
       <MenuButton
         size="sm"
         variant="outlined"
+        color="primary"
         // An explicit `disabled` overrides the one `loading` implies
         disabled={disabled || exporting}
         loading={exporting}

@@ -9,6 +9,7 @@ import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'r
 import { i18n } from '@i18n';
 import { toolOfPath } from '@shared/domain/tools';
 import pkg from '@root/package.json';
+import { themeMode } from './theme-mode';
 
 interface AppErrorBoundaryProps {
   children: ReactNode;
@@ -23,14 +24,36 @@ interface AppErrorBoundaryState {
   error: unknown;
 }
 
-const styles: Record<string, CSSProperties> = {
+/** Colours of its own, as the theme may be what broke */
+const COLOURS = {
+  dark: {
+    page: '#121416',
+    text: '#e8eaed',
+    box: '#1e2124',
+    boxLine: '#3a3f44',
+    button: '#2b3035',
+    buttonLine: '#4a5056',
+    hint: '#9aa0a6',
+  },
+  light: {
+    page: '#f1f4f8',
+    text: '#171a1c',
+    box: '#ffffff',
+    boxLine: '#cdd7e1',
+    button: '#ffffff',
+    buttonLine: '#9fa6ad',
+    hint: '#555e68',
+  },
+};
+
+const stylesIn = (colours: (typeof COLOURS)['dark']): Record<string, CSSProperties> => ({
   page: {
     position: 'fixed',
     inset: 0,
     overflow: 'auto',
     padding: 32,
-    background: '#121416',
-    color: '#e8eaed',
+    background: colours.page,
+    color: colours.text,
     fontFamily: 'system-ui, sans-serif',
     fontSize: 14,
     lineHeight: 1.5,
@@ -42,8 +65,8 @@ const styles: Record<string, CSSProperties> = {
     maxWidth: 800,
     whiteSpace: 'pre-wrap',
     wordBreak: 'break-word',
-    background: '#1e2124',
-    border: '1px solid #3a3f44',
+    background: colours.box,
+    border: `1px solid ${colours.boxLine}`,
     borderRadius: 4,
     fontFamily: 'ui-monospace, Consolas, monospace',
     fontSize: 13,
@@ -51,15 +74,15 @@ const styles: Record<string, CSSProperties> = {
   buttons: { display: 'flex', gap: 12, flexWrap: 'wrap' },
   button: {
     padding: '6px 14px',
-    background: '#2b3035',
-    color: '#e8eaed',
-    border: '1px solid #4a5056',
+    background: colours.button,
+    color: colours.text,
+    border: `1px solid ${colours.buttonLine}`,
     borderRadius: 4,
     font: 'inherit',
     cursor: 'pointer',
   },
-  hint: { margin: '12px 0 0', color: '#9aa0a6', fontSize: 13 },
-};
+  hint: { margin: '12px 0 0', color: colours.hint, fontSize: 13 },
+});
 
 function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message || error.name;
@@ -96,6 +119,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
       return children;
     }
 
+    const styles = stylesIn(COLOURS[themeMode()]);
     const tool = pkg.displayName;
     // Words' session may be what stopped the page, so none of it comes back
     const hint =

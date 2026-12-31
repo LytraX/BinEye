@@ -8,7 +8,7 @@ import { themeCssColor } from '@shared/theme/theme';
 
 const ACCENTS = {
   number: 'tools.bitsmixer.categories.input',
-  numberLink: 'tools.words.sheets.number.accent',
+  numberLink: 'tools.words.sheets.calculator.nodes.link',
   bits: 'tools.bitsmixer.categories.bits',
   math: 'tools.bitsmixer.categories.math',
   mapper: 'tools.bitsmixer.categories.analyse',
