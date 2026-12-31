@@ -245,10 +245,11 @@ it('a host that fails is said, and a typed value stays', async () => {
 
 it('one that is kept but not allowed stays typed', async () => {
   await open(DOC, 'API_KEY');
-  const { bmDeviceSecrets } = globalThis as unknown as ReturnType<typeof fakeDeviceSecrets>;
+  const host = globalThis as unknown as ReturnType<typeof fakeDeviceSecrets>;
+  const asIs = host.bmDeviceSecrets.bind(host);
   Object.assign(globalThis, {
     bmDeviceSecrets: (request: DeviceSecretsRequest) =>
-      request.op === 'allow' ? Promise.resolve({ error: 'notApproved' }) : bmDeviceSecrets(request),
+      request.op === 'allow' ? Promise.resolve({ error: 'notApproved' }) : asIs(request),
   });
   setSecret('API_KEY', 'blue');
   await expect(keepOnDevice('API_KEY', 'blue')).resolves.toBe(false);

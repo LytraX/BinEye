@@ -3868,6 +3868,12 @@ names and doesn't hold (DOCUMENT.md, "The manifest"). What is made with it is co
   path in its tooltip. What is typed comes before the file's, which follows the name: a renamed Secret has what the file
   has for the new one, and a view that showed it is covered again. The store keeps the names in use alone. A value that
   changed in the file is no undo step.
+- **Kept on this device** (desktop only, `features/secrets/device.ts`; `bmDeviceSecrets` in HOST.md): what is typed comes
+  first, then the file's, then this device's. The document gets a value only after _Keep on this device_ or _Use it
+  here_, which the host records for it. A document whose Secret has a kept name says so in the hint line and asks
+  nothing, and so does a locked one: _Unlock…_ is the user's press. While the `.env` file is still being read, the kept
+  value waits. Why the secrets can't be opened is one sentence on the node, whose button opens Settings. The store asks
+  the host again when a Secret with a new name comes, and when the window gets the focus.
 
 **A view on a covered value** (`features/secrets/view-cover.tsx`): `coverable()` wraps each view, and
 while it's covered the view isn't mounted, so nothing of it can ask, copy or be found. In its place is
