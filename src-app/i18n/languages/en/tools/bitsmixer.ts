@@ -439,6 +439,27 @@ export default {
       newlineHint:
         'Each line is an item, so a text with a line break in it can’t be typed here: type it as one text in an Input and Split it',
     },
+    secret: {
+      title: 'Secret',
+      description:
+        'A password, a key or a token you type. The document keeps its name, never its value',
+      output: 'The secret’s value',
+      form: 'Read as',
+      forms: { text: 'Text', hex: 'Hex', base64: 'Base64' },
+      placeholder: 'Type or paste the value',
+      value: 'The value of {{name}}',
+      show: 'Show the value',
+      hide: 'Hide the value',
+      set: '{{name}} has a value',
+      kept: 'Kept until you close the document.',
+      notHex: 'This isn’t hex: use digits 0 to 9 and letters A to F, two for each byte.',
+      notBase64: 'This isn’t Base64.',
+      change: 'Change…',
+      forget: 'Forget…',
+      forgetTitle: 'Forget {{name}}?',
+      forgetText: 'What needs it waits until you type it again.',
+      forgetConfirm: 'Forget',
+    },
     // The Reroute: a wire's dot
     reroute: {
       title: 'Reroute',

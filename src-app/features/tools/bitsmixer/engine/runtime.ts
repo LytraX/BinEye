@@ -29,6 +29,7 @@ import {
 import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/stores/sheet-store';
 import { finishTemplateBytes, finishTreeBytes } from '@/bitsmixer/stores/history';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { useSecrets } from '@/bitsmixer/stores/secrets';
 import { numbersKey, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { ReportRuntime } from './report-runtime';
 import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
@@ -718,6 +719,9 @@ class Runtime {
       if (state.sources === sources) return;
       sources = state.sources;
       changed();
+    });
+    useSecrets.subscribe((state, prev) => {
+      if (state.values !== prev.values) changed();
     });
     // Also under a definition shown: the tab's sheet feeds it
     useLinkedValues.subscribe((state, prev) => {

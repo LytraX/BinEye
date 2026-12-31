@@ -41,6 +41,7 @@ import {
   type PinDraft,
 } from './hidden-ids';
 import { numberInputHex } from './number-input';
+import { secretInput, type SecretOf } from './secret';
 import { listIndexOf } from './list-index';
 import { edgeTo, nodeIn } from './lookup';
 import { checkGraph, checkOutputEnd, isCheckQuery, type CheckGraph } from './check';
@@ -128,6 +129,8 @@ interface ProjectionOptions {
   outputs?: BmChain['outputs'];
   /** What a Number is now, a linked one with its link's; null while that has no number */
   numberOf?: (node: NumberInputNode) => NumberInputNode | null;
+  /** What the secrets are, for the engine alone; one without a value says so to what it feeds */
+  secretOf?: SecretOf;
 }
 
 function usedDefinitions(
@@ -213,6 +216,7 @@ export function graphProjection(specOf: OpLookup) {
       patches = {},
       outputs,
       numberOf = node => node,
+      secretOf = () => undefined,
     }: ProjectionOptions
   ): { graph: BmGraph; stopped: ReadonlySet<BmEdge> } {
     if (outputs) outputs.length = 0;
@@ -254,6 +258,8 @@ export function graphProjection(specOf: OpLookup) {
             type: 'input',
             value: { hex: numberInputHex(number), valueType: 'number' },
           };
+      } else if (n.kind === 'secret') {
+        nodes[n.id] = secretInput(n, secretOf(n.name));
       } else if (n.kind === 'monitor.report') {
         nodes[n.id] = { type: 'input', value: { pending: 'report', valueType: 'text' } };
       } else if (n.kind === 'tree') {

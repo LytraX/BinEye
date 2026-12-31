@@ -103,6 +103,18 @@ export const NODE_ENTRIES: Record<EntryKind, NodeEntry> = {
     outputs: [{ id: FILE_OUT, type: 'list<text>' }],
     page: 'list',
   },
+  secret: {
+    titleKey: 'tools.bitsmixer.nodes.secret.title',
+    descriptionKey: 'tools.bitsmixer.nodes.secret.description',
+    aliases: ['password', 'key', 'token', 'api key', 'hidden', 'credential', 'passphrase'],
+    group: 'inputs',
+    category: 'input',
+    inputs: [],
+    outputs: [{ id: FILE_OUT, type: 'text' }],
+    // Its value is the document's, as a file is
+    only: 'sheet',
+    page: 'secret',
+  },
   reroute: {
     titleKey: 'tools.bitsmixer.nodes.reroute.title',
     descriptionKey: 'tools.bitsmixer.nodes.reroute.description',

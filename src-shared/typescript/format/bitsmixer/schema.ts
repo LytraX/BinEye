@@ -301,6 +301,27 @@ export const ListInputNodeSchema = looseObject({
   height: optional(number()),
 });
 
+/** A secret's name: a variable's, so that a file of variables can name it too */
+export const SECRET_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+
+/**
+ * The Secret: a value the document never holds. It has the name, the same for every node of one
+ * secret, and how the value is read. An older build keeps the node as an opaque frame
+ */
+export const SecretNodeSchema = looseObject({
+  id: Id,
+  type: literal('secret'),
+  x: number(),
+  y: number(),
+  name: string().check(
+    refine(
+      name => SECRET_NAME.test(name),
+      "a secret's name is 1..64 letters, digits or _, not a digit first"
+    )
+  ),
+  form: zEnum(['text', 'hex', 'base64']),
+});
+
 export const HexMonitorNodeSchema = looseObject({
   id: Id,
   type: literal('monitor'),
@@ -626,6 +647,7 @@ export type SourceNodeDoc = zInfer<typeof SourceNodeSchema>;
 export type InputNodeDoc = zInfer<typeof InputNodeSchema>;
 export type NumberInputNodeDoc = zInfer<typeof NumberInputNodeSchema>;
 export type ListInputNodeDoc = zInfer<typeof ListInputNodeSchema>;
+export type SecretNodeDoc = zInfer<typeof SecretNodeSchema>;
 export type HexMonitorNodeDoc = zInfer<typeof HexMonitorNodeSchema>;
 export type TextMonitorNodeDoc = zInfer<typeof TextMonitorNodeSchema>;
 export type TreeMonitorNodeDoc = zInfer<typeof TreeMonitorNodeSchema>;
@@ -645,6 +667,7 @@ export type KnownNodeDoc =
   | InputNodeDoc
   | NumberInputNodeDoc
   | ListInputNodeDoc
+  | SecretNodeDoc
   | HexMonitorNodeDoc
   | TextMonitorNodeDoc
   | TreeMonitorNodeDoc
@@ -678,6 +701,8 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       return NumberInputNodeSchema;
     case 'listInput':
       return ListInputNodeSchema;
+    case 'secret':
+      return SecretNodeSchema;
     case 'reroute':
       return RerouteNodeSchema;
     case 'tree':

@@ -64,6 +64,7 @@ import {
   type BoundaryMaker,
   type NewNode,
 } from '@shared/tools/bitsmixer/edit/new-node';
+import { newSecretName } from '@shared/tools/bitsmixer/projection/secret';
 import type { PlacedCopies } from '@shared/tools/bitsmixer/edit/copy-nodes';
 import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 import { type CheckRow } from '@shared/tools/bitsmixer/projection/check';
@@ -100,6 +101,7 @@ import {
   PIXEL_ZOOM_MAX,
   type ImageZoom,
   type ListInputNode,
+  type SecretNode,
   type NumberInputNode,
   type RepeatMode,
   type ReportNode,
@@ -226,11 +228,12 @@ export interface SheetState extends BmSheet, FrameActions {
    * wire while any differs from the converter's defaults
    */
   setConverterParam(to: PortRef, param: string, value: BmParam): void;
-  /** A Number input's or a List input's own fields */
+  /** The own fields of a Number, a List or a Secret */
   setInputFields(
     id: string,
     fields: Partial<Pick<NumberInputNode, 'text' | 'bits' | 'signed' | 'widthChosen'>> &
-      Partial<Pick<ListInputNode, 'itemType' | 'mark' | 'group' | 'as'>>
+      Partial<Pick<ListInputNode, 'itemType' | 'mark' | 'group' | 'as'>> &
+      Partial<Pick<SecretNode, 'form'>>
   ): void;
   /** Links a Number to a Words document's value, which it has from now on */
   linkNumber(id: string, value: LinkedNumber, link: WordsLink): void;
@@ -1236,12 +1239,26 @@ export function setBoundaryMaker(fn: BoundaryMaker): void {
 
 export const newBoundary: BoundaryMaker = (kind, nodes) => boundaryMaker(kind, nodes);
 
-/** `newNodeOf` with the Chain input and output of the definition shown */
+/** The nodes of the sheets that aren't shown (sheets-store.ts tells) */
+let otherSheetsNodes: () => readonly BmUiNode[] = () => [];
+
+export function setOtherSheetsNodes(fn: typeof otherSheetsNodes): void {
+  otherSheetsNodes = fn;
+}
+
+/**
+ * `newNodeOf` with the Chain input and output of the definition shown, and a Secret's name that no
+ * sheet has: one with another's name would be the same secret
+ */
 export function newSheetNode(
   node: NewNode,
   made: Omit<Parameters<typeof newNodeOf>[1], 'boundary'>
 ): BmUiNode | null {
-  return newNodeOf(node, { ...made, boundary: boundaryMaker });
+  const named =
+    node.kind === 'secret' && node.name === undefined
+      ? { ...node, name: newSecretName([...made.nodes, ...otherSheetsNodes()]) }
+      : node;
+  return newNodeOf(named, { ...made, boundary: boundaryMaker });
 }
 
 /** A chain's version and those it holds into the document's chains (open-chain.ts); false: refused */

@@ -13,6 +13,7 @@ const NAMEABLE = [
   'input',
   'input.number',
   'input.list',
+  'secret',
   'monitor.hex',
   'monitor.text',
   'monitor.tree',

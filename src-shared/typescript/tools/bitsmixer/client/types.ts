@@ -32,6 +32,8 @@ export interface BmPatchPiece {
 export type BmInputValue =
   | { pending: string; valueType: 'text' }
   | { error: 'reportGrouped'; valueType: 'text' }
+  // A secret without a value here: its name, for the error of what needs it
+  | { missing: string; valueType: 'bytes' | 'text' }
   | { content: { id: string; hash: string }; valueType: 'text' }
   | { file: string; patch?: BmPatchPiece[]; valueType?: 'bytes' | 'text' }
   | {
@@ -98,7 +100,8 @@ export interface BmRefused {
 }
 
 export type BmNode =
-  | { type: 'input'; value: BmInputValue; valueType?: 'bytes' | 'text' }
+  // `secret`: what is made from it is covered (ENGINE.md, "The cover")
+  | { type: 'input'; value: BmInputValue; valueType?: 'bytes' | 'text'; secret?: true }
   | {
       type: 'op';
       op: string;

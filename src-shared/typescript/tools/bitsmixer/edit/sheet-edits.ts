@@ -33,6 +33,7 @@ import type {
   CheckMonitorNode,
   InputNode,
   ListInputNode,
+  SecretNode,
   NumberInputNode,
   RepeatMode,
   ReportNode,
@@ -211,25 +212,27 @@ export function nodeHeightAutomatic(nodes: BmUiNode[], id: string): BmUiNode[] {
   });
 }
 
-/** A node's name; none removes it */
+/** A node's name; none removes it, but a Secret's, which always has one */
 export function nodeNamed(nodes: BmUiNode[], id: string, name: string | undefined): BmUiNode[] {
   return mapNode(nodes, id, n => {
     if (!isNameable(n) || n.name === name) return n;
+    if (n.kind === 'secret') return name === undefined ? n : { ...n, name };
     const { name: _was, ...unnamed } = n;
     void _was;
     return (name === undefined ? unnamed : { ...n, name }) as BmUiNode;
   });
 }
 
-/** A Number input's or a List input's own fields. A linked Number's come from its document alone */
+/** The own fields of a Number, a List or a Secret. A linked Number's come from its document alone */
 export function inputFieldsSet(
   nodes: BmUiNode[],
   id: string,
   fields: Partial<Pick<NumberInputNode, 'text' | 'bits' | 'signed' | 'widthChosen'>> &
-    Partial<Pick<ListInputNode, 'itemType' | 'mark' | 'group' | 'as'>>
+    Partial<Pick<ListInputNode, 'itemType' | 'mark' | 'group' | 'as'>> &
+    Partial<Pick<SecretNode, 'form'>>
 ): BmUiNode[] {
   return mapNode(nodes, id, n =>
-    (n.kind === 'input.number' && !n.link) || n.kind === 'input.list'
+    (n.kind === 'input.number' && !n.link) || n.kind === 'input.list' || n.kind === 'secret'
       ? ({ ...n, ...fields } as BmUiNode)
       : n
   );

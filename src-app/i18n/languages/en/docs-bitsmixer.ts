@@ -142,6 +142,31 @@ const texts: BitsmixerDocsTexts = {
       ],
       captions: { sum: 'Three numbers, one a line, added by Reduce.' },
     },
+    secret: {
+      about: [
+        'For a password, a key or a token that a document needs and shouldn’t hold. The document has the secret’s name and how it’s read, never the value: you type that each time you open it.',
+        'What is made with a secret is covered: a view says so, and shows the value when you press Show. See the guide about secrets.',
+      ],
+      inputs: [],
+      outputs: [
+        {
+          id: 'out',
+          name: 'Value',
+          text: 'The value typed: a text for Text, bytes for Hex and Base64.',
+        },
+      ],
+      controls: {
+        form: 'How the value is read: Text, Hex or Base64.',
+        show: 'Shows what you type.',
+        change: 'Types another value in the place of this one.',
+        forget: 'Takes the value away, after a question. What needs it waits for a new one.',
+      },
+      limits: [
+        'A name has letters, digits and _, starts with no digit and has at most 64 characters. Two Secrets with one name have one value.',
+        'A chain can’t hold a Secret. Wire the value in through a Chain input.',
+      ],
+      captions: {},
+    },
     reroute: {
       about: [
         'Double-click a wire to put one on it, or choose it when you drop a wire on an empty place. A value passes through unchanged, whatever its type. {{keys:reroute.turn}} turns a selected one, and its menu sets the side each socket faces.',

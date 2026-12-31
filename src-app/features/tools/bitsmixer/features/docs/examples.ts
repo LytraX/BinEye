@@ -4,8 +4,8 @@
  * scripts/docs/check-examples.mjs opens each one and compares them with what the app gives. What an
  * example says in words is in src-app/i18n/languages/en/docs-bitsmixer.ts.
  *
- * Plain data: a node without an example here doesn't compile. File and Save to file have none:
- * they need a file of the reader's.
+ * Plain data: a node without an example here doesn't compile. File, Secret and Save to file have
+ * none: they need a file of the reader's, or a value that no document holds.
  */
 import type { DrawnValue } from '@shared/docs/drawing';
 import type { EntryKind } from '@shared/tools/bitsmixer/node-entries';
@@ -120,6 +120,7 @@ export const EXAMPLES = {
       ],
     },
   ],
+  secret: [],
   reroute: [
     {
       id: 'split',

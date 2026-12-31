@@ -26,6 +26,7 @@ export default {
     nodeTaken: 'Another node on this sheet is named “{{name}}”.',
     inputTaken: 'Another input of this chain is named “{{name}}”.',
     outputTaken: 'Another output of this chain is named “{{name}}”.',
+    secretName: 'Use letters, digits and _, no digit first, at most 64.',
     sheetTaken: 'Another sheet is named “{{name}}”.',
   },
   // One of the eight colours of a chain's card or a frame, by its place

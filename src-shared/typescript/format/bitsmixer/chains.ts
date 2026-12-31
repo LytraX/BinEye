@@ -276,6 +276,7 @@ function localChain(
     if (node.type === 'source') return notice('file', name, { node: String(node.id) });
     if (node.type === 'monitor' && node.monitorType === 'save')
       return invalid('Save to file can only be used on a sheet');
+    if (node.type === 'secret') return invalid('a Secret can only be used on a sheet');
     if (node.type === 'effect' || (node.type === 'op' && opIsEffect(node.op)))
       return notice('effect', name, { op: typeof node.op === 'string' ? node.op : 'effect' });
     // A port is the chain's interface: without it, nothing can be wired to an instance

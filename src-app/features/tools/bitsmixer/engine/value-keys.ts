@@ -22,6 +22,12 @@ export function graphValueHash(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
 }
 
+/**
+ * In the keys of the secrets' nodes, and so of all that is made with them: a secret can't be guessed
+ * from a key by trying values, wherever a key goes
+ */
+const SALT = globalThis.crypto.getRandomValues(new Uint32Array(4)).join('.');
+
 const nodeOf = (end: string) => end.slice(0, end.lastIndexOf('.'));
 
 /** Every node's value key; the graph has no loops (the sheet refuses them) */
@@ -70,7 +76,8 @@ export function valueKeys(graph: BmGraph): Record<string, string> {
       .sort();
     visiting.delete(id);
     const key = graphValueHash(
-      JSON.stringify(node) +
+      (node.type === 'input' && node.secret ? SALT : '') +
+        JSON.stringify(node) +
         '\n' +
         wires.join('\n') +
         (node.type === 'chain' ? definitionKey(node.chain) : '')

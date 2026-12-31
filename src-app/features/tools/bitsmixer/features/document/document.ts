@@ -90,6 +90,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { isEngineOffline } from '@/bitsmixer/engine/engine-client';
 import { flushShownSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { clearSecrets } from '@/bitsmixer/stores/secrets';
 import { allSheets, onBeforeSwitch, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { type DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { captureSource, useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
@@ -986,7 +987,10 @@ export class Documents {
       this.unread = false;
       const shown = viewFile ? this.restoreSessionView(m, viewFile) : m;
       this.openedChains = shown.chains;
-      if (!this.keepHistory) void this.releaseHistoryArchive().catch(error => console.warn(error));
+      if (!this.keepHistory) {
+        clearSecrets();
+        void this.releaseHistoryArchive().catch(error => console.warn(error));
+      }
       const read = fromManifest(shown);
       const sources: Record<string, SourceRuntime> = {};
       for (const ref of read.sources) sources[ref.id] = this.runtimeOf(ref);

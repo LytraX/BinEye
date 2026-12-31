@@ -12,6 +12,7 @@ const KIND_TITLES = {
   input: 'input',
   'input.number': 'numberInput',
   'input.list': 'listInput',
+  secret: 'secret',
   reroute: 'reroute',
   'monitor.hex': 'hex',
   'monitor.text': 'text',

@@ -466,6 +466,13 @@ describe('chain read and write', () => {
         return c;
       },
     ],
+    [
+      'schema',
+      c => {
+        c.sheet.nodes.push({ ...xy, id: 'key', type: 'secret', name: 'KEY', form: 'text' });
+        return c;
+      },
+    ],
     ['missingSource', c => ({ ...c, sources: [] })],
     ['newerVersion', c => ({ ...c, defVersion: 2, unknown: { flag: true } })],
     [
