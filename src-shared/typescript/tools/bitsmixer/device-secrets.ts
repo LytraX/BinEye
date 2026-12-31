@@ -70,9 +70,13 @@ export type DeviceSecretsRequest =
   /** Without a password the system is asked (again), with its own question if it has one */
   | { op: 'unlock'; password?: string }
   | { op: 'lock' }
-  /** Of a store that has nothing yet too, which is made; and for another password */
-  | { op: 'protect'; by: 'system' }
-  | { op: 'protect'; by: 'password'; password: string }
+  /**
+   * Of a store that has nothing yet too, which is made; and for another password. A store with a
+   * password wants it as `current`, also while it's open here, else it's `wrongPassword`. With
+   * the right one a locked store needs no `unlock` before
+   */
+  | { op: 'protect'; by: 'system'; current?: string }
+  | { op: 'protect'; by: 'password'; password: string; current?: string }
   /** The old file is kept under another name. The new one is made at the first `keep` */
   | { op: 'startEmpty' }
   /** Ends the wait for the system's question: what waits for it is answered `locked` */

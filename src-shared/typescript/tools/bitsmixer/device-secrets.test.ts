@@ -71,3 +71,24 @@ it('with a password each window opens it for itself', async () => {
   await deviceSecrets({ op: 'lock' }, one);
   expect(await deviceSecrets({ op: 'delete', id }, one)).toEqual({ error: 'locked' });
 });
+
+it('a store with a password is protected anew only with it', async () => {
+  const one = fakeDeviceSecrets();
+  const two = fakeDeviceSecrets(one.disk);
+  const protect = (win: typeof one, password: string, current?: string) =>
+    deviceSecrets(
+      password
+        ? { op: 'protect', by: 'password', password, current }
+        : { op: 'protect', by: 'system', current },
+      win
+    );
+  await kept(one, 'API_KEY', 'blue');
+  expect(await protect(one, 'pw')).toMatchObject({ state: 'ready', by: 'password' });
+  for (const current of [undefined, 'no'])
+    for (const password of ['new', ''])
+      expect(await protect(one, password, current)).toEqual({ error: 'wrongPassword' });
+  // Locked there, and the right one is enough
+  expect(await protect(two, 'new', 'pw')).toMatchObject({ state: 'ready', by: 'password' });
+  expect(await protect(one, '', 'pw')).toEqual({ error: 'wrongPassword' });
+  expect(await protect(one, '', 'new')).toMatchObject({ state: 'ready', by: 'system' });
+});

@@ -84,7 +84,8 @@ private:
     void unlock(const Password& password);
     void lock();
     void giveUp();
-    void protect(const Password& password);
+    /// `current`: of a store that has a master password
+    void protect(const Password& password, const Password& current);
     void startEmpty();
 
     std::filesystem::path file() const { return folder_ / "secrets.json"; }
@@ -97,6 +98,9 @@ private:
     /// False when another window made one meanwhile
     bool makeStore(const Change& make, const Password& password);
     NewKey newKey(const Password& password);
+    /// The key that the password makes, tried on the file; empty when it was given up
+    SecretBytes keyFrom(const SecretsFile& file, const SecretBytes& password,
+                        const Question& question) const;
     void dropKey(const NewKey& unused);
     bool isHeld(const std::string& id, SecretBytes& key);
     bool hold(const Question& question, const std::string& id, const SecretBytes& key);

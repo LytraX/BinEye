@@ -804,8 +804,9 @@ void SaveDestinations::setPins(const std::string& owner, const std::string& shee
 void SaveDestinations::allowDeviceSecret(const std::string& owner, const std::string& id,
                                          bool isAllowed) {
     changeIdList(owner, kDeviceSecretsKey, [&](std::vector<std::string> ids) {
-        ids.erase(std::remove(ids.begin(), ids.end(), id), ids.end());
-        if (isAllowed) ids.push_back(id);
+        const auto at = std::find(ids.begin(), ids.end(), id);
+        if (isAllowed && at == ids.end()) ids.push_back(id);
+        if (!isAllowed && at != ids.end()) ids.erase(at);
         return ids;
     });
 }

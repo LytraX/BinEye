@@ -142,10 +142,13 @@ export function fakeDeviceSecrets(
         held = undefined;
         return said();
       case 'protect': {
-        const no = closed();
-        if (no) return refuse(no);
         const password = request.by === 'password' ? request.password : '';
         if (request.by === 'password' && !password) return refuse('badRequest');
+        const no = closed();
+        if (no && no !== 'locked') return refuse(no);
+        if (disk.file?.by === 'password') {
+          if (request.current !== disk.file.password) return refuse('wrongPassword');
+        } else if (no) return refuse(no);
         if (request.by === 'system' && !disk.system.available) return refuse('noSystem');
         make(request.by, password, kept);
         return said();
