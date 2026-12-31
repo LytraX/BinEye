@@ -730,6 +730,9 @@ def store_files():
     modern = read(STORES, "modern.p12")
     refused("another password", {"file": "modern.p12"}, "wrongPassword", "other")
     refused("another password, with no check of the whole", {"file": "no-mac.p12"}, "wrongPassword", "other")
+    other = tlv(0x80, pbe(der(p12_pbe("3"))[0][1], TEST_PASSWORD, form, tlv(4, b"a text"), "-e"))
+    refused("a part that opens to something else, with no check of the whole",
+            store([encrypted_part([], TEST_PASSWORD, form, content=other)]), "wrongPassword")
     refused("no password", {"file": "modern.p12"}, "noPassword", "")
     top = der(der(modern)[0][1])
     digest = der(der(top[2][1])[0][1])[1][1]

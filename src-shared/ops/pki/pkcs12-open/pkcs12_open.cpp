@@ -89,6 +89,7 @@ Content contentOf(const pki::Tlv& t) {
 bool isSafeContents(const std::vector<uint8_t>& bytes) {
     try {
         const Secret der(pki::toDer(bytes.data(), bytes.size()));
+        if (der.bytes[0] != 0x30) return false;
         for (const pki::Tlv& bag : fieldsOf(der.bytes))
             if (!isTag(sequence(bag, 1)[0], 6)) return false;
         return true;

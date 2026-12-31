@@ -4,8 +4,7 @@
 //
 // - What a file asks for (iterations, scrypt's memory) has a limit, checked before anything runs.
 // - None of these formats says that a password is wrong. Padding that isn't PKCS #7's, or bytes
-// that
-//   aren't the structure they should be, come from a wrong password or from damage alike.
+//   that aren't the structure they should be, come from a wrong password or from damage alike.
 #pragma once
 
 #include "pki.h"
@@ -581,8 +580,7 @@ inline std::unique_ptr<KeyWork> keyWork(OpContext& ctx, const Scheme& s,
     }
 }
 
-// ---- the bytes
-// ------------------------------------------------------------------------------------
+// ---- the bytes ----------------------------------------------------------------------------------
 
 // Whether data can be the scheme's: whole blocks, one at least (PKCS #7 always pads)
 inline bool wholeBlocks(const Scheme& s, size_t n) {

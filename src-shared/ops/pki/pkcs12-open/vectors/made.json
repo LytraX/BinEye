@@ -3214,6 +3214,21 @@
       }
     },
     {
+      "name": "a part that opens to something else, with no check of the whole",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "306f020103306a06092a864886f70d010701a05d045b3059305706092a864886f70d010706a04a3048020100304306092a864886f70d0107013024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e88010087da120a3f12caae5a129a3ed18cc55"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.wrongPassword",
+        "values": {}
+      }
+    },
+    {
       "name": "no password",
       "params": {},
       "in": {
