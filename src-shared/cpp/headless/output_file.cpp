@@ -408,9 +408,16 @@ OutputFile::Failure OutputFile::open(const std::string& path, bool replace, Plac
         }
     }
 #endif
-    const std::string temporary = temporaryBeside(target).filename().string();
-    const int file = ::openat(folderFd, temporary.c_str(),
-                              O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC | O_NOFOLLOW, 0666);
+    std::string temporary;
+    int file = -1;
+    // In a sandbox every run has the same process number, and may find the name that another uses
+    // or left
+    for (int tries = 0; tries < 100 && file < 0; ++tries) {
+        temporary = temporaryBeside(target).filename().string();
+        file = ::openat(folderFd, temporary.c_str(),
+                        O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC | O_NOFOLLOW, 0666);
+        if (file < 0 && errno != EEXIST) break;
+    }
     if (file < 0) {
         const int error = errno;
         drop();

@@ -10,7 +10,7 @@ import { kindTitle, opaqueKind } from '../../tools/bitsmixer/node-titles';
 import { chainPortLabel } from '../../tools/bitsmixer/chain-texts';
 import { definitionSheet } from '../../tools/bitsmixer/edit/chain-sheet';
 import { estimatedSize } from '../../tools/bitsmixer/edit/node-sizes';
-import { wiredInto } from '../../tools/bitsmixer/param-rows';
+import { wiredAt } from '../../tools/bitsmixer/param-rows';
 import { chainPorts } from '../../tools/bitsmixer/projection/chain-interface';
 import { givenName } from '../../tools/bitsmixer/projection/node-names';
 import { engineRepeat } from '../../tools/bitsmixer/projection/repeat-form';
@@ -45,6 +45,7 @@ import {
   type NotRun,
   type RunError,
   type RunOutput,
+  type ValueWarning,
 } from '../output';
 import { fileError } from '../commands/run-writes';
 import { say } from '../texts';
@@ -125,6 +126,7 @@ class BitsMixerDocument implements OpenDocument {
   readonly inputs: readonly DocumentInput[];
   readonly outputs: readonly Output[];
   private readonly sheets = new Map<string, ReadSheet>();
+  private readonly lacking = new Map<string, ValueWarning>();
   private readonly refs: ReadonlyMap<string, SourceDoc>;
   private readonly sources: Sources & {
     values: Map<string, BmInputValue>;
@@ -199,6 +201,20 @@ class BitsMixerDocument implements OpenDocument {
     });
   }
 
+  lacks(): ValueWarning[] {
+    return [...this.lacking.values()];
+  }
+
+  /** What a view's value lacks: a node that several values come from says it once */
+  private hearLacks(sheet: ReadSheet, run: SheetRun, view: BmUiNode): void {
+    for (const { node: id, key, text } of run.lacksOf(view)) {
+      const node = nodeIn(sheet.nodes, id);
+      if (!node) continue;
+      const place = namedNode(this.placeOf(sheet, node));
+      this.lacking.set(JSON.stringify([sheet.id, id, key, text]), { ...place, key, text });
+    }
+  }
+
   private isDamaged(source: string): boolean {
     const ref = this.refs.get(source);
     // An edited value isn't the one that was stored
@@ -211,7 +227,7 @@ class BitsMixerDocument implements OpenDocument {
         const nodes = sheet.nodes.map(node => {
           const { width, height } = estimatedSize(node, {
             sourceOf: this.refOf,
-            wired: wiredInto(sheet.edges, node.id),
+            wired: wiredAt(sheet.edges, node.id),
           });
           return { ...this.graphNode(node), x: node.x, y: node.y, width, height };
         });
@@ -517,6 +533,7 @@ class BitsMixerDocument implements OpenDocument {
     answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void | Promise<void>
   ): Promise<(RunOutput | NotRun)[]> {
     const answers = new Map<DocumentOutput, RunOutput | NotRun>();
+    this.lacking.clear();
     const answer = async (output: DocumentOutput, given: RunOutput | NotRun) => {
       answers.set(output, given);
       await answered?.(output, given);
@@ -581,6 +598,7 @@ class BitsMixerDocument implements OpenDocument {
         await answer(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
         continue;
       }
+      if (run && !('error' in given && given.error)) this.hearLacks(sheet, run, view);
       // Before it's answered: the answer may be written into a file at once, by `writeRaw`
       if (run && !answering) this.last = { sheet, run, view };
       const from = run && !answering ? run.bytesOf(view) : null;

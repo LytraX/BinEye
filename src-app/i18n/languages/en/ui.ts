@@ -74,6 +74,11 @@ export default {
     goneTitle: 'File not found',
     goneText: '{{path}} was moved or deleted. Remove it from the list?',
     takeOut: 'Remove',
+    // Where BinEye sees only the files the user gives it
+    pickAgain: 'Pick again',
+    pickTitle: 'Pick the file again',
+    pickText: 'BinEye can’t see {{path}} any more. Pick it again to open it.',
+    pick: 'Pick…',
     setting: {
       title: 'Recent documents',
       keep: 'Keep a list of recent documents',
@@ -489,6 +494,7 @@ export default {
     byBrowser: 'In the browser, BinEye updates itself.',
     byMicrosoftStore: 'The Microsoft Store updates BinEye.',
     bySnapStore: 'The Snap Store updates BinEye.',
+    byFlatpak: 'Flatpak updates BinEye.',
     byNobody: 'This copy of BinEye doesn’t check for updates.',
   },
 };

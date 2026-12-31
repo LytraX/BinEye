@@ -263,6 +263,8 @@ the hosts answer as `{ code: "document", reason }`. The format is DOCUMENT.md.
   save copied the entry into. A compressed entry is refused (`entryUnreadable`): its CRC is of what
   it unpacks to, and no source reads one.
 - **`docExport`** writes one entry, unmasked, into a file the user chose (*Save the data as a file*).
+  The page asks for 16 MiB at a time, so other commands go between two steps and a cancel stops it at
+  the next one. As with `docCheck`, a step reads the entry in the container that has it by then.
 - **`valueWrite`** writes a stretch of a node's output into a file the user chose: a monitor's *Save
   the data as a file…* asks for its value a stretch at a time, so the value is never held whole and
   none of it goes through the page. It's a request (`Session::write`), not a command: the window
@@ -10060,6 +10062,8 @@ The structured-data categories are:
    and the tooltip otherwise. The op needs a `summary` of up to 160 characters only when the first
    sentence of its description is longer. On an op with two or more outputs, an output whose label is longer
    than 12 characters has a `short` too: its name on the node's strip (UI.md, "Output names").
+   A list that the description would bury, as Raster operation's codes, is a `table` (`title`, `head`,
+   `rows`): the reference page shows it after the parameters, and the node doesn't.
 4. **The code:** `<name>.cpp`, against the interface above: its classes in an anonymous namespace
    inside `namespace bineye::bitsmixer` (so `engine/`'s names and BinEye's shared ones, `text::`,
    `record::`, `ChunkSink`, are found unqualified), ending in `BM_OP(<namespace>, <Class>)`. Code

@@ -179,6 +179,7 @@ export async function runResult({
       ...resultOf(document, opened, set, answers, checked, Date.now() - start),
       ...warned([
         ...damageWarnings(opened.damaged([...asked, ...(checks ?? [])])),
+        ...opened.lacks(),
         ...pictureNameWarnings(answers.filter(wasRun)),
       ]),
     },

@@ -518,6 +518,17 @@ describe('FTOI', () => {
     // and the smallest subnormal truncates to 0 without a mask as wide as its exponent
     expectResult(ftoi(1n, binary256, 1024, true), 0n, 'NX');
   });
+
+  it('never shifts by an exponent out of range', () => {
+    // No bigint holds 2^(2^39), so a shift by this exponent throws
+    const deep: FloatFormat = { ...binary256, bits: 53, exponentBits: 40, mantissaBits: 12 };
+    deep.bias = 2 ** 39 - 1;
+    const big = maxFiniteMagnitude(deep);
+    expect(() => 1n << BigInt(deep.bias)).toThrow(RangeError);
+    expectResult(ftoi(big, deep, 1024, true), 2n ** 1023n - 1n, 'NV');
+    expectResult(ftoi(big | signBit(deep), deep, 1024, true), 2n ** 1023n, 'NV');
+    expectResult(ftoi(1n, deep, 1024, true), 0n, 'NX');
+  });
 });
 
 describe('FCVT', () => {

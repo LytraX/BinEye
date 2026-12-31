@@ -15,6 +15,8 @@
 //   the approvals to the new file.
 // - After approval the real path (symlinks, junctions) is what counts: a link whose real path
 //   differs and isn't approved asks again, naming it.
+#include <lent.h>
+
 #include <map>
 #include <functional>
 #include <mutex>
@@ -49,7 +51,8 @@ std::string onShare(const std::string& utf8Path,
 // The same file's name compared: lower case and backslashes on Windows, as it is elsewhere
 std::string normcase(const std::string& utf8Path);
 
-// The real path (symlinks and junctions resolved); false when it can't be found
+// The real path (symlinks and junctions resolved), of a lent file its place; false when it can't be
+// found
 bool realPath(const std::string& utf8Path, std::string& real);
 
 // Whether `child` lies inside the folder `dir` (both real, normalised)
@@ -57,8 +60,9 @@ bool inside(const std::string& dir, const std::string& child);
 
 // Whether a file is in a folder whose files are deleted by whoever put them there: the system's
 // temporary one, where a file dragged out of an archive or a mail is unpacked, and on Linux the
-// one a sandbox's portal lends files in
-bool isTemporary(const std::string& utf8Path);
+// one a sandbox's portal lends files in. `byPlace`: files lent are known by their places
+// (lent.h), so theirs decide, and not where they were lent
+bool isTemporary(const std::string& utf8Path, bool byPlace = lent::inSandbox());
 // Whether a file, or the folder it's in, is really in `folder`. Where the system can't tell a real
 // path (Windows, on some RAM disks), the path as it is counts
 bool leadsInto(const std::string& folder, const std::string& utf8Path);

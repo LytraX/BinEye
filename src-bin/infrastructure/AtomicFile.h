@@ -34,6 +34,12 @@ bool isDiskFull(long code);
 // A file that's there, opened for writing: its descriptor, or -1 and `errno`. A network folder that
 // gvfs mounts only opens it emptied (`O_TRUNC`), and answers `ENOTSUP` without that
 int openToWrite(const std::filesystem::path& file, int flags = 0);
+// For a sandbox, where a process number says nothing: each has numbers of its own, so every window
+// has the same one, and a program outside another's. From here on a staged file has the run's own
+// mark in the number's place (`<target>.r<mark>-<random>.tmp`), and `folder`, which all windows of
+// the sandboxed app share, has a file of that name that is locked while the run lives. Only a file
+// whose mark is there and not locked is swept as abandoned; one with a process number never is
+void markStaged(const std::filesystem::path& folder);
 #endif
 // The bytes into a staged file, and onto the disk. A failure leaves the file for the caller to
 // remove
@@ -41,15 +47,16 @@ bool fillStaged(const StagingFile& temp, std::string_view bytes, std::error_code
 // The staged file takes the target's place, with what belongs to it: its owner, mode, access list,
 // attributes and, where it can be set, its creation time. `accessDenied` and `unsupported`: the
 // target is as it was, but it can't be replaced, or would lose some of that or its other names
-// (hard links); `kept`: the staged file is the only whole one
+// (hard links), or be made by a rename; `kept`: the staged file is the only whole one
 enum class ReplaceResult { replaced, locked, accessDenied, unsupported, kept, failed };
 ReplaceResult replaceStaged(const StagingFile& temp, const std::filesystem::path& target,
                             std::string* error);
 // The way when a replacement is refused, as it needs more rights than writing: the staged file's
-// bytes, written over the target's. `opened` runs once the target is open and nobody else can
-// write it. The staged file is renamed first, in `temp` too, to a name `sweepAbandoned` leaves:
-// it's the only whole one until the end. `replaced`: the caller removes it; `kept`: the copy
-// stopped midway; anything else: the target is as it was
+// bytes, written over the target's, or into a new file where there is none. `opened` runs once the
+// target is open and nobody else can write it. The staged file is renamed first, in `temp` too, to
+// a name `sweepAbandoned` leaves: it's the only whole one until the end. `replaced`: the caller
+// removes it; `kept`: the copy stopped midway, or no new file could be made; anything else: the
+// target is as it was
 ReplaceResult copyStaged(StagingFile& temp, const std::filesystem::path& target, std::string* error,
                          const std::function<void()>& opened);
 void sweepAbandoned(const std::filesystem::path& target);

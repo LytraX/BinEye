@@ -4,6 +4,7 @@
 #include "Links.h"
 #include "WorkCopies.h"
 #include "../infrastructure/AtomicFile.h"
+#include <lent.h>
 #include "../infrastructure/Base64.h"
 
 #include "Channel.h"
@@ -108,12 +109,14 @@ std::string hostError(const std::string& code, const std::string& message,
     return r.dump();
 }
 
-// The error of `reply` with a file for the page to show, as `values.<name>`
+// `reply` with a file for the page to show: as `values.<name>` of its error, or as its own `<name>`
 std::string withPath(const std::string& reply, const char* name, const std::string& path) {
     Json r = Json::parse(reply);
+    json_object* error = r.get("error");
+    if (!error) return r.set(name, path).dump();
     Json values = Json::object();
     values.set(name, path);
-    json_object_object_add(r.get("error"), "values", values.o);
+    json_object_object_add(error, "values", values.o);
     values.o = nullptr;
     return r.dump();
 }
@@ -894,6 +897,11 @@ std::string u8string(const fs::path& p) {
     return p.u8string();
 }
 
+// Where the file of a place is on this side of a sandbox (lent.h)
+fs::path here(const std::string& place) {
+    return u8path(lent::openable(place));
+}
+
 // A document id names its working copy: the manifest's rule, so it is a plain file name
 bool docIdOk(const std::string& id) {
     static const std::regex re("^[A-Za-z0-9._-]{1,64}$");
@@ -940,7 +948,7 @@ bool EngineHost::rememberSaveDestination(const std::string& doc, const std::stri
         return false;
     if (folder) return true;
     std::error_code error;
-    const auto target = AtomicFile::destination(u8path(dialogPath), error);
+    const auto target = AtomicFile::destination(here(dialogPath), error);
     if (!target.empty()) AtomicFile::sweepAbandoned(target);
     return true;
 }
@@ -984,7 +992,7 @@ static const char* saveRefusal(const std::string& path, long code) {
     if (AtomicFile::isDiskFull(code)) return "disk-full";
     if (!denied) return "open-failed";
     std::error_code ec;
-    const auto status = fs::status(u8path(path), ec);
+    const auto status = fs::status(here(path), ec);
     if (status.type() == fs::file_type::not_found) return "folder-read-only";
     if (status.type() != fs::file_type::regular) return "open-failed";
 #ifdef _WIN32
@@ -1065,7 +1073,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         bool writable = false;
         std::string error;
         std::error_code ec;
-        const bool made = create && !saveTarget && !fs::exists(u8path(path), ec) && !ec;
+        const bool made = create && !saveTarget && !fs::exists(here(path), ec) && !ec;
         if (!openDocForEngine(path, create, f, writable, error))
             return hostError(create || saveTarget ? saveRefusal(path, f.code) : "open-failed",
                              error);
@@ -1146,9 +1154,11 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         return nullptr;
     };
     // Opens a staging file beside the chosen one. `fromDialog`: a save into the file its dialog
-    // just returned, which may also be written directly
-    auto openSave = [&](const std::string& chosen, bool fromDialog = false, bool folderItem = false,
+    // just returned, which may also be written directly. From here on the names are those the files
+    // open by, as a staging file has no place of its own
+    auto openSave = [&](const std::string& place, bool fromDialog = false, bool folderItem = false,
                         bool replaceItem = false) {
+        const std::string chosen = lent::openable(place);
         std::error_code error;
         const auto stageError = [&] {
             const char* code = "open-failed";
@@ -1408,7 +1418,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     return;
                 }
                 std::error_code error;
-                const auto dir = fs::canonical(u8path(chosen), error);
+                const auto dir = fs::canonical(here(chosen), error);
                 if (error || !fs::is_directory(dir, error)) {
                     done(hostError("save-folder-gone", error.message()));
                     return;
@@ -1494,7 +1504,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             if (result != AtomicFile::ReplaceResult::kept)
                 return hostError("save-destination", error);
             removeStaging = false;
-            return withPath(hostError("save-stage-kept", error), "path", path);
+            return withPath(hostError("save-stage-kept", error), "path", lent::placeOf(path));
         };
         // The staging file's bytes into a destination that can't be replaced, on a thread of its
         // own: a large file takes as long as its disk or its network does
@@ -1527,7 +1537,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 if (removeStaging) {
                     std::error_code ec;
                     fs::remove(staged.path, ec);
-                    if (ec && reply != kOk) reply = withPath(reply, "left", u8string(staged.path));
+                    if (ec) reply = withPath(reply, "left", lent::placeOf(u8string(staged.path)));
                 }
                 {
                     std::lock_guard<std::mutex> l(d->mu);
@@ -1593,7 +1603,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     std::error_code ec;
                     fs::remove(u8path(temp), ec);
                     if (ec && !commit) reply = hostError("save-left", ec.message());
-                    if (ec) reply = withPath(reply, "left", temp);
+                    if (ec) reply = withPath(reply, "left", lent::placeOf(temp));
                 }
                 break;
             }
@@ -1669,7 +1679,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         const char* at = same ? "same" : "unknown";
         std::error_code ec;
-        const auto target = AtomicFile::destination(u8path(path), ec);
+        const auto target = AtomicFile::destination(here(path), ec);
         if (!same && !target.empty()) {
             // Nothing there is only what the folder says, and on the disk the open file is on: of a
             // drive or a share that's gone nobody knows what it has
@@ -1721,7 +1731,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(r.dump());
             return;
         }
-        std::ifstream f(u8path(path), std::ios::binary);
+        std::ifstream f(here(path), std::ios::binary);
         char buf[512];
         f.read(buf, sizeof buf);
         auto n = static_cast<size_t>(f.gcount());
@@ -2251,7 +2261,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         c.set("cmd", "closeFile").set("file", id);
         command(c.dump(), [done, made](const std::string&) {
             std::error_code ec;
-            if (!made.empty()) fs::remove(u8path(made), ec);
+            if (!made.empty()) fs::remove(here(made), ec);
             done("{\"ok\":true,\"found\":true}");
         });
         return;

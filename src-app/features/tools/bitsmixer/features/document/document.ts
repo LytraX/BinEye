@@ -84,7 +84,7 @@ import {
   type BmSessionRecord,
 } from './session-record';
 import { applySessionView, captureSessionView, type SessionViewFile } from './session-view';
-import { isVSCode } from '@utils/system';
+import { isSandboxed, isVSCode } from '@utils/system';
 import { runPageCommand } from '@/bitsmixer/stores/page-commands';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { specOf } from '@shared/tools/bitsmixer/ops';
@@ -201,7 +201,6 @@ import {
   ChangedOutside,
   ChosenFileRemoved,
   docErrorText,
-  ManifestUnread,
   OwnFileEmptied,
   PartWritten,
   readError,
@@ -212,6 +211,7 @@ import { stepOf, watchSave, type DocSaveWatch } from './save-watch';
 import { claimPage } from './claim-page';
 import { readExampleDocument } from '@features/examples';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
+import { SaidError } from '@/bitsmixer/features/save/save-value';
 
 /** The session record (session-record.ts: the launch reads it too) */
 type Session = BmSessionRecord;
@@ -353,7 +353,7 @@ export class Documents {
   private readonly marks = new Map<string, Map<string, string>>();
   readonly checks = new EntryChecks({
     client: () => this.client(),
-    homeOf: entry => this.homes.get(entry),
+    homeOf: entry => this.homeOf(entry),
     readAgain: (source, damaged) => this.readAgain(source, damaged),
   });
   /** The example it came from: the session names it until something is written for the document */
@@ -899,6 +899,11 @@ export class Documents {
   ): void {
     for (const { name } of entries) if (over || !this.homes.has(name)) this.homes.set(name, doc);
     this.noteMarks(entries, doc);
+  }
+
+  /** The engine's document that has the entry now; none once another one is shown */
+  homeOf(entry: string): string | undefined {
+    return this.homes.get(entry);
   }
 
   private embeddedValue(src: EmbeddedSourceDoc): BmInputValue | null {
@@ -1857,7 +1862,7 @@ export class Documents {
     try {
       const opened = await client.docOpen(doc, String(r.file), r.writable === true);
       const parsed = parseManifest(opened.manifest);
-      if (!parsed.success) throw new ManifestUnread(parsed.error);
+      if (!parsed.success) throw new SaidError(readError(parsed.error));
       const path = typeof r.path === 'string' ? r.path : '';
       if (parsed.manifest.id !== this.docId) {
         this.dropSessionView();
@@ -1933,7 +1938,9 @@ export class Documents {
     if (!w.showOpenDialog || !this.reopenSession) return;
     const r = await w.showOpenDialog(
       i18n.t('tools.bitsmixer.document.fileType'),
-      `*${BITSMIXER_EXTENSION}`
+      `*${BITSMIXER_EXTENSION}`,
+      // It was only taken from the app's sight, and is most likely still there
+      isSandboxed && this.reopenSession.path ? folderOf(this.reopenSession.path) : undefined
     );
     if (!r.success || !r.path) return;
     const picked = r.path;
@@ -1990,7 +1997,7 @@ export class Documents {
         }
       }
       const wf = await this.workFile(false, owner);
-      if (!wf) throw new Error(i18n.t('tools.bitsmixer.document.reopen.noEdits'));
+      if (!wf) throw new SaidError(i18n.t('tools.bitsmixer.document.reopen.noEdits'));
       const doc = this.nextId('work');
       let r;
       try {
@@ -2003,7 +2010,7 @@ export class Documents {
       if (!parsed.success) {
         await client.docClose(doc).catch(() => undefined);
         await client.closeFile(wf).catch(() => undefined);
-        throw new ManifestUnread(parsed.error);
+        throw new SaidError(readError(parsed.error));
       }
       this.work = { doc, file: wf, writable: true };
       this.homed(r.entries, doc);
@@ -2162,7 +2169,7 @@ export class Documents {
   /** An example's manifest with an id of its own: a working copy is kept by the document's id */
   private exampleManifest(document: unknown): ManifestDoc {
     const parsed = parseManifest(document);
-    if (!parsed.success) throw new ManifestUnread(parsed.error);
+    if (!parsed.success) throw new SaidError(readError(parsed.error));
     return { ...parsed.manifest, id: newDocumentId() };
   }
 
@@ -2302,7 +2309,7 @@ export class Documents {
         try {
           const opened = await client.docOpen(base.doc, file, base.writable);
           const parsed = parseManifest(opened.manifest);
-          if (!parsed.success) throw new ManifestUnread(parsed.error);
+          if (!parsed.success) throw new SaidError(readError(parsed.error));
           const { path: shown } = useDocStore.getState();
           if (!isOpen && this.base && shown && parsed.manifest.id === this.docId)
             sameFile = (await fileAt(file, shown)).at === 'same';
@@ -2407,7 +2414,7 @@ export class Documents {
         picked = (await client.openFile(file)).file;
         const opened = await client.docOpen(imp, picked, false);
         const parsed = parseManifest(opened.manifest);
-        if (!parsed.success) throw new ManifestUnread(parsed.error);
+        if (!parsed.success) throw new SaidError(readError(parsed.error));
         const { id } = parsed.manifest;
         if (!asked) await this.persistNow();
         await this.dropReopen(this.reopenSession, useDocStore.getState().reopen, asked);
@@ -3298,7 +3305,7 @@ export class Documents {
       await client.docClose(doc).catch(() => undefined);
       await client.closeFile(f.file).catch(() => undefined);
       await web.removeEditorEntry(name);
-      throw new ManifestUnread(parsed.error);
+      throw new SaidError(readError(parsed.error));
     }
     this.base = { doc, file: f.file, writable: false };
     this.vsBaseName = name;
@@ -3427,7 +3434,10 @@ export class Documents {
     const opened = await client.docOpen(doc, file, true);
     const parsed = parseManifest(opened.manifest);
     if (!parsed.success)
-      throw new KeptUnread(new ManifestUnread(parsed.error), parsed.error.code === 'newerVersion');
+      throw new KeptUnread(
+        new SaidError(readError(parsed.error)),
+        parsed.error.code === 'newerVersion'
+      );
     return { opened, found: parsed.manifest };
   }
 

@@ -172,7 +172,7 @@ in the open dialog is, but not while it's only dragged over the window: `"drag"`
 names alone, without a look at the disk.
 
 `temporary` (`links::isTemporary`) is a file in the system's temporary folder, or on Linux and macOS in `/tmp` or in
-the folder a sandbox's portal lends files in (`$XDG_RUNTIME_DIR/doc`). A file dragged out of a ZIP folder,
+the folder a sandbox's portal lends files in (`$XDG_RUNTIME_DIR/doc`); in a Flatpak the place it was lent from decides. A file dragged out of a ZIP folder,
 an archiver or a mail program is unpacked there and deleted later, so a link to it would soon find nothing:
 the page keeps it in the document as one with no path, or refuses it when it's too large: the sentence says
 to save it to a folder first.
@@ -188,7 +188,9 @@ to save it to a folder first.
   the drag over it (`"drag"`, for their number), of the drop just made (`"drop"`, once), and the clipboard's
   (`"clipboard"`). A drag's files are forgotten when it leaves and when another comes (`DraggedFiles.h`), so
   a drop never gets another one's (`bm-given-files-tests`). An address that names another computer is left
-  out. A drop there is always by the path.
+  out. A drop there is always by the path. In a Flatpak the addresses lend nothing: the host asks the drag for the
+  portal's key as it comes in, and takes the files with it in the drop itself, before WebKit hears of it. The program
+  they come from ends the transfer as soon as the drop is done.
 - **macOS:** the page has the bytes, and the paths are on the pasteboard WebKit reads them from. The one of
   drags keeps the last drag's files after its end, and has the next one's as soon as that starts: so the
   host reads it in WebKit's own `performDragOperation:`, in any web view of the app, before the page hears of
@@ -227,7 +229,8 @@ under a short name when the file's own leaves no room for the suffix. The two di
 Windows to change the file's permissions and to delete it, on POSIX to change its folder (a sticky
 folder keeps somebody else's file from it). Some file systems can't do it at all, such as a WSL
 folder seen from Windows. The host then copies the staged bytes into the file, cuts it to its new
-length, flushes it and removes the staged file. The file keeps its identity, its owner and all its
+length, flushes it and removes the staged file. A folder that lets files be made but not deleted
+refuses the rename to a new name too: the host makes that file and copies into it. The file keeps its identity, its owner and all its
 rights. `REPLACEFILE_IGNORE_MERGE_ERRORS` would get past the first of these on Windows, but the file
 would lose the permissions given to it alone.
 
@@ -255,7 +258,8 @@ would lose the permissions given to it alone.
 | `save-choice`, `save-destinations-unreadable` | the nodes' chosen files couldn't be recorded (a forgotten one or a Save As's copies too), or read |
 
 An error with `values.left` names an unfinished file that couldn't be removed, and the message says
-where it is.
+where it is. A `saveCommit` that worked names one in `left`: the staged file, whose bytes the chosen
+file has.
 
 A replacement keeps what belongs to the file: on Windows its access list, attributes, streams and
 creation time; on POSIX its owner, group, mode, access list and extended attributes (macOS tags and
@@ -352,7 +356,8 @@ they're the files built one per platform):
 - Windows: `ILCreateFromPathW` and `SHOpenFolderAndSelectItems`;
 - macOS: `NSWorkspace activateFileViewerSelectingURLs:`;
 - Linux: `org.freedesktop.FileManager1.ShowItems` on the session bus (Nautilus, Nemo, Dolphin,
-  Thunar...), else `xdg-open` of the folder (nothing selected).
+  Thunar...), else `xdg-open` of the folder (nothing selected). In a Flatpak, `OpenURI.OpenDirectory` of the portal,
+  which takes the opened file.
 
 With `folder: true` (*Open folder* on Save to file) it opens the folder itself (`ShellExecuteEx` on
 its item list, `openURL:`, `ShowFolders`), and only a folder one of the document's nodes writes to.
@@ -546,7 +551,7 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 | `docSave` | `doc`, `manifest`, `add?` (`{ name, mask?, from }`: `from` is `{ file }`, `{ doc, entry }`, `{ hex }`, `{ text }`, or `{ file, patch }` / `{ doc, entry, mask?, patch }`), `drop?` | `written`, `fileSize`, `dead`, `entries`, `ms` |
 | `docCompact` | `doc`, `into`, `file` (an empty file), `manifest`, `add?`, `drop?`, `step?` | as `docSave`; `into` is then open. With a `step` it writes at most that many bytes of entries, and answers `more: true` with `done` and `total` while there are more; a `docClose` of `into` gives it up |
 | `docCompactMore` | `into`, `step?` | the next step of that compaction, answered the same way |
-| `docExport` | `doc`, `entry`, `mask?`, `file` | `written`, `ms`: the entry unmasked into the file |
+| `docExport` | `doc`, `entry`, `mask?`, `file`, `step?`, `at?` | `written`, `more`, `ms`: the entry unmasked into the file. With a `step` it writes at most that many bytes; the next step takes the `written` of this one's answer as its `at`, from any open document that has the entry. At 0 the file is emptied first, and the last step flushes it |
 | `fileWrite` | `file`, `at`, `hex`, `last?` | `written`, `ms`: the bytes at `at` (at 0 the file is emptied first; `last` flushes it); only a save target's file (its File frame's `saveTarget`), `at` at most its length |
 | `docInfo` | `doc` | as `docOpen`'s entries |
 | `docCheck` | `doc`, `entry`, `step?`, `at?`, `crc?` | `at`, `crc`, `more`, and at the end `damaged`: whether the entry's bytes differ from the CRC they were stored with. With a `step` it reads at most that many bytes; the next step takes the `at` and `crc` of this one's answer, from any open document that has the entry |

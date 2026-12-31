@@ -151,7 +151,7 @@ AtomicFile::ReplaceResult patiently(const Try& once, bool alsoDenied) {
 
 } // namespace
 
-Result writeWhole(const fs::path& path, const std::string& bytes, fs::path* kept) {
+Result writeWhole(const fs::path& path, const std::string& bytes, fs::path* beside) {
     using AtomicFile::ReplaceResult;
     std::error_code error;
     const auto target = AtomicFile::destination(path, error);
@@ -179,10 +179,11 @@ Result writeWhole(const fs::path& path, const std::string& bytes, fs::path* kept
         result =
             patiently([&] { return AtomicFile::copyStaged(staged, target, nullptr, {}); }, false);
     if (result == ReplaceResult::kept) {
-        if (kept) *kept = staged.path;
+        if (beside) *beside = staged.path;
         return Result::stageKept;
     }
     fs::remove(staged.path, error);
+    if (error && beside) *beside = staged.path;
     return result == ReplaceResult::replaced ? Result::done
            : result == ReplaceResult::locked ? Result::heldOpen
                                              : Result::failed;

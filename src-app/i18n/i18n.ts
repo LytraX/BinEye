@@ -21,6 +21,13 @@ type AllKeys = NestedKeys<typeof en>;
 /** Every translation key, in full (`tools.words.nodes.number`) */
 export type TranslationKey = AllKeys;
 
+/** A text with a form for one and another for more, by its name without them */
+export type PluralKey = TranslationKey extends infer Key
+  ? Key extends `${infer Name}_other`
+    ? Name
+    : never
+  : never;
+
 // Scoped key extractor
 type ExtractScopedKeys<All extends string, Scope extends string | undefined> = Scope extends string
   ? All extends `${Scope}.${infer Rest}`

@@ -24,7 +24,7 @@ import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { specOf } from '@shared/tools/bitsmixer/ops';
-import { wiredInto } from '@shared/tools/bitsmixer/param-rows';
+import { wiredAt } from '@shared/tools/bitsmixer/param-rows';
 import { showSnack } from '@shared/ui/snack';
 import { formatSize } from '@shared/utils/format-size';
 import { dropTaken, takeFile, type TakenFile } from '@/bitsmixer/engine/files';
@@ -190,7 +190,7 @@ function distance(
   const sourceOf = (id: string) => sources.find(s => s.id === id);
   const [first, ...more] = [
     ...nodes.map(n => {
-      const size = estimatedSize(n, { sourceOf, wired: wiredInto(edges, n.id) });
+      const size = estimatedSize(n, { sourceOf, wired: wiredAt(edges, n.id) });
       return rects?.get(n.id) ?? { x: n.x, y: n.y, ...size };
     }),
     ...frames,

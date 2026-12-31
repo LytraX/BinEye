@@ -5,6 +5,7 @@ import i18n from 'i18next';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import type { ManifestReadError } from '@shared/format/bitsmixer';
+import { SaidError } from '@/bitsmixer/features/save/save-value';
 import { LostValueError } from './lost-values';
 import { inUseKey, isInUse, KeptUnread, refusedFile } from './reopen-reason';
 import * as vs from './vscode-host';
@@ -18,14 +19,6 @@ export function readError(e: ManifestReadError): string {
       return i18n.t('tools.bitsmixer.document.errors.invalidValue', { where: e.where });
     default:
       return i18n.t(`tools.bitsmixer.document.errors.${e.code}`);
-  }
-}
-
-/** A document whose manifest can't be read: its text says why */
-export class ManifestUnread extends Error {
-  constructor(error: ManifestReadError) {
-    super(readError(error));
-    this.name = 'ManifestUnread';
   }
 }
 
@@ -93,7 +86,7 @@ export class SavedNotOpened extends Error {
  */
 export function docErrorText(error: unknown): string {
   // The save's guard: its own words, the node and its sheet
-  if (error instanceof LostValueError || error instanceof ManifestUnread) return error.message;
+  if (error instanceof LostValueError || error instanceof SaidError) return error.message;
   if (error instanceof ChosenFileRemoved) {
     const name = error.fileName;
     return `${docErrorText(error.reason)} ${i18n.t('tools.bitsmixer.document.chosenRemoved', { name })}`;

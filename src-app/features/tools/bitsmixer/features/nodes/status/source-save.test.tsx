@@ -9,12 +9,15 @@ import { DialogSystem } from '@shared/ui/dialog-system';
 import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
 import { useSaveNotice } from '@/bitsmixer/features/save/save-notice-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { SaveFailed, SaveNeedsClick } from '@/bitsmixer/features/document/links';
+import { SaveFailed, SaveNeedsClick, type SaveWatch } from '@/bitsmixer/features/document/links';
+import { PROGRESS_AFTER_MS } from '@/bitsmixer/features/save/save-monitor';
+import { act as runAction } from './source-actions';
 import { SourceStatus } from './source-status';
 
 void i18n;
 
 const mockSaveDataAs = jest.fn();
+const mockLinkInstead = jest.fn();
 const mockEmbed = jest.fn();
 jest.mock('@/bitsmixer/features/document/links', () => {
   class SaveFailed extends Error {
@@ -37,7 +40,8 @@ jest.mock('@/bitsmixer/features/document/links', () => {
     SaveFailed,
     SaveNeedsClick,
     parentDir: (p: string) => p,
-    saveDataAs: (id: string) => mockSaveDataAs(id),
+    saveDataAs: (id: string, watch: unknown) => mockSaveDataAs(id, watch),
+    linkInstead: (id: string, watch: unknown) => mockLinkInstead(id, watch),
     embed: (id: string, confirm: (size: number) => Promise<boolean>) => mockEmbed(id, confirm),
     saveBytesAs: () => Promise.resolve(null),
   };
@@ -146,6 +150,38 @@ function clickSaveAgain() {
   if (!save) throw new Error('no save action');
   act(() => save.click());
 }
+
+/** A save of 100 bytes that has written 40 of them and goes on until it's stopped */
+const endless = (_id: string, { filling, signal }: SaveWatch) => {
+  filling?.(0, 100);
+  filling?.(40, 100);
+  return new Promise((_resolve, reject) =>
+    signal?.addEventListener('abort', () => reject(new SaveFailed(signal.reason, 'removed')))
+  );
+};
+
+describe('a source’s save that takes long', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it.each(['saveDataAs', 'linkInstead'] as const)('%s: says how far it is, and stops', async a => {
+    mockSaveDataAs.mockImplementation(endless);
+    mockLinkInstead.mockImplementation(endless);
+    render(<SaveNotice />);
+    act(() => runAction('src-1', a, () => Promise.resolve(false)));
+    expect(screen.queryByRole('status')).toBeNull();
+    act(() => void jest.advanceTimersByTime(PROGRESS_AFTER_MS));
+    expect(screen.getByRole('status').textContent).toContain('40');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('status').textContent).toBe(
+      'The data wasn’t saved: the save was cancelled. The partial file was removed.'
+    );
+    expect(useSourceStore.getState().sources['src-1']).toMatchObject(READY);
+  });
+});
 
 describe('a source’s failed save', () => {
   it('leaves the source ready and says why in the save notice', async () => {

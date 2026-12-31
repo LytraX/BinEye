@@ -397,6 +397,15 @@ function paramField(op: DocOp, param: OpParam, tools: OpPageTools): Field {
   };
 }
 
+function tablePart(table: OpTexts['table']): Block[] {
+  if (!table) return [];
+  const cells = (row: string[]) => row.map(cell => opTextRun(cell));
+  return [
+    heading('table', table.title),
+    { kind: 'table', head: cells(table.head), rows: table.rows.map(cells) },
+  ];
+}
+
 export function opPage(op: DocOp, tools: OpPageTools): DocPage {
   const { language, texts, app } = tools;
   const { spec } = op;
@@ -461,6 +470,7 @@ export function opPage(op: DocOp, tools: OpPageTools): DocPage {
         texts.op.parameters,
         params.map(param => paramField(op, param, tools))
       ),
+      ...tablePart(op.texts.table),
       ...(op.examples.length
         ? [
             heading('examples', texts.op.examples),

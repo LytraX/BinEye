@@ -7,7 +7,7 @@ import { TextDecoder, TextEncoder } from 'node:util';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { rewrittenRef } from '@/bitsmixer/stores/history';
 import { QUICK_WHOLE_BYTES } from './embed-limits';
-import { focusCheck, locate, pickFiles, reload, resolveAll, resolveOne } from './links';
+import { focusCheck, locate, pickFiles, pickFolder, reload, resolveAll, resolveOne } from './links';
 import * as vs from './vscode-host';
 
 const mockDocs = {
@@ -332,6 +332,59 @@ it('changes nothing when the dialog is cancelled', async () => {
   showOpenDialog.mockResolvedValue({ success: false, error: 'user-cancelled' });
   expect(await pickFiles(['a'])).toBeNull();
   expect(now()).toEqual({ a: 'missing' });
+});
+
+describe('Pick folder…', () => {
+  const showFolderDialog = jest.fn();
+  /** What the host sees of the disk: the folders that were given to it */
+  let given: string[];
+
+  beforeEach(() => {
+    Object.assign(globalThis, { showFolderDialog });
+    given = [];
+    showFolderDialog.mockReset().mockImplementation(() => {
+      given.push('/home/lab/work');
+      return Promise.resolve({ success: true, path: '/home/lab/work' });
+    });
+    mockDocFile.mockImplementation((req: { ref?: { path: { absolute: string } } }) => {
+      if (!req.ref) return Promise.resolve({ exists: true, size: 1 });
+      const path = req.ref.path.absolute;
+      return Promise.resolve(
+        given.some(folder => path.startsWith(`${folder}/`))
+          ? { state: 'ready', file: path, size: mockDisk.get(path)?.length, path, real: path }
+          : { state: 'missing', tried: [path] }
+      );
+    });
+    for (const [id, path] of [
+      ['a', '/home/lab/work/data/a.bin'],
+      ['b', '/home/lab/work/more/b.bin'],
+      ['c', '/srv/c.bin'],
+    ]) {
+      mockDisk.set(path, id);
+      link(id, `${id}.bin`, id, { path: { absolute: path, platform: 'posix' } });
+    }
+  });
+
+  it('starts where all of them are, and brings back each that is in the folder', async () => {
+    expect(await pickFolder(['a', 'b'])).toEqual({ found: 2 });
+    expect(showFolderDialog).toHaveBeenCalledWith('/home/lab/work');
+    expect(now()).toEqual({
+      a: '/home/lab/work/data/a.bin',
+      b: '/home/lab/work/more/b.bin',
+      c: 'missing',
+    });
+  });
+
+  it('says how many are elsewhere', async () => {
+    expect(await pickFolder(['a', 'b', 'c'])).toEqual({ found: 2 });
+    expect(showFolderDialog).toHaveBeenCalledWith('');
+  });
+
+  it('changes nothing when the dialog is cancelled', async () => {
+    showFolderDialog.mockResolvedValue({ success: false });
+    expect(await pickFolder(['a', 'b'])).toBeNull();
+    expect(now()).toEqual({ a: 'missing', b: 'missing', c: 'missing' });
+  });
 });
 
 it('takes one file of any name for Locate…', async () => {

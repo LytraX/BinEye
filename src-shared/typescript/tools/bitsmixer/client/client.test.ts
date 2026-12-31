@@ -907,3 +907,54 @@ describe('a compaction that is followed', () => {
     ]);
   });
 });
+describe('an entry written into a file', () => {
+  /** An engine that writes 10 bytes a step, of 25, from the document `at.home` */
+  function engine() {
+    const t = new FakeTransport();
+    const at = { home: 'a' };
+    t.refuse = ({ cmd, doc, at: from }) => {
+      if (cmd !== 'docExport') return null;
+      if (doc !== at.home) return { ok: false, error: { code: 'bad-command', message: 'closed' } };
+      const written = Math.min(25, Number(from) + 10);
+      return { ok: true, written, more: written < 25 } as unknown as BmPieceReply;
+    };
+    const asked = () => t.commands.map(({ doc, at: from }) => `${String(doc)} ${String(from)}`);
+    return { t, at, asked, c: new BmClient(t) };
+  }
+
+  it('goes in steps, says each, and lets other commands go between them', async () => {
+    const { t, c } = engine();
+    const said: number[] = [];
+    const progress = (written: number) => {
+      said.push(written);
+      if (said.length === 1) void c.docInfo('a');
+    };
+    expect(await c.docExport(() => 'a', 'e', null, 'f', { progress })).toBe(25);
+    expect(said).toEqual([10, 20]);
+    expect(t.commands.map(({ cmd }) => cmd)).toEqual([
+      'docExport',
+      'docInfo',
+      'docExport',
+      'docExport',
+    ]);
+  });
+
+  it('goes on in the document that a save put the entry into', async () => {
+    const { at, asked, c } = engine();
+    const docs = ['a', 'a'];
+    const docOf = () => docs.shift() ?? at.home;
+    const progress = () => (at.home = 'b');
+    expect(await c.docExport(docOf, 'e', null, 'f', { progress })).toBe(25);
+    expect(asked()).toEqual(['a 0', 'a 10', 'b 10', 'b 20']);
+  });
+
+  it('stops at the next step, and at an error of the document that still has it', async () => {
+    const { at, asked, c } = engine();
+    const stop = new AbortController();
+    const watch = { signal: stop.signal, progress: () => stop.abort(new Error('enough')) };
+    await expect(c.docExport(() => 'a', 'e', null, 'f', watch)).rejects.toThrow('enough');
+    expect(asked()).toEqual(['a 0']);
+    at.home = 'gone';
+    await expect(c.docExport(() => 'a', 'e', null, 'f')).rejects.toThrow('closed');
+  });
+});
