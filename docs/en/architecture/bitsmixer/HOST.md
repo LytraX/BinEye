@@ -250,14 +250,15 @@ the same one for every host, by three commands of `__bmCommand`:
   `docClose` doesn't do it, as Save As closes containers too.
 - **`old`** is the block there was: what this version doesn't know in it is kept. That can't be read without its key, so the
   block has to be the one that is open, or the answer is `locked`.
-- **A password's key takes 64 MiB and a while**, so it's made in steps: on a thread of its own in the desktop's engine, and between the
-  other work in the browser's. Other requests are answered meanwhile, and a cancel gives it up. The memory is part of the store's
+- **A password's key takes 64 MiB and about 0.2 s** (measured in Chrome and with `bineye-cli`), so it's made in steps: on a thread of
+  its own in the desktop's engine, and between the other work in the browser's. Other requests are answered meanwhile, in the
+  browser within 13 ms, and a cancel gives it up. The browser's engine keeps the 64 MiB for later work, as it does with all memory. The memory is part of the store's
   budget; when it can't be had, the answer is `noMemory`.
 - **An agent's server refuses all three** (`headless/script_host.cpp`), so an agent learns that a document keeps a secret and no more.
   `bineye-cli run --password-env` opens them for the user.
 - **A refusal is a word**, `refused`: `locked`, `wrongPassword`, `damaged`, `newer`, `noMemory` or `tooLarge`. An error of the
-  form names the member that is wrong and never what was in it. The texts of the command and of its answer are wiped after
-  their use; the page's own copies can't be.
+  form names the member that is wrong and never what was in it. The engine wipes the key, the values and the texts of
+  the command and of its answer after their use. The copies that the page, the web view and the host make on the way aren't wiped.
 
 **Files without a path.** No webview tells the page where a dropped or a pasted file is, only its bytes. The
 host may know, and the page asks it with `__bmGivenFiles(from)`, answered
