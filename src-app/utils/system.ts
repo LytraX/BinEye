@@ -1,5 +1,6 @@
 import { isTool, type Tool } from '@shared/domain/tools';
 import { DOCS_PAGE } from '@shared/docs/vscode-panel';
+import { InstallKinds } from '@shared/host/bindings';
 import { OsPlatform, OsPlatforms, PlatformArchitecture, PlatformArchitectures } from './types';
 
 if (typeof globalThis !== 'undefined' && typeof window === 'undefined') {
@@ -24,6 +25,8 @@ export const isWindows = window.bineye?.os?.platform === 'windows';
 export const isMacOS = window.bineye?.os?.platform === 'macos';
 export const isLinux = window.bineye?.os?.platform === 'linux';
 export const isCppBackend = window.bineye?.backend?.implementation === 'cpp';
+/** Whether the app sees only the files the user gives it, one by one or in a folder */
+export const isSandboxed = window.bineye?.backend?.installKind === InstallKinds.Flatpak;
 
 /**
  * This window's id when an agent's server started it (`--fresh`), also after a reload: it has a

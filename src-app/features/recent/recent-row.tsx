@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { baseName } from '@shared/utils/path';
 import { folderOf } from '@utils/dialog-folders';
+import { isSandboxed } from '@utils/system';
 import { clockText, daysAgo } from '@utils/when';
 import { isMissing, useLooks } from './recent-documents';
 import type { RecentDocument } from './recent-list';
@@ -23,7 +24,7 @@ export function whenText(t: TFunction, at: number, now: number, locale: string):
 export interface RecentRow {
   name: string;
   folder: string;
-  /** When it was opened or saved, or that it's missing */
+  /** When it was opened or saved, or that it's missing, or to be picked again */
   when: string;
   missing: boolean;
 }
@@ -37,7 +38,7 @@ export function useRecentRow(): (document: RecentDocument) => RecentRow {
       name: baseName(document.path),
       folder: folderOf(document.path),
       when: missing
-        ? t('ui.recent.missing')
+        ? t(isSandboxed ? 'ui.recent.pickAgain' : 'ui.recent.missing')
         : whenText(t, document.at, Date.now(), i18n.resolvedLanguage ?? 'en'),
       missing,
     };

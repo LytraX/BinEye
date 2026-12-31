@@ -207,7 +207,7 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `agentsUsed` | – | `{ success }`: the user works in this window now | – |
 | `agentsAnswer` | `id`, `json`, `files?` | `{ success }`: the page's answer to a question. `files`: the engine's ids of the files the answer names, whose paths the host adds for the server | – |
 | `agentsStop` | `session` | `{ success }`: ends an agent's session in every window | – |
-| `agentsSetup` | – | `{ success, program, translocated }`: [the program in an agent's setup](#the-program-in-an-agents-setup) | – |
+| `agentsSetup` | – | `{ success, program, args, env, translocated }`: [the program in an agent's setup](#the-program-in-an-agents-setup) | – |
 | `clipboardKind` | – | `{ success, kind }`: what kind the clipboard has now, never its content; see [Paste](#paste) | – |
 | `pasteClipboard` | – | `{ success }`: a paste started in the page, as Ctrl+V starts one; `false` when it couldn't be | – |
 | `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
@@ -227,6 +227,41 @@ BinEye shows GTK's own chooser on every desktop, not KDE's in KDE. The way to th
 variable is for the whole process and what it starts: links, the bin, printing and WebKit's processes would go
 another way too. And the desktop's dialog asks about replacing the name as typed, not the one with the ending
 that is written ([bindings](#bindings), `showSaveDialog`). The chooser is kept within 85 % of the screen.
+
+In a Flatpak it's the desktop's own dialog after all: GTK's would show the sandbox's folders, which have none of
+the user's files. See [In a Flatpak's sandbox](#in-a-flatpaks-sandbox).
+
+### In a Flatpak's sandbox
+
+BinEye asks the user's desktop for each file, and needs neither the network nor any of the user's folders. A sandbox is
+told by `/.flatpak-info`, and that the program is inside `/app` (`lent::inSandbox`, `InstallKind`). A snap and an
+AppImage go none of these ways. What BinEye needs of the session: the display, and the portals for dialogs, documents and
+opening an address, which every Flatpak may use.
+
+**A file has two names** (`src-shared/cpp/lent`). What the user picks, double-clicks or drops is lent by the document
+portal under a name of its own, `/run/user/1000/doc/<id>/sheet.bitsmixer.bineye`. The page, the documents, the recent list and an
+agent know only the file's **place**, where the user has it, which the portal gives as the attribute `host-path`.
+`openable(place)` gives the lent name where the disk is touched. An older portal has no such attribute: then the lent
+name is shown, and a document is saved without it (`withoutLentPath` in `manifest-glue.ts`).
+
+- **What stays lent.** A file or folder picked in a dialog is lent for good. One that was double-clicked, dropped or
+  pasted is lent until the user signs out, and the app can't change that. Afterwards the recent list and the start say
+  that BinEye can't see the document any more, and offer to pick it again, in a dialog that opens in its folder.
+- **Linked files aren't lent with their document.** The list of what is missing offers *Pick folder…*: one folder brings
+  back every linked file under it. A save meanwhile keeps the links as they were.
+- **The dialog** gives a file's name as it was typed, and the portal takes no other: when the name has no ending, BinEye
+  asks again with the whole name in it, so that the dialog can ask about a file that is there.
+- **A drop or a paste** ([BitsMixer's host](bitsmixer/HOST.md), "Files without a path") comes with the files' places, which
+  lend nothing, and with a key for the portal. WebKitGTK doesn't ask for the key, so the host does (`LentFilesGtk.cpp`).
+- **Files being written.** Every window has the same process number, since each sandbox counts for itself. So a
+  temporary file has a mark of the window's own in its name in that number's place, and is removed only when the locked
+  file of that mark in `writing/` of the data folder is free (`AtomicFile::markStaged`).
+- **No proxy.** WebKitGTK asks a portal for the proxy before each request, which refuses without the network permission,
+  and the page would stay empty. It talks to BinEye's own server only, and is told to use none (`GtkProxy.h`).
+
+To try it without a package: `flatpak run --app-path=<a folder with bin/bineye> --command=bineye <any installed app>`.
+What the portal lends goes by the permissions of that app, not by those of the command line: a file in a folder that app
+may read isn't lent, and can't be opened.
 
 ### The trust model
 
@@ -828,7 +863,8 @@ the server's; `src-bin/agents/AgentHost.*` ties the window's side to its page).
 - **Only the same user.** The pipe's access list holds the user's own SID and it refuses clients from
   other computers. A socket lies in a folder `bineye-<uid>` with mode 0700, under `$XDG_RUNTIME_DIR`,
   `$TMPDIR` or `/tmp` (a socket's path holds about 100 bytes, too few for the data folder), and each
-  side checks the other's user.
+  side checks the other's user. In a Flatpak's sandbox it is `/var/tmp`: all sandboxes of an app have the same one,
+  but each has a runtime folder of its own.
 - **The messages.** A length of four bytes, then JSON, at most 8 MiB. Both sides first say the
   messages' version (`kProtocol`) and the app's. Where the two versions differ, the agent is told
   which side is older and what to restart, also when only such a window is there: an update leaves
@@ -874,6 +910,11 @@ has to stay right after an update:
 | Microsoft Store | the execution alias, `%LOCALAPPDATA%\Microsoft\WindowsApps\BinEye.exe` (`assets/AppxManifest.xml.in`): another program can't start a package's executable by its own path |
 | AppImage | `$APPIMAGE`, the file itself and not the place it's mounted at |
 | snap | its command, `/snap/bin/bineye` |
+| Flatpak | `flatpak run <id> --mcp`: the client is outside of the sandbox, where BinEye's own path leads nowhere |
+
+A Flatpak's JSON gives `XDG_RUNTIME_DIR` too. Many clients start a server with few of the session's variables, and
+without this one `flatpak` finds no portal, so the server sees none of the folders the user picked. A file it can't see
+for that is refused with that reason (`outsideUnseen`).
 
 A copy that macOS runs from a temporary place (one opened where it was downloaded,
 `/AppTranslocation/`) gives no setup and asks to be moved to Applications. The app keeps the program of

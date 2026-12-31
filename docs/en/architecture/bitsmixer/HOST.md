@@ -172,7 +172,7 @@ in the open dialog is, but not while it's only dragged over the window: `"drag"`
 names alone, without a look at the disk.
 
 `temporary` (`links::isTemporary`) is a file in the system's temporary folder, or on Linux and macOS in `/tmp` or in
-the folder a sandbox's portal lends files in (`$XDG_RUNTIME_DIR/doc`). A file dragged out of a ZIP folder,
+the folder a sandbox's portal lends files in (`$XDG_RUNTIME_DIR/doc`); in a Flatpak the place it was lent from decides. A file dragged out of a ZIP folder,
 an archiver or a mail program is unpacked there and deleted later, so a link to it would soon find nothing:
 the page keeps it in the document as one with no path, or refuses it when it's too large: the sentence says
 to save it to a folder first.
@@ -188,7 +188,9 @@ to save it to a folder first.
   the drag over it (`"drag"`, for their number), of the drop just made (`"drop"`, once), and the clipboard's
   (`"clipboard"`). A drag's files are forgotten when it leaves and when another comes (`DraggedFiles.h`), so
   a drop never gets another one's (`bm-given-files-tests`). An address that names another computer is left
-  out. A drop there is always by the path.
+  out. A drop there is always by the path. In a Flatpak the addresses lend nothing: the host asks the drag for the
+  portal's key as it comes in, and takes the files with it in the drop itself, before WebKit hears of it. The program
+  they come from ends the transfer as soon as the drop is done.
 - **macOS:** the page has the bytes, and the paths are on the pasteboard WebKit reads them from. The one of
   drags keeps the last drag's files after its end, and has the next one's as soon as that starts: so the
   host reads it in WebKit's own `performDragOperation:`, in any web view of the app, before the page hears of
@@ -354,7 +356,8 @@ they're the files built one per platform):
 - Windows: `ILCreateFromPathW` and `SHOpenFolderAndSelectItems`;
 - macOS: `NSWorkspace activateFileViewerSelectingURLs:`;
 - Linux: `org.freedesktop.FileManager1.ShowItems` on the session bus (Nautilus, Nemo, Dolphin,
-  Thunar...), else `xdg-open` of the folder (nothing selected).
+  Thunar...), else `xdg-open` of the folder (nothing selected). In a Flatpak, `OpenURI.OpenDirectory` of the portal,
+  which takes the opened file.
 
 With `folder: true` (*Open folder* on Save to file) it opens the folder itself (`ShellExecuteEx` on
 its item list, `openURL:`, `ShowFolders`), and only a folder one of the document's nodes writes to.

@@ -1,5 +1,7 @@
 #include "identity.h"
 
+#include <lent.h>
+
 #include <cstring>
 
 #ifdef _WIN32
@@ -105,8 +107,8 @@ bool same(const Identity& a, const Identity& b) {
 
 std::optional<fs::path> resolved(const fs::path& path) {
     char buffer[PATH_MAX];
-    if (!::realpath(path.c_str(), buffer)) return std::nullopt;
-    return fs::path(buffer);
+    if (!::realpath(lent::openable(utf8Of(path)).c_str(), buffer)) return std::nullopt;
+    return pathFrom(lent::placeOf(buffer));
 }
 
 std::optional<fs::path> resolvedHandle(intptr_t handle) {
@@ -118,13 +120,13 @@ std::optional<fs::path> resolvedHandle(intptr_t handle) {
     std::error_code error;
     const fs::path link = fs::read_symlink("/proc/self/fd/" + std::to_string(handle), error);
     if (error || !link.is_absolute()) return std::nullopt;
-    return link;
+    return pathFrom(lent::placeOf(utf8Of(link)));
 #endif
 }
 
 std::optional<Identity> identityOf(const fs::path& path) {
     struct stat info{};
-    if (::stat(path.c_str(), &info) != 0) return std::nullopt;
+    if (::stat(lent::openable(utf8Of(path)).c_str(), &info) != 0) return std::nullopt;
     return Identity{info.st_dev, info.st_ino};
 }
 
@@ -155,6 +157,9 @@ std::vector<std::string> tellsOf(const fs::path& path) {
         tells.push_back("path:" + utf8Of(*real));
     } else if (const std::optional<fs::path> folder = resolved(path.parent_path())) {
         tells.push_back("path:" + utf8Of(*folder / path.filename()));
+    } else if (lent::inSandbox()) {
+        // The folder around a file that isn't there is seldom lent, and the place is real already
+        tells.push_back("path:" + utf8Of(path));
     }
     return tells;
 }
