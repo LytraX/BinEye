@@ -1,0 +1,8 @@
+{
+  "key.out": {
+    "error": "engine.errors.secretMissing"
+  },
+  "check.passed": {
+    "bool": false
+  }
+}
