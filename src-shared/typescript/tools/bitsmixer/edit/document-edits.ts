@@ -46,7 +46,7 @@ import { canBypass } from './bypass';
 import { inlineRef, loadedFrom } from './input-value';
 import { fromManifest, toManifest, type DocSheet } from './manifest-glue';
 import { nextSheetId, nextSheetName } from './sheet-names';
-import { newNodeOf, nextNodeId, type NewNode } from './new-node';
+import { newNodeOf, nextNodeId, withSecretName, type NewNode } from './new-node';
 import { naming } from './node-name';
 import { paramValue } from './param-value';
 import { canRepeat, defaultChainRepeat, defaultRepeat, repeatProblem } from './repeat';
@@ -281,7 +281,11 @@ export function addNode(
       { id: source, kind: 'data', kindVersion: 1, mode: 'inline', form, value: '' } as SourceDoc,
     ];
   }
-  const created = newNodeOf(node, { id, at, nodes: on.nodes, source });
+  const named = withSecretName(
+    node,
+    doc.sheets.flatMap(s => s.nodes)
+  );
+  const created = newNodeOf(named, { id, at, nodes: on.nodes, source });
   if (!created) throw new EditRefusal('cantAdd');
   doc.nextIds.set(sheet, Number(id.slice(1)) + 1);
   change(doc, sheet, { nodes: [...on.nodes, created] });

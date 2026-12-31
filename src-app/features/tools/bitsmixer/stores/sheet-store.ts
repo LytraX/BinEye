@@ -61,10 +61,10 @@ import {
 import {
   newNodeOf,
   nextNodeId,
+  withSecretName,
   type BoundaryMaker,
   type NewNode,
 } from '@shared/tools/bitsmixer/edit/new-node';
-import { newSecretName } from '@shared/tools/bitsmixer/projection/secret';
 import type { PlacedCopies } from '@shared/tools/bitsmixer/edit/copy-nodes';
 import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 import { type CheckRow } from '@shared/tools/bitsmixer/projection/check';
@@ -1254,10 +1254,7 @@ export function newSheetNode(
   node: NewNode,
   made: Omit<Parameters<typeof newNodeOf>[1], 'boundary'>
 ): BmUiNode | null {
-  const named =
-    node.kind === 'secret' && node.name === undefined
-      ? { ...node, name: newSecretName([...made.nodes, ...otherSheetsNodes()]) }
-      : node;
+  const named = withSecretName(node, [...made.nodes, ...otherSheetsNodes()]);
   return newNodeOf(named, { ...made, boundary: boundaryMaker });
 }
 

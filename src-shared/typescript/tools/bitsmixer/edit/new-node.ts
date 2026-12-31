@@ -80,6 +80,12 @@ export function nextNodeId(nodes: readonly BmUiNode[]): number {
   return next;
 }
 
+/** A Secret without a name gets one that no node of the document has: with another's it is that one */
+export const withSecretName = (node: NewNode, ofDocument: readonly BmUiNode[]): NewNode =>
+  node.kind === 'secret' && node.name === undefined
+    ? { ...node, name: newSecretName(ofDocument) }
+    : node;
+
 /**
  * The node a picker entry makes, as the sheet holds it (no side effects): what `addNode` adds, and
  * what Quick add asks the ports of (`portsOf`), so both see one node. `source`: an Input's or List
