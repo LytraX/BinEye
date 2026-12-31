@@ -1,6 +1,6 @@
 /** The Secret node: what is typed stays in its field until it's confirmed, and is never drawn after */
 import '@i18n';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import type { SecretForm } from '@shared/tools/bitsmixer/projection/secret';
 import type { SecretNode as SecretNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
@@ -206,11 +206,11 @@ describe('with a .env file', () => {
     read({ API_KEY: VALUE });
     act(() => setSecret('API_KEY', 'typed'));
     mockAsk.mockResolvedValue(true);
-    await act(async () => mockMenu?.find(({ label }) => label === 'Forget…')?.onAction());
+    act(() => mockMenu?.find(({ label }) => label === 'Forget…')?.onAction());
+    await waitFor(() => expect(secretOf('API_KEY')).toBe(VALUE));
     expect(mockAsk.mock.calls[0][0]).toMatchObject({
       content: 'Then the value in .env is used.',
     });
-    expect(secretOf('API_KEY')).toBe(VALUE);
   });
 
   it.each([
