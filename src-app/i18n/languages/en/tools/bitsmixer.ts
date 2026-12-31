@@ -520,7 +520,7 @@ export default {
           damaged: 'The secrets in this document are damaged.',
           newer: 'A newer version of BinEye keeps these secrets. This one can’t open them.',
           noMemory: 'There isn’t enough memory for this right now.',
-          tooLarge: 'A document keeps at most 4 MB of secrets.',
+          tooLarge: 'A document keeps at most {{size}} KB of secrets.',
           failed: 'The document’s secrets can’t be used right now.',
         },
       },

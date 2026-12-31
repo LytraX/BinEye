@@ -39,10 +39,11 @@ If the same name is on two sheets, use `Sheet/Name`. For an input or output with
 ID with `--in-id` or `--out-id`. Add `--values` to `describe` only when you want to print saved
 input values, which may contain secrets.
 
-The value of a [Secret](/help/en/guides/bitsmixer/secrets) is never in the document. `describe` lists the secrets by
+The value of a [Secret](/help/en/guides/bitsmixer/secrets) isn't printed with the others. `describe` lists the secrets by
 name, and `run` takes their values from a file with `--secrets-file .env`, or from an environment variable with
-`--secret-env API_KEY`. Without a value, an output that needs one fails with *API_KEY is a secret and has no value
-here*. What is made with a secret is printed only when you add `--show-secret` with the output's name: see
+`--secret-env API_KEY`. The values that the document keeps itself are opened with its password, from the environment
+variable you name with `--password-env`. Without a value, an output that needs one fails with *API_KEY is a secret and has
+no value here*. What is made with a secret is printed only when you add `--show-secret` with the output's name: see
 [Secrets, On the command line](/help/en/guides/bitsmixer/secrets#on-the-command-line).
 
 ## Give an input and get a result

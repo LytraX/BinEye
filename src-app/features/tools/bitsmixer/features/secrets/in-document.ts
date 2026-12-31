@@ -11,13 +11,13 @@
  */
 import i18n from 'i18next';
 import {
+  DOCUMENT_SECRETS_MAX,
   readSecretsBlock,
   type DocumentSecretsBlock,
   type DocumentSecretsError,
 } from '@shared/tools/bitsmixer/document-secrets';
 import { ask } from '@shared/ui/dialog-system/ask';
 import { showSnack } from '@shared/ui/snack';
-import { isTooLong } from '@features/secrets/device-dialogs';
 import {
   askPasswordTwice,
   askThePassword,
@@ -153,7 +153,7 @@ function errorText(error: DocumentSecretsError): string {
     case 'newer':
     case 'noMemory':
     case 'tooLarge':
-      return i18n.t(`${K}.errors.${error}`);
+      return i18n.t(`${K}.errors.${error}`, { size: DOCUMENT_SECRETS_MAX / 1024 });
     default:
       return i18n.t(`${K}.errors.failed`);
   }
@@ -239,7 +239,6 @@ function put(name: string, value: string, password?: string, signal?: AbortSigna
 export async function keepInDocument(name: string): Promise<void> {
   const value = useSecrets.getState().values[name];
   if (value === undefined) return;
-  if (isTooLong(value)) return say(i18n.t('ui.secrets.errors.tooLong'));
   const read = readSecretsBlock(held.block ?? undefined);
   const isDamaged = useSecrets.getState().document[name] === 'damaged' || read?.state === 'damaged';
   if (isLocked() && !isDamaged && !(await unlockDocument())) return;
