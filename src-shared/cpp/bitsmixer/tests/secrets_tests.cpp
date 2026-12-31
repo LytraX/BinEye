@@ -279,14 +279,13 @@ void unknown(Tally& t, const std::string& root, const json& vectors) {
 void limits(Tally& t, const std::string& root, const json& vectors) {
     Host h(root, true);
     const json small = blockOf(vectors, kSmall);
-    const std::string most(size_t{1} << 20, 'x');
+    const std::string half(size_t{128} << 10, 'x');
     h.open(small, "pw");
-    t.check(h.seal({{"A", most}, {"B", most}, {"C", most}, {"D", most}}).contains("block"),
+    t.check(h.seal({{"A", half}, {"B", half}}).contains("block"),
             "secrets, as much as a document may keep");
-    t.check(h.seal({{"A", most + "x"}}) == refused("tooLarge"), "secrets, a value too large");
-    t.check(h.seal({{"A", most}, {"B", most}, {"C", most}, {"D", most}, {"E", "x"}}) ==
-                refused("tooLarge"),
-            "secrets, too much together");
+    t.check(h.seal({{"A", half}, {"B", half}, {"C", "x"}}) == refused("tooLarge") &&
+                h.seal({{"A", half + half + "x"}}) == refused("tooLarge"),
+            "secrets, a byte more");
     const auto sizeOf = [&](const char* value) {
         return h.seal({{"A", value}})["block"]["values"].get<std::string>().size();
     };

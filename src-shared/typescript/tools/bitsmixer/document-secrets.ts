@@ -47,9 +47,8 @@ export function readSecretsBlock(value: unknown): DocumentSecretsRead | null {
   return { state: isWhole ? 'ok' : 'damaged', names: names ?? [] };
 }
 
-/** The most that one value, and that all of them have, in UTF-8 bytes */
-export const DOCUMENT_SECRET_MAX = 1 << 20;
-export const DOCUMENT_SECRETS_MAX = 4 << 20;
+/** The most that all values of a document have together, in UTF-8 bytes */
+export const DOCUMENT_SECRETS_MAX = 256 << 10;
 
 export interface SealedValue {
   name: string;
@@ -84,7 +83,7 @@ export type DocumentSecretsError =
   | 'newer'
   /** The 64 MiB that a password's key takes can't be had */
   | 'noMemory'
-  /** Past DOCUMENT_SECRET_MAX or DOCUMENT_SECRETS_MAX */
+  /** Past DOCUMENT_SECRETS_MAX */
   | 'tooLarge'
   /** By the signal, or by `secretsLock` */
   | 'cancelled';
