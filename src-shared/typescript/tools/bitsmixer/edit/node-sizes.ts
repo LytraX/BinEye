@@ -307,7 +307,7 @@ export function estimatedSize(
     case 'input.number':
       return { width: 300, height: 162 };
     case 'secret':
-      return { width: 300, height: 159 };
+      return { width: 300, height: 167 };
     case 'input.list': {
       const text = listText(source);
       const lines =
