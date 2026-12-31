@@ -52,6 +52,7 @@ const COMMAND_LINE_ONLY = new Set([
   'cli.write.read.document',
   'cli.write.read.input',
   'cli.write.read.inputs',
+  'cli.write.read.secretsFile',
   'cli.write.read.each',
   'cli.write.done',
   // --in NAME=@FILE and stdin: a tool takes a file as {"file"}

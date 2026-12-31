@@ -7,15 +7,16 @@ import type { DocumentInput, DocumentOutput, OpenDocument } from '../document';
 import { filesMatching, isDriveRelative, nameAndExtension } from '../glob';
 import { nameOf } from '../names';
 import { printJson, type RunResult } from '../output';
-import { valueText } from '../output-text';
-import { print } from '../print';
-import { say } from '../texts';
+import { notesOn, valueText } from '../output-text';
+import { print, tell } from '../print';
+import { listWords, say } from '../texts';
 import { tellWarnings } from '../warnings';
 import type { Given } from './command';
 import { EXIT } from './exit-codes';
 import { askedOutputs, secondsIn } from './run';
 import { assignments, giveInputs, inputCalled, openedFile, openValues } from './run-inputs';
 import { runResult, wasRun, type Answer } from './run-result';
+import { giveSecrets, secretsAsked } from './run-secrets';
 import {
   checkedFiles,
   fileKey,
@@ -77,6 +78,13 @@ export function stoppedBatch(): string | null {
 function shortly(name: string, answer: Answer): string {
   if (!wasRun(answer)) return say('cli.batch.failed', { name, text: answer.text });
   if (answer.written) return say('cli.batch.written', { name, file: answer.written.file });
+  if (answer.covered) {
+    const names = listWords(answer.covered);
+    return say('cli.batch.failed', {
+      name,
+      text: say('tools.bitsmixer.covered.madeWith', { names }),
+    });
+  }
   const why = answer.error?.text ?? answer.error?.key ?? answer.stoppedAt?.text;
   if (why) return say('cli.batch.failed', { name, text: why });
   if (answer.check)
@@ -126,6 +134,8 @@ export async function runBatch(
         [],
         'cli.batch.oneFile'
       );
+  const checks = given.has('checks') ? opened.outputs.filter(({ isCheck }) => isCheck) : undefined;
+  const secrets = secretsAsked(given, opened, asked);
   const set = assignments(given, opened);
   const eachName = nameOf(input, opened.inputs).use;
   if (set.some(one => one.input === input))
@@ -164,9 +174,9 @@ export async function runBatch(
     for (const files of into.values()) refuseReadFiles(files.values(), reads);
   }
   const seconds = secondsIn(given);
+  const warnings = giveSecrets(secrets, opened, [...asked, ...(checks ?? [])]);
   await giveInputs(openValues(set), opened);
   if (seconds !== undefined) bineyeHost.setDeadline(seconds);
-  const checks = given.has('checks') ? opened.outputs.filter(({ isCheck }) => isCheck) : undefined;
   const replace = given.has('overwrite');
   const stop = given.has('stop');
   const counts: Counts = { files: paths.length, ok: 0, failed: 0 };
@@ -177,6 +187,7 @@ export async function runBatch(
     let result: RunResult | { ok: false; error: { key: string; text: string } };
     let file: string | undefined;
     let shown: string[] = [];
+    let coveredNotes: string[] = [];
     try {
       const opening = openedFile(path, true);
       file = opening.file;
@@ -188,6 +199,7 @@ export async function runBatch(
         asked,
         checks,
         files: { files: into.get(path) ?? new Map(), replace: () => replace },
+        warnings,
       });
       const answers = [...ran.answers, ...(ran.checked ?? [])];
       const outputs = [...asked, ...(checks ?? [])];
@@ -195,6 +207,11 @@ export async function runBatch(
       outputs.forEach((output, i) => named.set(output, answers[i]));
       shown = [...named].map(([output, answer]) =>
         shortly(nameOf(output, opened.outputs).use, answer)
+      );
+      coveredNotes = [...named].flatMap(([output, answer]) =>
+        wasRun(answer) && answer.covered
+          ? notesOn(nameOf(output, opened.outputs).use, { ...answer, written: undefined }, '')
+          : []
       );
       result = ran.result;
     } catch (error) {
@@ -216,6 +233,10 @@ export async function runBatch(
     } else {
       print(`${say('cli.batch.line', { file: path, results: shown.join('; ') })}\n`);
       if ('warnings' in result) tellWarnings(result, told);
+      for (const line of coveredNotes.filter(one => !told.has(one))) {
+        tell(line);
+        told.add(line);
+      }
     }
     const outOfTime =
       'outputs' in result &&

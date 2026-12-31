@@ -5,7 +5,7 @@
  */
 import type { DocumentOutput, OpenDocument } from '../document';
 import { nameOf } from '../names';
-import type { NamedNode, NotRun, RunError, RunOutput, RunResult } from '../output';
+import type { NamedNode, NotRun, RunError, RunOutput, RunResult, ValueWarning } from '../output';
 import { damageWarnings, pictureNameWarnings, warned } from '../warnings';
 import { giveInputs, type Assignment, type InputValue } from './run-inputs';
 import { asWritten, writeResult, type OutputFile } from './run-writes';
@@ -14,9 +14,13 @@ export type Answer = RunOutput | NotRun;
 
 export const wasRun = (answer: Answer): answer is RunOutput => !('kind' in answer);
 
-/** Whether an answer is whole: a value with no error, not stopped, and a Check that passed */
+/** Whether an answer is whole: a value that is given, with no error, not stopped, and a Check that passed */
 export const isWhole = (answer: Answer): boolean =>
-  wasRun(answer) && !answer.error && !answer.stoppedAt && answer.check?.passed !== false;
+  wasRun(answer) &&
+  !answer.error &&
+  !answer.covered &&
+  !answer.stoppedAt &&
+  answer.check?.passed !== false;
 
 export const placeOf = ({ sheet, sheetId, name, id }: NamedNode): NamedNode => ({
   sheet,
@@ -141,6 +145,8 @@ export interface RunAsked {
   /** The Checks to run besides, when they're asked for */
   checks?: readonly DocumentOutput[];
   files?: FilesFor;
+  /** What there is to say already, of what the document was given */
+  warnings?: readonly ValueWarning[];
   /** Hears of each answer as it comes, for a caller that is stopped to say what was done */
   done?: Map<DocumentOutput, Answer>;
   heard?: Heard;
@@ -164,6 +170,7 @@ export async function runResult({
   asked,
   checks,
   files,
+  warnings = [],
   done,
   heard,
 }: RunAsked): Promise<RunDone> {
@@ -178,6 +185,7 @@ export async function runResult({
     result: {
       ...resultOf(document, opened, set, answers, checked, Date.now() - start),
       ...warned([
+        ...warnings,
         ...damageWarnings(opened.damaged([...asked, ...(checks ?? [])])),
         ...opened.lacks(),
         ...pictureNameWarnings(answers.filter(wasRun)),
