@@ -12,6 +12,8 @@ import { BmError, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { HEAD_BYTES, STRIP_WINDOW } from '@/bitsmixer/engine/strip-sizes';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient, useViewShows } from '@/bitsmixer/features/secrets/view-shows';
+import { errorKind } from '@shared/tools/bitsmixer/ops';
 import { shownErrorNode } from '@/bitsmixer/engine/scoped-client';
 import { engineScope } from '@/bitsmixer/stores/open-chain';
 import type { FormatDetection } from '@shared/format/detection/types';
@@ -32,6 +34,8 @@ export interface WiredValue {
   size: number | null;
   known: number;
   formats?: FormatDetection;
+  /** The value key it was read under */
+  key?: string;
 }
 
 /** An output's first bytes, by its own window: for an output that isn't the node's first */
@@ -48,17 +52,20 @@ export const useIsAged = (node: string | null): boolean =>
 export function ownOutputsAsked(nodeId: string, result: StripResult | undefined): boolean {
   if (!result) return false;
   const error = result.error;
+  if (error && errorKind(error.key) === 'covered') return true;
   return error ? !error.node || error.node === nodeId : result.state !== 'error';
 }
 
+/** `port` undefined: the node's first; null: nothing is asked */
 export function usePortHeadResult(
   node: string | null,
-  port: string | null,
+  port: string | null | undefined,
   format = false
 ): (PortHeadResult & { isOld: boolean }) | null {
+  const ensureClient = useViewClient();
   const valueKey = useValueKey(node, port);
   const complete = useEngineStore(s => {
-    const state = format && node ? s.status[node]?.state : undefined;
+    const state = (format || port === undefined) && node ? s.status[node]?.state : undefined;
     return state === 'done' || state === 'cut';
   });
   const cancelled = useEngineStore(s => (node ? s.cancelled[node] === true : false));
@@ -75,11 +82,12 @@ export function usePortHeadResult(
     let gone = false;
     let request: BmRequest | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    void runtime.ensureClient().then(async client => {
+    void ensureClient().then(async client => {
       if (gone) return;
       try {
         request = client.request(node, port, 0, format ? STRIP_WINDOW : HEAD_BYTES, {
           priority: 2,
+          runCovered: true,
           ...(format ? { format: true } : {}),
         });
         const w = await request.result;
@@ -89,6 +97,7 @@ export function usePortHeadResult(
             size: w.size,
             known: w.bytes.byteLength,
             ...(w.formats ? { formats: w.formats } : {}),
+            ...(valueKey !== undefined ? { key: valueKey } : {}),
           };
           setRead({ of: valueKey, result: { value } });
         }
@@ -116,7 +125,7 @@ export function usePortHeadResult(
       // the cancellation back
       if (useEngineStore.getState().cancelled[node]) request?.cancel();
     };
-  }, [node, port, valueKey, format, complete, cancelled, retry]);
+  }, [node, port, valueKey, format, complete, cancelled, retry, ensureClient]);
   // What the last value gave stays for a moment, and goes with the node's first output's, not just after it
   const isCurrent = valueKey === undefined || read?.of === valueKey;
   const isNodeLate = useEngineStore(s => !!node && s.late[node] === true);
@@ -145,6 +154,23 @@ export function useStop(node: string | null, port?: string, isAll = false): BmEr
 /** What the node's first output gave, for a strip or a view */
 export const useFirstResult = (node: string | null): StripResult | undefined =>
   useEngineStore(s => (node ? s.results[node] : undefined));
+
+/**
+ * The same for a view that shows a covered value: its strip stays covered, so the view asks for
+ * itself (`useViewClient`)
+ */
+export function useViewResult(node: string | null): StripResult | undefined {
+  const strip = useFirstResult(node);
+  const shows = useViewShows() !== null;
+  const asks = shows && !!strip?.error && errorKind(strip.error.key) === 'covered';
+  const own = usePortHeadResult(asks ? node : null, asks ? undefined : null);
+  return useMemo(() => {
+    if (!asks) return strip;
+    if (!own) return undefined;
+    if (own.value) return { ...own.value, state: own.value.size === null ? 'running' : 'done' };
+    return { head: new Uint8Array(0), size: null, known: 0, state: 'error', error: own.error };
+  }, [asks, strip, own]);
+}
 
 export function usePortHead(
   node: string | null,
@@ -193,7 +219,7 @@ export interface OutputState {
 
 /** What one output of a node gave (`port` undefined: its first); null while it isn't known */
 export function useOutputState(node: string | null, port: string | undefined): OutputState | null {
-  const result = useFirstResult(node);
+  const result = useViewResult(node);
   const read = useOutputRead(node, port);
   const own = usePortHeadResult(
     read === 'own' ? node : null,

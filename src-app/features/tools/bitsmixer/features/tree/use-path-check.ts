@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { checkNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
@@ -25,6 +25,7 @@ export type PathCheck =
     };
 
 export function usePathCheck(tree: string, pin: string | null): PathCheck {
+  const ensureClient = useViewClient();
   const draft = usePinDrafts(s =>
     pin && s.drafts[tree]?.pin === pin ? s.drafts[tree].text : null
   );
@@ -44,7 +45,7 @@ export function usePathCheck(tree: string, pin: string | null): PathCheck {
       c.state !== 'idle' && c.text === draft ? c : { state: 'checking', text: draft }
     );
     let gone = false;
-    void runtime.ensureClient().then(client => {
+    void ensureClient().then(client => {
       if (gone) return;
       const r = client.request(checkNodeId(tree), undefined, 0, 1, { priority: 12 });
       r.result.then(
@@ -77,7 +78,7 @@ export function usePathCheck(tree: string, pin: string | null): PathCheck {
     return () => {
       gone = true;
     };
-  }, [tree, draft, checkKey, retry]);
+  }, [tree, draft, checkKey, retry, ensureClient]);
 
   return check;
 }

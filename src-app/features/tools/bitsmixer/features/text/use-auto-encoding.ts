@@ -23,7 +23,7 @@ import {
 } from '@shared/tools/bitsmixer/encodings/auto';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { textDetectId } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useHeld } from '@/bitsmixer/stores/use-held';
 import { isVersionViewKey, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
@@ -65,6 +65,7 @@ export function useAutoEncoding(
   /** Nothing new is asked while paused: what's been detected is kept for when it's shown again */
   paused = false
 ): AutoEncoding {
+  const ensureClient = useViewClient();
   const id = textDetectId(monitor);
   const live = useEngineStore(s => (on ? s.keys[id] : undefined));
   const key = useHeld(live, paused);
@@ -76,7 +77,7 @@ export function useAutoEncoding(
       return;
     }
     let gone = false;
-    void runtime.ensureClient().then(async client => {
+    void ensureClient().then(async client => {
       // A request asked before the engine has the hidden op, or one an edit made stale (a new
       // value) or cancelled, is asked again; a few times at most
       for (let tries = 0; tries < RETRIES && !gone; tries++) {
@@ -100,7 +101,7 @@ export function useAutoEncoding(
     return () => {
       gone = true;
     };
-  }, [id, key, on]);
+  }, [id, key, on, ensureClient]);
 
   // The line index counts in the encoding read. Inside a definition it's the version's, kept for
   // the session while the level isn't shown (the engine's definition stays as it is), and kept

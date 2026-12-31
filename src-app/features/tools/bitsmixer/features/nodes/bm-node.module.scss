@@ -992,6 +992,14 @@
   text-align: center;
 }
 
+// A covered value: what it's made with, and Show
+.monitorCovered {
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
 // A record wired into a Hex or Text view: one quiet line in the view's own
 // style, and the two ways to see it: a Tree view, Format JSON
 .monitorRecord {

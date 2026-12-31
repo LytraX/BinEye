@@ -90,6 +90,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { isEngineOffline } from '@/bitsmixer/engine/engine-client';
 import { flushShownSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { coverAllViews } from '@/bitsmixer/features/secrets/covers';
 import { clearSecrets } from '@/bitsmixer/stores/secrets';
 import { allSheets, onBeforeSwitch, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { type DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
@@ -989,6 +990,7 @@ export class Documents {
       this.openedChains = shown.chains;
       if (!this.keepHistory) {
         clearSecrets();
+        coverAllViews();
         void this.releaseHistoryArchive().catch(error => console.warn(error));
       }
       const read = fromManifest(shown);

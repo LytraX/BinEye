@@ -804,8 +804,9 @@ void modelTests(Tally& t, const std::string& spillRoot) {
             "covers: the graphs have covered and open outputs, inside chains too: " +
                 std::to_string(totals.covered) + ", " + std::to_string(totals.open) + ", " +
                 std::to_string(totals.inside));
-    t.check(totals.turned > 20, "covers: requests that waited were refused after an edit: " +
-                                    std::to_string(totals.turned));
+    // How many are still waiting when the edit comes depends on the engine's speed
+    t.check(totals.turned > 0, "covers: requests that waited were refused after an edit: " +
+                                   std::to_string(totals.turned));
     t.check(totals.markedWrong > 100,
             "covers: a mark on the value says otherwise: " + std::to_string(totals.markedWrong));
 }

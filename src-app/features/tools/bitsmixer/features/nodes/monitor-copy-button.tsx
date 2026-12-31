@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { LuCopy } from 'react-icons/lu';
 import { CopyIndicator } from '@ui/copy-feedback';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient, type ViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { formatSize } from '@shared/utils/format-size';
 import type { SaveBlocked } from '../save/save-value';
 import { COPY_MAX } from '../tree/copy';
@@ -34,21 +34,16 @@ interface CopyRange {
 
 type CopyValue = CopyRange | { read: (() => Promise<string>) | null; tooLarge?: boolean };
 
-function rangeReader({
-  source,
-  port,
-  start,
-  length,
-  wholeSizeUnknown,
-  format,
-  charsPerByte = 1,
-}: CopyRange) {
+function rangeReader(
+  { source, port, start, length, wholeSizeUnknown, format, charsPerByte = 1 }: CopyRange,
+  ensureClient: ViewClient
+) {
   const maxBytes = Math.floor(COPY_MAX / charsPerByte);
   const tooLarge = length > maxBytes;
   const read =
     source && length > 0
       ? async () => {
-          const client = await runtime.ensureClient({ now: true });
+          const client = await ensureClient({ now: true });
           const window = await client.request(
             source,
             port,
@@ -67,9 +62,10 @@ function rangeReader({
 }
 
 export function useMonitorCopy(value: CopyValue) {
+  const ensureClient = useViewClient();
   const button = useRef<HTMLButtonElement>(null);
   const { copy, prepared, clear, unavailable } = useRowCopy();
-  const { read, tooLarge } = 'read' in value ? value : rangeReader(value);
+  const { read, tooLarge } = 'read' in value ? value : rangeReader(value, ensureClient);
   const press = () => {
     const anchor = button.current;
     if (!read || !anchor || unavailable || tooLarge) return;

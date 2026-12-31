@@ -20,7 +20,7 @@
     "inputMissing": "Nothing comes into {{name}}",
     "reportGrouped": "A Report can't make a page per item yet.",
     "secretMissing": "{{name}} is a secret and has no value here",
-    "covered": "Covered: made with a secret",
+    "covered": "Covered",
     "limitTime": "Exceeds the limit: it ran longer than {{limit}} ms",
     "graphCycle": "This wire would make a loop: {{node}} would depend on itself",
     "graphTypeMismatch": "{{from}} gives {{fromType}}, and {{to}} takes {{toType}}",

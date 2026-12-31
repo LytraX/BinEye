@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { lineIndexId } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { forgetWindow, sharedRequest } from '@/bitsmixer/engine/shared-reads';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useHeld } from '@/bitsmixer/stores/use-held';
@@ -75,6 +75,7 @@ export function useLineIndex(
   exact: boolean,
   paused = false
 ): LineIndex {
+  const ensureClient = useViewClient();
   const key = useHeld(useValueKey(lineIndexId(monitor)), paused);
   const [counts, setCounts] = useState<Counts>({ key, prefix: [0], complete: false });
   const [counting, setCounting] = useState(false);
@@ -99,7 +100,7 @@ export function useLineIndex(
     if (have >= wanted) return;
     const blocks = Math.min(INDEX_CHUNK, wanted - have);
     let gone = false;
-    void runtime.ensureClient().then(client => {
+    void ensureClient().then(client => {
       if (gone) return;
       // Through the shared reads: the monitor on the canvas and in the sidebar count once
       const r = sharedRequest(client, lineIndexId(monitor), undefined, have * 4, blocks * 4, {
@@ -161,7 +162,7 @@ export function useLineIndex(
     return () => {
       gone = true;
     };
-  }, [monitor, active, paused, wanted, exact, key, counts, retry]);
+  }, [monitor, active, paused, wanted, exact, key, counts, retry, ensureClient]);
 
   // Unmount: nothing left pending
   useEffect(() => () => pending.current?.cancel(), []);

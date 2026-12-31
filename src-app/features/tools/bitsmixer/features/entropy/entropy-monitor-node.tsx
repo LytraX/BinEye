@@ -22,6 +22,7 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
+import { coverable, CoverAgain } from '@/bitsmixer/features/secrets/view-cover';
 import { hintProps } from '@ui/controls/hint-tooltip';
 import { useEditPopper } from '@ui/edit-popper';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
@@ -42,7 +43,12 @@ import {
   useItemStep,
   useListView,
 } from '@/bitsmixer/features/lists/list-stepper';
-import { useOutputState, usePortHead, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
+import {
+  useOutputState,
+  usePortHead,
+  useStop,
+  useViewResult,
+} from '@/bitsmixer/features/nodes/use-wired-source';
 import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -135,9 +141,7 @@ function EntropyMonitorViewImpl({
     sharedListKey(node.id, input)
   );
   useItemStep(node.id, isListValue, listView.index);
-  const itemSize = useEngineStore(s =>
-    isListValue ? (s.results[viewItemId(node.id)]?.size ?? null) : null
-  );
+  const itemSize = useViewResult(isListValue ? viewItemId(node.id) : null)?.size ?? null;
   const listEmpty = isListValue && listView.info?.count === 0;
   const canRead = !!source && !noInput && !sourceCancelled;
   const active = canRead && !isCounts && epoch !== undefined && !listEmpty;
@@ -392,6 +396,7 @@ function EntropyMonitorViewImpl({
               />
             </button>
           )}
+          <CoverAgain />
           <MonitorSaveButton
             node={node.id}
             input={input}
@@ -435,7 +440,7 @@ function EntropyMonitorViewImpl({
   );
 }
 /** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
-export const EntropyMonitorView = memo(EntropyMonitorViewImpl);
+export const EntropyMonitorView = coverable(memo(EntropyMonitorViewImpl));
 
 function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
   const { node } = props;

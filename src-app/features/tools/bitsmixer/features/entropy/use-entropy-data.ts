@@ -16,7 +16,7 @@ import { LIST_TRAILER } from '@shared/tools/bitsmixer/list-value';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { entropyId, frequencyId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { readCounts } from '@shared/tools/bitsmixer/entropy/counts';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import {
   BLOCKS_CHUNK,
@@ -54,6 +54,7 @@ export function useEntropyBlocks(
   active: boolean,
   epoch: string | undefined
 ): EntropyBlocks {
+  const ensureClient = useViewClient();
   const buf = useRef(new Float64Array(1024));
   // `epoch`: the value the state is of, so nothing is asked from another value's count
   const [state, setState] = useState<Omit<EntropyBlocks, 'values'> & { epoch?: string }>({
@@ -88,7 +89,7 @@ export function useEntropyBlocks(
     if (state.complete && state.whole !== null) return;
     const have = state.count;
     let gone = false;
-    void runtime.ensureClient().then(client => {
+    void ensureClient().then(client => {
       if (gone) return;
       const id = entropyId(monitor);
       // Every block read: the whole value's entropy, a 12-byte number
@@ -160,6 +161,7 @@ export function useEntropyBlocks(
     state.whole,
     state.error,
     retry,
+    ensureClient,
   ]);
 
   useEffect(() => () => pending.current?.cancel(), []);
@@ -187,6 +189,7 @@ function useReadOnce<T>(
     signal: AbortSignal
   ) => Promise<T>
 ): ReadOnce<T> {
+  const ensureClient = useViewClient();
   const [state, setState] = useState<ReadOnce<T>>({ value: null, error: null });
   const [retry, setRetry] = useState(0);
   useEffect(() => setState({ value: null, error: null }), [from, port, epoch]);
@@ -194,7 +197,7 @@ function useReadOnce<T>(
     if (from === null) return;
     const stop = new AbortController();
     const { signal } = stop;
-    void runtime.ensureClient().then(async client => {
+    void ensureClient().then(async client => {
       if (signal.aborted) return;
       try {
         const value = await read(client, from, port, signal);
@@ -206,7 +209,7 @@ function useReadOnce<T>(
       }
     });
     return () => stop.abort();
-  }, [from, port, epoch, retry, read]);
+  }, [from, port, epoch, retry, read, ensureClient]);
   return state;
 }
 

@@ -1996,6 +1996,21 @@ export default {
     openFormatView: 'Open as format view',
     noReader: 'No reader yet',
   },
+  // A value made with a Secret's: said in its place, until a view is asked to show it
+  covered: {
+    word: 'Covered',
+    madeWith: 'Covered: made with {{names}}',
+    two: '{{first}} and {{second}}',
+    more: '{{first}}, {{second}} and {{more}} more',
+    show: 'Show',
+    coverAgain: 'Cover again',
+    // In a report and in a picture of a sheet
+    written: '(covered)',
+    saveTitle: 'Save to a file?',
+    saveText: 'This was made with the secret {{names}}. Save it to a file?',
+    saveTextMany: 'This was made with the secrets {{names}}. Save it to a file?',
+    save: 'Save',
+  },
   strip: {
     noInput: 'no input',
     // A wired parameter whose wire brings no value

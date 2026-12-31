@@ -22,6 +22,7 @@ import {
   MonitorSaveButton,
   useMonitorSaveBlocked,
 } from '@/bitsmixer/features/save/monitor-save-button';
+import { coverable, CoverAgain } from '@/bitsmixer/features/secrets/view-cover';
 import { LuArrowDownToLine, LuArrowUpToLine, LuLocateFixed } from 'react-icons/lu';
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
@@ -401,6 +402,7 @@ function HexMonitorViewImpl({
               disabled={bytes === 0 || (isListValue && !listView.slice)}
             />
           )}
+          <CoverAgain />
           <MonitorSaveButton
             node={node.id}
             input={input}
@@ -453,7 +455,7 @@ function HexMonitorViewImpl({
   );
 }
 /** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
-export const HexMonitorView = memo(HexMonitorViewImpl);
+export const HexMonitorView = coverable(memo(HexMonitorViewImpl));
 
 function HexMonitorComponent(props: BmNodeProps<HexMonitorModel>) {
   const { node } = props;

@@ -31,7 +31,7 @@ import {
   type ValuePage,
 } from '@/bitsmixer/features/tree/row-value';
 import { numberText, numberWidth } from '@/bitsmixer/features/tree/pin-model';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { useHighlight, useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { STALE_MS } from '@/bitsmixer/stores/old-results';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -59,6 +59,7 @@ function useRows(
   first: number,
   count: number
 ): { rows: Map<number, ListItem>; kept: KeptRows | null } {
+  const ensureClient = useViewClient();
   const [rows, setRows] = useState(() => new Map<number, ListItem>());
   const [kept, setKept] = useState<KeptRows | null>(null);
   const shown = useRef({ node, port, item: info.item, rows, kept });
@@ -80,7 +81,7 @@ function useRows(
     const end = Math.min(info.count, first + count);
     if (first >= end) return;
     let gone = false;
-    void runtime.ensureClient().then(async client => {
+    void ensureClient().then(async client => {
       const want: number[] = [];
       for (let i = first; i < end; i++) want.push(i);
       // The ranges: from the stride, or the index entries of the rows in one window
@@ -132,7 +133,7 @@ function useRows(
     return () => {
       gone = true;
     };
-  }, [node, port, info, first, count]);
+  }, [node, port, info, first, count, ensureClient]);
   return { rows, kept };
 }
 
@@ -176,6 +177,7 @@ export function ListTree({
   height: number;
 }) {
   const { t } = useTranslation();
+  const ensureClient = useViewClient();
   const scroller = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -222,7 +224,7 @@ export function ListTree({
   }, [node, port, info]);
   const read: ReadRecord = async (offset, length) => {
     if (!length) return new Uint8Array(0);
-    const client = await runtime.ensureClient({ now: true });
+    const client = await ensureClient({ now: true });
     const { bytes } = await client.request(node, port, offset, length, { priority: 10 }).result;
     if (bytes.length !== length) throw new Error('Incomplete value');
     return bytes;

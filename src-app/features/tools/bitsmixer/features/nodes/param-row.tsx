@@ -30,7 +30,7 @@ import { Segmented } from '@ui/controls/segmented/segmented';
 import { ALL_CHANNELS, isChannelSet } from '@shared/domain/channels';
 import { HoverHint, CutHint } from '@ui/controls/hint-tooltip';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
-import { opText, valueTexts } from '@shared/tools/bitsmixer/ops';
+import { errorKind, opText, valueTexts } from '@shared/tools/bitsmixer/ops';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { STRIP_BYTES } from '@/bitsmixer/engine/strip-sizes';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
@@ -144,7 +144,14 @@ function useWiredParam(nodeId: string, port: string) {
       </span>
     );
   } else if (result?.error) {
-    instead = <NoValue />;
+    instead =
+      errorKind(result.error.key) === 'covered' ? (
+        <span className={styles.wiredState} data-bm-wired-state="covered">
+          {t('tools.bitsmixer.covered.word')}
+        </span>
+      ) : (
+        <NoValue />
+      );
   } else if (wiredList) {
     instead =
       list.state === 'value' ? (

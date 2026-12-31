@@ -28,6 +28,7 @@ import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
+import { coverable, CoverAgain } from '@/bitsmixer/features/secrets/view-cover';
 import { LuChevronDown, LuCopy, LuGrid3X3, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
 import { ALL_CHANNELS, channelOn, type ChannelSet } from '@shared/domain/channels';
 import { ContextMenu } from '@ui/menu';
@@ -543,6 +544,7 @@ function ImageMonitorViewImpl({
               hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)}
             />
           </button>
+          <CoverAgain />
           <MonitorSaveButton
             node={node.id}
             input={input}
@@ -652,7 +654,7 @@ function ImageMonitorViewImpl({
   );
 }
 /** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
-export const ImageMonitorView = memo(ImageMonitorViewImpl);
+export const ImageMonitorView = coverable(memo(ImageMonitorViewImpl));
 
 function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   const { node } = props;

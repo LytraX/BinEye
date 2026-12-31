@@ -3,6 +3,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { errorKind } from '@shared/tools/bitsmixer/ops';
 import { useWiredSource } from '../use-wired-source';
 import { formatSize } from '@shared/utils/format-size';
 import { isList } from '@shared/tools/bitsmixer/list-types';
@@ -26,6 +27,7 @@ import styles from '../bm-node.module.scss';
  * output than the source's first (Query's Values, its Count) by its own window.
  */
 function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
+  const { t } = useTranslation();
   const { source, result, value } = useWiredSource(nodeId, port);
   // A record: its format and items, the sizes on hover
   const isRecord = source?.type === 'record';
@@ -46,6 +48,8 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
     source && !source.first ? source.port : undefined,
     isImage
   );
+  if (source && result?.error && errorKind(result.error.key) === 'covered')
+    return <span className={styles.inputSize}>{` · ${t('tools.bitsmixer.covered.word')}`}</span>;
   if (!source || !result || result.error) return null;
   if (isRecord) {
     return facts ? (

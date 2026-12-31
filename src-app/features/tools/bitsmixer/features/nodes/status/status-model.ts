@@ -276,6 +276,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
       // Below, with the port it waits on
       if (!f.missingInput) states.push({ kind: 'noInput', error });
     } else if (kind === 'limit') states.push({ kind: 'limitError', error, innerOp: s?.innerOp });
+    // Covered, or a secret without a value: the strip says so, and it's no fault
     else if (kind === 'input') states.push({ kind: 'inputError', error, innerOp: s?.innerOp });
     // Bypassed by a document without a pair: it doesn't run either, so no run's notes
     if (error.key === 'engine.errors.bypassNoPair') return states;

@@ -13,7 +13,7 @@ import i18n from 'i18next';
 import { focusedWindow } from '@ui/owner-window';
 import { sameItems } from '@shared/utils/same-items';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
-import { errorText } from '@shared/tools/bitsmixer/ops';
+import { errorKind, errorText } from '@shared/tools/bitsmixer/ops';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { docErrorText } from '@/bitsmixer/features/document/document-errors';
@@ -26,6 +26,7 @@ import {
 } from '@/bitsmixer/features/document/links';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { outputRead } from '@/bitsmixer/features/nodes/use-wired-source';
+import { coversInto, mayBeSaved } from '@/bitsmixer/features/secrets/covers';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
@@ -43,7 +44,7 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { imageOpId, viewItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
-import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
+import { MONITOR_IN, type BmEdge, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { extensionOf, suggestedName } from '@shared/tools/bitsmixer/save-name';
 import {
   SAVE_CHUNK,
@@ -263,6 +264,17 @@ export interface SaveItem {
 }
 
 /** The menu's entry: the save, its failure shown rather than lost; its offer the value's */
+/** A view's own text, of what it shows: a covered value's is asked for as the value is */
+async function saveOwnText(monitor: string, text: MonitorText): Promise<string | null> {
+  const isReport = useSheetStore.getState().nodes.some(isReportOf(monitor));
+  if (!isReport && !(await mayBeSaved(coversInto(monitor)))) return null;
+  return saveMonitorText(text);
+}
+
+/** A report writes a covered value as such, so its text has none */
+const isReportOf = (monitor: string) => (n: BmUiNode) =>
+  n.id === monitor && n.kind === 'monitor.report';
+
 export function saveMonitorDataFromMenu(
   monitor: string,
   input?: BmEdge['to'],
@@ -270,7 +282,7 @@ export function saveMonitorDataFromMenu(
 ): void {
   const text = useMonitorTexts.getState().texts[monitor];
   if (text) {
-    if (text.pieces) settleSave(saveMonitorText(text));
+    if (text.pieces) settleSave(saveOwnText(monitor, text));
     return;
   }
   settleSave(saveMonitorData(monitor, input, item), () => {
@@ -378,7 +390,9 @@ export function monitorSaveBlocked(monitor: string, input?: BmEdge['to']): SaveB
 function stripFailed({ node, port }: MonitorValue): boolean {
   const engine = useEngineStore.getState();
   const chainOutput = isNamedChainOutput(useSheetStore.getState(), node, port);
-  return outputRead(chainOutput, engine, node, port) === 'strip' && !!engine.results[node]?.error;
+  const error = engine.results[node]?.error;
+  if (!error || errorKind(error.key) === 'covered') return false;
+  return outputRead(chainOutput, engine, node, port) === 'strip';
 }
 
 /** The output the monitor's save writes, as [its node, its port] in JSON; '' when it writes none */
@@ -491,7 +505,9 @@ async function prepareMonitorSave(
   const v = wired.png ? { ...wired, node: wired.png, port: undefined } : wired;
   // An image's PNG is of the item already
   const item = wired.png ? undefined : listItem;
-  const client = await runtime.ensureClient({ now: true });
+  const shown = coversInto(monitor, input);
+  if (!(await mayBeSaved(shown))) return null;
+  const client = await runtime.ensureClient({ now: true, shown });
   const keyNow = () => windowValueKey(useEngineStore.getState().keys, v.node, v.port);
   // An item's bytes are read from its range, as if they were the whole value
   const readWindow = async (offset: number, length: number) => {
@@ -507,11 +523,12 @@ async function prepareMonitorSave(
   const whole = head.bytes.length < SAVE_CHUNK || (size !== null && size <= SAVE_CHUNK);
   const own = title ?? ownName(monitor, input);
   const name = suggestedName(own, v.upstream, extensionOf(head.bytes, whole));
-  return { from: v, base: item?.offset ?? 0, steady, size, name };
+  return { from: v, base: item?.offset ?? 0, steady, size, name, shown };
 }
 
 export async function monitorSaveName(monitor: string, title?: string): Promise<string> {
-  const prepared = await prepareMonitorSave(monitor, title);
+  // The name's type is read from the value
+  const prepared = coversInto(monitor).length ? null : await prepareMonitorSave(monitor, title);
   return prepared?.name ?? suggestedName(title, valueOf(monitor)?.upstream, '.bin');
 }
 
@@ -535,7 +552,7 @@ export async function writeMonitorValue(
   const stop = new AbortController();
   const prepared = await prepareMonitorSave(monitor, title, stop.signal, input, item);
   if (!prepared) return null;
-  const { from, base, steady, size, name } = prepared;
+  const { from, base, steady, size, name, shown } = prepared;
   let written: number | null = null;
   const fill =
     (watch: SaveWatch): FillFile =>
@@ -546,7 +563,7 @@ export async function writeMonitorValue(
         stop.signal.throwIfAborted();
         const offset = base + at;
         const into = { file, at, last };
-        const options = { priority: PRIORITY, signal: stop.signal };
+        const options = { priority: PRIORITY, signal: stop.signal, shown };
         return c.writeValue(from.node, from.port, offset, length, into, options);
       };
       try {

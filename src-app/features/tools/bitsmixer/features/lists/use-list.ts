@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
-import { runtime } from '@/bitsmixer/engine/runtime';
+import { useViewClient } from '@/bitsmixer/features/secrets/view-shows';
 import { shownErrorNode } from '@/bitsmixer/engine/scoped-client';
 import { engineScope } from '@/bitsmixer/stores/open-chain';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
@@ -44,6 +44,7 @@ export function useListFacts(
   /** Nothing new is asked while paused */
   paused = false
 ): ListState {
+  const ensureClient = useViewClient();
   const valueKey = useHeld(useValueKey(nodeId), paused);
   const [state, setState] = useState<ListState>({ state: 'idle' });
   const [retry, setRetry] = useState(0);
@@ -54,7 +55,7 @@ export function useListFacts(
     }
     let gone = false;
     setState(s => (s.state === 'value' ? s : { state: 'running' }));
-    void runtime.ensureClient().then(async client => {
+    void ensureClient().then(async client => {
       try {
         const info = await readListInfo(client, nodeId, port);
         if (gone) return;
@@ -90,6 +91,6 @@ export function useListFacts(
     return () => {
       gone = true;
     };
-  }, [nodeId, port, active, valueKey, retry]);
+  }, [nodeId, port, active, valueKey, retry, ensureClient]);
   return state;
 }

@@ -22,6 +22,7 @@ import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
+import { coverable, CoverAgain } from '@/bitsmixer/features/secrets/view-cover';
 import { LuArrowDownToLine, LuArrowUpToLine, LuLocateFixed } from 'react-icons/lu';
 import {
   encodingOrDefault,
@@ -602,6 +603,7 @@ function TextMonitorViewImpl({
               selected={selected}
             />
           </span>
+          <CoverAgain />
           <MonitorSaveButton node={node.id} input={input} />
         </span>
       </div>
@@ -652,7 +654,7 @@ function TextMonitorViewImpl({
   );
 }
 /** Memoised: a Report slot gives stable props, so a keystroke elsewhere draws nothing here */
-export const TextMonitorView = memo(TextMonitorViewImpl);
+export const TextMonitorView = coverable(memo(TextMonitorViewImpl));
 
 function TextMonitorComponent(props: BmNodeProps<TextMonitorModel>) {
   const { node } = props;
