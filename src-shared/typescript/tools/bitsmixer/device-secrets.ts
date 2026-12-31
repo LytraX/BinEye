@@ -3,7 +3,7 @@
  * (docs/en/architecture/bitsmixer/HOST.md, "Secrets on this device"): one encrypted file for all
  * documents, and beside it which document may use which secret.
  */
-import { SECRET_NAME } from '../../../format/bitsmixer/schema';
+import { SECRET_NAME } from '../../format/bitsmixer/schema';
 
 export type DeviceSecretsState =
   /** Nothing was kept yet */
