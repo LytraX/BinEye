@@ -77,6 +77,8 @@ export interface EdgeFieldProps {
   details?: (state: EdgeFieldState) => React.ReactNode;
   /** A confirmed text the check passes, when it differs from the value */
   onConfirm: (text: string) => void;
+  /** The editing ended; `isHeld`: with a text that has a problem, held as the field's draft */
+  onFinish?: (isHeld: boolean) => void;
   /** Lets the owning document commit the current draft when typing pauses. */
   onTyping?: (field: HTMLTextAreaElement, confirm: () => void) => void;
   /**
@@ -158,6 +160,7 @@ export function EdgeField({
   chips,
   details,
   onConfirm,
+  onFinish,
   onTyping,
   onDraft,
   initialDraft = null,
@@ -281,8 +284,9 @@ export function EdgeField({
       }
       setEditing(false);
       setMultiline(false);
+      onFinish?.(how === 'confirm' && isTyped && typed !== text && !!check?.(typed));
     },
-    [check, draft, onConfirm, settled, text, typed]
+    [check, draft, onConfirm, onFinish, settled, text, typed]
   );
 
   // The editor's height follows its text (in lines: from LINES_MIN rows to LINES_MAX, then it

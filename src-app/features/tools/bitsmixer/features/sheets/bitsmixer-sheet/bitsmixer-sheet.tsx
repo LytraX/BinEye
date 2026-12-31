@@ -59,6 +59,7 @@ import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet'
 import { OpNode } from '@/bitsmixer/features/nodes/op-node/op-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
+import { SecretNode } from '@/bitsmixer/features/secrets/secret-node';
 import { WordsValuePicker } from '@/bitsmixer/features/nodes/words-value-picker';
 import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
 import { InputNode, inputDrops } from '@/bitsmixer/features/nodes/input-node';
@@ -615,6 +616,8 @@ export function BitsMixerSheet() {
         return <NumberInputNode key={key} {...common} node={node} />;
       case 'input.list':
         return <ListInputNode key={key} {...common} node={node} />;
+      case 'secret':
+        return <SecretNode key={key} {...common} node={node} />;
       case 'reroute':
         return <RerouteNodeView key={key} {...common} node={node} />;
       case 'chain':

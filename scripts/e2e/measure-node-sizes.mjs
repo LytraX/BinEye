@@ -159,6 +159,7 @@ const CASES = {
   },
   'input.number': { node: { kind: 'input.number' } },
   'input.list': { node: { kind: 'input.list' } },
+  secret: { node: { kind: 'secret' } },
   'input.list, lines': {
     node: { kind: 'input.list' },
     source: text('one\ntwo\nthree\nfour\nfive'),

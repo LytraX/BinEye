@@ -22,6 +22,7 @@
   "input, its own size, short": {"node":{"kind":"input"},"source":{"kind":"data","kindVersion":1,"mode":"inline","form":"text","value":"Hello"},"set":{"width":420,"height":330},"width":420,"height":121,"ports":{"out":99}},
   "input.number": {"node":{"kind":"input.number"},"width":300,"height":162,"ports":{"out":140}},
   "input.list": {"node":{"kind":"input.list"},"width":600,"height":179,"ports":{"out":157}},
+  "secret": {"node":{"kind":"secret"},"width":300,"height":159,"ports":{"out":137}},
   "input.list, lines": {"node":{"kind":"input.list"},"source":{"kind":"data","kindVersion":1,"mode":"inline","form":"text","value":"one\ntwo\nthree\nfour\nfive"},"width":600,"height":215,"ports":{"out":193}},
   "input.list, many lines": {"node":{"kind":"input.list"},"source":{"kind":"data","kindVersion":1,"mode":"inline","form":"text","value":"line\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\n"},"width":600,"height":341,"ports":{"out":319}},
   "input.list, its own size": {"node":{"kind":"input.list"},"source":{"kind":"data","kindVersion":1,"mode":"inline","form":"text","value":"one\ntwo"},"set":{"width":420,"height":300},"width":420,"height":413,"ports":{"out":391}},
