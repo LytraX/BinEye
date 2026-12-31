@@ -56,6 +56,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - Linux: `bineye` started by its name alone, from a folder in your `PATH`, stopped with an error.
 - The desktop app: a save in a folder where files can be made but not deleted finishes for a new file too, and says
   so when a temporary file is left beside it.
+- The desktop app: a BitsMixer document kept all that you had taken out of it, also large files, and grew with each save.
+  When more than a quarter of a larger file is no longer used, **Save** writes it anew without that.
 - BitsMixer: opening a document that is damaged says what is wrong with it, not only that it didn't work.
 - Agents: the layout they make leaves enough room under a node with a wired output that is otherwise hidden, such as
   Decode image's.
