@@ -67,6 +67,9 @@ HASHES = {
     "sha512": "sha512", "sha512t224": "sha512_224", "sha512t256": "sha512_256",
     "sha3v224": "sha3_224", "sha3v256": "sha3_256", "sha3v384": "sha3_384", "sha3v512": "sha3_512",
 }
+# The Hash values whose cases legacy-oracle.py checks, with these hashes written there: an OpenSSL
+# can lack them
+LEGACY_HASHES = ("md4", "ripemd160", "whirlpool")
 
 
 def digest(name, data):
@@ -930,6 +933,8 @@ def check():
                 p = dict(DEFAULTS[op])
                 for k, v in case.get("params", {}).items():
                     p[k] = value(v, vdir) if isinstance(v, dict) else v
+                if p.get("hash") in LEGACY_HASHES:
+                    continue
                 ins = {k: value(v, vdir) for k, v in case["in"].items()}
                 got = ORACLES[op](p, ins)
                 want = case["out"]["out"]
