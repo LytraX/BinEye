@@ -44,6 +44,7 @@ type Why =
   | 'recentOff'
   | 'pictureNumber'
   | 'pictureEmpty'
+  | 'pictureSecret'
   | 'pictureHeld'
   | 'pictureChanged'
   | 'pictureBusy'

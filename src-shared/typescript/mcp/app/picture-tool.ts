@@ -147,10 +147,11 @@ const exportSheet = (session: AppSession): McpTool => ({
       },
       PICTURE_SECONDS
     );
-    const { data, late, ...size } = made;
+    const { data, late, leftOut, ...size } = made;
     const path = file && written(file, sheet, format, data);
     const isSmall = !file && size.scale !== undefined && size.scale < READABLE_SCALE;
     const text = [
+      ...(leftOut ? [say('mcp.tools.export_sheet.leftOut', { count: leftOut })] : []),
       ...(late ? [say('mcp.tools.export_sheet.late')] : []),
       ...(isSmall ? [say('mcp.tools.export_sheet.small')] : []),
       ...(scale !== undefined && size.scale !== undefined && size.scale < scale

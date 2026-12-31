@@ -114,6 +114,8 @@ export default {
     pictureNumber:
       'This is a number sheet of Words, which has no picture. describe_document gives its numbers.',
     pictureEmpty: 'This sheet has no nodes, so there is nothing to draw.',
+    pictureSecret:
+      'What was asked for is made with a secret, which only the user sees, so nothing was drawn.',
     pictureHeld:
       'The user has another sheet on the screen with work under way in it, or work they stopped. Leaving it would start that again, so nothing was drawn. Ask them to show this sheet, or call again later.',
     pictureChanged:
@@ -614,7 +616,7 @@ export default {
     export_sheet: {
       title: 'Get a picture of a sheet, or save one',
       description:
-        'A sheet of nodes as the user sees it, drawn as BinEye’s Export does: to look at what you built, or at what they mean. Without file, the picture comes in the reply, made to fit it: scale says how large it is drawn, and text when its words are too small to read. With file, it’s written there as an SVG or a PNG. The document must be open in BinEye. A sheet that isn’t shown is shown for a moment, and then the user’s is back. A picture shows what the sheet does, also a key or a password in an input.',
+        'A sheet of nodes as the user sees it, drawn as BinEye’s Export does: to look at what you built, or at what they mean. Without file, the picture comes in the reply, made to fit it: scale says how large it is drawn, and text when its words are too small to read. With file, it’s written there as an SVG or a PNG. The document must be open in BinEye. A sheet that isn’t shown is shown for a moment, and then the user’s is back. A picture shows what the sheet does, also a key or a password in an input. Secrets, and the nodes made with one, are left out.',
       document: 'The open document: the id list_open gives, or its file’s full path.',
       sheet: 'The sheet, by name or id; without it, the one shown, or that of nodes.',
       nodes:
@@ -625,6 +627,8 @@ export default {
       small:
         'The text of the nodes is too small to read in this picture: give nodes for a part of the sheet.',
       late: 'Not every result was there after 10 seconds: the picture shows those that were.',
+      leftOut:
+        'Left out, as only the user sees what is made with a secret: {{count}} of the nodes.',
       reduced: 'The scale is below the one asked for: a PNG can’t be larger.',
     },
     save_document: {

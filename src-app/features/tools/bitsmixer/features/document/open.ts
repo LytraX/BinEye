@@ -8,6 +8,7 @@ import { parseManifest } from '@shared/format/bitsmixer';
 import { definitionsOf } from '@shared/format/bitsmixer/chains';
 import { BITSMIXER_EXTENSION, BITSMIXER_MIMETYPE } from '@shared/format/bitsmixer/schema';
 import type { DesktopBindings } from '@shared/host/bindings';
+import { madeWithSecrets } from '@shared/tools/bitsmixer/projection/secret';
 import { loadChainTexts } from '@shared/tools/bitsmixer/projection/inline-data';
 import { ask } from '@shared/ui/dialog-system/ask';
 import { showSnack } from '@shared/ui/snack';
@@ -68,6 +69,11 @@ const READ = [
   'dirty',
 ] as const satisfies readonly (keyof DocState)[];
 
+const sheetNow = (sheet: string) => {
+  const { activeId, held } = useSheetsStore.getState();
+  return sheet === activeId ? heldActive() : held[sheet];
+};
+
 /** Why a save couldn't be made, in the app's words */
 const ended = (save: Promise<void>): Promise<string | null> =>
   save.then(
@@ -87,10 +93,16 @@ const live: LiveDocument<HistorySnapshot> = {
   same: sameHistoryContent,
   copy() {
     noteGivenSources();
+    const shown = useSheetStore.getState();
+    // How large a node is tells whether what is made with a secret failed
+    const secret = madeWithSecrets(shown);
     // With a definition open over it, the tab's own nodes aren't drawn
     const sizes = useOpenChain.getState().levels.length
       ? null
-      : drawnSizes(useSheetsStore.getState().activeId, useSheetStore.getState().nodes);
+      : drawnSizes(
+          useSheetsStore.getState().activeId,
+          shown.nodes.filter(({ id }) => !secret.has(id))
+        );
     return { ...documents.copyNow(), ...(sizes ? { sizes } : {}) };
   },
   busy: () =>
@@ -122,9 +134,9 @@ const live: LiveDocument<HistorySnapshot> = {
   },
   undo: undoAgentStep,
   show(sheet, ids, monitor) {
-    const { tabs, activeId, held } = useSheetsStore.getState();
+    const { tabs } = useSheetsStore.getState();
     if (!tabs.some(tab => tab.id === sheet)) return 'missing';
-    const { nodes } = sheet === activeId ? heldActive() : held[sheet];
+    const { nodes } = sheetNow(sheet);
     const found = ids.map(id => nodes.find(node => node.id === id));
     if (found.includes(undefined)) return 'missing';
     if (monitor && !(found.length === 1 && isSidebarMonitor(found[0]))) return 'notMonitor';
@@ -134,10 +146,11 @@ const live: LiveDocument<HistorySnapshot> = {
   },
   drawing: {
     nodes(sheet) {
-      const { tabs, activeId, held } = useSheetsStore.getState();
+      const { tabs } = useSheetsStore.getState();
       if (!tabs.some(tab => tab.id === sheet)) return 'missing';
-      return (sheet === activeId ? heldActive() : held[sheet]).nodes.map(node => node.id);
+      return sheetNow(sheet).nodes.map(node => node.id);
     },
+    secret: sheet => madeWithSecrets(sheetNow(sheet)),
     isShown: sheet =>
       useSheetsStore.getState().activeId === sheet && !useOpenChain.getState().levels.length,
     // A run would start again, also one the user stopped

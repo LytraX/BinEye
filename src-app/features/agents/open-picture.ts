@@ -64,28 +64,41 @@ async function untilResults(drawing: SheetDrawing, ended: Ended): Promise<boolea
 interface Taken {
   measured: MeasuredSheet;
   late: boolean;
+  /** How many nodes made with a secret aren't in it */
+  leftOut: number;
 }
 
 type Exports = typeof import('@features/node-canvas/export/export-sheet');
 
+/** Of the nodes asked for, those that an agent may see */
+function seen({ sheet, nodes }: PictureRequest, drawing: SheetDrawing, all: readonly string[]) {
+  const asked = nodes.length ? nodes : all;
+  const secret = drawing.secret?.(sheet);
+  return secret?.size ? asked.filter(id => !secret.has(id)) : asked;
+}
+
 /** The sheet shown, unless it isn't the one asked for any more once it's measured */
 async function measure(
   { measureSheet }: Exports,
-  { id, sheet, nodes }: PictureRequest,
+  request: PictureRequest,
   drawing: SheetDrawing,
   late: boolean
 ): Promise<Taken | PictureAnswer> {
+  const { id, sheet, nodes } = request;
   const isStill = () => documentCalled(id) !== null && drawing.isShown(sheet);
   const shown = isStill() ? drawing.exported() : null;
   if (!shown) return { busy: true };
-  const part = nodes.length ? { nodeIds: nodes, part: true as const } : {};
+  const nodeIds = seen(request, drawing, shown.nodeIds);
+  if (!nodeIds.length) return { secret: true };
+  const leftOut = (nodes.length || shown.nodeIds.length) - nodeIds.length;
+  const part = nodes.length || leftOut ? { nodeIds, part: true as const } : {};
   const measured = await measureSheet({ ...shown, ...part });
-  return isStill() ? { measured, late } : { busy: true };
+  return isStill() ? { measured, late, leftOut } : { busy: true };
 }
 
 async function draw(
   { drawSheet }: Exports,
-  { measured, late }: Taken,
+  { measured, late, leftOut }: Taken,
   { format, scale, fit }: PictureRequest
 ): Promise<PictureAnswer> {
   const { blob, width, height, scale: used } = await drawSheet(measured, format, fit ?? scale);
@@ -94,6 +107,7 @@ async function draw(
     ...{ width, height },
     ...(used === null ? {} : { scale: used }),
     ...(late ? { late: true } : {}),
+    ...(leftOut ? { leftOut } : {}),
   };
 }
 
@@ -103,15 +117,14 @@ const failed = (error: unknown): PictureAnswer => {
 };
 
 /** Whether the request can be drawn at all, as the document is now; null where it can */
-function refusedFirst(
-  { sheet, nodes }: PictureRequest,
-  drawing: SheetDrawing
-): PictureAnswer | null {
+function refusedFirst(request: PictureRequest, drawing: SheetDrawing): PictureAnswer | null {
+  const { sheet, nodes } = request;
   const there = drawing.nodes(sheet);
   if (there === 'missing') return { changed: true };
   if (there === 'number') return { number: true };
   if (!there.length) return { empty: true };
-  return nodes.every(node => there.includes(node)) ? null : { changed: true };
+  if (!nodes.every(node => there.includes(node))) return { changed: true };
+  return seen(request, drawing, there).length ? null : { secret: true };
 }
 
 /** The sheet the user sees. Nothing of theirs is touched before its results came */

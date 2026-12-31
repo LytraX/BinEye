@@ -13,6 +13,7 @@ import type { ShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { historyStepIds } from '@/bitsmixer/stores/history';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useViewStateStore } from '@/words/stores';
 import { shownCanvas as bitsMixerCanvas } from '@/bitsmixer/features/sheets/bitsmixer-sheet/shown-sheet';
@@ -370,6 +371,32 @@ describe.each([
 it('has no picture of a number sheet', async () => {
   const { picture } = await opened(wordsSide);
   expect((await picture({ sheet: 'Value' })).error?.key).toBe('mcp.app.pictureNumber');
+});
+
+it('leaves out what is made with a secret, on a sheet that isn’t shown too', async () => {
+  const { picture, first } = await opened(bitsMixerSide);
+  const { id: signed } = bitsMixerSide.addSheet();
+  const sheet = useSheetStore.getState();
+  const key = sheet.addNode({ kind: 'secret' }, { x: 0, y: 0 });
+  const bend = sheet.addNode({ kind: 'reroute' }, { x: 100, y: 0 });
+  const check = sheet.addNode({ kind: 'monitor.hex' }, { x: 200, y: 0 });
+  const plain = bitsMixerSide.add('source', 0, 200);
+  const view = bitsMixerSide.add('view', 200, 200);
+  bitsMixerSide.connect(key, bend);
+  bitsMixerSide.connect(bend, check);
+  bitsMixerSide.connect(plain, view);
+  bitsMixerSide.flush();
+  const reply = await picture();
+  expect(drawn).toEqual([expect.objectContaining({ nodes: [plain, view], part: true })]);
+  expect(reply.text).toContain('3 of the nodes');
+  bitsMixerSide.select(first);
+  await picture({ sheet: signed, nodes: [check, view] });
+  expect(drawn[1].nodes).toEqual([view]);
+  const { error } = await picture({ sheet: signed, nodes: [check] });
+  expect(error?.key).toBe('mcp.app.pictureSecret');
+  expect(drawn).toHaveLength(2);
+  await picture();
+  expect(drawn[2]).not.toHaveProperty('part');
 });
 
 it('leaves a definition open over the tab, and opens it again', async () => {

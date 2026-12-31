@@ -253,8 +253,11 @@ opened in that moment stays as it is, and ends the picture too.
   stays minimized.
 
 A picture shows what the sheet does, also a key or a password in an input: the tool's description says so.
-What is made with a Secret is *(covered)* in it, also while a view shows it. The strips still tell a Secret with
-a value from one without.
+
+**Secrets aren't in it,** and neither is any node made with one, however many wires later: `leftOut` counts them, and the
+reply says so. Covering their values isn't enough. A result, a failure or a node that is taller already answers a
+question, and an agent could wire a Check to each letter of a secret and read them all from one picture. For the same
+reason the window doesn't give these nodes' drawn sizes, so `arrange_sheet` takes the usual ones.
 
 ## Adding a tool
 

@@ -174,7 +174,7 @@ export type PictureFormat = 'svg' | 'png';
 
 /**
  * `changed`: the sheet or a node isn't there any more. `number`: a number sheet, which has no
- * picture. `empty`: no nodes. `held`: the sheet shown can't be left now, without losing something
+ * picture. `empty`: no nodes. `secret`: every node asked for is made with one. `held`: the sheet shown can't be left now, without losing something
  */
 export type PictureAnswer =
   | {
@@ -186,10 +186,13 @@ export type PictureAnswer =
       scale?: number;
       /** Not every result was there in time */
       late?: true;
+      /** How many nodes made with a secret aren't in it */
+      leftOut?: number;
     }
   | { changed: true }
   | { number: true }
   | { empty: true }
+  | { secret: true }
   | { held: true }
   | NotChanged;
 
