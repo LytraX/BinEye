@@ -238,6 +238,25 @@ and when a Secret gets a name that is new: nothing watches the file. The page ta
 `device-secrets-tests` (`src-bin/secrets/tests/`, built with `--target device-secrets-tests`) holds the format, the requests and the
 rules against a made-up system; `--system <folder>` tries this computer's own, with its own items alone.
 
+### The secrets in a document
+
+A document may keep values itself, encrypted with a password ([the format](../formats/DOCUMENT_SECRETS.md)). The engine does it,
+the same one for every host, by three commands of `__bmCommand`:
+
+- `secretsOpen` gives the values for the block and its password, `secretsSeal` a block for values. A new password
+  makes a new key. Without one, the key of the last block that was opened or made is used, so nobody is asked again.
+- **The engine has the key, and nobody the password.** The page sends the password once and keeps neither. `secretsLock`
+  wipes the key, as the end of the engine does. The page sends it when the document is closed or another one opens;
+  `docClose` doesn't do it, as Save As closes containers too.
+- **`old`** is the block there was: what this version doesn't know in it is kept. That can't be read without its key, so the
+  block has to be the one that is open, or the answer is `locked`.
+- **A password's key takes 64 MiB and a while**, so it's made in steps: on a thread of its own in the desktop's engine, and between the
+  other work in the browser's. Other requests are answered meanwhile, and a cancel gives it up. The memory is part of the store's
+  budget; when it can't be had, the answer is `noMemory`.
+- **A refusal is a word**, `refused`: `locked`, `wrongPassword`, `damaged`, `newer`, `noMemory` or `tooLarge`. An error of the
+  form names the member that is wrong and never what was in it. The texts of the command and of its answer are wiped after
+  their use; the page's own copies can't be.
+
 **Files without a path.** No webview tells the page where a dropped or a pasted file is, only its bytes. The
 host may know, and the page asks it with `__bmGivenFiles(from)`, answered
 `{ ok: true, files: [{ path, name, folder, size, temporary }] }`. A file it names is approved, as one picked
@@ -498,6 +517,7 @@ the two always match.
   - 11: `docCheck`.
   - 12: `bmChooseSecretsFile`, and `__bmDocFile`'s `secretsFile`, `secretsRead` and `secretsForget`.
   - 13: `bmDeviceSecrets`, and `savePrune`'s `secrets`.
+  - 14: `__bmCommand` takes `secretsOpen`, `secretsSeal` and `secretsLock`; `__bmCancel` cancels the first two by their `rid`.
 
 Proven: the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the
@@ -636,6 +656,9 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 | `request` | `node`, `port?`, `offset`, `length`, `priority?`, `pin?`, `region`, `dst`, `cap` | when it's done: `outcome` (`value`, `error`, `cancelled`, `stale`), `state`, `length`, `size`, `cut?`, `error?` |
 | `valueWrite` | `node`, `port?`, `offset`, `length` (≤ 64 MiB; 0 with `last` alone), `priority?`, `file`, `at`, `last?`; from the page also `rid`, which `__bmCancel` takes | when it's written: `outcome` and `state` as a request's, `written` (less than `length` where the value ends), `size`, `cut?`, `error?`. The file is cut at `at` first, and `last` flushes it; the same files and the same `at` as `fileWrite` |
 | `cancel` | `rid`: the request's or the write's frame id | `found` |
+| `secretsOpen` | `block`, `password`; from the page also `rid` | when it's done: `values` by name, `refused`, or `outcome` `cancelled` ("The secrets in a document") |
+| `secretsSeal` | `values` (all that the block is to keep: `{ name, value, was? }`, `was` being its name in `old`), `password?`, `old?`; from the page also `rid` | when it's done: `block`, `refused`, or `outcome` `cancelled` |
+| `secretsLock` | | nothing; ends the two above as `cancelled` |
 | `closeFile` | `file` | `found`; the `valueWrite`s into it end first, as `cancelled` |
 | `docOpen` | `doc` (the page's name for it), `file`, `writable?` | `entries`, `fileSize`, `dead`, `manifest`, `torn`, `truncated`, `scanned`, `ms` |
 | `docCreate` | `doc`, `file` (a new, empty file) | `created` |

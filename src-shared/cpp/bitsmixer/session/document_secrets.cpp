@@ -28,8 +28,8 @@ namespace {
 constexpr uint64_t kVersion = 1;
 constexpr size_t kCheckBytes = 16;
 constexpr size_t kSaltBytes = 16;
-constexpr size_t kMostValue = 1u << 20;
-constexpr size_t kMostValues = 4u << 20;
+// All together: the manifest, which has them, is written after each change of the document
+constexpr size_t kMostValues = 256u << 10;
 // The encrypted text's length is a multiple of it, or a single secret's would tell its own
 constexpr size_t kPadding = 256;
 // What a step fills of Argon2's memory: a few milliseconds in WebAssembly
@@ -346,10 +346,7 @@ public:
 private:
     json begin() override {
         size_t all = 0;
-        for (const auto& one : given_) {
-            all += one.value.size();
-            if (one.value.size() > kMostValue) return refused("tooLarge");
-        }
+        for (const auto& one : given_) all += one.value.size();
         if (all > kMostValues) return refused("tooLarge");
         const auto key = owner_.key();
         Values before;
