@@ -2,12 +2,14 @@
 import '@i18n';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
+import { parseDotenv } from '@shared/utils/dotenv';
 import { MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 import type { MonitorViewProps } from '@/bitsmixer/features/nodes/monitor-view';
 import { monitorSaveBlocked } from '@/bitsmixer/features/save/save-monitor';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { nameNode } from '@/bitsmixer/stores/node-name';
+import { clearSecrets, setSecret, takeSecretsFile } from '@/bitsmixer/stores/secrets';
 import { coverAllViews, isViewShown } from './covers';
 import { coverable, CoverAgain } from './view-cover';
 import { useViewClient } from './view-shows';
@@ -54,6 +56,7 @@ let view: string;
 beforeEach(() => {
   sheet().reset();
   useEngineStore.getState().reset();
+  clearSecrets();
   coverAllViews();
   mockEnsure.mockClear();
   key = secret('API_KEY');
@@ -142,6 +145,20 @@ it('a secret that takes the name of another one is that one, and covers', () => 
   expect(isShown(view)).toBe(false);
   expect(isViewShown(view)).toBe(false);
   expect(screen.getByText('Covered: made with SALT')).toBeInTheDocument();
+});
+
+it('a secret whose value is the file’s has another value with another name, and covers', () => {
+  const file = { name: '.env', path: 'C:\\project\\.env' };
+  act(() => takeSecretsFile(file, parseDotenv(new TextEncoder().encode('API_KEY=a\nNEW_KEY=b'))));
+  covered({ [key]: [key] });
+  render(viewOf(view));
+  press('Show');
+  act(() => void nameNode(key, 'NEW_KEY'));
+  expect(isShown(view)).toBe(false);
+  press('Show');
+  act(() => setSecret('NEW_KEY', 'typed'));
+  act(() => void nameNode(key, 'API_KEY'));
+  expect(isShown(view)).toBe(true);
 });
 
 it('a new secret with the id of a deleted one covers', () => {

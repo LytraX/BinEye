@@ -65,7 +65,7 @@ export const useSecrets = create<SecretsState>(() => ({ values: {}, notes: {}, f
 let inUse: ReadonlyMap<string, Secret> = new Map();
 /** Also those that only an undo or a redo brings back */
 const all = new Set<Secret>();
-/** `mark`: another one once the node takes the name of another secret, not with a new name */
+/** `mark`: another one once the node has another secret, by a name in use or one of the file’s */
 let ownOf = new WeakMap<SecretNode, { secret: Secret; mark: number }>();
 let marks = 0;
 
@@ -222,10 +222,13 @@ export function secretsFollower(): (sheets: Sheets) => void {
       return false;
     });
     const taken = new Set(now.values());
+    const hasFile = !!useSecrets.getState().file;
     for (const { node, old } of others) {
       const last = old && ownOf.get(old);
       let secret = now.get(node.name);
-      const mark = last && !secret ? last.mark : ++marks;
+      // Under another name the file has another value, so only a typed one stays the same secret
+      const isKept = !secret && (!hasFile || last?.secret.value !== undefined);
+      const mark = last && isKept ? last.mark : ++marks;
       // A new name: the secret goes along, or a copy of it while another node still has it
       if (!secret) {
         const own = last?.secret;
