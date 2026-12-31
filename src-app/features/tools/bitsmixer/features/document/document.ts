@@ -9,7 +9,8 @@
  *   and the entries embedded since.
  * - The user's file is written only by Save and Save As:
  *   - the desktop appends a save to it (the entries the working copy has, copied by the engine,
- *     and the manifest), or compacts everything into the new file on Save As; the working copy
+ *     and the manifest), or compacts everything into a new file: on Save As, and for a Save after
+ *     which the file would have too much that nothing uses, or what has to be gone. The working copy
  *     goes once the file has it all. On the desktop an opened document's embedded entries are
  *     read from the user's file in place; the working copy holds only what's new.
  *   - the web compacts the working copy into a scratch file and writes that to the user's file
