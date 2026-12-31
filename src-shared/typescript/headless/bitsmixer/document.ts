@@ -186,7 +186,8 @@ class BitsMixerDocument implements OpenDocument {
           ? [
               {
                 ...namedNode(this.placeOf(sheet, node)),
-                ...{ name: node.name, form: node.form },
+                name: node.name,
+                form: node.form,
                 ...this.keptOf(node.name),
               },
             ]

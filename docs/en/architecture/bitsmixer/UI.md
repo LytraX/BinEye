@@ -3849,8 +3849,8 @@ says what each does. Their hovers say a character is a code point and that no lo
 ## The Secret node
 
 `features/secrets/secret-node.tsx`, kind `secret`: a password, a key or a token that the document
-names and holds only when asked to, encrypted (DOCUMENT.md, "The manifest"). What is made with it is covered by the engine
-(ENGINE.md, "The cover").
+names and holds only when asked to, encrypted (DOCUMENT.md, "The manifest"). What is made with it is
+covered by the engine (ENGINE.md, "The cover").
 
 - **The value** is in `stores/secrets.ts`, by name, and nowhere else: not in the sheet, so no undo
   step, copy, working copy or log can have it. The graph for the engine takes it from there, and an
@@ -3869,8 +3869,8 @@ names and holds only when asked to, encrypted (DOCUMENT.md, "The manifest"). Wha
   has for the new one, and a view that showed it is covered again. The store keeps the names in use alone. A value that
   changed in the file is no undo step.
 - **Kept on this device** (desktop only, `features/secrets/device.ts`; `bmDeviceSecrets` in HOST.md): what is typed comes
-  first, then the file's, then this device's, then the document's own. The document gets a value only after _Keep on this device_ or _Use it
-  here_, which the host records for it. A document whose Secret has a kept name says so in the hint line and asks
+  first, then the file's, then this device's, then the document's own. The document gets a
+  value only after _Keep on this device_ or _Use it here_, which the host records for it. A document whose Secret has a kept name says so in the hint line and asks
   nothing, and so does a locked one: _Unlock…_ is the user's press. While the `.env` file is still being read, the kept
   value waits. Why the secrets can't be opened is one sentence on the node, whose button opens Settings. The store asks
   the host again when a Secret with a new name comes, and when the window gets the focus.

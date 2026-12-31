@@ -1,7 +1,7 @@
 /**
  * `--secrets-file`, `--secret-env`, `--password-env` and `--show-secret`: the values of a document's
- * secrets, and the results given though they're made with one. What was typed is never repeated where it can be a
- * value
+ * secrets, and the results given though they're made with one. What was typed is never repeated where it
+ * can be a value
  */
 import { DOTENV_MAX, DotenvError, parseDotenv, type Dotenv } from '../../utils/dotenv';
 import { secretBytes, type SecretForm } from '../../tools/bitsmixer/projection/secret';
@@ -123,7 +123,8 @@ export function secretsAsked(
   const shown = given.values('show-secret').map(text => shownOutput(text, asked, opened));
   const variable = given.values('password-env').at(0);
   return {
-    ...{ values, shown },
+    values,
+    shown,
     file: given.values('secrets-file').at(0),
     password: variable === undefined ? undefined : passwordFrom(variable, opened),
   };
