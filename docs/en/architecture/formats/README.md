@@ -17,6 +17,7 @@ reads the legacy session once, without ever writing it (R2b).
 | [Copied nodes](CLIPBOARD.md) | What BitsMixer puts on the clipboard for copied nodes, and how it's read |
 | [Session v1 (legacy)](SESSION_V1.md) | `bits-sheets-storage`: localStorage and the VS Code webview state (read once by 2.0, never written) |
 | [Secrets on this device](DEVICE_SECRETS.md) | `secrets.json`: the secrets the desktop app keeps for all documents, encrypted |
+| [Secrets in a document](DOCUMENT_SECRETS.md) | `secrets` in BitsMixer's manifest: the values a document keeps, encrypted with a password |
 | [Other persisted data](OTHER_PERSISTED_DATA.md) | The extension's untitled backups, `tool-words-settings` (and its unreadable handling), the theme keys |
 
 ## Overview
@@ -32,6 +33,7 @@ reads the legacy session once, without ever writing it (R2b).
 | Unreadable session | same storage as the session | `bineye.session.unreadable.<ISO timestamp>` | the raw value that couldn't be read | all |
 | Unreadable storage file | next to it | `storage.unreadable.<UTC time>.json` | the whole file that couldn't be read | desktop |
 | Secrets on this device | next to the desktop's storage file | `secrets.json` (put aside: `secrets.old.<ms>.json`) | JSON, its values encrypted ([Secrets on this device](DEVICE_SECRETS.md)) | desktop |
+| Secrets in a document | BitsMixer's `manifest.json` ([DOCUMENT.md](../bitsmixer/DOCUMENT.md#the-manifest)) | `secrets` | an object, its values encrypted ([Secrets in a document](DOCUMENT_SECRETS.md)) | all |
 | Untitled backups (1.x; read once and cleared by 2.0) | Extension `workspaceState` | `bineye.untitledBackups` | `Record<uri, document text>` | VS Code extension |
 | Words settings (branch only) | `localStorage`; the storage file on the desktop | `tool-words-settings` (unreadable: `tool-words-settings.unreadable.<ISO timestamp>`) | JSON | all, VS Code included |
 | Appearance | `localStorage`; the desktop's storage file | `joy-mode` | a plain string | all but VS Code |
