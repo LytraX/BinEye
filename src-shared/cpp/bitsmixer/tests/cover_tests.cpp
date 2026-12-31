@@ -76,6 +76,7 @@ bool isRead(const ModelNode& n, const std::string& port) {
 
 struct Body {
     std::vector<ModelNode> nodes;
+    bool isDefinition = false;
     const ModelNode* node(const std::string& id) const {
         for (auto& n : nodes)
             if (n.id == id) return &n;
@@ -175,6 +176,22 @@ const OpModel& modelOf(const std::string& op) {
     throw std::logic_error("no model of " + op);
 }
 
+// No list of lists: a run per item leaves out the output that is a list itself
+bool isLeftOut(const ModelNode& n, const std::string& port) {
+    if (n.kind != ModelNode::Kind::Op || n.lifted.empty()) return false;
+    for (auto& [id, value] : modelOf(n.op).outs)
+        if (port == id) return value.list;
+    return false;
+}
+
+bool hasLeftOutWire(const Body& body) {
+    return std::any_of(body.nodes.begin(), body.nodes.end(), [&](const ModelNode& n) {
+        return std::any_of(n.ins.begin(), n.ins.end(), [&](const auto& in) {
+            return isLeftOut(*body.node(in.second.node), in.second.port);
+        });
+    });
+}
+
 class Maker {
 public:
     explicit Maker(uint32_t seed) : random_(seed) {}
@@ -189,6 +206,9 @@ public:
         for (auto& n : body.nodes)
             for (auto& [port, value] : n.outs)
                 if (isRead(n, port) && value.type == type &&
+                    // A wire from it leaves a sheet's reader without a value, but in a definition
+                    // it refuses the whole chain, whose inner nodes aren't there then
+                    !(body.isDefinition && isLeftOut(n, port)) &&
                     (value.list == list || (orItems && value.list)))
                     found.push_back({{n.id, port}, value.list});
         if (found.empty()) return std::nullopt;
@@ -271,6 +291,7 @@ public:
     std::unique_ptr<Definition> definition(const std::string& name, const Definition* inside) {
         auto d = std::make_unique<Definition>();
         d->name = name;
+        d->body.isDefinition = true;
         for (const char* port : {"i1", "i2"}) {
             ModelNode n;
             n.id = std::string("in") + port[1];
@@ -460,11 +481,13 @@ bool canCome(const Place& at, const End& from) {
     case ModelNode::Kind::Chain: {
         if (n.bypass) return from.port == "o1" && into("i1", true);
         const Place inside{&n.definition->body, &at, &n, at.prefix + n.id + "/"};
-        // A repeat starts with all that is wired in, and each pass takes what the one before gave
-        if (n.repeat && (!into("i1", true) ||
-                         !std::all_of(n.ins.begin(), n.ins.end(),
-                                      [&](const auto& in) { return canCome(at, in.second); })))
+        // Without any of its lists it has no items to run on
+        if (!n.lifted.empty() && std::none_of(n.lifted.begin(), n.lifted.end(),
+                                              [&](const auto& port) { return into(port, true); }))
             return false;
+        // Each pass takes what the one before gave. What never comes into another port stops only
+        // the outputs made from it
+        if (n.repeat && !into("i1", true)) return false;
         return std::all_of(
             n.definition->outputs.begin(), n.definition->outputs.end(), [&](const auto& o) {
                 const bool isNeeded = o.first == from.port || (n.repeat && o.first == "o1");
@@ -476,9 +499,7 @@ bool canCome(const Place& at, const End& from) {
     }
     const OpModel& m = modelOf(n.op);
     if (n.bypass) return gives(n, from.port) && into(m.passes, true);
-    // No list of lists: a run per item leaves out the output that is a list itself
-    for (auto& [port, value] : m.outs)
-        if (port == from.port && value.list && !n.lifted.empty()) return false;
+    if (isLeftOut(n, from.port)) return false;
     return std::all_of(m.ins.begin(), m.ins.end(),
                        [&](const Port& in) { return into(in.id, !in.isParam); });
 }
@@ -641,10 +662,10 @@ bool isBare(const json& status) {
         if (status.contains(fact)) return false;
     if (status.contains("total") && status["total"] != 100) return false;
     if (!status.contains("error")) return true;
-    // These name nodes, ports and parameters, not values
+    // These name nodes, ports, parameters and types, not values
     static const std::set<std::string> ofTheGraph = {
-        "inputMissing",  "bypassNoValue", "repeatNoPair",    "paramType",
-        "secretMissing", "covered",       "graphUnknownNode"};
+        "inputMissing",  "bypassNoValue", "repeatNoPair",     "paramType",
+        "secretMissing", "covered",       "graphUnknownNode", "graphTypeMismatch"};
     const std::string key = status["error"]["key"];
     const bool isOfTheGraph = ofTheGraph.count(key.substr(key.rfind('.') + 1)) > 0;
     for (auto& [name, value] : status["error"]["values"].items()) {
@@ -757,9 +778,14 @@ std::map<std::string, json> openFacts(Asker& asker, const Sheet& s) {
             asked[asker.ask(o.path, o.port, {}, o.grouped ? k : 0, o.grouped ? k : 0)] =
                 o.path + "." + o.port + " at " + std::to_string(k);
     }
-    for (auto& [rid, r] : asker.answers()) facts[asked[rid]] = r;
+    // That two items are equal, a secret's and another's, isn't covered
+    const auto withoutReused = [](json fact) {
+        if (fact.contains("lift")) fact["lift"].erase("reused");
+        return fact;
+    };
+    for (auto& [rid, r] : asker.answers()) facts[asked[rid]] = withoutReused(r);
     for (auto& node : nodes) {
-        json status = asker.status(node);
+        json status = withoutReused(asker.status(node));
         // What is covered is asked by neither session, so how far it is says nothing
         if (!status.contains("covered")) facts[node] = std::move(status);
     }
@@ -881,7 +907,13 @@ void modelTests(Tally& t, const std::string& spillRoot) {
             for (auto& c : asker.session.takeCompletions()) waiting.erase(c.rid);
             json command{{"cmd", "edit"}};
             command[edit->is_array() ? "edits" : "edit"] = *edit;
-            asker.session.command(command);
+            try {
+                asker.session.command(command);
+            } catch (const InputError&) {
+                // A load takes such a wire, and no edit before it: the page then loads the sheet
+                if (!hasLeftOutWire(s.body)) throw;
+                asker.session.command({{"cmd", "load"}, {"graph", graphOf(s)}});
+            }
             std::map<std::string, Ids> now;
             for (auto& o : outputsOf(s)) now[o.path + "." + o.port] = o.secrets;
             for (auto& [rid, r] : asker.answers()) {
@@ -1047,6 +1079,28 @@ void wayTests(Tally& t, const std::string& spillRoot) {
             t.check(isRefused(r),
                     "covers: " + of.text() + " at item " + std::to_string(item) + ": " + r.dump());
         }
+
+    // A wire from an output that is left out refuses the whole definition: nothing in it is there
+    json refusedChain{
+        {"nodes", {{"key", secret({{"hex", "01"}})}, {"n", {{"type", "chain"}, {"chain", "d"}}}}},
+        {"wires", json::array({wire("key.out", "n.i")})}};
+    refusedChain["chains"]["d"] = {
+        {"nodes",
+         {{"in", {{"type", "chainInput"}, {"port", "i"}, {"valueType", "bytes"}}},
+          {"pieces", op("list.split.chunk", {{"size", 1}})},
+          {"n", op("analyse.bytes.entropy")},
+          {"back", op("bytes.order.reverse")}}},
+        {"wires",
+         {wire("in.out", "pieces.in"), wire("pieces.out", "n.in"), wire("in.out", "back.in"),
+          wire("n.blocks", "back.unit")}},
+        {"outputs", {{{"port", "o"}, {"from", "back.out"}, {"valueType", "bytes"}}}},
+        {"params", json::array()}};
+    s.command({{"cmd", "load"}, {"graph", refusedChain}});
+    const json gives = asker.answer(asker.ask("n", "o", {"key"}));
+    const json inner = asker.answer(asker.ask("n/in", "out", {"key"}));
+    t.check(gives["error"]["key"] == "engine.errors.listOfLists" &&
+                inner["error"]["key"] == "engine.errors.graphUnknownNode",
+            "covers: a refused chain has no nodes inside: " + gives.dump() + inner.dump());
 
     // One nobody typed covers nothing, and says so by its name
     load({{"key", secret({{"missing", "API_KEY"}, {"valueType", "text"}})},

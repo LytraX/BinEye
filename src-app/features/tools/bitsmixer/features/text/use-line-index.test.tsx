@@ -49,7 +49,7 @@ it('asks the engine again after a short answer, which is not kept', async () => 
   const { result } = renderHook(() => useLineIndex('t1', true, 3, true));
   await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
   expect(result.current.total).toBeNull();
-  await waitFor(() => expect(result.current.total).toBe(7), { timeout: 2000 });
+  await waitFor(() => expect(result.current.total).toBe(7));
   expect(mockRequest).toHaveBeenCalledTimes(2);
 });
 

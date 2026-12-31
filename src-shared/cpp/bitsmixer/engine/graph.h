@@ -383,6 +383,16 @@ private:
     void disconnect(const PortRef& to);
     void removeNode(const NodeId& id);
 
+    struct Output {
+        const Node* node;
+        const std::string* port;
+    };
+    // The wire whose value a bypassed node passes on at this output, or null
+    const Wire* passedOn(const Node& n, const std::string& port) const;
+    // An output, the one it passes on when its node is bypassed, and so on to the one that makes it
+    std::vector<Output> passedFrom(const Node& n, const std::string& port) const;
+    // An output's type by its node's own types, where nothing with a type is passed on
+    std::optional<VType> ownOutputType(const Node& n, const std::string& port) const;
     Typing computeTyping(const Node& n, int depth) const;
     // An instance's types at its interface: its ports' from its definition
     Typing chainTyping(const Node& n) const;

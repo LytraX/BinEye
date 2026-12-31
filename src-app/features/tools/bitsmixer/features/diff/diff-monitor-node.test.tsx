@@ -574,7 +574,7 @@ describe('the Diff monitor’s reads', () => {
     expect(chip()).toBe('Lines');
     expect(screen.queryByText('Comparing…')).toBeNull();
     // It takes long: the last one isn't of these inputs
-    await screen.findByText('Comparing…', {}, { timeout: 3000 });
+    await screen.findByText('Comparing…');
     expect(screen.queryByText('Same')).toBeNull();
     // The next answer fails: the last one goes, the failure shows
     const next = async (key: string) => {

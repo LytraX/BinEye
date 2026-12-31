@@ -444,6 +444,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // Values cut at a limit, by key: the limit's name and value (the cache holds the bytes)
     std::unordered_map<ValueKey, std::pair<std::string, std::string>, ValueKeyHash> cutInfo;
     std::vector<JobPtr> jobs;
+    std::vector<std::function<void()>> toPlan;  // `planned`'s, the next one last
     std::map<uint64_t, TicketStatePtr> tickets; // until their hosts let go of them
     std::map<uint64_t, RunPtr> ticketRuns;
     // The node outputs live tickets name, with the value's key, and how many tickets name each key
@@ -828,23 +829,89 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return i < 0 ? 0 : static_cast<size_t>(i);
     }
 
+    using Output = std::pair<NodeId, size_t>;
+
+    Output sourceOf(const Wire& w) const {
+        return {w.from.node, portIndex(*graph.node(w.from.node), w.from.port)};
+    }
+
+    // Works out what `make` keeps for an output, once it's kept for all that it's made from
+    // (`unmade`: those it isn't yet), the furthest first. Plain calls would go one deeper with each
+    // node, and a row of some thousand needs more than a thread's stack.
+    template <class Unmade, class Make>
+    static void sourcesFirst(const Output& output, Unmade unmade, Make make) {
+        struct Step {
+            Output at;
+            std::vector<Output> sources;
+        };
+        std::vector<Step> steps;
+        steps.push_back({output, unmade(output)});
+        if (steps[0].sources.empty()) return make(output);
+        std::set<Output> met{output};
+        while (!steps.empty()) {
+            Step& step = steps.back();
+            if (step.sources.empty()) {
+                make(step.at);
+                steps.pop_back();
+                continue;
+            }
+            Output source = std::move(step.sources.back());
+            step.sources.pop_back();
+            if (met.insert(source).second) steps.push_back({source, unmade(source)});
+        }
+    }
+
+    // The outputs whose value keys an output's is made from, those without one yet. Each is where
+    // a value really comes from (`resolve`)
+    std::vector<Output> unkeyedBefore(const Output& output) const {
+        std::vector<Output> out;
+        const auto& [node, port] = output;
+        const Node& n = *graph.node(node);
+        auto look = [&](const std::string& in) {
+            const Wire* w = graph.wireInto(node, in);
+            if (!w) return;
+            Output source = sourceOf(*w);
+            if (!outKeys.count(source) && resolve(source.first, source.second, nullptr) &&
+                !outKeys.count(source))
+                out.push_back(std::move(source));
+        };
+        if (keptChain(n)) {
+            for (auto& in : programOf(node)->ports) look(in);
+        } else if (n.kind == Node::Kind::Op) {
+            for (auto& in : n.spec->inputs) look(in.id);
+            for (auto& p : n.spec->params)
+                if (p.wirable && !unread(*n.spec, partOf(n, port), p.id)) look(p.id);
+        }
+        return out;
+    }
+
     // The value key of a node's output, or nullopt when it gives none
     std::optional<ValueKey> valueKey(const NodeId& id, size_t port) {
         auto memo = outKeys.find({id, port});
         if (memo != outKeys.end()) return memo->second;
-        NodeId node = id;
-        size_t p = port;
-        if (!resolve(node, p, nullptr)) return std::nullopt;
-        const Node& n = *graph.node(node);
-        std::optional<ValueKey> k;
-        if (n.kind == Node::Kind::Input) {
-            if (!n.value) return std::nullopt;
-            k = n.value->key;
-        } else {
-            k = outputKey(runKey(node, partOf(n, p)), p);
+        Output source{id, port};
+        if (!resolve(source.first, source.second, nullptr)) return std::nullopt;
+        memo = outKeys.find(source);
+        if (memo == outKeys.end()) {
+            sourcesFirst(
+                source, [&](const Output& at) { return unkeyedBefore(at); },
+                [&](const Output& at) { makeValueKey(at.first, at.second); });
+            memo = outKeys.find(source);
         }
-        outKeys[{id, port}] = *k;
+        if (memo == outKeys.end()) return std::nullopt;
+        const ValueKey k = memo->second;
+        outKeys[{id, port}] = k;
         return k;
+    }
+
+    void makeValueKey(const NodeId& node, size_t port) {
+        const Node& n = *graph.node(node);
+        if (n.kind != Node::Kind::Input) {
+            const ValueKey k = outputKey(runKey(node, partOf(n, port)), port);
+            outKeys[{node, port}] = k;
+        } else if (n.value) {
+            outKeys[{node, port}] = n.value->key;
+        }
     }
 
     // A node that repeats: an op with a repeat pair, repeat on, not bypassed (bypass
@@ -1189,9 +1256,42 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return false;
     }
 
+    // What a job's planning leaves for after it, first to last
+    using PlanSteps = std::vector<std::function<void()>>;
+
+    void leave(PlanSteps steps) {
+        toPlan.insert(toPlan.end(), std::make_move_iterator(steps.rbegin()),
+                      std::make_move_iterator(steps.rend()));
+    }
+
+    // Runs `first`, which plans jobs, and all it leaves: a job's inputs one after another, each
+    // with all before it, then the job's own end, as plain calls would go, which need a stack as
+    // deep as the row of nodes is long
+    template <class First>
+    auto planned(First first) {
+        const size_t before = toPlan.size();
+        try {
+            auto made = first();
+            while (toPlan.size() > before) {
+                auto step = std::move(toPlan.back());
+                toPlan.pop_back();
+                step();
+            }
+            return made;
+        } catch (...) {
+            toPlan.resize(before);
+            throw;
+        }
+    }
+
     // The run of a node's output: in progress, from the cache, a new job's, or failed. A ticket
     // takes any run of the value, a job one it may wait for
     RunPtr plan(const NodeId& id, size_t port, bool forTicket = false) {
+        return planned([&] { return startPlan(id, port, forTicket); });
+    }
+
+    // `plan`, with a new job's inputs still to plan (`leave`)
+    RunPtr startPlan(const NodeId& id, size_t port, bool forTicket = false) {
         NodeId node = id;
         size_t p = port;
         Failure why;
@@ -1372,12 +1472,22 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // The runs a stage reads besides its main input: other inputs and wired parameters
     void planSides(Stage& st, bool includeMain) {
+        planned([&] {
+            PlanSteps steps;
+            addSides(st, includeMain, steps);
+            leave(std::move(steps));
+            return true;
+        });
+    }
+
+    void addSides(Stage& st, bool includeMain, PlanSteps& steps) {
         const Node& n = *graph.node(st.node);
         auto plug = [&](const std::string& port) {
             const Wire* w = graph.wireInto(st.node, port);
             if (!w || unread(*n.spec, st.part, port)) return;
-            const Node* from = graph.node(w->from.node);
-            st.sides[port] = plan(w->from.node, portIndex(*from, w->from.port));
+            steps.push_back([this, &st, port, source = sourceOf(*w)] {
+                st.sides[port] = startPlan(source.first, source.second);
+            });
         };
         for (size_t i = 0; i < n.spec->inputs.size(); ++i) {
             if (static_cast<int>(i) == st.mainIndex && !includeMain) continue;
@@ -1418,7 +1528,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // A job that makes `id`'s outputs, with the streaming nodes before it fused in
     // A job for a node's run; returns the run of its output `port` (every output is registered:
-    // an op with two outputs, Query's matches and count, makes both in one run)
+    // an op with two outputs, Query's matches and count, makes both in one run). It leaves its
+    // inputs to plan (`planned`), as the jobs of a list and of a chain do
     RunPtr newJob(const NodeId& id, size_t port) {
         const Node& n = *graph.node(id);
         auto vk = *valueKey(id, port);
@@ -1466,28 +1577,30 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (auto& st : row) {
             for (auto& r : st->outs) enter(r, job);
         }
+        RunPtr made = runs[vk];
         // The head's main input, and every stage's other inputs
+        PlanSteps steps;
         for (size_t i = 0; i < row.size(); ++i) {
             Stage& st = *row[i];
             bool whole = job->kind == Job::Kind::Whole;
-            planSides(st, whole);
-            if (i == 0 && !whole && st.mainIndex >= 0) {
-                const Wire* w = graph.wireInto(st.node, st.spec->inputs[st.mainIndex].id);
-                if (w)
-                    st.main =
-                        plan(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
-            }
-            if (st.mainIndex >= 0) {
-                const Wire* w = graph.wireInto(st.node, st.spec->inputs[st.mainIndex].id);
-                if (w)
-                    st.inputBound =
-                        sizeBound(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
-            }
+            addSides(st, whole, steps);
+            if (st.mainIndex < 0) continue;
+            const Wire* w = graph.wireInto(st.node, st.spec->inputs[st.mainIndex].id);
+            if (!w) continue;
+            const Output source = sourceOf(*w);
+            if (i == 0 && !whole)
+                steps.push_back(
+                    [this, &st, source] { st.main = startPlan(source.first, source.second); });
+            st.inputBound = sizeBound(source.first, source.second);
         }
         for (size_t i = 1; i < row.size(); ++i) row[i]->feeder = row[i - 1]->outs[0];
-        job->stages = std::move(row);
-        jobs.push_back(job);
-        return runs[vk];
+        // The job has its stages only then (`mayWaitFor`)
+        steps.push_back([this, job, stages = std::make_shared<decltype(row)>(std::move(row))] {
+            job->stages = std::move(*stages);
+            jobs.push_back(job);
+        });
+        leave(std::move(steps));
+        return made;
     }
 
     // ---- lists ----------------------------------------------------------------------------------
@@ -1510,10 +1623,21 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto st = makeStage(id);
         st->liftedPorts = job->lift->ports;
         for (auto& r : st->outs) enter(r, job);
-        planSides(*st, true);
-        job->stages.push_back(std::move(st));
-        jobs.push_back(job);
-        return runs[vk];
+        RunPtr made = runs[vk];
+        PlanSteps steps;
+        addSides(*st, true, steps);
+        finishLater(job, std::move(st), steps);
+        leave(std::move(steps));
+        return made;
+    }
+
+    // The last of a job's steps: with all its inputs, it's one of the jobs to run
+    void finishLater(const JobPtr& job, std::unique_ptr<Stage> stage, PlanSteps& steps) {
+        steps.push_back(
+            [this, job, st = std::make_shared<std::unique_ptr<Stage>>(std::move(stage))] {
+                job->stages.push_back(std::move(*st));
+                jobs.push_back(job);
+            });
     }
 
     // Under mu. Remembers a run's item keys for its recipe, the oldest recipe going first
@@ -1716,7 +1840,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         const Node& n = *graph.node(head.node);
         // A chain's pass: a group job's run of its definition on the pass before's output
         if (keptChain(n)) {
-            return newGroupJob(head.node, rk, mainRun, head.runKey, coord.priority, rr.pass > 1);
+            return planned([&] {
+                return newGroupJob(head.node, rk, mainRun, head.runKey, coord.priority,
+                                   rr.pass > 1);
+            });
         }
         auto job = std::make_shared<Job>();
         job->order = nextOrder++;
@@ -2100,6 +2227,20 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // fails with it.
     const std::optional<Failure>& neverComes(const NodeId& id, size_t port) const {
         if (auto memo = nevers.find({id, port}); memo != nevers.end()) return memo->second;
+        sourcesFirst(
+            {id, port},
+            [&](const Output& at) {
+                std::vector<Output> out;
+                for (const Wire* w : graph.wiresInto(at.first))
+                    if (Output source = sourceOf(*w); !nevers.count(source))
+                        out.push_back(std::move(source));
+                return out;
+            },
+            [&](const Output& at) { lookForSource(at.first, at.second); });
+        return nevers.at({id, port});
+    }
+
+    void lookForSource(const NodeId& id, size_t port) const {
         NodeId node = id;
         size_t p = port;
         Failure why;
@@ -2116,7 +2257,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (never) break;
             }
         }
-        return nevers[{id, port}] = std::move(never);
+        nevers[{id, port}] = std::move(never);
     }
 
     // The program with the outputs that `reasons`' ports leave empty failing as those do, with the
@@ -2265,32 +2406,46 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             st->outs.push_back(r);
             outs.push_back(r);
         }
-        planGroupSides(*st, *prog, mainRun, false);
         if (!prog->liftedPorts.empty()) {
             job->lift = std::make_unique<LiftJob>();
             job->lift->ports = groupLists(*prog, laterPass);
             for (auto& t : prog->outTypes) job->lift->outItems.push_back(t.base);
         }
-        job->stages.push_back(std::move(st));
-        jobs.push_back(job);
+        PlanSteps steps;
+        addGroupSides(*st, *prog, mainRun, false, steps);
+        finishLater(job, std::move(st), steps);
+        leave(std::move(steps));
         return outs;
     }
 
     // The runs a group node's ports read: what's wired, the pass before's output in the main
     // input (`mainRun`), or the main input's default; `skipPair`: the main input comes later
     void planGroupSides(Stage& st, const GroupProgram& prog, const RunPtr& mainRun, bool skipPair) {
+        planned([&] {
+            PlanSteps steps;
+            addGroupSides(st, prog, mainRun, skipPair, steps);
+            leave(std::move(steps));
+            return true;
+        });
+    }
+
+    void addGroupSides(Stage& st, const GroupProgram& prog, const RunPtr& mainRun, bool skipPair,
+                       PlanSteps& steps) {
         for (auto& port : prog.ports) {
             if (port == prog.pairFrom && (mainRun || skipPair)) {
                 if (mainRun) st.sides[port] = mainRun;
                 continue;
             }
             if (const Wire* w = graph.wireInto(st.node, port)) {
-                st.sides[port] =
-                    plan(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+                steps.push_back([this, &st, port, source = sourceOf(*w)] {
+                    st.sides[port] = startPlan(source.first, source.second);
+                });
             } else if (port == prog.pairFrom && prog.pairDefault) {
-                auto r = completeRun(prog.pairDefault->key, st.node, 0, prog.pairDefault->rope);
-                r->input = true;
-                st.sides[port] = r;
+                steps.push_back([this, &st, port, value = prog.pairDefault] {
+                    auto r = completeRun(value->key, st.node, 0, value->rope);
+                    r->input = true;
+                    st.sides[port] = r;
+                });
             }
         }
     }
