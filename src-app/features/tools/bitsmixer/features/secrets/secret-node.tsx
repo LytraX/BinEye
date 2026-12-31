@@ -177,7 +177,7 @@ const KeptLine = ({ children, act }: { children: ReactNode; act?: [string, () =>
   <div className={styles.kept}>
     <span className={styles.words}>{children}</span>
     {act && (
-      <NodeActionButton className={styles.act} onClick={act[1]}>
+      <NodeActionButton onClick={act[1]}>
         {act[0]}
       </NodeActionButton>
     )}

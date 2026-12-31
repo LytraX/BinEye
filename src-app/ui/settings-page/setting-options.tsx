@@ -50,7 +50,7 @@ export function SettingOptions<V extends string>({
                 >
                   {option.text}
                 </Typography>
-                <Typography level="body-sm" textColor="text.tertiary">
+                <Typography level="body-sm" textColor="text.tertiary" sx={{ display: 'block' }}>
                   {option.hint}
                 </Typography>
               </>
