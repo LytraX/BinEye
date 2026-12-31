@@ -2,6 +2,7 @@
 
 #include "engine/chain.h"
 #include "engine/errors.h"
+#include "engine/evaluator.h"
 #include "engine/op_spec.h"
 
 #include <algorithm>
@@ -376,16 +377,18 @@ PortRef readPortRef(const std::string& s) {
     return PortRef{s.substr(0, dot), s.substr(dot + 1)};
 }
 
-std::vector<NodeId> readShown(const json& request) {
-    std::vector<NodeId> shown;
-    if (!request.contains("shown")) return shown;
-    const json& ids = request["shown"];
+void readCoverOptions(const json& form, Request& request) {
+    if (form.contains("runCovered")) {
+        if (!form["runCovered"].is_boolean()) throw FormError("runCovered must be a bool");
+        request.runCovered = form["runCovered"].get<bool>();
+    }
+    if (!form.contains("shown")) return;
+    const json& ids = form["shown"];
     if (!ids.is_array()) throw FormError("shown must be a list of the secrets' nodes");
     for (auto& id : ids) {
         if (!id.is_string()) throw FormError("shown must be a list of the secrets' nodes");
-        shown.push_back(id.get<std::string>());
+        request.shown.push_back(id.get<std::string>());
     }
-    return shown;
 }
 
 Graph readGraph(const json& g, const InputResolver& inputs) {

@@ -76,8 +76,10 @@ RawParam readRawParam(const nlohmann::json& v);
 NodeLimits readLimits(const nlohmann::json& v);
 RepeatMode readRepeat(const nlohmann::json& v);
 PortRef readPortRef(const std::string& s); // "node.port"
-// A request's or a write's "shown" (Request::shown), or none
-std::vector<NodeId> readShown(const nlohmann::json& request);
+struct Request;
+
+// A request's or a write's "shown" and "runCovered" (Request), when it has them
+void readCoverOptions(const nlohmann::json& form, Request& request);
 // Throws FormError on a malformed form, OpError when the graph is refused
 Graph readGraph(const nlohmann::json& g, const InputResolver& inputs);
 Edit readEdit(const nlohmann::json& e, const InputResolver& inputs);

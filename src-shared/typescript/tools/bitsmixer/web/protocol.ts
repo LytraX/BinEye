@@ -72,6 +72,7 @@ export type ToWorker =
       item?: number;
       pass?: number;
       shown?: readonly string[];
+      runCovered?: boolean;
     }
   /** A stretch of a node's output into a save target's file; a cancel names it as a request */
   | {

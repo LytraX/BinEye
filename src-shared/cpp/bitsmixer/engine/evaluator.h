@@ -129,6 +129,9 @@ struct Request {
     // The secrets' nodes whose cover is lifted for this request: a value made with another one is
     // refused (engine_errors::covered), also when an edit wires it in while the request waits
     std::vector<NodeId> shown;
+    // A covered node runs for this request too, instead of a refusal at once: the answer is then
+    // the same refusal, with the state and the error as a status has them
+    bool runCovered = false;
 };
 
 class Evaluator;
@@ -171,6 +174,7 @@ private:
         int64_t size = -1;
         NodeStatus status;
         std::vector<ChunkPin> pins;
+        SecretIds veil;    // a covered value's, for runCovered: only its state is told
         bool held = false; // the value is held in the cache (pin)
         ValueKey heldKey;
     };

@@ -235,6 +235,11 @@ export interface BmRequestOptions {
   pass?: number;
   /** The secrets' nodes the user chose to show here: a value made with another one is refused */
   shown?: readonly string[];
+  /**
+   * A covered value is made all the same, and refused once it's there: with the node's state, and its
+   * error without values. For what shows no more than that
+   */
+  runCovered?: boolean;
   /** The key of the value asked for, when its asker knows it: work that ended an engine is known by it */
   value?: string;
   /** The user asked for this one: it isn't kept waiting with what the views ask (`waitsAfterStops`) */
@@ -427,6 +432,7 @@ export interface BmPieceRequest {
   item?: number;
   pass?: number;
   shown?: readonly string[];
+  runCovered?: boolean;
 }
 
 /**

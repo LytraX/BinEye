@@ -5294,6 +5294,19 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         t.outcome = Ticket::Outcome::Error;
     }
 
+    // What a request that runs a covered node learns of it
+    static NodeStatus veiled(const TicketState& t) {
+        NodeStatus s;
+        s.state = t.status.state;
+        s.errorKey = t.status.errorKey;
+        s.errorValues = t.status.errorValues;
+        s.errorNode = t.status.errorNode;
+        hideErrorValues(s);
+        if (s.errorKey.empty()) s.errorKey = failureKey(engine_errors::covered);
+        s.covered = {{t.req.port, t.veil}};
+        return s;
+    }
+
     // Whether an error's values are of the graph alone, never of a value that went through it
     static bool isOfTheGraph(const std::string& key) {
         using namespace engine_errors;
@@ -5353,8 +5366,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         tickets[t->id] = t;
         t->req = asked;
         if (auto secrets = covers.of(asked.node, asked.port); !allShown(secrets, asked.shown)) {
-            refuseCovered(*t, secrets);
-            return;
+            if (!asked.runCovered) {
+                refuseCovered(*t, secrets);
+                return;
+            }
+            t->veil = secrets;
         }
         Request rq = asked;
         bool known = instanceRequest(rq, *t);
@@ -5483,7 +5499,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (auto& [id, t] : tickets) {
             if (t->outcome != Ticket::Outcome::Pending) continue;
             auto secrets = covers.of(t->req.node, t->req.port);
-            if (allShown(secrets, t->req.shown)) continue;
+            const bool isShown = allShown(secrets, t->req.shown);
+            if (t->req.runCovered) t->veil = isShown ? nullptr : secrets;
+            if (isShown || t->req.runCovered) continue;
             refuseCovered(*t, secrets);
             refused.push_back(id);
         }
@@ -6081,11 +6099,13 @@ auto Ticket::read(Get get) const {
 }
 
 Ticket::Outcome Ticket::outcome() const {
-    return read([](const State& s) { return s.outcome; });
+    return read([](const State& s) {
+        return s.veil && s.outcome == Outcome::Value ? Outcome::Error : s.outcome;
+    });
 }
 
 Rope Ticket::window() const {
-    return read([](const State& s) { return s.window; });
+    return read([](const State& s) { return s.veil ? Rope() : s.window; });
 }
 
 std::shared_ptr<const detect::Result> Ticket::formats() const {
@@ -6095,7 +6115,7 @@ std::shared_ptr<const detect::Result> Ticket::formats() const {
     Rope value;
     {
         std::lock_guard<std::mutex> l(core->mu);
-        if (state_->outcome != Outcome::Value) return {};
+        if (state_->outcome != Outcome::Value || state_->veil) return {};
         memo = state_->format;
         value = state_->formatValue;
     }
@@ -6103,11 +6123,11 @@ std::shared_ptr<const detect::Result> Ticket::formats() const {
 }
 
 int64_t Ticket::valueSize() const {
-    return read([](const State& s) { return s.size; });
+    return read([](const State& s) { return s.veil ? int64_t{-1} : s.size; });
 }
 
 NodeStatus Ticket::status() const {
-    return read([](const State& s) { return s.status; });
+    return read([](const State& s) { return s.veil ? EvalCore::veiled(s) : s.status; });
 }
 
 void Ticket::cancel() {

@@ -591,6 +591,7 @@ export class BmClient {
             ...(options.item ? { item: options.item } : {}),
             ...(options.pass ? { pass: options.pass } : {}),
             ...(options.shown?.length ? { shown: options.shown } : {}),
+            ...(options.runCovered ? { runCovered: true } : {}),
           });
           const err = errorOfReply(given.reply);
           if (err) throw err;

@@ -498,7 +498,7 @@ public:
     explicit Asker(const std::string& spillRoot) : session(config(spillRoot)) {}
 
     uint64_t ask(const std::string& node, const std::string& port, const Ids& shown = {},
-                 uint64_t item = 0, uint64_t pass = 0) {
+                 uint64_t item = 0, uint64_t pass = 0, bool runCovered = false) {
         Request rq;
         rq.node = node;
         rq.port = port;
@@ -507,9 +507,12 @@ public:
         rq.item = item;
         rq.pass = pass;
         rq.shown.assign(shown.begin(), shown.end());
+        rq.runCovered = runCovered;
         session.request(++last_, rq, 0);
         return last_;
     }
+
+    uint64_t lastAsked() const { return last_; }
 
     // Every request's answer, with its bytes in `value`
     std::map<uint64_t, json> answers() {
@@ -569,8 +572,9 @@ bool isBare(const json& status) {
     if (status.contains("total") && status["total"] != 100) return false;
     if (!status.contains("error")) return true;
     // These name nodes, ports and parameters, not values
-    static const std::set<std::string> ofTheGraph = {"inputMissing", "bypassNoValue",
-                                                     "repeatNoPair", "paramType", "secretMissing"};
+    static const std::set<std::string> ofTheGraph = {
+        "inputMissing",  "bypassNoValue", "repeatNoPair",    "paramType",
+        "secretMissing", "covered",       "graphUnknownNode"};
     const std::string key = status["error"]["key"];
     if (ofTheGraph.count(key.substr(key.rfind('.') + 1))) return true;
     for (auto& [name, value] : status["error"]["values"].items())
@@ -591,6 +595,12 @@ std::string disagreement(Asker& asker, const Sheet& s, Maker& make, Totals& tota
         Ids shown;
         bool refused;
     };
+    // One output asked for with everything shown, and for its state alone
+    struct Pair {
+        const Output* output;
+        uint64_t shown, state;
+    };
+    std::vector<Pair> pairs;
     std::map<uint64_t, Asked> asked;
     for (auto& o : outputs) {
         byNode[o.path][o.port] = o.secrets;
@@ -600,8 +610,10 @@ std::string disagreement(Asker& asker, const Sheet& s, Maker& make, Totals& tota
             asked[asker.ask(o.path, o.port, shown, item, pass)] = {&o, shown, refused};
         };
         ask({}, !o.secrets.empty());
-        if (o.secrets.empty()) continue;
         ask(o.secrets, false);
+        const uint64_t all = asker.lastAsked();
+        pairs.push_back({&o, all, asker.ask(o.path, o.port, {}, item, pass, true)});
+        if (o.secrets.empty()) continue;
         ask({"in0", o.path + "x"}, true);
         if (o.secrets.size() > 1) ask({*o.secrets.begin()}, true);
     }
@@ -627,6 +639,21 @@ std::string disagreement(Asker& asker, const Sheet& s, Maker& make, Totals& tota
             ++(o.secrets.empty() ? totals.open : totals.covered);
             totals.inside += o.path.find('/') != std::string::npos;
         }
+    }
+    for (auto& [o, all, state] : pairs) {
+        const std::string name = o->path + "." + o->port;
+        const json &full = answers.at(all), &r = answers.at(state);
+        if (o->secrets.empty()) {
+            if (r != full) return name + ": open, and not the same: " + r.dump();
+            continue;
+        }
+        const bool hasFacts = r.contains("value") || r.contains("size") || r.contains("formats") ||
+                              r.contains("repeat") || r.contains("lift") || !r.contains("error");
+        if (hasFacts || idsIn(r) != o->secrets || !isBare({{"error", r["error"]}}))
+            return name + ": more than its state: " + r.dump();
+        if (isRefused(r) != full.contains("value") ||
+            (!isRefused(r) && r["error"]["key"] != full["error"]["key"]))
+            return name + ": another state: " + r.dump() + " for " + full.dump();
     }
     for (auto& [node, ports] : byNode) {
         const json status = asker.status(node);
@@ -737,8 +764,15 @@ void modelTests(Tally& t, const std::string& spillRoot) {
 
         for (int k = 0; k < 4 && wrong.empty(); ++k) {
             std::map<uint64_t, Output> waiting;
+            // Another value now: one that isn't refused at once ends as any request does
+            std::set<uint64_t> mayBeStale;
             for (auto& o : outputsOf(s))
-                if (o.secrets.empty() && make.oneIn(2)) waiting[asker.ask(o.path, o.port)] = o;
+                for (const bool stateOnly : {false, true}) {
+                    if (!o.secrets.empty()) continue;
+                    const uint64_t rid = asker.ask(o.path, o.port, {}, 0, 0, stateOnly);
+                    waiting[rid] = o;
+                    if (stateOnly) mayBeStale.insert(rid);
+                }
             auto edit = change(s, make);
             if (!edit) {
                 asker.answers();
@@ -755,8 +789,11 @@ void modelTests(Tally& t, const std::string& spillRoot) {
                 const Output& o = waiting.at(rid);
                 auto it = now.find(o.path + "." + o.port);
                 if (it == now.end()) continue; // inside a chain that is bypassed now
-                if (isRefused(r) == it->second.empty())
-                    fail(o.path + "." + o.port + " waited: " + r.dump());
+                if (r["outcome"] == "stale" && mayBeStale.count(rid)) continue;
+                const bool isRight = it->second.empty()
+                                         ? !isRefused(r) && !r.contains("covered")
+                                         : idsIn(r) == it->second && !r.contains("size");
+                if (!isRight) fail(o.path + "." + o.port + " waited: " + r.dump());
                 totals.turned += isRefused(r);
             }
             if (wrong.empty()) fail(disagreement(asker, s, make, totals));

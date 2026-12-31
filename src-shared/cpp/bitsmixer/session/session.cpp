@@ -489,7 +489,7 @@ void Session::write(uint64_t rid, const json& cmd, uint64_t tag) {
             if (!cmd["priority"].is_number_integer()) throw FormError("valueWrite: priority");
             rq.priority = cmd["priority"].get<int>();
         }
-        rq.shown = readShown(cmd);
+        readCoverOptions(cmd, rq);
         if (cmd.contains("item")) rq.item = count("item");
         if (cmd.contains("pass")) rq.pass = count("pass");
     }

@@ -253,8 +253,8 @@ EMSCRIPTEN_KEEPALIVE const char* bm_command(const char* text) {
     });
 }
 
-// { node, port?, offset, length, priority?, pin?, shown? } as request `rid` -> "" when it's
-// pending, else the error reply. Its answer comes from bm_take().
+// { node, port?, offset, length, priority?, pin?, shown?, runCovered? } as request `rid` -> "" when
+// it's pending, else the error reply. Its answer comes from bm_take().
 EMSCRIPTEN_KEEPALIVE const char* bm_request(double rid, const char* text) {
     const char* r = guarded([&]() -> json {
         if (!safeId(rid)) return errorReply("bad-request", "a request id is 1..2^53");
@@ -302,7 +302,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_request(double rid, const char* text) {
             if (!getU64(j, k, v)) throw bineye::bitsmixer::FormError(std::string("request: ") + k);
             (k[0] == 'i' ? rq.item : rq.pass) = v;
         }
-        rq.shown = bineye::bitsmixer::readShown(j);
+        bineye::bitsmixer::readCoverOptions(j, rq);
         rq.offset = offset;
         rq.length = length;
         auto id = static_cast<uint64_t>(rid);

@@ -660,7 +660,8 @@ struct EngineHost::Impl {
             .copy(in, "format")
             .copy(in, "item")
             .copy(in, "pass")
-            .copy(in, "shown");
+            .copy(in, "shown")
+            .copy(in, "runCovered");
         r.setU("offset", offset)
             .setU("length", length)
             .setU("region", region)
