@@ -78,12 +78,16 @@ export function parseRecord(text: string): BackupRecord | null {
   if (typeof r.size !== 'number' || !Number.isSafeInteger(r.size) || r.size < 0) return null;
   if (typeof r.gen !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(r.gen)) return null;
   const { uri, pid } = (r.open ?? {}) as Record<string, unknown>;
-  return {
-    ...{ kind: RECORD_KIND, version: 1, side: r.side, size: r.size, gen: r.gen },
-    ...(typeof uri === 'string' && Number.isSafeInteger(pid)
-      ? { open: { uri, pid: pid as number } }
-      : {}),
+  const record: BackupRecord = {
+    kind: RECORD_KIND,
+    version: 1,
+    side: r.side,
+    size: r.size,
+    gen: r.gen,
   };
+  if (typeof uri === 'string' && typeof pid === 'number' && Number.isSafeInteger(pid))
+    record.open = { uri, pid };
+  return record;
 }
 
 /** The record in `file` and its side file's path; null when the file isn't a record */

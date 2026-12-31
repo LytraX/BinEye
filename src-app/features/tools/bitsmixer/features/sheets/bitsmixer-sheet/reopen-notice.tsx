@@ -1,8 +1,8 @@
 /**
- * The session's document didn't reopen at start, or VS Code's editor can't open its file: the sheet says why, in words, and waits for the
- * user. Retry (after the cause is undone), for a file of the desktop Locate… (where it went) and
- * Open the unsaved edits (from the working copy, when there are any), for edits that can't be read
- * Open without them (asking first), or New sheet, which drops the
+ * The session's document didn't reopen at start, or VS Code's editor can't open its file: the sheet
+ * says why, in words, and waits for the user. Retry (after the cause is undone), for a file of the
+ * desktop Locate… (where it went) and Open the unsaved edits (from the working copy, when there are
+ * any), for edits that can't be read Open without them (asking first), or New sheet, which drops the
  * old record (asking first when unsaved edits would go). Until then the sheet is covered: nothing
  * typed into an empty sheet in its place could be kept. VS Code's editor has one document, so it
  * offers Retry alone, and Open without them.
