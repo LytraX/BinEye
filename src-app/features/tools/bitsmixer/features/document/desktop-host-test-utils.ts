@@ -395,5 +395,5 @@ export function resetDesktopHost(): void {
   writes.mockClear();
   adopted = false;
   Object.assign(calls, { made: 0, at: 0, seen: () => undefined });
-  waste.bytes = 0;
+  Object.assign(waste, { bytes: 0, of: 1_000_000 });
 }

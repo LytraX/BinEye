@@ -71,8 +71,8 @@ export const compaction: { during: ((watch?: BmDocCompactWatch) => unknown) | nu
   during: null,
 };
 
-/** What a file has in it that nothing uses */
-export const waste = { bytes: 0 };
+/** What a file has in it that nothing uses, and its size */
+export const waste = { bytes: 0, of: 1_000_000 };
 
 interface SaveSpec {
   manifest: string;
@@ -207,7 +207,7 @@ export function documentsOver(files: {
       docInfo: (doc: string) =>
         Promise.resolve({
           entries: infoOf(containerOf(contentOf(doc)).entries),
-          fileSize: 1000,
+          fileSize: waste.of,
           dead: waste.bytes,
         }),
       docClose: (doc: string, _letGo = false) => {

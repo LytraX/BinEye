@@ -76,11 +76,12 @@ const isAnew = () => ops.some(({ op }) => op === 'saveCommit');
 const beside = () => [...disk.files.keys()].filter(name => name.endsWith('.part'));
 
 it.each([
-  ['a little', 200, false],
-  ['too much', 251, true],
+  ['a little', 200_000, false],
+  ['too much', 251_000, true],
+  ['too much of a small file, but little', 60_000, false, 100_000],
   ['too much of a large file', 300 * 1024 * 1024, true],
-])('with %s in the file that nothing uses', async (_, dead, anew) => {
-  waste.bytes = dead;
+])('with %s in the file that nothing uses', async (_, dead, anew, of = 1_000_000) => {
+  Object.assign(waste, { bytes: dead, of });
   await doc.save();
   expect(isAnew()).toBe(anew);
   expect(nodesInFile()).toBe(1);
@@ -141,7 +142,7 @@ describe('a file that nothing can take the place of is appended to', () => {
       () => void jest.spyOn(client, 'docCompact').mockRejectedValue(new Error('no room')),
     ],
   ])('%s', async (_, happens) => {
-    waste.bytes = 900;
+    waste.bytes = 900_000;
     happens();
     await doc.save();
     expect(nodesInFile()).toBe(1);
@@ -165,7 +166,7 @@ describe('a file that nothing can take the place of is appended to', () => {
   });
 
   it('but never when it has lost its name meanwhile', async () => {
-    waste.bytes = 900;
+    waste.bytes = 900_000;
     compaction.during = () => {
       compaction.during = null;
       changeOutside(FILE, 'another program’s');
@@ -180,7 +181,7 @@ describe('a file that nothing can take the place of is appended to', () => {
 
 it('cancelled, the file and the changes are as they were', async () => {
   const before = disk.files.get(FILE);
-  waste.bytes = 900;
+  waste.bytes = 900_000;
   let time = 0;
   jest.spyOn(performance, 'now').mockImplementation(() => (time += SHOW_PROGRESS_MS));
   compaction.during = () => useDocStore.getState().progress?.cancel?.();
@@ -196,7 +197,7 @@ it('cancelled, the file and the changes are as they were', async () => {
 });
 
 it('killed before any step, the next start has every change', async () => {
-  waste.bytes = 900;
+  waste.bytes = 900_000;
   let nodes = 1;
   let isReached = true;
   for (let at = 1; isReached; at++) {
@@ -223,7 +224,7 @@ it('killed before any step, the next start has every change', async () => {
 });
 
 it('whichever step fails, the save is done or its changes wait', async () => {
-  waste.bytes = 900;
+  waste.bytes = 900_000;
   let failures = 0;
   for (let at = 1, nodes = 1, isReached = true; isReached; at++, nodes++) {
     Object.assign(calls, { made: 0, at });

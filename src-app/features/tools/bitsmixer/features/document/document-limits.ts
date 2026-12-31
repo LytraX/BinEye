@@ -21,3 +21,8 @@ export const LONG_SAVE_BYTES = 256 * 1024 * 1024;
 /** A container whose dead space passes either is compacted (5.2) */
 export const DEAD_RATIO = 0.25;
 export const DEAD_MAX = 256 * 1024 * 1024;
+/**
+ * A Save appends whatever the share is up to here: in a small document each manifest is more than the
+ * ratio, and writing the file anew takes the disk's flushes several times as long
+ */
+export const DEAD_MIN = 64 * 1024;

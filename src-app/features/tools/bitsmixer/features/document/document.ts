@@ -194,6 +194,7 @@ import {
 } from './manifest-parts';
 import {
   DEAD_MAX,
+  DEAD_MIN,
   DEAD_RATIO,
   LONG_SAVE_BYTES,
   PERSIST_DELAY_MS,
@@ -2826,10 +2827,8 @@ export class Documents {
     const names = entries.map(({ name }) => name);
     const gone = new Set(unreferencedEntries(names, this.current('all', 'save').manifest));
     const old = entries.filter(({ name }) => name === 'manifest.json' || gone.has(name));
-    return isWasteful(
-      old.reduce((sum, { size }) => sum + size, dead),
-      fileSize
-    );
+    const unused = old.reduce((sum, { size }) => sum + size, dead);
+    return unused > DEAD_MIN && isWasteful(unused, fileSize);
   }
 
   /**
