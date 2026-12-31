@@ -60,6 +60,10 @@ export interface StandIn {
   values?: Record<string, StandInValue>;
   /** What every other output gives; without it, asking for one fails the test */
   otherValues?: StandInValue;
+  /** The secrets' nodes that an output is made with, by `node:port` */
+  covered?: Record<string, readonly string[]>;
+  /** The environment's variables; null for one that isn't text */
+  environment?: Record<string, string | null>;
   /** What the engine's format detection finds in a node's output, by `node:port` */
   formats?: Record<string, object>;
   /** The nodes that stopped at a limit */
@@ -138,6 +142,8 @@ export interface StandInLog {
   stderr: string;
   /** The output whose bytes were written to stdout */
   raw?: string;
+  /** The environment variables asked for */
+  environment: string[];
   deadline?: number;
   /** Every deadline that was set, in order */
   limits: number[];
@@ -178,6 +184,7 @@ export function installHost(given: StandIn): StandInLog {
     held: new Map<string, number>(),
     heard: [],
     digests: [],
+    environment: [],
     change: (path, content) =>
       files.set(path, typeof content === 'string' ? encoder.encode(content) : content),
     remove: path => files.delete(path),
@@ -235,6 +242,20 @@ export function installHost(given: StandIn): StandInLog {
       at += part.length;
     }
     return all;
+  };
+  /** The engine's refusal of a value made with a secret that isn't shown; null for any other */
+  const coveredReply = (
+    node: string,
+    port: string,
+    shown: readonly string[] = [],
+    runCovered: boolean
+  ): string | null => {
+    const covered = given.covered?.[`${node}:${port}`] ?? [];
+    if (covered.every(secret => !guard && shown.includes(secret))) return null;
+    const value = given.values?.[`${node}:${port}`];
+    const own = runCovered && typeof value === 'object' && 'key' in value ? value : undefined;
+    const error = own ?? { key: 'engine.errors.covered', values: {}, node };
+    return JSON.stringify({ ok: true, outcome: 'error', state: 'error', error, covered });
   };
   const host: HeadlessHost = {
     platform: given.platform ?? 'posix',
@@ -312,8 +333,10 @@ export function installHost(given: StandIn): StandInLog {
     write(stream, text) {
       log[stream] += text;
     },
-    writeValue(node, port) {
+    writeValue(node, port, shown) {
       log.raw = `${node}:${port}`;
+      const refused = coveredReply(node, port, shown, false);
+      if (refused) return refused;
       return JSON.stringify(given.writes ?? { ok: true, outcome: 'value' });
     },
     isTerminal: () => given.terminal ?? false,
@@ -339,8 +362,8 @@ export function installHost(given: StandIn): StandInLog {
       outputs.get(output)?.parts.push(new Uint8Array(Buffer.from(base64, 'base64')));
       return null;
     },
-    writeOutputValue(output, node, port) {
-      const { reply, bytes } = host.window(node, port, 0, Number.MAX_SAFE_INTEGER);
+    writeOutputValue(output, node, port, shown) {
+      const { reply, bytes } = host.window(node, port, 0, Number.MAX_SAFE_INTEGER, shown);
       if (given.writeFails)
         return JSON.stringify({ ...JSON.parse(reply), failure: given.writeFails });
       outputs.get(output)?.parts.push(new Uint8Array(bytes));
@@ -389,6 +412,13 @@ export function installHost(given: StandIn): StandInLog {
     },
     listen(heard) {
       listener = heard;
+    },
+    environment(name) {
+      if (guard) throw new Error('a server reads no environment variable');
+      log.environment.push(name);
+      const value = given.environment?.[name];
+      if (value === undefined) return null;
+      return value === null ? { error: 'notText' } : { value };
     },
     fileStamp: path => {
       const file = files.get(path);
@@ -494,7 +524,7 @@ export function installHost(given: StandIn): StandInLog {
             }
       );
     },
-    window(node, port, offset, length) {
+    window(node, port, offset, length, shown, runCovered = false) {
       const id = `${node}:${port}`;
       log.windows.push({ port: id, offset, length });
       const kept: string[] = [];
@@ -523,6 +553,8 @@ export function installHost(given: StandIn): StandInLog {
           bytes: bufferOf(sum.subarray(offset, offset + length)),
         };
       }
+      const refused = coveredReply(node, port, shown, runCovered);
+      if (refused) return { reply: refused, bytes: new ArrayBuffer(0) };
       const value = given.values?.[id] ?? given.otherValues;
       if (!value) throw new Error(`the test gives ${id} no value`);
       if (typeof value === 'object' && 'refused' in value)

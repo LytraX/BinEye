@@ -27,6 +27,7 @@ import {
   type RecordSummary,
   type RunError,
 } from '../output';
+import { CoveredValue, engineWindow, isCoveredKey, type Cover } from './engine-window';
 
 /** The most of a value that is printed */
 export const VALUE_MAX = 64 * 1024;
@@ -55,11 +56,12 @@ interface Piece {
   formats?: FormatDetection;
 }
 
-function piece({ node, port }: Port, offset: number, length: number): Piece {
-  const { reply: json, bytes } = bineyeHost.window(node, port, offset, length);
+function piece({ node, port }: Port, offset: number, length: number, cover?: Cover): Piece {
+  const { reply: json, bytes } = engineWindow(node, port, offset, length, cover);
   const reply = JSON.parse(json) as Omit<BmPieceReply, 'outcome'> & { outcome?: string };
   if (reply.outcome === 'outOfTime') throw new ValueError(OUT_OF_TIME);
   if (reply.outcome === 'waiting') throw new NeedsPage(`${node} waits for a page`);
+  if (isCoveredKey(reply.error?.key)) throw new CoveredValue(reply.covered ?? []);
   if (!reply.ok || reply.outcome !== 'value')
     throw new ValueError(runError(reply.error ?? ({ code: reply.outcome } as EngineError), node));
   const size = reply.size ?? -1;
@@ -85,10 +87,10 @@ interface OpenValue {
  */
 export const PAST_END = Number.MAX_SAFE_INTEGER - 1;
 
-function openValue(port: Port, headSize: number): OpenValue {
-  const first = piece(port, 0, headSize);
+function openValue(port: Port, headSize: number, cover?: Cover): OpenValue {
+  const first = piece(port, 0, headSize, cover);
   // A value still being made gives its first bytes before its size, and may yet fail
-  const whole = first.size === null ? piece(port, PAST_END, PAST_END) : first;
+  const whole = first.size === null ? piece(port, PAST_END, PAST_END, cover) : first;
   const formats = whole.formats ?? first.formats;
   return {
     size: whole.size ?? first.bytes.length,
@@ -101,9 +103,13 @@ function openValue(port: Port, headSize: number): OpenValue {
   };
 }
 
-/** Waits for a value to be there whole; throws what stops it */
+/** Waits for a value to be there whole; throws what stops it. A covered one is there too */
 export function settleValue(port: Port): void {
-  openValue(port, 1);
+  try {
+    openValue(port, 1, { runCovered: true });
+  } catch (error) {
+    if (!(error instanceof CoveredValue)) throw error;
+  }
 }
 
 const decoder = new TextDecoder('utf-8', { ignoreBOM: true });

@@ -7,8 +7,10 @@ import {
   failureWords,
   rowLine,
   rowTypes,
+  type RowFacts,
   type Typing,
 } from '../../tools/bitsmixer/check/check-words';
+import type { BmRequestOptions } from '../../tools/bitsmixer/client/types';
 import { readRowFacts } from '../../tools/bitsmixer/check/row-facts';
 import { rowResult, type RowFinal } from '../../tools/bitsmixer/check/row-result';
 import {
@@ -66,9 +68,10 @@ import { nodeFields } from '../host';
 import { localeNumber } from '../intl';
 import { jsonInteger, type CheckRowOutcome, type RunError, type RunOutput } from '../output';
 import { checkRowText } from '../output-text';
-import { say } from '../texts';
+import { listWords, say } from '../texts';
 import { headlessClient } from './client';
 import { VALUE_MAX } from './engine-value';
+import { CoveredValue, isCoveredKey } from './engine-window';
 import { engineEndOf, outputTypeOf } from './specs';
 
 const t = say as unknown as Tr;
@@ -90,11 +93,12 @@ function errorOf(e: BmError): RunError {
   };
 }
 
-/** An answer, or the error that stopped it; the program's own stops go on up */
+/** An answer, or the error that stopped it; a covered value and the program's own stops go on up */
 async function orError(answer: () => Promise<ViewAnswer>): Promise<ViewAnswer> {
   try {
     return await answer();
   } catch (e) {
+    if (e instanceof BmError && isCoveredKey(e.key)) throw new CoveredValue(e.covered ?? []);
     if (e instanceof BmError) return { error: errorOf(e) };
     throw e;
   }
@@ -127,13 +131,22 @@ export function notWired(
 
 // ---- Check -------------------------------------------------------------------------------------
 
-/** The last op's value of a row, or the error that stopped it */
-async function rowFinal(node: string, port: string): Promise<RowFinal> {
-  try {
-    const { bytes } = await headlessClient().request(node, port, 0, 1).result;
+const COVERED_FACTS: RowFacts = { covered: true };
+
+/**
+ * The last op's value of a row, or the error that stopped it. A covered row says whether it passed
+ * and no more: its error comes without values, as the secrets are shown for a pass or a fail alone
+ */
+async function rowFinal(node: string, port: string, secrets: readonly string[]): Promise<RowFinal> {
+  const read = async (options: BmRequestOptions) => {
+    const { bytes } = await headlessClient().request(node, port, 0, 1, options).result;
     return { head: bytes };
+  };
+  try {
+    return await read({ runCovered: true });
   } catch (e) {
     if (!(e instanceof BmError) || !e.key) throw e;
+    if (isCoveredKey(e.key)) return read({ shown: secrets });
     return {
       head: new Uint8Array(),
       error: { key: e.key, values: e.values ?? {}, node: e.node },
@@ -144,15 +157,17 @@ async function rowFinal(node: string, port: string): Promise<RowFinal> {
 export function checkAnswer(
   sheet: ReadSheet,
   view: CheckMonitorNode,
-  graph: CheckGraph | undefined
+  graph: CheckGraph | undefined,
+  secrets: readonly string[]
 ): Promise<ViewAnswer> {
-  return orError(() => checkRows(sheet, view, graph));
+  return orError(() => checkRows(sheet, view, graph, secrets));
 }
 
 async function checkRows(
   sheet: ReadSheet,
   view: CheckMonitorNode,
-  graph: CheckGraph | undefined
+  graph: CheckGraph | undefined,
+  secrets: readonly string[]
 ): Promise<ViewAnswer> {
   const types = new Map(
     view.inputs.map(letter => {
@@ -167,7 +182,7 @@ async function checkRows(
     const ends = graph?.rows.get(row.id);
     const why = graph?.notChecked.get(row.id);
     const info = { ...(ends ? { ends } : {}), ...(why ? { why } : {}) };
-    const final = ends && !why ? await rowFinal(ends.final, ends.finalPort) : undefined;
+    const final = ends && !why ? await rowFinal(ends.final, ends.finalPort, secrets) : undefined;
     const result = rowResult(t, view.id, row, info, final, false);
     let reason = result.line ?? undefined;
     if (result.state === 'failed' && !result.error && ends) {
@@ -175,7 +190,7 @@ async function checkRows(
       // Facts the engine refuses leave the row with its result line, as the view shows it
       const facts = await readRowFacts(headlessClient(), view.id, row, ends, subject).catch(
         (e: unknown) => {
-          if (e instanceof BmError) return null;
+          if (e instanceof BmError) return isCoveredKey(e.key) ? COVERED_FACTS : null;
           throw e;
         }
       );
@@ -274,15 +289,11 @@ async function exactness(
     ...(view.ignoreCase ? (['case'] as const) : []),
   ];
   if (!ignored.length) return { exact: true };
-  const list = (words: string[]) => {
-    const last = words.pop() ?? '';
-    return words.length ? say('cli.diff.and', { list: words.join(', '), last }) : last;
-  };
   const what = (kinds: readonly Ignored[]) =>
-    list(kinds.map(kind => say(`cli.diff.ignored.${kind}`)));
+    listWords(kinds.map(kind => say(`cli.diff.ignored.${kind}`)));
   const advice = (kinds: readonly Ignored[]) => {
     const options = (on: boolean) =>
-      list(
+      listWords(
         kinds.filter(kind => OPTION[kind].on === on).map(kind => t(`${DIFF}.${OPTION[kind].key}`))
       );
     const [on, off] = [options(true), options(false)];
@@ -307,7 +318,7 @@ async function exactness(
         : say('cli.diff.found.someEndings');
   const note = say(f.same ? 'cli.diff.sameNotExact' : 'cli.diff.notExact', {
     what: what(found),
-    found: list(found.map(foundText)),
+    found: listWords(found.map(foundText)),
     advice: advice(found),
   });
   return { exact: false, note };
