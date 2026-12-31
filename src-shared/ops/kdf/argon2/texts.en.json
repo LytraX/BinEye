@@ -1,0 +1,65 @@
+{
+  "title": "Argon2",
+  "description": "Argon2 (RFC 9106), version 1.3: a key or a password hash from a password and a salt, each guess costing memory as well as time. Argon2id is the one to choose when nothing else is asked for; Argon2i and Argon2d are there too. The memory must fit in the run's memory budget. The lanes are run one after another, which changes the time and never the result. Encoded is the text password stores keep ($argon2id$v=19$m=65536,t=3,p=4$salt$hash): it has the settings, the salt and the hash, but not the secret or the associated data. Argon2 verify checks a password against it. A long run shows its progress and can be cancelled.",
+  "ports": {
+    "in": {
+      "label": "Password",
+      "tooltip": "The password's bytes (a text as its UTF-8 bytes)"
+    },
+    "out": {
+      "label": "Key",
+      "tooltip": "Length bytes"
+    },
+    "encoded": {
+      "label": "Encoded",
+      "tooltip": "The settings, the salt and the hash as one text, as password stores keep it"
+    }
+  },
+  "params": {
+    "variant": {
+      "label": "Variant",
+      "tooltip": "Argon2id for passwords and keys; Argon2i and Argon2d for data that was made with them",
+      "values": {
+        "argon2id": "Argon2id",
+        "argon2i": "Argon2i",
+        "argon2d": "Argon2d"
+      }
+    },
+    "salt": {
+      "label": "Salt",
+      "tooltip": "Random bytes stored with the key, 16 as a rule; any length is taken. It can be wired from another node"
+    },
+    "memory": {
+      "label": "Memory (KiB)",
+      "tooltip": "In KiB: 65,536 is 64 MiB (the default). At least 8 for each lane. It can be wired from another node"
+    },
+    "passes": {
+      "label": "Passes",
+      "tooltip": "How often the memory is gone through (3 by default). It can be wired from another node"
+    },
+    "lanes": {
+      "label": "Lanes",
+      "tooltip": "The parallelism, run one after another here (4 by default). It can be wired from another node"
+    },
+    "length": {
+      "label": "Length",
+      "tooltip": "The key's size in bytes, 4 to 1,048,576. It can be wired from another node"
+    },
+    "secret": {
+      "label": "Secret",
+      "tooltip": "RFC 9106's secret value K, kept apart from the stored hashes (a pepper). Empty for none. It can be wired from another node"
+    },
+    "associated": {
+      "label": "Associated data",
+      "tooltip": "RFC 9106's associated data X, which goes into the hash. Empty for none. It can be wired from another node"
+    }
+  },
+  "errors": {
+    "memoryLow": "Memory is {{memory}} KiB, and {{lanes}} lanes need at least {{least}} KiB (8 for each)",
+    "memory": "Argon2 needs {{needed}} of memory, more than the run's memory budget of {{budget}}: lower Memory, or raise the budget"
+  },
+  "examples": {
+    "rfc-9106": "RFC 9106's own values for Argon2id, with a secret and associated data.",
+    "encoded": "Encoded holds the variant, the settings and the salt beside the hash, so a store needs nothing else to check a password."
+  }
+}

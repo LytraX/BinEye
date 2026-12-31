@@ -99,7 +99,7 @@
     "payloadNotJson": "The payload isn't JSON",
     "badTime": "Time takes an ISO 8601 date and time with Z or an offset (2026-12-07T09:14:03Z), or Unix seconds",
     "keyPem": "The PEM can't be read as a key",
-    "keyPemEncrypted": "The private key is encrypted: decrypt it first",
+    "keyPemEncrypted": "The private key is encrypted: Open key opens it with its password",
     "keyPemNone": "The PEM holds no public key, certificate or private key ({{labels}})",
     "keyNotPem": "The key isn't a PEM: it has no -----BEGIN line",
     "keyNotJwk": "The key isn't a JWK or a JWK Set: a JSON object with kty, or with a list of keys",

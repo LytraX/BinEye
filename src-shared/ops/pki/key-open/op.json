@@ -1,0 +1,75 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "pki.key.open",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "pki",
+  "aliases": [
+    "open key",
+    "encrypted private key",
+    "decrypt private key",
+    "private key password",
+    "passphrase",
+    "remove passphrase",
+    "pkcs8",
+    "pkcs #8",
+    "pkcs5",
+    "pbes2",
+    "pbes1",
+    "encrypted pem",
+    "dek-info",
+    "proc-type",
+    ".key",
+    "openssl pkcs8",
+    "openssl rsa"
+  ],
+  "since": "4.5.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "pem",
+      "type": "text"
+    },
+    {
+      "id": "der",
+      "type": "bytes"
+    },
+    {
+      "id": "info",
+      "type": "record",
+      "ownBytes": true
+    }
+  ],
+  "params": [
+    {
+      "id": "password",
+      "type": "text",
+      "lines": false,
+      "default": "",
+      "control": "text",
+      "port": {
+        "type": "text"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 1048576
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

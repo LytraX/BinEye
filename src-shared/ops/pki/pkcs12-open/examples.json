@@ -1,0 +1,99 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "key-and-certificate",
+      "source": ".NET on Windows",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "308203e7020103308203a306092a864886f70d010701a0820394048203903082038c3082016d06092a864886f70d010701a082015e0482015a3082015630820152060b2a864886f70d010c0a0102a081cc3081c9301c060a2a864886f70d010c0103300e0408f9ca1fb01a17489a020207d00481a883340c69c5ec53d80987178b4dc9053df62ee0a713d35f29cda787acbea325501d955064c46715f7164ec0e79695043ab717df03ffb620e59d4cd45cc670758a07012215a4b2213011ff5f647c20efed36d7841364f92f38dcd24389d9a191e63b12a48c737c3435c1e229e520e96aa2b75685c9ff8be9b18baae792cccdb58dfbb6eec6d6388f29ce346fe34c4c4561647733cb48251928ae5e22a17ded15604794927991110b413174301306092a864886f70d0109153106040401000000305d06092b060104018237110131501e4e004d006900630072006f0073006f0066007400200053006f0066007400770061007200650020004b00650079002000530074006f0072006100670065002000500072006f007600690064006500723082021706092a864886f70d010706a082020830820204020100308201fd06092a864886f70d010701301c060a2a864886f70d010c0103300e04087b93368c93388e08020207d0808201d09333d323dcfa615f9fa58107666b4a7132bd604414ad33401587fbda893542cd06f16f85a4ae60e75e366a4f97de605a55085d74485d7ac317e80f2e0f28413b3a4efbaf8b8850bb0f32ebea763a3f30c3c66e56621cb6da2f8287d8aefa62b3b5446caab5979b474be1e0448a7c8194d83a283a6465636299ec4d0190f5c981ac489d55841604cbcb7c9a105e3991bddd57330dc15ae993e0f252f402f9d09cc51084f08b61b04e0402a517cef8ec46e012380963bc08258c8aa84eb0a8a4652baefbd04979fe4337fc0f45f813d9fc29d7e1b5fac7d1f574ed6c30c3220f3ef983923e6cb29d5a6a45a3ffa6071625e45129ec254ce773361a047fa6c17315818c95914c58474986bb5afff2944a2837b6bd4625b1784ddc0f04b6f5a1f537f7e9f4d50e7c791b01551c5be5917877345840d5940f2d87bab0d11c4a930eaaee180e39f7d7b52e827ee10ae23dd75044d3dd15ea43cecd757f9657a6c4d813f9c6331d6e5f3ca6b9e7f29f1ebb135d7d8674c42d344106440dc0813a355cd29f926bb3bd15264fa9a91b117480a69dbbc5b8b8a9d10902b2baa961f10677dec2095c77e63dd963acada713ef66f46299d1e4e40a85849dc2d524281913d9a106e0a93d9423076b45403fa1160bdfdb303b301f300706052b0e03021a0414a2559ecba734117fe2b3c863d53c0b210844ecab04148f2a1db20e8d7633dfe7e72abd66cd3dfe2b0de9020207d0"
+            }
+          },
+          "password": {
+            "type": "input",
+            "value": {
+              "text": "test-passphrase-not-a-secret",
+              "valueType": "text"
+            }
+          },
+          "open": {
+            "type": "op",
+            "op": "pki.pkcs12.open",
+            "opVersion": 1
+          },
+          "ofKey": {
+            "type": "op",
+            "op": "pki.key.public",
+            "opVersion": 1
+          },
+          "ofCertificate": {
+            "type": "op",
+            "op": "pki.key.public",
+            "opVersion": 1
+          },
+          "same": {
+            "type": "op",
+            "op": "bytes.test.equal",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "open.in"
+          },
+          {
+            "from": "password.out",
+            "to": "open.password"
+          },
+          {
+            "from": "open.key",
+            "to": "ofKey.in"
+          },
+          {
+            "from": "open.certificates",
+            "to": "ofCertificate.in"
+          },
+          {
+            "from": "ofKey.der",
+            "to": "same.a"
+          },
+          {
+            "from": "ofCertificate.der",
+            "to": "same.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The key's public key",
+          "request": {
+            "node": "ofKey",
+            "port": "der"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "3059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+            }
+          }
+        },
+        {
+          "name": "The certificate has the same",
+          "request": {
+            "node": "same"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

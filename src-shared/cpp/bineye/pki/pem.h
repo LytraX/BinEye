@@ -13,7 +13,7 @@
 // - **Strict where the bytes are:** Base64's alphabet, padding only at the block's end, and whole
 //   groups of four characters, each refused with its line.
 // - A block's encryption is read (its label ENCRYPTED PRIVATE KEY, or a Proc-Type header saying
-//   ENCRYPTED), never undone: no op takes a passphrase.
+//   ENCRYPTED), never undone here: Open key does that (ops/pki/password.h).
 #include "pki/error.h"
 
 #include <cstddef>

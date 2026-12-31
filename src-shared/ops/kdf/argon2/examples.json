@@ -1,0 +1,114 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "rfc-9106",
+      "source": "RFC 9106 section 5.3",
+      "graph": {
+        "nodes": {
+          "password": {
+            "type": "input",
+            "value": {
+              "hex": "0101010101010101010101010101010101010101010101010101010101010101",
+              "valueType": "bytes"
+            }
+          },
+          "key": {
+            "type": "op",
+            "op": "kdf.argon2.derive",
+            "opVersion": 1,
+            "params": {
+              "salt": {
+                "hex": "02020202020202020202020202020202"
+              },
+              "memory": 32,
+              "secret": {
+                "hex": "0303030303030303"
+              },
+              "associated": {
+                "hex": "040404040404040404040404"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "password.out",
+            "to": "key.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Key",
+          "request": {
+            "node": "key"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "encoded",
+      "source": "OpenSSL's openssl kdf",
+      "graph": {
+        "nodes": {
+          "password": {
+            "type": "input",
+            "value": {
+              "text": "correct horse battery staple",
+              "valueType": "text"
+            }
+          },
+          "salt": {
+            "type": "input",
+            "value": {
+              "text": "0123456789abcdef",
+              "valueType": "text"
+            }
+          },
+          "key": {
+            "type": "op",
+            "op": "kdf.argon2.derive",
+            "opVersion": 1,
+            "params": {
+              "memory": 1024,
+              "passes": 2,
+              "lanes": 1
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "password.out",
+            "to": "key.in"
+          },
+          {
+            "from": "salt.out",
+            "to": "key.salt"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Encoded",
+          "request": {
+            "node": "key",
+            "port": "encoded"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "$argon2id$v=19$m=1024,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$lJAvJLp4BtcmmSKsJhfE7j/mz0i66bt6kndBqHr70hg"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

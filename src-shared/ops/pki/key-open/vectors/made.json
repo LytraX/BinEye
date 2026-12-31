@@ -1,0 +1,2310 @@
+{
+  "source": "Made by scripts/bitsmixer/key-files-oracle.py: files written by OpenSSL's command line and by Windows' ssh-keygen, and some built by the script with Python's hashlib and openssl enc; each key as public-key/vectors has it",
+  "made": true,
+  "cases": [
+    {
+      "name": "PBES2, AES-256, HMAC-SHA-256: openssl pkcs8's default",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pbes2-aes256.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b02010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-256"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "f9639d8838bf0694c126f534844c4c96"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PBES2, AES-128, HMAC-SHA-1 left out as the default, DER",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pbes2-aes128-sha1.der"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b02010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-1"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "54adc7f5913c274250b6ad369e0c1ba9"],
+                    ["cipher", "AES-128-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PBES2, AES-192, HMAC-SHA-512",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pbes2-aes192-sha512.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-512"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "85ea42e86536c9f386f3bbe18f36e43f"],
+                    ["cipher", "AES-192-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PBES2, 3DES",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pbes2-des3.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-256"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "1f5509de122189e3c7d085d4589da1c6"],
+                    ["cipher", "3DES-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "600,000 iterations",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pbes2-600000.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-256"],
+                    [
+                      "iterations",
+                      {
+                        "number": "600000"
+                      }
+                    ],
+                    ["salt", "ca998b5174b6b5ae2ecc3422f81331c5"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "2,000,000 iterations",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pbes2-2000000.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-256"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2000000"
+                      }
+                    ],
+                    ["salt", "dde868afd02f1597651cca54c4042e70"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a password past ASCII",
+      "params": {
+        "password": "δοκιμή-κωδικός"
+      },
+      "in": {
+        "in": {
+          "file": "pbes2-greek.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-256"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "1fcfd526661514a190d740c1002a4a15"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "scrypt, N 16,384, r 8, p 1: openssl pkcs8 -scrypt's default",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "scrypt.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b02010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "scrypt"],
+                    [
+                      "n",
+                      {
+                        "number": "16384"
+                      }
+                    ],
+                    [
+                      "r",
+                      {
+                        "number": "8"
+                      }
+                    ],
+                    [
+                      "p",
+                      {
+                        "number": "1"
+                      }
+                    ],
+                    ["salt", "4a01bfc8c83cb3a6eebc69dced0edef4"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "scrypt, N 1,024, r 4, p 2",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "scrypt-small.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "scrypt"],
+                    [
+                      "n",
+                      {
+                        "number": "1024"
+                      }
+                    ],
+                    [
+                      "r",
+                      {
+                        "number": "4"
+                      }
+                    ],
+                    [
+                      "p",
+                      {
+                        "number": "2"
+                      }
+                    ],
+                    ["salt", "c82ab0fc56ea1f968da90ef0b7121b8f"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PBES1, MD5 and DES",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pbes1-md5-des.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b02010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "pbeWithMD5AndDES-CBC"],
+                    ["kdf", "PBKDF1"],
+                    ["hash", "MD5"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "acf44494aa1092cd"],
+                    ["cipher", "DES-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PBES1, SHA-1 and DES",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pbes1-sha1-des.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "pbeWithSHA1AndDES-CBC"],
+                    ["kdf", "PBKDF1"],
+                    ["hash", "SHA-1"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "7f993fcb062782e8"],
+                    ["cipher", "DES-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PKCS #12's scheme with 3DES",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pkcs12-3des.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b02010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                    ["kdf", "PKCS #12 KDF"],
+                    ["hash", "SHA-1"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "2a8e0f8fcb192fe7"],
+                    ["cipher", "3DES-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PKCS #12's scheme with 3DES of two keys",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pkcs12-2des.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "pbeWithSHA1And2-KeyTripleDES-CBC"],
+                    ["kdf", "PKCS #12 KDF"],
+                    ["hash", "SHA-1"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "ffc4bcd7a42c36d6"],
+                    ["cipher", "3DES-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PKCS #12's scheme with RC2-128",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pkcs12-rc2-128.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "pbeWithSHA1And128BitRC2-CBC"],
+                    ["kdf", "PKCS #12 KDF"],
+                    ["hash", "SHA-1"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "6743ec4365f6e49c"],
+                    ["cipher", "RC2-128-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PKCS #12's scheme with RC2-40",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pkcs12-rc2-40.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b02010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "pbeWithSHA1And40BitRC2-CBC"],
+                    ["kdf", "PKCS #12 KDF"],
+                    ["hash", "SHA-1"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "250c567d106b609f"],
+                    ["cipher", "RC2-40-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "RSA PRIVATE KEY, AES-256",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "rsa-aes256.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAzwBktI+QhpZZcfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMS\nlzHRs4ApQUWxJo7l5rMK8KfBI7p/6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVs\naKB9zXHk74hnP0K82kumc2UhAQhujLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5\nvj+96IX+Surl8ipqvNWr9yu3ri1GFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da\n1UOlCIp7e0wktLz04VLPgvbcx1aW4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iy\nqxm6AKLfieOEGTpKHWMc5B5HMBArcYqZV8mD1wIDAQABAoH/NYvkgQmFrqBSSg1y\noOBJvoHK1rSMX6+purARemdV9NrIUcgkXE1qYz1uiwIm0Sfs+06qokDC0dCJDUJ8\nNnPOG8GX/ZHFtfJf30pCwXJYcFXQRFD4K9+RHSIgT2RO3yrWITAbM/dmyxZ/uzp9\nVy5Zix7X7NFoBNlMIY1RqGtCGPt3ZYqNwE/RWx3oyy9uB80GW80ZjnEYTkuNPFUs\n2QhXkId6k0gnu8XuAHkXEdC5xux6bPFYWBxCKBxNX/tHGqPCABhSKZDPyyrrzO95\nh9dqlZJUJy+PhT7InTUaQHwBgzOQaa9Ku39QmNF7FrqIZFQZNJDxO+AHOE3n/eSD\nedKBAoGBAPI1RoO6ufDEJoBwZERL5YIg1JRbzKdclbQX8vm/eOIWc3Jm6HWt5Unw\nEfoPgIrF3NTOVou5FJljx9t9u8v21iAgMPiU0anla6BFxasGK/msycTCzB+77Qem\nfdWS7PFNtCWwc7bpehyj5KvSLLvNPyFUMDouHRc7apTzjKNGAF2HAoGBANrJ50nu\nIvUVl5f4qCE+uD0KNQLlTfEUYSQhUOUgYRqBZLWBMvUdxqZ9Q+Oa325Qajrw7IqQ\nizZsWp9m/YBbbc7YCWcd1PoVipASVabvN/mK+wmGOiA5vXEtMYO3M9I4UjmgDbEf\npXILegkftasNYFnWF68Uxwvv7NTrAuFQ6rsxAoGBAJXQgDpQ0FxtZ4dAfbSE4YQ4\n/GR7172ZlfucaK00Uvg9fNFBd/36Pv4Z4XS0DAVKV8rFimDIbUZnoqJQRk3l8xJR\n9xh7LKiTAJxVK+waWC8KQo9TEmF6oyV9RQ5K4AZt0sURPLHh/qcidPoWeZb8YFUk\nNuR1y4aoOMfDUbVYQjeXAoGBAINc2J7d+WU3yqY3aRNU6h/UIhIUBaErAExGKKD5\nuPPGHuaPpT3g2+YYrgtZcK92XuH2x79GnB9YHW051BkeTCb2NWcRVU+2YVSxfXXW\nicAtvx5v1jSFFoZ+gQ05kUa2BECPJclkW9zGoUYbIOOMC37E+cFocz5qlsMcO8V2\n5QjxAoGBALs5ly83fHGV33rbkdNl7LQSacxFD3IDNlupy22Ly/ey82s9BOX0azqQ\n+vUEe57Ggn8q+71rdnnMjgg982DW8QAMeBMwFIDfiKYiaGgia3vdHNBMMmYiSlXu\n3MnO2PtfdZNg3VCcw56N2tgn7qiYxadOiwCi/N96RJx5giw0JJp/\n-----END RSA PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "308204a30201000282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d702030100010281ff358be4810985aea0524a0d72a0e049be81cad6b48c5fafa9bab0117a6755f4dac851c8245c4d6a633d6e8b0226d127ecfb4eaaa240c2d1d0890d427c3673ce1bc197fd91c5b5f25fdf4a42c172587055d04450f82bdf911d22204f644edf2ad621301b33f766cb167fbb3a7d572e598b1ed7ecd16804d94c218d51a86b4218fb77658a8dc04fd15b1de8cb2f6e07cd065bcd198e71184e4b8d3c552cd9085790877a934827bbc5ee00791711d0b9c6ec7a6cf158581c42281c4d5ffb471aa3c20018522990cfcb2aebccef7987d76a959254272f8f853ec89d351a407c0183339069af4abb7f5098d17b16ba886454193490f13be007384de7fde48379d28102818100f2354683bab9f0c426807064444be58220d4945bcca75c95b417f2f9bf78e216737266e875ade549f011fa0f808ac5dcd4ce568bb9149963c7db7dbbcbf6d6202030f894d1a9e56ba045c5ab062bf9acc9c4c2cc1fbbed07a67dd592ecf14db425b073b6e97a1ca3e4abd22cbbcd3f2154303a2e1d173b6a94f38ca346005d8702818100dac9e749ee22f5159797f8a8213eb83d0a3502e54df11461242150e520611a8164b58132f51dc6a67d43e39adf6e506a3af0ec8a908b366c5a9f66fd805b6dced809671dd4fa158a901255a6ef37f98afb09863a2039bd712d3183b733d2385239a00db11fa5720b7a091fb5ab0d6059d617af14c70befecd4eb02e150eabb310281810095d0803a50d05c6d6787407db484e18438fc647bd7bd9995fb9c68ad3452f83d7cd14177fdfa3efe19e174b40c054a57cac58a60c86d4667a2a250464de5f31251f7187b2ca893009c552bec1a582f0a428f5312617aa3257d450e4ae0066dd2c5113cb1e1fea72274fa167996fc60552436e475cb86a838c7c351b55842379702818100835cd89eddf96537caa637691354ea1fd422121405a12b004c4628a0f9b8f3c61ee68fa53de0dbe618ae0b5970af765ee1f6c7bf469c1f581d6d39d4191e4c26f6356711554fb66154b17d75d689c02dbf1e6fd6348516867e810d399146b604408f25c9645bdcc6a1461b20e38c0b7ec4f9c168733e6a96c31c3bc576e508f102818100bb39972f377c7195df7adb91d365ecb41269cc450f7203365ba9cb6d8bcbf7b2f36b3d04e5f46b3a90faf5047b9ec6827f2afbbd6b7679cc8e083df360d6f1000c7813301480df88a6226868226b7bdd1cd04c3266224a55eedcc9ced8fb5f759360dd509cc39e8ddad827eea898c5a74e8b00a2fcdf7a449c79822c34249a7f"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #1"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.1"],
+                    ["name", "rsaEncryption"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "DEK-Info"],
+                    ["kdf", "EVP_BytesToKey"],
+                    ["hash", "MD5"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1"
+                      }
+                    ],
+                    ["salt", "680a9bc7e12b9232"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "EC PRIVATE KEY, AES-192",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "ec-aes192.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEID8yvqaquXQyWh6hmi0gKYYO/GW/W1MHITXSpiN+dufqoAoGCCqGSM49\nAwEHoUQDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HRNVrrfHa75rFSbmRTT8CYG5sl\n6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END EC PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "307702010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa00a06082a8648ce3d030107a1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "SEC 1"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "DEK-Info"],
+                    ["kdf", "EVP_BytesToKey"],
+                    ["hash", "MD5"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1"
+                      }
+                    ],
+                    ["salt", "77ba20805133d230"],
+                    ["cipher", "AES-192-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "EC PRIVATE KEY, 3DES",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "ec-des3.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEID8yvqaquXQyWh6hmi0gKYYO/GW/W1MHITXSpiN+dufqoAoGCCqGSM49\nAwEHoUQDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HRNVrrfHa75rFSbmRTT8CYG5sl\n6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END EC PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "307702010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa00a06082a8648ce3d030107a1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "SEC 1"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "DEK-Info"],
+                    ["kdf", "EVP_BytesToKey"],
+                    ["hash", "MD5"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1"
+                      }
+                    ],
+                    ["salt", "7ca00754579ec2c0"],
+                    ["cipher", "3DES-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "EC PRIVATE KEY, DES",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "ec-des.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEID8yvqaquXQyWh6hmi0gKYYO/GW/W1MHITXSpiN+dufqoAoGCCqGSM49\nAwEHoUQDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HRNVrrfHa75rFSbmRTT8CYG5sl\n6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END EC PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "307702010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa00a06082a8648ce3d030107a1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "SEC 1"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "DEK-Info"],
+                    ["kdf", "EVP_BytesToKey"],
+                    ["hash", "MD5"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1"
+                      }
+                    ],
+                    ["salt", "757700fb6c6f8910"],
+                    ["cipher", "DES-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "EC PRIVATE KEY, by ssh-keygen -m PEM",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "ssh-keygen-pem.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEID8yvqaquXQyWh6hmi0gKYYO/GW/W1MHITXSpiN+dufqoAoGCCqGSM49\nAwEHoUQDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HRNVrrfHa75rFSbmRTT8CYG5sl\n6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END EC PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "307702010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa00a06082a8648ce3d030107a1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "SEC 1"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "DEK-Info"],
+                    ["kdf", "EVP_BytesToKey"],
+                    ["hash", "MD5"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1"
+                      }
+                    ],
+                    ["salt", "84df4f6013cb57e2"],
+                    ["cipher", "AES-128-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PBES2 by ssh-keygen -m PKCS8",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "ssh-keygen-pkcs8.pem"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b02010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-1"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "66cd63b3d05a8814"],
+                    ["cipher", "AES-128-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an RSA key",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "text": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIIFNTBfBgkqhkiG9w0BBQ0wUjAxBgkqhkiG9w0BBQwwJAQQx4F1xLK+mN4pCzgH\nVVw/uwICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEAQIEEA93I+zbrqCcMX0a\nykFcMloEggTQDvv11NGH28HBfnsRUWiHouFK7QeRdu0abRrHY3YSCMC3RPDUkPpt\nSeBCf7ij5UnPuVYdNxfCFPQnZ5l00rUAipl6MaA7589f2rmXXEUSCkayf2YbNPkP\n06GFrFAKu+Y3uqCajRW2W1okb3YPYbmu9porr662Ndwh7C5tMsOdbUr4snjmeeX4\n4LbRByACD40TmlKK5Dzr0D1lQxsTlLMHXa90L1CY3NpOVHIjL2M9QviABVeYgaIX\nxEeDTYWn5EfukVQ4l82CxIAWAOyCyg272um/kuLTHoofNVvvZUw8NzDBdXdugB1i\nXYsIa9G82IiXgMDU2U7suEepgws2XGKUV+3YmmuyvbvKSMUXqhxv4cvo7Dd23FAH\nf7szvN3KEDdoOM404VHllRvnLOn1wxOH8XIpuYV3g+DC3a/4aw4hYFJF8cDS3slj\nICn6neMEqJAA0/9UIhkOWkjCBnGujDb3NXbGkazx4FcMlJZAUuIAf0GQPg8I7ZAR\n5rx9cE5bROOTwgwYa8mwA9bFrffb+yBoSbf5FYktmGjqn00r6rbE8OoyAB/DWF5d\nV2GITH7v345PzLyRH/5uPhxRF1/8E9jppmQIT0f6ZdDVqUx/sATwJJRQ654AXbc3\nC1tRsmg39/zxBm/SAHFqa8pKSQMoHv2eHX9q4RV2YVOW8eKjBxRTjZjcbuBKToCl\n8oyTO4SvfP04Q/HooltxIhn1lQIewT0/PlftesJL1rpgfoyHii71Bq2tOB4mRsPP\neIdocMRUoG/4V3mp5Aczzfo+W2vEGyzWIKC5ZhJxhsyFHi5UnEQIf8NBIRCHzDju\nHK927oLeTuO93dbxTbMKvVXbP6Q+2rJfjKgWpQLZQul3fVPqtR31eU7jKR9OHE/u\noqeIUpB8e8niH9dV7FxHML0nXR2coff5jAH1rwdcmx0sjMAAQj3+i71p9S+1Z5NP\naZs7EXW4h0lWgV7Ms6f5T1HYKoDloJ7zWGVtNChEo+o/6DXJR+on6E+pPelAydf0\nE8b+eyY8S1nrATJjGyPcnWX9iEbw46WUbCfCgGvPBBZlhYgo1cRLIfP9PkQxmqCF\njNnHSf6NkPvuPrOpLs1nVlI4tVm1RTmppmDHojH+gVA3577zJ5846lZX469rCDQg\n24ObA7FrJkKQJxjx/bsdUrKNKW7lEEfWCLAfYrG6vuJc2Jpgay+zkGbyML9QVpUX\nk+WdusBreMzkfQcBd40rNFPQ6+PGKDy7n9a4SwEflYW44MZSBwH/ciCootLJqnFn\ntNTbdPAP2/w9uYtaXn9pgTLrs675haix2iOuhlyXYwcuWnx7V9LNmfaA136lslNh\nteEsmwc0hzZ3R/pYq6KepxlyteIO0WO7hmKu93u0GDUXBO+gREFzOxqUkkyQVmQ2\nC7vAu5SKear3q6qDkvdtKc0Xdix34+ijugeikU2plH3K+dL+GrPJMK22NVaYFX5H\nD2zL8f9NFEhVgpkgu5mhkGY1PFu/Yh8HrBnhNUm2h1jYf6rXz+edZTRbuNG6A391\n85fv0Nh0oaWzL11selWcJd71sQBQ6oVtm0TwzgZyD9Xv5p2bKfeBTocjUOgrcrq2\n9pe5nw9XHDsWZx4j7fsvt+r2KxWDQIaazaNZeAUOOJAQnwRk7joLyzg=\n-----END ENCRYPTED PRIVATE KEY-----\n"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDPAGS0j5CGlllx\n+4wVAq8RrXThR4J0BUvqKU+sxwMcOdYmQxKXMdGzgClBRbEmjuXmswrwp8Ejun/p\nuzQUzj5NVnkB61Mfju76aHXeOYS2LMmhJWxooH3NceTviGc/QrzaS6ZzZSEBCG6M\nsPYsQc9B0WNlx0tlfxNARuTkWypfbu8bILm+P73ohf5K6uXyKmq81av3K7euLUYW\ndLUMd3/Cuq+c34eiKOtDFIDWQEFj9LgvR1rVQ6UIint7TCS0vPThUs+C9tzHVpbh\nAHb7Vm39vE7wYevswR/MxyqHPhv+qlHL4jKrGboAot+J44QZOkodYxzkHkcwECtx\niplXyYPXAgMBAAECgf81i+SBCYWuoFJKDXKg4Em+gcrWtIxfr6m6sBF6Z1X02shR\nyCRcTWpjPW6LAibRJ+z7TqqiQMLR0IkNQnw2c84bwZf9kcW18l/fSkLBclhwVdBE\nUPgr35EdIiBPZE7fKtYhMBsz92bLFn+7On1XLlmLHtfs0WgE2UwhjVGoa0IY+3dl\nio3AT9FbHejLL24HzQZbzRmOcRhOS408VSzZCFeQh3qTSCe7xe4AeRcR0LnG7Hps\n8VhYHEIoHE1f+0cao8IAGFIpkM/LKuvM73mH12qVklQnL4+FPsidNRpAfAGDM5Bp\nr0q7f1CY0XsWuohkVBk0kPE74Ac4Tef95IN50oECgYEA8jVGg7q58MQmgHBkREvl\ngiDUlFvMp1yVtBfy+b944hZzcmboda3lSfAR+g+AisXc1M5Wi7kUmWPH2327y/bW\nICAw+JTRqeVroEXFqwYr+azJxMLMH7vtB6Z91ZLs8U20JbBztul6HKPkq9Isu80/\nIVQwOi4dFztqlPOMo0YAXYcCgYEA2snnSe4i9RWXl/ioIT64PQo1AuVN8RRhJCFQ\n5SBhGoFktYEy9R3Gpn1D45rfblBqOvDsipCLNmxan2b9gFttztgJZx3U+hWKkBJV\npu83+Yr7CYY6IDm9cS0xg7cz0jhSOaANsR+lcgt6CR+1qw1gWdYXrxTHC+/s1OsC\n4VDquzECgYEAldCAOlDQXG1nh0B9tIThhDj8ZHvXvZmV+5xorTRS+D180UF3/fo+\n/hnhdLQMBUpXysWKYMhtRmeiolBGTeXzElH3GHssqJMAnFUr7BpYLwpCj1MSYXqj\nJX1FDkrgBm3SxRE8seH+pyJ0+hZ5lvxgVSQ25HXLhqg4x8NRtVhCN5cCgYEAg1zY\nnt35ZTfKpjdpE1TqH9QiEhQFoSsATEYooPm488Ye5o+lPeDb5hiuC1lwr3Ze4fbH\nv0acH1gdbTnUGR5MJvY1ZxFVT7ZhVLF9ddaJwC2/Hm/WNIUWhn6BDTmRRrYEQI8l\nyWRb3MahRhsg44wLfsT5wWhzPmqWwxw7xXblCPECgYEAuzmXLzd8cZXfetuR02Xs\ntBJpzEUPcgM2W6nLbYvL97Lzaz0E5fRrOpD69QR7nsaCfyr7vWt2ecyOCD3zYNbx\nAAx4EzAUgN+IpiJoaCJre90c0EwyZiJKVe7cyc7Y+191k2DdUJzDno3a2CfuqJjF\np06LAKL833pEnHmCLDQkmn8=\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "308204bd020100300d06092a864886f70d0101010500048204a7308204a30201000282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d702030100010281ff358be4810985aea0524a0d72a0e049be81cad6b48c5fafa9bab0117a6755f4dac851c8245c4d6a633d6e8b0226d127ecfb4eaaa240c2d1d0890d427c3673ce1bc197fd91c5b5f25fdf4a42c172587055d04450f82bdf911d22204f644edf2ad621301b33f766cb167fbb3a7d572e598b1ed7ecd16804d94c218d51a86b4218fb77658a8dc04fd15b1de8cb2f6e07cd065bcd198e71184e4b8d3c552cd9085790877a934827bbc5ee00791711d0b9c6ec7a6cf158581c42281c4d5ffb471aa3c20018522990cfcb2aebccef7987d76a959254272f8f853ec89d351a407c0183339069af4abb7f5098d17b16ba886454193490f13be007384de7fde48379d28102818100f2354683bab9f0c426807064444be58220d4945bcca75c95b417f2f9bf78e216737266e875ade549f011fa0f808ac5dcd4ce568bb9149963c7db7dbbcbf6d6202030f894d1a9e56ba045c5ab062bf9acc9c4c2cc1fbbed07a67dd592ecf14db425b073b6e97a1ca3e4abd22cbbcd3f2154303a2e1d173b6a94f38ca346005d8702818100dac9e749ee22f5159797f8a8213eb83d0a3502e54df11461242150e520611a8164b58132f51dc6a67d43e39adf6e506a3af0ec8a908b366c5a9f66fd805b6dced809671dd4fa158a901255a6ef37f98afb09863a2039bd712d3183b733d2385239a00db11fa5720b7a091fb5ab0d6059d617af14c70befecd4eb02e150eabb310281810095d0803a50d05c6d6787407db484e18438fc647bd7bd9995fb9c68ad3452f83d7cd14177fdfa3efe19e174b40c054a57cac58a60c86d4667a2a250464de5f31251f7187b2ca893009c552bec1a582f0a428f5312617aa3257d450e4ae0066dd2c5113cb1e1fea72274fa167996fc60552436e475cb86a838c7c351b55842379702818100835cd89eddf96537caa637691354ea1fd422121405a12b004c4628a0f9b8f3c61ee68fa53de0dbe618ae0b5970af765ee1f6c7bf469c1f581d6d39d4191e4c26f6356711554fb66154b17d75d689c02dbf1e6fd6348516867e810d399146b604408f25c9645bdcc6a1461b20e38c0b7ec4f9c168733e6a96c31c3bc576e508f102818100bb39972f377c7195df7adb91d365ecb41269cc450f7203365ba9cb6d8bcbf7b2f36b3d04e5f46b3a90faf5047b9ec6827f2afbbd6b7679cc8e083df360d6f1000c7813301480df88a6226868226b7bdd1cd04c3266224a55eedcc9ced8fb5f759360dd509cc39e8ddad827eea898c5a74e8b00a2fcdf7a449c79822c34249a7f"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.1"],
+                    ["name", "rsaEncryption"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-256"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "c78175c4b2be98de290b3807555c3fbb"],
+                    ["cipher", "AES-128-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PBES2, HMAC-SHA-224, built by the script",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3081a3305f06092a864886f70d01050d3052303106092a864886f70d01050c302404100102030405060708090a0b0c0d0e0f10020203e8300c06082a864886f70d02080500301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f0440680308acdf2023319fc7c37835725fc01cb6116568feeea6dbdbf9c361d6c5ed9784469f45cba1413c5b819c94fb109955603266601c1d7f7b9a540635cbd48d"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-224"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1000"
+                      }
+                    ],
+                    ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PBES2, HMAC-SHA-384, built by the script",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3081a3305f06092a864886f70d01050d3052303106092a864886f70d01050c302404100102030405060708090a0b0c0d0e0f10020203e8300c06082a864886f70d020a0500301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f044012037b5b45be0e99c82fc668f5de3a733a7c37a97bb5ccf03acb8cb8e94a6993078be6b08cdfe9f1ccbf21d329133b3d47c8521402e011fd1b8aa3762a9987de"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-384"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1000"
+                      }
+                    ],
+                    ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PBES2, HMAC-SHA-512/256, built by the script",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3081a3305f06092a864886f70d01050d3052303106092a864886f70d01050c302404100102030405060708090a0b0c0d0e0f10020203e8300c06082a864886f70d020d0500301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f0440cf6cd1aab385191e92f3468b567161f4147b2e3016655fca978910e18f61feff232a96279e820c3adbbd60a515b4e855f51002de8c6821c87500254c66977261"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-512/256"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1000"
+                      }
+                    ],
+                    ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PBES2, HMAC-SHA3-256, built by the script",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3081a4306006092a864886f70d01050d3053303206092a864886f70d01050c302504100102030405060708090a0b0c0d0e0f10020203e8300d060960864801650304020e0500301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f0440a0a95e0938b85aa6f98f4d4628865ce5dc3c8eba56e2a4e61962b4d9017fc59593d8bae900d70d37d4278f3031da5fccf5935a7272d026fb01a90eddd8766816"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA3-256"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1000"
+                      }
+                    ],
+                    ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the key's length said too",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3081a6306206092a864886f70d01050d3055303406092a864886f70d01050c302704100102030405060708090a0b0c0d0e0f10020203e8020120300c06082a864886f70d02090500301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f044020f8d57f7b5506de283792112533260e56ce4eea0be15078356f1b1162da6e9cb82ef5c544fe3056fa94ed2d10f89f6648ee90cda8629820a22eb7bd50fda368"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-256"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1000"
+                      }
+                    ],
+                    ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "text before the block, CR LF, and a certificate before the key",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "text": "-----BEGIN CERTIFICATE-----\r\nMAA=\r\n-----END CERTIFICATE-----\r\nnotes\r\n-----BEGIN ENCRYPTED PRIVATE KEY-----\r\nMIH0MF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBD5Y52IOL8GlMEm9TSE\r\nTEyWAgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQSccCaIWYI5CvN4Bt\r\n4vvejASBkM5blQ7dreaz0bFpFcw5DZzYyVGw0pflxjMqVoK0pdmJ9tS+sh6wrcjV\r\nVXhwk8WOJqHkNojL7PgvgGcn76INnvbKhnbXvwUrg7Tg0lNYeJI+8jgnQZgZsmej\r\n73RNTRRROoVvfo1s7onHZqFHyDPJ3D6Yx6h1NdxpnpkGXtQqrf2woJDzY1pWTY1U\r\niiAF8pZxKQ==\r\n-----END ENCRYPTED PRIVATE KEY-----\r\n"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b02010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", true],
+              [
+                "encryption",
+                {
+                  "object": [
+                    ["scheme", "PBES2"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-256"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "f9639d8838bf0694c126f534844c4c96"],
+                    ["cipher", "AES-256-CBC"]
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a plain PRIVATE KEY passes through",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a plain PRIVATE KEY in DER",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #8"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.3.101.112"],
+                    ["name", "ED25519"]
+                  ]
+                }
+              ],
+              ["encrypted", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a plain RSA PRIVATE KEY passes through",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAzwBktI+QhpZZcfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMS\nlzHRs4ApQUWxJo7l5rMK8KfBI7p/6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVs\naKB9zXHk74hnP0K82kumc2UhAQhujLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5\nvj+96IX+Surl8ipqvNWr9yu3ri1GFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da\n1UOlCIp7e0wktLz04VLPgvbcx1aW4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iy\nqxm6AKLfieOEGTpKHWMc5B5HMBArcYqZV8mD1wIDAQABAoH/NYvkgQmFrqBSSg1y\noOBJvoHK1rSMX6+purARemdV9NrIUcgkXE1qYz1uiwIm0Sfs+06qokDC0dCJDUJ8\nNnPOG8GX/ZHFtfJf30pCwXJYcFXQRFD4K9+RHSIgT2RO3yrWITAbM/dmyxZ/uzp9\nVy5Zix7X7NFoBNlMIY1RqGtCGPt3ZYqNwE/RWx3oyy9uB80GW80ZjnEYTkuNPFUs\n2QhXkId6k0gnu8XuAHkXEdC5xux6bPFYWBxCKBxNX/tHGqPCABhSKZDPyyrrzO95\nh9dqlZJUJy+PhT7InTUaQHwBgzOQaa9Ku39QmNF7FrqIZFQZNJDxO+AHOE3n/eSD\nedKBAoGBAPI1RoO6ufDEJoBwZERL5YIg1JRbzKdclbQX8vm/eOIWc3Jm6HWt5Unw\nEfoPgIrF3NTOVou5FJljx9t9u8v21iAgMPiU0anla6BFxasGK/msycTCzB+77Qem\nfdWS7PFNtCWwc7bpehyj5KvSLLvNPyFUMDouHRc7apTzjKNGAF2HAoGBANrJ50nu\nIvUVl5f4qCE+uD0KNQLlTfEUYSQhUOUgYRqBZLWBMvUdxqZ9Q+Oa325Qajrw7IqQ\nizZsWp9m/YBbbc7YCWcd1PoVipASVabvN/mK+wmGOiA5vXEtMYO3M9I4UjmgDbEf\npXILegkftasNYFnWF68Uxwvv7NTrAuFQ6rsxAoGBAJXQgDpQ0FxtZ4dAfbSE4YQ4\n/GR7172ZlfucaK00Uvg9fNFBd/36Pv4Z4XS0DAVKV8rFimDIbUZnoqJQRk3l8xJR\n9xh7LKiTAJxVK+waWC8KQo9TEmF6oyV9RQ5K4AZt0sURPLHh/qcidPoWeZb8YFUk\nNuR1y4aoOMfDUbVYQjeXAoGBAINc2J7d+WU3yqY3aRNU6h/UIhIUBaErAExGKKD5\nuPPGHuaPpT3g2+YYrgtZcK92XuH2x79GnB9YHW051BkeTCb2NWcRVU+2YVSxfXXW\nicAtvx5v1jSFFoZ+gQ05kUa2BECPJclkW9zGoUYbIOOMC37E+cFocz5qlsMcO8V2\n5QjxAoGBALs5ly83fHGV33rbkdNl7LQSacxFD3IDNlupy22Ly/ey82s9BOX0azqQ\n+vUEe57Ggn8q+71rdnnMjgg982DW8QAMeBMwFIDfiKYiaGgia3vdHNBMMmYiSlXu\n3MnO2PtfdZNg3VCcw56N2tgn7qiYxadOiwCi/N96RJx5giw0JJp/\n-----END RSA PRIVATE KEY-----\n"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAzwBktI+QhpZZcfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMS\nlzHRs4ApQUWxJo7l5rMK8KfBI7p/6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVs\naKB9zXHk74hnP0K82kumc2UhAQhujLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5\nvj+96IX+Surl8ipqvNWr9yu3ri1GFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da\n1UOlCIp7e0wktLz04VLPgvbcx1aW4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iy\nqxm6AKLfieOEGTpKHWMc5B5HMBArcYqZV8mD1wIDAQABAoH/NYvkgQmFrqBSSg1y\noOBJvoHK1rSMX6+purARemdV9NrIUcgkXE1qYz1uiwIm0Sfs+06qokDC0dCJDUJ8\nNnPOG8GX/ZHFtfJf30pCwXJYcFXQRFD4K9+RHSIgT2RO3yrWITAbM/dmyxZ/uzp9\nVy5Zix7X7NFoBNlMIY1RqGtCGPt3ZYqNwE/RWx3oyy9uB80GW80ZjnEYTkuNPFUs\n2QhXkId6k0gnu8XuAHkXEdC5xux6bPFYWBxCKBxNX/tHGqPCABhSKZDPyyrrzO95\nh9dqlZJUJy+PhT7InTUaQHwBgzOQaa9Ku39QmNF7FrqIZFQZNJDxO+AHOE3n/eSD\nedKBAoGBAPI1RoO6ufDEJoBwZERL5YIg1JRbzKdclbQX8vm/eOIWc3Jm6HWt5Unw\nEfoPgIrF3NTOVou5FJljx9t9u8v21iAgMPiU0anla6BFxasGK/msycTCzB+77Qem\nfdWS7PFNtCWwc7bpehyj5KvSLLvNPyFUMDouHRc7apTzjKNGAF2HAoGBANrJ50nu\nIvUVl5f4qCE+uD0KNQLlTfEUYSQhUOUgYRqBZLWBMvUdxqZ9Q+Oa325Qajrw7IqQ\nizZsWp9m/YBbbc7YCWcd1PoVipASVabvN/mK+wmGOiA5vXEtMYO3M9I4UjmgDbEf\npXILegkftasNYFnWF68Uxwvv7NTrAuFQ6rsxAoGBAJXQgDpQ0FxtZ4dAfbSE4YQ4\n/GR7172ZlfucaK00Uvg9fNFBd/36Pv4Z4XS0DAVKV8rFimDIbUZnoqJQRk3l8xJR\n9xh7LKiTAJxVK+waWC8KQo9TEmF6oyV9RQ5K4AZt0sURPLHh/qcidPoWeZb8YFUk\nNuR1y4aoOMfDUbVYQjeXAoGBAINc2J7d+WU3yqY3aRNU6h/UIhIUBaErAExGKKD5\nuPPGHuaPpT3g2+YYrgtZcK92XuH2x79GnB9YHW051BkeTCb2NWcRVU+2YVSxfXXW\nicAtvx5v1jSFFoZ+gQ05kUa2BECPJclkW9zGoUYbIOOMC37E+cFocz5qlsMcO8V2\n5QjxAoGBALs5ly83fHGV33rbkdNl7LQSacxFD3IDNlupy22Ly/ey82s9BOX0azqQ\n+vUEe57Ggn8q+71rdnnMjgg982DW8QAMeBMwFIDfiKYiaGgia3vdHNBMMmYiSlXu\n3MnO2PtfdZNg3VCcw56N2tgn7qiYxadOiwCi/N96RJx5giw0JJp/\n-----END RSA PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "308204a30201000282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d702030100010281ff358be4810985aea0524a0d72a0e049be81cad6b48c5fafa9bab0117a6755f4dac851c8245c4d6a633d6e8b0226d127ecfb4eaaa240c2d1d0890d427c3673ce1bc197fd91c5b5f25fdf4a42c172587055d04450f82bdf911d22204f644edf2ad621301b33f766cb167fbb3a7d572e598b1ed7ecd16804d94c218d51a86b4218fb77658a8dc04fd15b1de8cb2f6e07cd065bcd198e71184e4b8d3c552cd9085790877a934827bbc5ee00791711d0b9c6ec7a6cf158581c42281c4d5ffb471aa3c20018522990cfcb2aebccef7987d76a959254272f8f853ec89d351a407c0183339069af4abb7f5098d17b16ba886454193490f13be007384de7fde48379d28102818100f2354683bab9f0c426807064444be58220d4945bcca75c95b417f2f9bf78e216737266e875ade549f011fa0f808ac5dcd4ce568bb9149963c7db7dbbcbf6d6202030f894d1a9e56ba045c5ab062bf9acc9c4c2cc1fbbed07a67dd592ecf14db425b073b6e97a1ca3e4abd22cbbcd3f2154303a2e1d173b6a94f38ca346005d8702818100dac9e749ee22f5159797f8a8213eb83d0a3502e54df11461242150e520611a8164b58132f51dc6a67d43e39adf6e506a3af0ec8a908b366c5a9f66fd805b6dced809671dd4fa158a901255a6ef37f98afb09863a2039bd712d3183b733d2385239a00db11fa5720b7a091fb5ab0d6059d617af14c70befecd4eb02e150eabb310281810095d0803a50d05c6d6787407db484e18438fc647bd7bd9995fb9c68ad3452f83d7cd14177fdfa3efe19e174b40c054a57cac58a60c86d4667a2a250464de5f31251f7187b2ca893009c552bec1a582f0a428f5312617aa3257d450e4ae0066dd2c5113cb1e1fea72274fa167996fc60552436e475cb86a838c7c351b55842379702818100835cd89eddf96537caa637691354ea1fd422121405a12b004c4628a0f9b8f3c61ee68fa53de0dbe618ae0b5970af765ee1f6c7bf469c1f581d6d39d4191e4c26f6356711554fb66154b17d75d689c02dbf1e6fd6348516867e810d399146b604408f25c9645bdcc6a1461b20e38c0b7ec4f9c168733e6a96c31c3bc576e508f102818100bb39972f377c7195df7adb91d365ecb41269cc450f7203365ba9cb6d8bcbf7b2f36b3d04e5f46b3a90faf5047b9ec6827f2afbbd6b7679cc8e083df360d6f1000c7813301480df88a6226868226b7bdd1cd04c3266224a55eedcc9ced8fb5f759360dd509cc39e8ddad827eea898c5a74e8b00a2fcdf7a449c79822c34249a7f"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #1"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.1"],
+                    ["name", "rsaEncryption"]
+                  ]
+                }
+              ],
+              ["encrypted", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a plain RSA PRIVATE KEY in DER",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "308204a30201000282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d702030100010281ff358be4810985aea0524a0d72a0e049be81cad6b48c5fafa9bab0117a6755f4dac851c8245c4d6a633d6e8b0226d127ecfb4eaaa240c2d1d0890d427c3673ce1bc197fd91c5b5f25fdf4a42c172587055d04450f82bdf911d22204f644edf2ad621301b33f766cb167fbb3a7d572e598b1ed7ecd16804d94c218d51a86b4218fb77658a8dc04fd15b1de8cb2f6e07cd065bcd198e71184e4b8d3c552cd9085790877a934827bbc5ee00791711d0b9c6ec7a6cf158581c42281c4d5ffb471aa3c20018522990cfcb2aebccef7987d76a959254272f8f853ec89d351a407c0183339069af4abb7f5098d17b16ba886454193490f13be007384de7fde48379d28102818100f2354683bab9f0c426807064444be58220d4945bcca75c95b417f2f9bf78e216737266e875ade549f011fa0f808ac5dcd4ce568bb9149963c7db7dbbcbf6d6202030f894d1a9e56ba045c5ab062bf9acc9c4c2cc1fbbed07a67dd592ecf14db425b073b6e97a1ca3e4abd22cbbcd3f2154303a2e1d173b6a94f38ca346005d8702818100dac9e749ee22f5159797f8a8213eb83d0a3502e54df11461242150e520611a8164b58132f51dc6a67d43e39adf6e506a3af0ec8a908b366c5a9f66fd805b6dced809671dd4fa158a901255a6ef37f98afb09863a2039bd712d3183b733d2385239a00db11fa5720b7a091fb5ab0d6059d617af14c70befecd4eb02e150eabb310281810095d0803a50d05c6d6787407db484e18438fc647bd7bd9995fb9c68ad3452f83d7cd14177fdfa3efe19e174b40c054a57cac58a60c86d4667a2a250464de5f31251f7187b2ca893009c552bec1a582f0a428f5312617aa3257d450e4ae0066dd2c5113cb1e1fea72274fa167996fc60552436e475cb86a838c7c351b55842379702818100835cd89eddf96537caa637691354ea1fd422121405a12b004c4628a0f9b8f3c61ee68fa53de0dbe618ae0b5970af765ee1f6c7bf469c1f581d6d39d4191e4c26f6356711554fb66154b17d75d689c02dbf1e6fd6348516867e810d399146b604408f25c9645bdcc6a1461b20e38c0b7ec4f9c168733e6a96c31c3bc576e508f102818100bb39972f377c7195df7adb91d365ecb41269cc450f7203365ba9cb6d8bcbf7b2f36b3d04e5f46b3a90faf5047b9ec6827f2afbbd6b7679cc8e083df360d6f1000c7813301480df88a6226868226b7bdd1cd04c3266224a55eedcc9ced8fb5f759360dd509cc39e8ddad827eea898c5a74e8b00a2fcdf7a449c79822c34249a7f"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAzwBktI+QhpZZcfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMS\nlzHRs4ApQUWxJo7l5rMK8KfBI7p/6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVs\naKB9zXHk74hnP0K82kumc2UhAQhujLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5\nvj+96IX+Surl8ipqvNWr9yu3ri1GFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da\n1UOlCIp7e0wktLz04VLPgvbcx1aW4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iy\nqxm6AKLfieOEGTpKHWMc5B5HMBArcYqZV8mD1wIDAQABAoH/NYvkgQmFrqBSSg1y\noOBJvoHK1rSMX6+purARemdV9NrIUcgkXE1qYz1uiwIm0Sfs+06qokDC0dCJDUJ8\nNnPOG8GX/ZHFtfJf30pCwXJYcFXQRFD4K9+RHSIgT2RO3yrWITAbM/dmyxZ/uzp9\nVy5Zix7X7NFoBNlMIY1RqGtCGPt3ZYqNwE/RWx3oyy9uB80GW80ZjnEYTkuNPFUs\n2QhXkId6k0gnu8XuAHkXEdC5xux6bPFYWBxCKBxNX/tHGqPCABhSKZDPyyrrzO95\nh9dqlZJUJy+PhT7InTUaQHwBgzOQaa9Ku39QmNF7FrqIZFQZNJDxO+AHOE3n/eSD\nedKBAoGBAPI1RoO6ufDEJoBwZERL5YIg1JRbzKdclbQX8vm/eOIWc3Jm6HWt5Unw\nEfoPgIrF3NTOVou5FJljx9t9u8v21iAgMPiU0anla6BFxasGK/msycTCzB+77Qem\nfdWS7PFNtCWwc7bpehyj5KvSLLvNPyFUMDouHRc7apTzjKNGAF2HAoGBANrJ50nu\nIvUVl5f4qCE+uD0KNQLlTfEUYSQhUOUgYRqBZLWBMvUdxqZ9Q+Oa325Qajrw7IqQ\nizZsWp9m/YBbbc7YCWcd1PoVipASVabvN/mK+wmGOiA5vXEtMYO3M9I4UjmgDbEf\npXILegkftasNYFnWF68Uxwvv7NTrAuFQ6rsxAoGBAJXQgDpQ0FxtZ4dAfbSE4YQ4\n/GR7172ZlfucaK00Uvg9fNFBd/36Pv4Z4XS0DAVKV8rFimDIbUZnoqJQRk3l8xJR\n9xh7LKiTAJxVK+waWC8KQo9TEmF6oyV9RQ5K4AZt0sURPLHh/qcidPoWeZb8YFUk\nNuR1y4aoOMfDUbVYQjeXAoGBAINc2J7d+WU3yqY3aRNU6h/UIhIUBaErAExGKKD5\nuPPGHuaPpT3g2+YYrgtZcK92XuH2x79GnB9YHW051BkeTCb2NWcRVU+2YVSxfXXW\nicAtvx5v1jSFFoZ+gQ05kUa2BECPJclkW9zGoUYbIOOMC37E+cFocz5qlsMcO8V2\n5QjxAoGBALs5ly83fHGV33rbkdNl7LQSacxFD3IDNlupy22Ly/ey82s9BOX0azqQ\n+vUEe57Ggn8q+71rdnnMjgg982DW8QAMeBMwFIDfiKYiaGgia3vdHNBMMmYiSlXu\n3MnO2PtfdZNg3VCcw56N2tgn7qiYxadOiwCi/N96RJx5giw0JJp/\n-----END RSA PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "308204a30201000282010100cf0064b48f9086965971fb8c1502af11ad74e1478274054bea294facc7031c39d62643129731d1b380294145b1268ee5e6b30af0a7c123ba7fe9bb3414ce3e4d567901eb531f8eeefa6875de3984b62cc9a1256c68a07dcd71e4ef88673f42bcda4ba673652101086e8cb0f62c41cf41d16365c74b657f134046e4e45b2a5f6eef1b20b9be3fbde885fe4aeae5f22a6abcd5abf72bb7ae2d461674b50c777fc2baaf9cdf87a228eb431480d6404163f4b82f475ad543a5088a7b7b4c24b4bcf4e152cf82f6dcc75696e10076fb566dfdbc4ef061ebecc11fccc72a873e1bfeaa51cbe232ab19ba00a2df89e384193a4a1d631ce41e4730102b718a9957c983d702030100010281ff358be4810985aea0524a0d72a0e049be81cad6b48c5fafa9bab0117a6755f4dac851c8245c4d6a633d6e8b0226d127ecfb4eaaa240c2d1d0890d427c3673ce1bc197fd91c5b5f25fdf4a42c172587055d04450f82bdf911d22204f644edf2ad621301b33f766cb167fbb3a7d572e598b1ed7ecd16804d94c218d51a86b4218fb77658a8dc04fd15b1de8cb2f6e07cd065bcd198e71184e4b8d3c552cd9085790877a934827bbc5ee00791711d0b9c6ec7a6cf158581c42281c4d5ffb471aa3c20018522990cfcb2aebccef7987d76a959254272f8f853ec89d351a407c0183339069af4abb7f5098d17b16ba886454193490f13be007384de7fde48379d28102818100f2354683bab9f0c426807064444be58220d4945bcca75c95b417f2f9bf78e216737266e875ade549f011fa0f808ac5dcd4ce568bb9149963c7db7dbbcbf6d6202030f894d1a9e56ba045c5ab062bf9acc9c4c2cc1fbbed07a67dd592ecf14db425b073b6e97a1ca3e4abd22cbbcd3f2154303a2e1d173b6a94f38ca346005d8702818100dac9e749ee22f5159797f8a8213eb83d0a3502e54df11461242150e520611a8164b58132f51dc6a67d43e39adf6e506a3af0ec8a908b366c5a9f66fd805b6dced809671dd4fa158a901255a6ef37f98afb09863a2039bd712d3183b733d2385239a00db11fa5720b7a091fb5ab0d6059d617af14c70befecd4eb02e150eabb310281810095d0803a50d05c6d6787407db484e18438fc647bd7bd9995fb9c68ad3452f83d7cd14177fdfa3efe19e174b40c054a57cac58a60c86d4667a2a250464de5f31251f7187b2ca893009c552bec1a582f0a428f5312617aa3257d450e4ae0066dd2c5113cb1e1fea72274fa167996fc60552436e475cb86a838c7c351b55842379702818100835cd89eddf96537caa637691354ea1fd422121405a12b004c4628a0f9b8f3c61ee68fa53de0dbe618ae0b5970af765ee1f6c7bf469c1f581d6d39d4191e4c26f6356711554fb66154b17d75d689c02dbf1e6fd6348516867e810d399146b604408f25c9645bdcc6a1461b20e38c0b7ec4f9c168733e6a96c31c3bc576e508f102818100bb39972f377c7195df7adb91d365ecb41269cc450f7203365ba9cb6d8bcbf7b2f36b3d04e5f46b3a90faf5047b9ec6827f2afbbd6b7679cc8e083df360d6f1000c7813301480df88a6226868226b7bdd1cd04c3266224a55eedcc9ced8fb5f759360dd509cc39e8ddad827eea898c5a74e8b00a2fcdf7a449c79822c34249a7f"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "PKCS #1"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.113549.1.1.1"],
+                    ["name", "rsaEncryption"]
+                  ]
+                }
+              ],
+              ["encrypted", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a plain EC PRIVATE KEY passes through",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEID8yvqaquXQyWh6hmi0gKYYO/GW/W1MHITXSpiN+dufqoAoGCCqGSM49\nAwEHoUQDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HRNVrrfHa75rFSbmRTT8CYG5sl\n6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END EC PRIVATE KEY-----\n"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEID8yvqaquXQyWh6hmi0gKYYO/GW/W1MHITXSpiN+dufqoAoGCCqGSM49\nAwEHoUQDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HRNVrrfHa75rFSbmRTT8CYG5sl\n6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END EC PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "307702010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa00a06082a8648ce3d030107a1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "SEC 1"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a plain EC PRIVATE KEY in DER",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "307702010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa00a06082a8648ce3d030107a1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        }
+      },
+      "out": {
+        "pem": {
+          "text": "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEID8yvqaquXQyWh6hmi0gKYYO/GW/W1MHITXSpiN+dufqoAoGCCqGSM49\nAwEHoUQDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HRNVrrfHa75rFSbmRTT8CYG5sl\n6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END EC PRIVATE KEY-----\n"
+        },
+        "der": {
+          "hex": "307702010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa00a06082a8648ce3d030107a1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["form", "SEC 1"],
+              [
+                "algorithm",
+                {
+                  "object": [
+                    ["oid", "1.2.840.10045.2.1"],
+                    ["name", "id-ecPublicKey"]
+                  ]
+                }
+              ],
+              ["encrypted", false]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "another password",
+      "params": {
+        "password": "test-passphrase-not-a-secrets"
+      },
+      "in": {
+        "in": {
+          "text": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIGbMFcGCSqGSIb3DQEFDTBKMCkGCSsGAQQB2kcECzAcBBDIKrD8Vuoflo2pDvC3\nEhuPAgIEAAIBBAIBAjAdBglghkgBZQMEASoEEMW3lnPh6uJn4th/eV6A8CkEQJbR\npW60f48SERVclZcs6TNLwRPW0cbL+gZKpYqobWCdUILMutkTuU5XBomkDOgS3xC0\nNgO00yIQ7/xoMcM1+y4=\n-----END ENCRYPTED PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.wrongPassword",
+        "values": {}
+      }
+    },
+    {
+      "name": "another password for the older form",
+      "params": {
+        "password": "other"
+      },
+      "in": {
+        "in": {
+          "text": "-----BEGIN EC PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-192-CBC,77BA20805133D23011C12CAF702EDA2A\n\nNsA0z9BO1Pu6yNiDIpSRt/OXiyuwS+K9bnPUFU+kYLYqCWeKWPmvkCM4kQsEwbJq\n/qCzTqvn++kK94+1PjTFe1qF8pC2clirXydhAOfAKg7L78n7I0mi+3lnoG7A+6aV\npnvNAaElY7wr/t8SN7bjpuOZwhOnjmZWlAtjvBwV7Jk=\n-----END EC PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.wrongPassword",
+        "values": {}
+      }
+    },
+    {
+      "name": "no password",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIGbMFcGCSqGSIb3DQEFDTBKMCkGCSsGAQQB2kcECzAcBBDIKrD8Vuoflo2pDvC3\nEhuPAgIEAAIBBAIBAjAdBglghkgBZQMEASoEEMW3lnPh6uJn4th/eV6A8CkEQJbR\npW60f48SERVclZcs6TNLwRPW0cbL+gZKpYqobWCdUILMutkTuU5XBomkDOgS3xC0\nNgO00yIQ7/xoMcM1+y4=\n-----END ENCRYPTED PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.noPassword",
+        "values": {
+          "scheme": "PBES2, AES-256-CBC"
+        }
+      }
+    },
+    {
+      "name": "no password for the older form",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "-----BEGIN EC PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-192-CBC,77BA20805133D23011C12CAF702EDA2A\n\nNsA0z9BO1Pu6yNiDIpSRt/OXiyuwS+K9bnPUFU+kYLYqCWeKWPmvkCM4kQsEwbJq\n/qCzTqvn++kK94+1PjTFe1qF8pC2clirXydhAOfAKg7L78n7I0mi+3lnoG7A+6aV\npnvNAaElY7wr/t8SN7bjpuOZwhOnjmZWlAtjvBwV7Jk=\n-----END EC PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.noPassword",
+        "values": {
+          "scheme": "AES-192-CBC"
+        }
+      }
+    },
+    {
+      "name": "one bit changed",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "30819b305706092a864886f70d01050d304a302906092b06010401da47040b301c0410c82ab0fc56ea1f968da90ef0b7121b8f02020400020104020102301d060960864801650304012a0410c5b79673e1eae267e2d87f795e80f029044096d1a56eb47f8f1211155c95972ce9334bc113d6d1c6cbfa064aa58aa86d609d5082ccbad913b94e570689a40de812df10b43603b4d32210effc6831c335fb2e"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.wrongPassword",
+        "values": {}
+      }
+    },
+    {
+      "name": "nothing",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.empty",
+        "values": {}
+      }
+    },
+    {
+      "name": "PBES2 with Camellia",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "camellia.pem"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.unknownScheme",
+        "values": {
+          "scheme": "camellia-256-cbc (1.2.392.200011.61.1.1.1.4)"
+        }
+      }
+    },
+    {
+      "name": "PKCS #12's scheme with RC4",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "rc4.pem"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.unknownScheme",
+        "values": {
+          "scheme": "pbeWithSHA1And128BitRC4 (1.2.840.113549.1.12.1.1)"
+        }
+      }
+    },
+    {
+      "name": "a DEK-Info of Camellia",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "ec-camellia.pem"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.unknownScheme",
+        "values": {
+          "scheme": "CAMELLIA-128-CBC"
+        }
+      }
+    },
+    {
+      "name": "an HMAC there isn't",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3072305e06092a864886f70d01050d3051303006092a864886f70d01050c302304100102030405060708090a0b0c0d0e0f10020101300c06082a864886f70d02630500301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f041000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.unknownScheme",
+        "values": {
+          "scheme": "1.2.840.113549.2.99"
+        }
+      }
+    },
+    {
+      "name": "the wrong length said",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3081a6306206092a864886f70d01050d3055303406092a864886f70d01050c302704100102030405060708090a0b0c0d0e0f10020203e8020118300c06082a864886f70d02090500301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f044020f8d57f7b5506de283792112533260e56ce4eea0be15078356f1b1162da6e9cb82ef5c544fe3056fa94ed2d10f89f6648ee90cda8629820a22eb7bd50fda368"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.badScheme",
+        "values": {
+          "scheme": "PBES2"
+        }
+      }
+    },
+    {
+      "name": "an IV of 15 bytes",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3063304f06092a864886f70d01050d3042302206092a864886f70d01050c301504100102030405060708090a0b0c0d0e0f10020101301c060960864801650304012a040f101112131415161718191a1b1c1d1e041000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.badScheme",
+        "values": {
+          "scheme": "PBES2"
+        }
+      }
+    },
+    {
+      "name": "no iterations",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3064305006092a864886f70d01050d3043302206092a864886f70d01050c301504100102030405060708090a0b0c0d0e0f10020100301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f041000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.badScheme",
+        "values": {
+          "scheme": "PBES2"
+        }
+      }
+    },
+    {
+      "name": "10,000,001 iterations",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3067305306092a864886f70d01050d3046302506092a864886f70d01050c301804100102030405060708090a0b0c0d0e0f10020400989681301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f041000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.iterations",
+        "values": {
+          "count": "10000001",
+          "limit": "10000000"
+        }
+      }
+    },
+    {
+      "name": "2^70 iterations",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "306c305806092a864886f70d01050d304b302a06092a864886f70d01050c301d04100102030405060708090a0b0c0d0e0f100209400000000000000000301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f041000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.iterations",
+        "values": {
+          "count": "18446744073709551615",
+          "limit": "10000000"
+        }
+      }
+    },
+    {
+      "name": "scrypt's N 1,000",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "306b305706092a864886f70d01050d304a302906092b06010401da47040b301c04100102030405060708090a0b0c0d0e0f10020203e8020108020101301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f041000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.scryptNumbers",
+        "values": {
+          "n": "1000",
+          "r": "8",
+          "p": "1"
+        }
+      }
+    },
+    {
+      "name": "scrypt's N 16,384 with p 8,192",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "306c305806092a864886f70d01050d304b302a06092b06010401da47040b301d04100102030405060708090a0b0c0d0e0f100202400002010802022000301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f041000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.scryptWork",
+        "values": {
+          "n": "16384",
+          "r": "8",
+          "p": "8192"
+        }
+      }
+    },
+    {
+      "name": "scrypt with 1 GiB, past a budget of 256 MiB",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "306c305806092a864886f70d01050d304b302a06092b06010401da47040b301d04100102030405060708090a0b0c0d0e0f100203100000020108020101301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f041000000000000000000000000000000000"
+        }
+      },
+      "budget": 268435456,
+      "error": {
+        "key": "pki.key.open.errors.memory",
+        "values": {
+          "needed": "1073741824",
+          "budget": "268435456"
+        }
+      }
+    },
+    {
+      "name": "data cut short",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "308183305006092a864886f70d01050d3043302206092a864886f70d01050c301504100102030405060708090a0b0c0d0e0f10020101301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f042f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.cutData",
+        "values": {
+          "length": "47",
+          "block": "16"
+        }
+      }
+    },
+    {
+      "name": "no data",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3054305006092a864886f70d01050d3043302206092a864886f70d01050c301504100102030405060708090a0b0c0d0e0f10020101301d060960864801650304012a0410101112131415161718191a1b1c1d1e1f0400"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.cutData",
+        "values": {
+          "length": "0",
+          "block": "16"
+        }
+      }
+    },
+    {
+      "name": "a DEK-Info without an IV",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "text": "-----BEGIN EC PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-192-CBC\n\nNsA0z9BO1Pu6yNiDIpSRt/OXiyuwS+K9bnPUFU+kYLYqCWeKWPmvkCM4kQsEwbJq\n/qCzTqvn++kK94+1PjTFe1qF8pC2clirXydhAOfAKg7L78n7I0mi+3lnoG7A+6aV\npnvNAaElY7wr/t8SN7bjpuOZwhOnjmZWlAtjvBwV7Jk=\n-----END EC PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.badDekInfo",
+        "values": {}
+      }
+    },
+    {
+      "name": "a DEK-Info that isn't hex",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "text": "-----BEGIN EC PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-192-CBC,xyBA20805133D23011C12CAF702EDA2A\n\nNsA0z9BO1Pu6yNiDIpSRt/OXiyuwS+K9bnPUFU+kYLYqCWeKWPmvkCM4kQsEwbJq\n/qCzTqvn++kK94+1PjTFe1qF8pC2clirXydhAOfAKg7L78n7I0mi+3lnoG7A+6aV\npnvNAaElY7wr/t8SN7bjpuOZwhOnjmZWlAtjvBwV7Jk=\n-----END EC PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.badDekInfo",
+        "values": {}
+      }
+    },
+    {
+      "name": "no DEK-Info",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "text": "-----BEGIN EC PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\n\nNsA0z9BO1Pu6yNiDIpSRt/OXiyuwS+K9bnPUFU+kYLYqCWeKWPmvkCM4kQsEwbJq\n/qCzTqvn++kK94+1PjTFe1qF8pC2clirXydhAOfAKg7L78n7I0mi+3lnoG7A+6aV\npnvNAaElY7wr/t8SN7bjpuOZwhOnjmZWlAtjvBwV7Jk=\n-----END EC PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.badDekInfo",
+        "values": {}
+      }
+    },
+    {
+      "name": "another structure under the label",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "text": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nMAMCAQE=\n-----END ENCRYPTED PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.badKey",
+        "values": {
+          "label": "ENCRYPTED PRIVATE KEY"
+        }
+      }
+    },
+    {
+      "name": "a plain key's label over something else",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMAMCAQE=\n-----END PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.badKey",
+        "values": {
+          "label": "PRIVATE KEY"
+        }
+      }
+    },
+    {
+      "name": "a public key",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "text": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEACePlB+mOS0zoiZYJBUaRW/EWcdMWIRRtTCEut370eRc=\n-----END PUBLIC KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.noKey",
+        "values": {
+          "labels": "PUBLIC KEY"
+        }
+      }
+    },
+    {
+      "name": "a public key in DER",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "302a300506032b657003210009e3e507e98e4b4ce88996090546915bf11671d31621146d4c212eb77ef47917"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.otherItem",
+        "values": {
+          "what": "a public key"
+        }
+      }
+    },
+    {
+      "name": "a certificate in DER",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3082012a3081dda00302010202022001300506032b6570301e311c301a06035504030c1342696e45796520546573742045643235353139301e170d3236303130313030303030305a170d3336303130313030303030305a301e311c301a06035504030c1342696e45796520546573742045643235353139302a300506032b657003210009e3e507e98e4b4ce88996090546915bf11671d31621146d4c212eb77ef47917a33f303d300c0603551d130101ff04023000300e0603551d0f0101ff040403020780301d0603551d0e04160414ef097671af85ff851d1a3d32293c1df45d6042da300506032b6570034100ac0072a3f52851d3644ebda659ab66ac6db0df49f65b7c41864d486869f6b17acd6d63c790b8221b44a0f96c1e856adebe96089fa6298465a20f7480691b6b09"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.otherItem",
+        "values": {
+          "what": "a certificate"
+        }
+      }
+    },
+    {
+      "name": "DER that is something else",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3006020101020102"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.notKey",
+        "values": {}
+      }
+    },
+    {
+      "name": "two elements",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "30819b305706092a864886f70d01050d304a302906092b06010401da47040b301c0410c82ab0fc56ea1f968da90ef0b7121b8f02020400020104020102301d060960864801650304012a0410c5b79673e1eae267e2d87f795e80f029044096d1a56eb47f8f1211155c95972ce9334bc113d6d1c6cbfa064aa58aa86d609d5082ccbad913b94e570689a40ce812df10b43603b4d32210effc6831c335fb2e0500"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.trailingBytes",
+        "values": {
+          "offset": "158"
+        }
+      }
+    },
+    {
+      "name": "DER cut short",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "30819b305706092a864886f70d01050d304a302906092b06010401da47040b301c0410c82ab0fc56ea1f968da90ef0b7121b8f02020400020104020102301d060960864801650304012a0410c5b79673e1eae267e2d87f795e80f029044096d1a56eb47f8f1211155c95972ce9334bc113d6d1c6cbfa064aa58aa86d609d5082ccbad913b94e570689a40ce812df10b43603b4d32210effc6831c335fb"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.derCut",
+        "values": {
+          "offset": "0",
+          "length": "155",
+          "have": "154"
+        }
+      }
+    },
+    {
+      "name": "a text",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "text": "a text"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.notDer",
+        "values": {
+          "byte": "61"
+        }
+      }
+    },
+    {
+      "name": "OpenSSH's own form",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "text": "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEA\n-----END OPENSSH PRIVATE KEY-----\n"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.openssh",
+        "values": {}
+      }
+    },
+    {
+      "name": "a PKCS #12 file",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3010020103300b06092a864886f70d010701"
+        }
+      },
+      "error": {
+        "key": "pki.key.open.errors.isPkcs12",
+        "values": {}
+      }
+    }
+  ]
+}

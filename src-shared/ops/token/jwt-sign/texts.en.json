@@ -82,7 +82,7 @@
     "keySet": "Sign takes one key, not a JWK Set",
     "keyRefused": "The key can't make an {{alg}} signature",
     "keyPem": "The PEM can't be read as a key",
-    "keyPemEncrypted": "The private key is encrypted: decrypt it first",
+    "keyPemEncrypted": "The private key is encrypted: Open key opens it with its password",
     "keyPemNone": "The PEM holds no public key, certificate or private key ({{labels}})",
     "keyNotPem": "The key isn't a PEM: it has no -----BEGIN line",
     "keyNotJwk": "The key isn't a JWK or a JWK Set: a JSON object with kty, or with a list of keys",

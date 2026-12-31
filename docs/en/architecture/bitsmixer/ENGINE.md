@@ -4624,17 +4624,22 @@ IV, then the last block masked with one of the two subkeys. *Cipher* says the ke
 | --- | --- | --- | --- |
 | PBKDF2 | `kdf.pbkdf2.derive` | RFC 8018 section 5.2 with HMAC | the password in; *Salt* (a port), *Iterations* 1 to 2³² − 1 (600,000 by default), *Hash* (HMAC's), *Length* 1 B to 1 MiB (32) |
 | scrypt | `kdf.scrypt.derive` | RFC 7914 | the password in; *Salt*, *N* (16,384), *r* (8), *p* (1), *Length* (64) |
+| Argon2 | `kdf.argon2.derive` | RFC 9106, version 1.3 | the password in; *Variant* (Argon2id, the default, Argon2i, Argon2d), *Salt*, *Memory* in KiB (65,536), *Passes* (3), *Lanes* (4), *Length* 4 B to 1 MiB (32), *Secret* and *Associated data* (ports); out the key and *Encoded*, the text password stores keep |
+| Argon2 verify | `kdf.argon2.verify` | the same, and version 1.0 | the password and the stored text in; *Secret*, *Associated data*; out *Valid* and *Settings* (a record) |
 | HKDF | `kdf.hkdf.derive` | RFC 5869 with HMAC | the key material in (for Expand only, the pseudorandom key); *Mode* (extract and expand, the default; extract only; expand only), *Hash*, *Salt*, *Info* (ports), *Length* |
 
-- **In steps** (`WholeOp::step`): OpenSSL's PBKDF2, scrypt and HKDF each run in one call, with no
-  place for a cancel or a step, so the KDFs are written here on OpenSSL's digests (`hash/digest.h`'s
-  `Pbkdf2`, `Hmac`; scrypt's Salsa20/8 and BlockMix in `scrypt.cpp`).
+- **In steps** (`WholeOp::step`): OpenSSL's PBKDF2, scrypt, HKDF and Argon2 each run in one call, with
+  no place for a cancel or a step, so the KDFs are written here on OpenSSL's digests (`hash/digest.h`'s
+  `Pbkdf2`, `Hmac`; scrypt's Salsa20/8 and BlockMix in `hash/scrypt.h`; Argon2 in `hash/argon2.h`).
   - PBKDF2 runs about its step's budget of iterations a step (an iteration hashes two blocks: 2,048
     a step on the web), keeping its place in the block under way; its progress is the iterations
     done of all (blocks × iterations). 10⁸ iterations show their progress and cancel within a step.
   - scrypt runs about its budget's BlockMix calls a step (each 128 × r bytes of Salsa20/8): ROMix's
     N filling V, then N reading it back, for each of B's p blocks; its progress the calls done of
     2 × N × p. Its two PBKDF2-HMAC-SHA256 calls have one iteration each.
+  - Argon2 fills about its budget's blocks of 1 KiB a step, the lanes one after another: within a
+    slice no lane reads what another writes in it, so threads would change the time only. Its
+    progress is the blocks done of the memory × the passes.
   - HKDF is at most 255 HMACs of short messages: one step.
 - **Integers** are wired-able ("Wired integer parameters"): a float or a value out of range is the
   node's error naming the parameter, never rounded or clamped.
@@ -4644,6 +4649,8 @@ IV, then the last block masked with one of the two subkeys. *Cipher* says the ke
     r), more than the run's memory budget of 256 MiB" (`memory`, a limit error). V is the op's own,
     outside the store. RFC 7914's fourth case (N = 2²⁰, r = 8: 1 GiB) is refused under the default
     budget, as a vector says.
+  - **Argon2's memory** the same way (`memory`), and at least 8 KiB a lane, as RFC 9106 has it
+    (`memoryLow`). Its salt may be any length, where OpenSSL refuses one under 8 bytes.
   - **RFC 7914's own:** N a power of two over 1 (`notPowerOfTwo`), r × p < 2³⁰ (`rp`), N <
     2^(128 × r / 8) (`nr`: with r = 1, N up to 2¹⁵).
   - **HKDF's** 255 × the hash's size (`tooLong`, naming both); Expand only from a pseudorandom key
@@ -4651,6 +4658,13 @@ IV, then the last block masked with one of the two subkeys. *Cipher* says the ke
   - **PBKDF2's** iterations up to 2³² − 1 and the lengths up to 1 MiB are the parameters' ranges
     (RFC 8018 allows longer keys; a key past 1 MiB isn't a key).
 - **Out:** the key as `bytes`.
+- **Argon2's text** is `$argon2id$v=19$m=65536,t=3,p=4$<salt>$<tag>`, the salt and the tag in Base64
+  without padding. It has neither the secret nor the associated data. Argon2 verify takes *m*, *t* and
+  *p* in any order, `v=16` and a text without `v=` as version 1.0 (which overwrote its blocks in
+  later passes instead of XORing them), and refuses any other part in words.
+- **Argon2's vectors** are `argon2-oracle.py`'s: RFC 9106's three, and OpenSSL's command line
+  (`openssl kdf`) for the rest; the few with a salt OpenSSL refuses are the script's own Argon2's,
+  which first gives all the others.
 
 ### The vectors
 
@@ -5209,6 +5223,8 @@ the extensions).
 | Parse ASN.1 | `parse.asn1.parse` | BER or DER bytes; *Nested* (on) | a record, over its input |
 | Parse X.509 | `pki.x509.parse` | PEM or DER; *Kind* (Auto, Certificate, CRL, CSR) | a record (`ownBytes`) |
 | Public key | `pki.key.public` | a certificate, a CSR, a private or a public key, PEM or DER | *PEM* (SPKI), *DER*, *Key details* (a record, `ownBytes`) |
+| Open key | `pki.key.open` | an encrypted private key, PEM or DER; *Password* (text, wirable) | *PEM*, *DER*, *Key details* (a record, `ownBytes`): "Keys with a password" |
+| Open PKCS #12 | `pki.pkcs12.open` | a .p12 or .pfx file; *Password* (text, wirable) | *Private keys* (PEM), *Certificates* (PEM), *Contents* (a record, `ownBytes`): "Keys with a password" |
 
 - **PEM decode** reads lines ended by CR LF, LF or CR. A UTF-8 byte order mark on the first line,
   any text before and between blocks (openssl's `subject=` lines, PKCS #12's Bag Attributes), white
@@ -5228,8 +5244,7 @@ the extensions).
   (`badBase64`, the character in quotes or as `0xNN`), padding misplaced (`badPadding`), Base64 not
   whole (`badLength`), a block past the last (`noBlock`, with the count).
   An `ENCRYPTED PRIVATE KEY` block or one with `Proc-Type: 4,ENCRYPTED` is refused (`encrypted`:
-  "it needs its passphrase, and BinEye doesn't take passphrases yet"); Parse X.509 and Public key
-  refuse it with the same words.
+  "Open key opens it with its password"); Parse X.509 and Public key refuse it with the same words.
   *Blocks* and *Labels* hold every block, in the text's order. The picked block's refusal refuses
   the whole run; another block that can't be read (an encrypted key in a bundle) fails *Blocks*
   alone, with that block's words, and *Bytes*, *Label* and *Labels* keep their values. The page's
@@ -5451,6 +5466,69 @@ bytes) and 75 KB to the worker's (2,808,679 to 2,885,899), with the same build w
 it is Parse X.509 (42 KB by `wasm-size.mjs`'s shares: OpenSSL's X.509, X509V3 and CRL readers);
 Public key 6.9 KB, Parse ASN.1 5.4 KB, the PEM and OID ops 1 to 2 KB each. TRUSTED CERTIFICATE
 (`d2i_X509_AUX`), the one-line PEM reader and the refusals in words added 6.2 KB of that.
+
+## Keys with a password
+
+**Open key** decrypts a private key and gives it as it was inside: PKCS #8's bytes under PRIVATE
+KEY, an older form's under its own label. `src-shared/ops/pki/password.h` reads the encryption,
+makes the key in steps ("Slices") and decrypts.
+
+- **What it reads:** PKCS #8's EncryptedPrivateKeyInfo, as an ENCRYPTED PRIVATE KEY block or DER, and
+  a PEM with `DEK-Info` (RSA, EC and DSA PRIVATE KEY). The first private key of a PEM is taken. A
+  plain key passes through, so a file of either kind can be wired in.
+
+  | Scheme | Key made by | Ciphers |
+  | --- | --- | --- |
+  | PBES2 (RFC 8018 6.2) | PBKDF2 with HMAC-MD5, SHA-1, SHA-2 or SHA-3; scrypt (RFC 7914 section 7) | AES-128, 192, 256 and 3DES, CBC |
+  | PBES1 (RFC 8018 6.1) | PBKDF1 with MD5 or SHA-1 | DES-CBC |
+  | PKCS #12's (RFC 7292 appendix C) | its own KDF with SHA-1 | 3DES of three or two keys, RC2-128, RC2-40, CBC |
+  | `DEK-Info` | OpenSSL's `EVP_BytesToKey` with MD5, once; the IV's first 8 bytes the salt | AES-128, 192, 256, 3DES, DES, CBC |
+
+  Any other is refused by its name (`unknownScheme`). RC2 is written here (`cipher/rc2.h`): the
+  trimmed OpenSSL has none, and no op offers it.
+- **The password** is text, used as its UTF-8 bytes; PKCS #12's KDF takes it in UTF-16BE with two
+  zero bytes, and where the text has more than ASCII, also as older OpenSSL wrote it, each UTF-8
+  byte widened. An empty *Password* is tried like any other before `noPassword` asks for one.
+- **A wrong password** can't be told from damage: these forms have no check. The padding must be
+  PKCS #7's and the bytes a whole key's structure, else `wrongPassword` says both. Data that isn't
+  whole blocks is damage alone (`cutData`).
+- **Limits,** checked before anything runs: 10,000,000 iterations (`iterations`), scrypt's memory
+  against the run's budget (`memory`) and 2 GiB mixed in all, 128 × N × r × p (`scryptWork`).
+- **The vectors** are `key-files-oracle.py`'s: the test keys of Public key encrypted by OpenSSL's
+  command line and by Windows' ssh-keygen (LibreSSL), 600,000 and 2,000,000 iterations among them;
+  the PRFs no tool here writes are built with Python's hashlib and `openssl enc`.
+
+**Open PKCS #12** reads a file (RFC 7292) and writes none. The keys come out as PRIVATE KEY blocks and
+the certificates as CERTIFICATE blocks, in the file's order, as Public key, Parse X.509 and PEM
+decode take them. No keys, or no certificates, is that output's error alone. *Contents* has each
+one's name (`friendlyName`) and `localKeyId`, a certificate's subject, how each key and each part is
+encrypted, and the check's settings. CRLs, secrets and other items are listed by their type
+(`others`) and not given.
+
+- **BER:** the file may have indefinite lengths and OCTET STRINGs in pieces. `pki/ber.h` makes it DER,
+  the outer file first, then what each OCTET STRING holds; the check is over the held bytes as they
+  are.
+- **The check first** (the MAC): an HMAC with SHA-1, SHA-2 or MD5 under a key from PKCS #12's KDF, or
+  PBMAC1 (RFC 9579), whose key PBKDF2 makes. The password is tried in each of its forms, and an
+  empty one also as no bytes at all, as Windows writes a file without a password; the form that
+  fits is used for the parts too.
+- **Wrong or damaged:** the check can't say which it is, so when it fits no form, the first encrypted
+  part is tried: if it opens, the password was right and the file is `damaged`; if not,
+  `wrongPassword` says both. When the check fits, a part that doesn't open is `partNotOpened`; a key
+  that doesn't fails *Private keys* alone (`keyNotOpened`), since a file may hold a key with a
+  password of its own.
+- **Encryptions** are Open key's, for the parts and for the keys. 30,000,000 iterations are the most for
+  one file in all (`iterationsInAll`).
+- **Not read:** a file signed instead of checked by a password (`signedFile`), a part encrypted to a
+  certificate (`envelopedPart`), RC4 (`unknownScheme`).
+- **The vectors,** by the same script: files from OpenSSL's command line (its defaults, `-legacy`,
+  PBMAC1, no MAC, nothing encrypted, 600,000 and 2,000,000 iterations), Java's keytool in its new and
+  old settings, and .NET on Windows with a password, an empty one and none; BER, older
+  OpenSSL's password form, two keys and the refusals are built by the script. What must come out is
+  its own reader's, written from the RFC, whose KDF must first agree with `openssl kdf`.
+
+**The size.** Open key adds about 20 KB to the engine's wasm gzipped and Open PKCS #12 about 21 KB
+(3,672,790 to 3,692,831 to 3,713,688 bytes); Argon2 and Argon2 verify added 10 KB before them.
 
 ## Web values
 
@@ -10356,6 +10434,8 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | Fields records against the page's reader | `node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` (it runs the model test with `BM_FIELDS_DUMP`) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
+| Argon2's and Argon2 verify's vectors and examples | `python -I -B scripts/bitsmixer/argon2-oracle.py` (checks with OpenSSL's command line, 3.2 or later; `--write` writes them) |
+| Open key's and Open PKCS #12's vectors and examples | `python -I -B scripts/bitsmixer/key-files-oracle.py` (`--write` writes them; `--make keys` and `--make stores` make the files again, on Windows) |
 | Checksum's, Luhn's, CMAC's, BCD's, LEB128's and Parse TLV's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them, `--cavp <dir>` CMAC's from NIST's files) |
 | The hashes' speed (never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |

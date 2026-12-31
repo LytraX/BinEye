@@ -1,0 +1,61 @@
+{
+  "title": "Open PKCS #12",
+  "description": "Opens a PKCS #12 file (.p12 or .pfx) with its password and gives the private keys and the certificates in it, as PEM. The file's own check (its MAC) says first whether the password is right and the file as it was written. It reads files under PBES2 with AES, and older ones with 3DES or RC2. An empty password is tried both ways that programs write it. Contents lists each key and certificate with its name, how it's encrypted and the check's settings. No certificate is verified",
+  "ports": {
+    "in": {
+      "label": "PKCS #12 file",
+      "tooltip": "The bytes of a .p12 or .pfx file"
+    },
+    "key": {
+      "label": "Private keys",
+      "tooltip": "The plain private keys as PEM text, one block each. Anyone who has them can use them"
+    },
+    "certificates": {
+      "label": "Certificates",
+      "tooltip": "The certificates as PEM text, in the file's order. Parse X.509 reads them"
+    },
+    "info": {
+      "label": "Contents",
+      "tooltip": "The keys and certificates with their names, and how the file is encrypted and checked"
+    }
+  },
+  "params": {
+    "password": {
+      "label": "Password",
+      "tooltip": "The file's password. Typed here, it's saved with the document like any other value. It can be wired from another node"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: there's no file to open",
+    "isPem": "This is PEM text, not a PKCS #12 file. Open key reads its keys and Parse X.509 its certificates",
+    "notDer": "This isn't a PKCS #12 file: one starts with byte 30, and this starts with {{byte}}",
+    "notPkcs12": "This isn't a PKCS #12 file",
+    "otherItem": "This is {{what}}, not a PKCS #12 file",
+    "encryptedKey": "This is an encrypted private key, not a PKCS #12 file: Open key opens it",
+    "version": "This PKCS #12 file is of version {{version}}: only version 3 is read here",
+    "cut": "The file is cut short",
+    "trailingBytes": "The PKCS #12 file ends at byte {{offset}}, and more bytes follow it",
+    "badStructure": "The PKCS #12 file is damaged: a part of it doesn't have the structure it should",
+    "badMac": "The settings of the file's check (its MAC) are damaged",
+    "signedFile": "This file is protected by a signature instead of a password, which isn't read here",
+    "envelopedPart": "A part of this file is encrypted for someone's certificate instead of with a password, which isn't read here",
+    "unknownScheme": "The file uses {{scheme}}, which isn't read here",
+    "badScheme": "The settings of an encryption in the file ({{scheme}}) are damaged",
+    "iterations": "The file asks for {{count}} iterations: the most run here is {{limit}}",
+    "iterationsInAll": "The file's parts ask for {{count}} iterations together: the most run here for one file is {{limit}}",
+    "scryptNumbers": "The file's scrypt settings aren't valid ones: N {{n}}, r {{r}}, p {{p}}",
+    "scryptWork": "The file's scrypt settings would run for too long: N {{n}}, r {{r}}, p {{p}}",
+    "memory": "The file's scrypt needs {{needed}} of memory, more than the run's memory budget of {{budget}}: raise the budget to open it",
+    "cutData": "Encrypted data in the file is {{length}} bytes, not whole blocks of {{block}}: the file is damaged",
+    "noPassword": "This file has a password: type it into Password, or wire it in",
+    "wrongPassword": "Wrong password, or the file is damaged",
+    "damaged": "The password is right, but the file is damaged: its check (its MAC) doesn't fit its contents",
+    "partNotOpened": "The password is right for the file, but a part of it doesn't open with it: the part has another password, or is damaged",
+    "keyNotOpened": "Key [{{index}}] doesn't open with the file's password: it has another one, or is damaged",
+    "noKeys": "There's no private key in this file",
+    "noCertificates": "There's no certificate in this file"
+  },
+  "examples": {
+    "key-and-certificate": "A key belongs to a certificate when both have the same public key. The file and its password are made for this example."
+  }
+}

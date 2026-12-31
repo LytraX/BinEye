@@ -22,6 +22,13 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - Linux: BinEye works inside a Flatpak's sandbox, without access to the network or to your folders. It sees the
   files you pick, double-click, drop or paste, and shows them by their real names and places. When a sheet's
   linked files are missing there, *Pick folder…* brings them all back at once.
+- BitsMixer: **Argon2** makes a key or a password hash with Argon2id, Argon2i or Argon2d, and gives the text that
+  password stores keep. **Argon2 verify** checks a password against such a text.
+- BitsMixer: **Open key** opens an encrypted private key with its password, in PKCS #8 or the older PEM form. The
+  plain key can go on to Public key, JWT sign or any other node that takes a key.
+- BitsMixer: **Open PKCS #12** opens a .p12 or .pfx file with its password and gives its private keys and
+  certificates as PEM, with a list of what is in the file. It also reads the older files that Windows and Java
+  wrote.
 
 ### Changed
 

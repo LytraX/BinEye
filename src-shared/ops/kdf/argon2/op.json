@@ -1,0 +1,155 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "kdf.argon2.derive",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "kdf",
+  "aliases": [
+    "argon2",
+    "argon2id",
+    "argon2i",
+    "argon2d",
+    "password",
+    "password hash",
+    "password hashing",
+    "key derivation",
+    "kdf",
+    "memory hard",
+    "rfc 9106",
+    "phc"
+  ],
+  "since": "4.5.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    },
+    {
+      "id": "encoded",
+      "type": "text"
+    }
+  ],
+  "params": [
+    {
+      "id": "variant",
+      "type": "enum",
+      "values": ["argon2id", "argon2i", "argon2d"],
+      "default": "argon2id",
+      "control": "segmented"
+    },
+    {
+      "id": "salt",
+      "type": "bytes",
+      "control": "bytes",
+      "action": "generate",
+      "actionBytes": 16,
+      "default": {
+        "hex": ""
+      },
+      "port": {
+        "type": "bytes"
+      }
+    },
+    {
+      "id": "memory",
+      "type": "int",
+      "default": 65536,
+      "min": 8,
+      "max": 4294967295,
+      "control": "number",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "passes",
+      "type": "int",
+      "default": 3,
+      "min": 1,
+      "max": 4294967295,
+      "control": "number",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "lanes",
+      "type": "int",
+      "default": 4,
+      "min": 1,
+      "max": 16777215,
+      "control": "number",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "length",
+      "type": "int",
+      "default": 32,
+      "min": 4,
+      "max": 1048576,
+      "control": "number",
+      "unit": "bytes",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "secret",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "advanced": true,
+      "port": {
+        "type": "bytes"
+      }
+    },
+    {
+      "id": "associated",
+      "type": "bytes",
+      "control": "bytes",
+      "default": {
+        "hex": ""
+      },
+      "advanced": true,
+      "port": {
+        "type": "bytes"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [
+    {
+      "engine": "wasm",
+      "kind": "slower",
+      "factor": 0.5
+    }
+  ],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}

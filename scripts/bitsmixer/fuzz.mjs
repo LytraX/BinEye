@@ -864,7 +864,7 @@ async function fuzzOne(id, seconds) {
     seeds = made.length;
   } else if (id === PKI_TARGET) {
     // A mode byte (tests/fuzz_pki.cpp: Parse ASN.1, PEM decode, PEM encode, OIDs, Parse X.509 and
-    // Public key), three parameter bytes, then the input: the vectors' certificates, CSR, CRL and
+    // Public key, Open key, Open PKCS #12), three parameter bytes, then the input: the vectors' certificates, CSR, CRL and
     // keys (PEM and DER), and OIDs as text and bytes
     fs.mkdirSync(fresh, { recursive: true });
     const rests = [];
@@ -891,6 +891,33 @@ async function fuzzOne(id, seconds) {
       for (const [i, r] of rests.entries()) {
         const head = Buffer.from([mode, (i * 37 + 5) & 255, (i * 11 + 7) & 255, (i * 7 + 3) & 255]);
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([head, r]));
+      }
+    }
+    // Open key and Open PKCS #12 (5 and 6), each file with its password and without (a's lowest
+    // bit), an encrypted key in DER as a PEM block too (2)
+    const files = (sub, ends) => {
+      const dir = path.join(REPO, 'src-shared', 'ops', 'pki', sub, 'vectors');
+      const made = JSON.parse(fs.readFileSync(path.join(dir, 'made.json'), 'utf8'));
+      return [
+        ...fs
+          .readdirSync(dir)
+          .filter(f => ends.some(end => f.endsWith(end)))
+          .sort()
+          .map(f => fs.readFileSync(path.join(dir, f))),
+        ...made.cases.filter(one => one.in.in.hex).map(one => Buffer.from(one.in.in.hex, 'hex')),
+      ];
+    };
+    for (const [mode, found] of [
+      [5, files('key-open', ['.pem', '.der'])],
+      [6, files('pkcs12-open', ['.p12', '.pfx'])],
+    ]) {
+      for (const [i, r] of found.entries()) {
+        for (const a of mode === 5 ? [0, 1, 3] : [0, 1]) {
+          fs.writeFileSync(
+            path.join(fresh, `seed-${k++}`),
+            Buffer.concat([Buffer.from([mode, a, i, i * 7]), r])
+          );
+        }
       }
     }
     // PEM decode's and PEM encode's other paths on every PEM (the chains hold several blocks):
