@@ -142,6 +142,7 @@ path only for what the user chose; the host checks every one.
 | `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. A file that is open already keeps its id, unless its path has another file by now: that one is opened, and the one before stays open under its id until it's closed. The file of a document open for writing may be saved into with no dialog. With `create` and `target: "save"`, a save into a path the save dialog returned: a staging file beside it (`staged`; `replaces` says whether a file has the name already) or, where none may be made beside it, the new file itself (`created`), finished by `saveCommit` or `saveAbort` (below, "A save over a file"). With `create` alone, the path itself, emptied and written in place (an exported chain); `close` with `discard` then removes a file that wasn't there before. `valueWrite` and `fileWrite` take only such a file. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened |
 | `take` | a file the page has the bytes of and no path for (dropped, pasted: "Files without a path" below), in pieces of at most 3 MiB, `data` in base64: the first without an `id`, whose reply has the one to send the next under; the last (`last`) is answered with the file open for the engine to read, as a picked one is. `drop` gives it up, and so does a page's start |
 | `sameFile` | whether a `path` the user chose is the file the host has open as `file`, by the file's identity, so another spelling or a link is the same file: *Save As* onto the document's own file is a Save. `at` tells a *Save* what the path has now: `same`, `other`, `missing` (its folder is there, on the file's disk, without it) or `unknown` (a drive or a share that's gone). `stamp`: the size, time and identity of the file that is there, held by another program or not |
+| `secretsFile`, `secretsRead`, `secretsForget` | the document's `.env` file: its name and path, its bytes (on a thread of its own), or given up |
 | `saveFolderEntries`, `saveFolderOpen` | the entries in the folder bound to this owner and node, or a staged save of a checked plain name inside it. The page supplies the entry name and whether replacement was confirmed. |
 | `saveCommit`, `saveAbort` | a staged save (`file`), its Save to file node's or its dialog's: put in the chosen file's place, or removed |
 | `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
@@ -164,6 +165,20 @@ single one is (below, "A save over a file"), and a symbolic link in the folder i
 dialog passes its result directly to the host's binding store. The page asks for status, adoption,
 forgetting or opening a save target by document owner and node id. Opening requires an exact owner
 match.
+
+**A document's `.env` file** has the same owner check, and the same map ([DOCUMENT.md](DOCUMENT.md), "Security").
+`bmChooseSecretsFile(doc, docPath)` opens the dialog and records what was chosen; it starts in the folder of the file in
+use, else of the document. It lists hidden files: `FOS_FORCESHOWHIDDEN` on Windows, `showsHiddenFiles` on macOS. GTK keeps
+its choice for the next dialog too, so it's put back when the dialog closes. On Windows and macOS a link that is chosen
+gives the file it points to.
+
+`secretsRead` answers the file's bytes, at most 1 MiB, or why there are none (`state`: `gone`, `locked`, `denied`,
+`notFile`, `tooLarge`, and `snapHidden` for a hidden file straight in the home folder, which the snap's `home` interface
+doesn't give). With `known`, the change stamp of the last reading, an unchanged file answers `same`. It's opened as a file
+for the engine is, so a program that has it open for writing doesn't matter; one that is gone or locked is tried again for
+about 0.1 s, as an editor that saves replaces it. The page asks when the document opens, when the window gets the focus
+and when a Secret gets a name that is new: nothing watches the file. The page takes it apart
+(`src-shared/typescript/utils/dotenv.ts`) and keeps the names that the document has.
 
 **Files without a path.** No webview tells the page where a dropped or a pasted file is, only its bytes. The
 host may know, and the page asks it with `__bmGivenFiles(from)`, answered
@@ -407,6 +422,7 @@ the two always match.
   - 9: `__bmDocFile`'s `take`, and `__bmGivenFiles`.
   - 10: `__bmDocFile`'s `resolve` with `read`, and `head` with `whole`.
   - 11: `docCheck`.
+  - 12: `bmChooseSecretsFile`, and `__bmDocFile`'s `secretsFile`, `secretsRead` and `secretsForget`.
 
 Proven: the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the

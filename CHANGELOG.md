@@ -31,8 +31,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   wrote.
 
 - BitsMixer: **Secret** holds a password, a key or a token that you type and the document doesn't save. What is made
-  with it is covered on the sheet, in Reports and in pictures until you press *Show* in a view. The new example
-  *Webhook signature* checks a message with one, and the guide *Secrets* says how it works.
+  with it is covered on the sheet, in Reports and in pictures until you press *Show* in a view. In the desktop app a
+  document can take its secrets from your project's `.env` file, and `bineye-cli run` takes them from such a file or
+  from environment variables. The new example *Webhook signature* checks a message with one, and the guide *Secrets*
+  says how it works.
 
 ### Changed
 

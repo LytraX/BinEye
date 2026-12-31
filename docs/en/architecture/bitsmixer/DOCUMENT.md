@@ -1457,6 +1457,13 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   absent from that document. Deleting a node and then undoing within the session keeps its binding,
   even across a Save. Another owner of the same document id can offer a binding by name and
   **Use it here** adopts that one binding. **Forget the file** and **Forget the folder** remove their respective choices.
+- **A document's `.env` file** (desktop only) is in the same map under `secrets:file`, no node's key. The value is the
+  file's full path, and nothing that was read in it.
+  - The host records it from its own dialog alone, reads the file for the page, and gives it for no other owner: a copy
+    of the document or another document of its id starts without one, and isn't offered it.
+  - Save As copies it. Opening keeps it while the document has a Secret, else it's pruned. _Don't use the .env file_
+    removes it.
+  - The path is in this file only: not in the manifest, the working copy, the session, a Report, a picture or a log.
 - **The per-device map** also holds a sheet's **monitor sidebar pins** under
   `pins:<sheet id>`. The value is the pinned monitors' ids in tab order separated by single spaces
   (ids of letters, digits, `.`, `_` and `-`; no node id has a colon, so the keys never meet).
@@ -1475,7 +1482,8 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   the web in IndexedDB beside its file handles
   (`src-shared/typescript/tools/bitsmixer/links/save-bindings.ts`, the hosts' `Links.cpp`,
   `save-destinations.ts`, `web-storage.ts`).
-  - **Save As** copies every entry, pins included, to the new owner. The pins of a file that it replaces go.
+  - **Save As** copies every entry, pins included, to the new owner. The pins and the `.env` file of a file that it
+    replaces go.
   - **Opening** prunes destinations of nodes the document lacks and, given each sheet's monitors,
     pins of sheets it lacks and pinned ids that aren't a sidebar monitor on their sheet (Save to
     file never is; an id's forms with a mode or a lock count as it). An emptied entry goes.
