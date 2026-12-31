@@ -611,8 +611,7 @@ it('any order of steps on two sheets: each node has its own value, or the one ty
           else if (what === 'leave') {
             model.allowed.delete(model.device.get(node.name)?.id ?? '');
             readDevice(model);
-          }
-          else if (what === 'forget') {
+          } else if (what === 'forget') {
             forgetSecret(node.name);
             model.forget(node.name);
           } else if (what === 'copy') {
