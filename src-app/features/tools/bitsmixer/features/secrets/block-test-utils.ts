@@ -9,6 +9,7 @@ import type {
   SealedSecrets,
   SealSecrets,
 } from '@shared/tools/bitsmixer/document-secrets';
+import { isPlainObject } from '@shared/utils/object';
 
 /** By a block's `values`: which password opens it, and to what */
 const sealed = new Map<string, { password: string; values: Record<string, string> }>();
@@ -42,7 +43,7 @@ export const secretsCommands = {
     return Promise.resolve({ block });
   },
   secretsOpen: ({ block, password }: OpenSecrets): Promise<OpenedSecrets> => {
-    const found = sealed.get(String(block.values));
+    const found = isPlainObject(block) && sealed.get(String(block.values));
     if (!found) return Promise.resolve({ error: 'damaged' });
     if (found.password !== password) return Promise.resolve({ error: 'wrongPassword' });
     secretsKey.salt = saltOf(block);
