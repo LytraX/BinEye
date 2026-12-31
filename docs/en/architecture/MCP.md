@@ -454,9 +454,10 @@ They make each change with the rules the canvas uses, from the same code:
 - `set_value` writes as the Input's editor does: text in the encoding the Input has, with its Enter
   setting and the file it was loaded from kept. The value stays in the manifest, so it is at most
   4 KiB (`INLINE_MAX_BYTES`); a longer one is given to `run_document` as an input.
-- A Secret is added by its name and `form`. Its value can't be set, by `set_value` or as an input of
-  `run_document`: the refusal says that only the user can type it. Whatever an agent runs, runs in the server's own
-  engine on a copy, so a Secret has no value there, also when the user typed one in the window.
+- A Secret is added by its name and `form`. Its value can't be set: `set_value` says that only the
+  user can type it, and `run_document` doesn't have it among the inputs. Whatever an agent runs, runs
+  in the server's own engine on a copy, so a Secret has no value there, also when the user typed one
+  in the window.
 - A Check's rule has one form, the document's, which `describe_document` gives too, so a rule read
   can be given back (it gets an id of its own). The description of `edits` and each refusal of a rule
   have one whole example, made from one constant (`mcp/check-rules.ts`), and a refusal names the

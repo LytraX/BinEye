@@ -990,6 +990,8 @@
   font-style: italic;
   padding: 0 24px;
   text-align: center;
+  // A node's name can be one long word
+  overflow-wrap: anywhere;
 }
 
 // A covered value: what it's made with, and Show
