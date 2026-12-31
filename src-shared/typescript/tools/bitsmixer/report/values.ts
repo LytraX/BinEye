@@ -15,6 +15,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/graph';
 import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { readListInfo, readListItem } from '@shared/tools/bitsmixer/list-read';
+import { errorKind } from '../ops';
 import { detectImageType } from '../image-model';
 import { imageText } from '../image-text';
 import { readImageTrailer } from '../image-value';
@@ -256,6 +257,9 @@ export async function readReportSlot(
 }
 
 export function reportReadError(error: unknown): ReportValue {
+  // Made with a secret: a report and what is saved of it say no more than that
+  if (error instanceof BmError && error.key && errorKind(error.key) === 'covered')
+    return { kind: 'inline', text: i18n.t('tools.bitsmixer.covered.written') };
   return { kind: 'error', text: reportErrorText(error) };
 }
 

@@ -24,8 +24,9 @@
  * read as the value, or an `image` of a list from the view's hidden Item at. The node and its sidebar
  * tab show the same item; Copy and Save act on it.
  */
-import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { coverable, CoverAgain } from '@/bitsmixer/features/secrets/view-cover';
@@ -388,6 +389,13 @@ function ImageMonitorViewImpl({
     : undefined;
 
   if (copyActions) copyActions.current = { reason: copyReason, copy, copyText };
+  // A view that is covered again leaves no picture behind for the node's menu
+  useEffect(
+    () => () => {
+      if (copyActions) copyActions.current = null;
+    },
+    [copyActions]
+  );
 
   return (
     <div
@@ -670,7 +678,8 @@ function ImageMonitorComponent(props: BmNodeProps<ImageMonitorModel>) {
   const imageCopy = useMemo<ImageCopyActions>(
     () => ({
       get reason() {
-        return copyActions.current?.reason ?? null;
+        const actions = copyActions.current;
+        return actions ? actions.reason : i18n.t('tools.bitsmixer.covered.word');
       },
       copy: control => copyActions.current?.copy(control),
       // An SVG's own text: offered only while the view has one

@@ -19,6 +19,8 @@ import { SAVE_CHUNK } from './save-value';
 
 const mockRequest = jest.fn();
 const mockSave = jest.fn();
+/** What a save's client was asked with: the secrets it may read */
+const mockEnsure = jest.fn();
 /** The engine's write of a stretch: (node, port, offset, length, into, options) */
 const mockWrite = jest.fn();
 interface Into {
@@ -38,17 +40,21 @@ const writes = (size: number) => (_node: string, _port: string, offset: number, 
 let mockGeneration = 0;
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: {
-    ensureClient: () =>
-      Promise.resolve({
+    ensureClient: (...a: unknown[]) => {
+      mockEnsure(...a);
+      return Promise.resolve({
         request: mockRequest,
         enforceCancels: jest.fn(),
         get generation() {
           return mockGeneration;
         },
-      }),
+      });
+    },
   },
 }));
 // The QR's text comes from a source the test has none of: its value counts as there
+const mockAsk = jest.fn();
+jest.mock('@shared/ui/dialog-system/ask', () => ({ ask: (...a: unknown[]) => mockAsk(...a) }));
 jest.mock('@/bitsmixer/stores/ports', () => ({
   ...jest.requireActual<object>('@/bitsmixer/stores/ports'),
   missingInput: () => null,
@@ -208,6 +214,26 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     expect(mockRequest.mock.calls[0][0]).toBe('qr');
     // The QR node's title (its key, with no op words loaded here), not the Reroute's
     expect(mockSave.mock.calls[0][0]).toMatch(/generate\.qr\.make.*\.png$/);
+  });
+
+  it('asks before a value made with a secret is written, and then reads it as shown', async () => {
+    const { nodes, edges } = qrSheet();
+    const key = { id: 'key', x: 0, y: 0, kind: 'secret', name: 'API_KEY', form: 'text' } as const;
+    useSheetStore.setState({ nodes: [...nodes, key], edges });
+    useEngineStore.setState({ covered: { qr: { image: ['key'] } } });
+    mockSave.mockResolvedValue(null);
+    mockAsk.mockResolvedValue(null);
+    saveMonitorDataFromMenu('v');
+    await waitFor(() => expect(mockAsk).toHaveBeenCalledTimes(1));
+    expect(mockAsk.mock.calls[0][0]).toMatchObject({
+      content: 'This was made with the secret API_KEY. Save it to a file?',
+    });
+    await act(() => Promise.resolve());
+    expect(mockRequest).not.toHaveBeenCalled();
+    mockAsk.mockResolvedValue(true);
+    saveMonitorDataFromMenu('v');
+    await waitFor(() => expect(mockSave).toHaveBeenCalled());
+    expect(mockEnsure).toHaveBeenLastCalledWith({ now: true, shown: ['key'] });
   });
 
   it('suggests the view’s own name first, and the upstream’s for one of its inputs', async () => {

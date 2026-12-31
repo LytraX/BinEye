@@ -381,6 +381,8 @@ export default {
         // A view on a list saves the item it shows: none while the list has none
         noItem: 'No item',
         noItemHint: 'The list has no item to save.',
+        covered: 'Covered',
+        coveredHint: 'Press Show in the view first, then save it.',
         notSaved: 'The data wasn’t saved: {{why}}',
         cancelledWhy: 'the save was cancelled',
         changedWhy: 'the value changed while it was being saved',

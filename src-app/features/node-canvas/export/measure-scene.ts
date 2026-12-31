@@ -34,6 +34,7 @@ import {
   ellipsisHides,
   ellipsisOf,
   pushInputValue,
+  pushStandIn,
   pushText,
   pushTextArea,
 } from './walk-text';
@@ -771,7 +772,9 @@ function walk(el: Element, ctx: WalkContext) {
     pushBox(el, cs, ctx);
   }
 
-  if (el instanceof SVGSVGElement) {
+  if (el instanceof HTMLElement && el.dataset.exportText !== undefined) {
+    if (visible) pushStandIn(el, el.dataset.exportText, cs, ctx);
+  } else if (el instanceof SVGSVGElement) {
     if (visible) pushIcon(el, cs, ctx);
   } else if (el instanceof HTMLCanvasElement) {
     if (visible) pushCanvas(el, ctx);

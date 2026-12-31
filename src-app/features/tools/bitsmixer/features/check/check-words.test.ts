@@ -238,3 +238,13 @@ describe('the values in the words', () => {
     expect(operandWords(t, { input: 'a', prop: 'item', index: -1 })).toBe('a item -1');
   });
 });
+
+it('of a value made with a secret, only that it didn’t pass', () => {
+  const r = row({
+    what: { input: 'a', prop: 'value' },
+    test: 'gt',
+    against: { kind: 'typed', text: '5' },
+  });
+  const facts = { covered: true, left: num(4.95), item: { index: 6, count: 40 } } as const;
+  expect(failureWords(t, r, 'number', facts)).toBe('Covered');
+});

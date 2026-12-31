@@ -10,6 +10,7 @@ import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { OLD_RESULT_MS } from '@/bitsmixer/stores/old-results';
 import type { CheckRow, RowEnds } from '@shared/tools/bitsmixer/projection/check';
 import type { RowFacts } from '@shared/tools/bitsmixer/check/check-words';
+import { errorKind } from '@shared/tools/bitsmixer/ops';
 import { readRowFacts } from '@shared/tools/bitsmixer/check/row-facts';
 
 /**
@@ -46,7 +47,8 @@ export function useRowFacts(
         if (!gone) setRead({ of: key, facts: f });
       } catch (e) {
         if (gone || !(e instanceof BmError)) return;
-        setRead({ of: key, facts: {} });
+        const isCovered = e.key !== undefined && errorKind(e.key) === 'covered';
+        setRead({ of: key, facts: isCovered ? { covered: true } : {} });
         if (isRetryable(e))
           timer = setTimeout(() => setRetry(n => n + 1), e.code === 'stale' ? 20 : 100);
       }

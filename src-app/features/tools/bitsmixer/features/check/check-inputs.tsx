@@ -11,6 +11,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { wireIsEmpty } from '@/bitsmixer/stores/ports';
 import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { errorKind } from '@shared/tools/bitsmixer/ops';
 import { valueWords } from '@shared/tools/bitsmixer/check/check-words';
 import { asTr } from '@shared/tools/bitsmixer/tr';
 import { typeWords } from '@shared/tools/bitsmixer/type-words';
@@ -75,7 +76,11 @@ function InputRow({
       isList(src.type) || src.type === 'record'
         ? ''
         : valueWords({ type: src.type, head: value.head, size: value.size });
-  } else if (src && result?.error) preview = t(`${K}.inputs.noValue`);
+  } else if (src && result?.error)
+    preview =
+      errorKind(result.error.key) === 'covered'
+        ? t('tools.bitsmixer.covered.word')
+        : t(`${K}.inputs.noValue`);
   return (
     <div
       ref={anchorRef as React.Ref<HTMLDivElement>}

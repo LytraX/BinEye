@@ -681,3 +681,13 @@ describe('what the walker cannot translate', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+it('writes what stands for an element in the place of all that it holds', () => {
+  const held = [el('p', { at: [10, 10, 80, 20] }, 'the value'), icon({ at: [0, 0, 12, 12] }, '')];
+  const attributes = { 'data-export-text': '(covered)' };
+  const drawn = walked([
+    el('div', { at: [0, 0, 200, 100], css: { color: RED }, attributes }, ...held),
+  ]);
+  expect(written(drawn)).toEqual(['(covered)']);
+  expect(flat(drawn).filter(p => p.type === 'icon')).toEqual([]);
+});

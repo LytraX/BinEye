@@ -590,6 +590,19 @@ function atOpacity(ctx: WalkContext, opacity: number, content: () => void): void
   ctx.opacity = own;
 }
 
+/** `data-export-text`: what a picture has in the place of all that an element holds, in its middle */
+export function pushStandIn(
+  el: HTMLElement,
+  text: string,
+  cs: CSSStyleDeclaration,
+  ctx: WalkContext
+) {
+  const rect = ctx.toWorld(el.getBoundingClientRect());
+  const fill = toPaint(cs.color);
+  if (isEmpty(rect) || !fill) return;
+  emitLine(ctx, text, rect, textStyle(cs), fill, 'middle');
+}
+
 /** An input's value, placed in its content box by its `text-align`, centred vertically */
 export function pushInputValue(
   input: HTMLInputElement,

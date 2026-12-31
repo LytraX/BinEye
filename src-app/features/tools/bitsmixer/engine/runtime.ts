@@ -60,7 +60,8 @@ import {
   isImagePixelsNode,
   isRecordJsonNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { engineEndOf, wireSource } from './graph-glue';
+import { checkGraphsOf, engineEndOf, wireSource } from './graph-glue';
+import { coversOfNode } from '@/bitsmixer/features/secrets/covers';
 import {
   chainInputHasValue,
   chainPromotedEmpty,
@@ -84,7 +85,7 @@ import type {
   BmWire,
 } from '@shared/tools/bitsmixer/client/types';
 import { converterReceiver, isConverterNode } from '@shared/tools/bitsmixer/projection/converters';
-import { isCheckStripNode } from '@shared/tools/bitsmixer/projection/check';
+import { isCheckStripNode, summaryId } from '@shared/tools/bitsmixer/projection/check';
 import { diffPatchOwner, isDiffPickNode } from '@shared/tools/bitsmixer/projection/diff';
 import { isProbeNode } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
@@ -1262,6 +1263,14 @@ class Runtime {
     answer();
   }
 
+  /** Whether a check passed, a row or all of them: that is said also of covered values */
+  private isCheckResult(id: string): boolean {
+    if (!isCheckStripNode(id) || !useEngineStore.getState().covered[id]) return false;
+    const check = hiddenOwner(id);
+    const rows = checkGraphsOf(currentSheet()).get(check)?.rows.values() ?? [];
+    return id === summaryId(check) || [...rows].some(ends => ends.final === id);
+  }
+
   refreshStrip(id: string): void {
     const client = this.client;
     if (!client || useEngineStore.getState().cancelled[id]) return;
@@ -1313,6 +1322,7 @@ class Runtime {
         value,
         // A covered node works as any other: its strip says that it did, or its error
         runCovered: true,
+        shown: this.isCheckResult(id) ? coversOfNode(id) : undefined,
         ...(format ? { format: true } : {}),
         ...stepOptions(end.node),
       })

@@ -119,6 +119,8 @@ export function typedWords(row: CheckRow, subject: string): string {
 
 /** The facts a failing row's words need, read from its hidden ops */
 export interface RowFacts {
+  /** A value is made with a secret: only that the row didn't pass is said */
+  covered?: true;
   /** The left value (the item that decided, for a list's items) */
   left?: ReadValue;
   right?: ReadValue;
@@ -148,6 +150,7 @@ export interface RowFacts {
  * test sees (an item's, for a list's items); `typed` the typed value's words
  */
 export function failureWords(t: Tr, row: CheckRow, subject: string, facts: RowFacts): string {
+  if (facts.covered) return t('tools.bitsmixer.covered.word');
   const quant = row.quant ?? 'all';
   const left = facts.left ? valueWords(facts.left) : '…';
   const typed = typedWords(row, subject);

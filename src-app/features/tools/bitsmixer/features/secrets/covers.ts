@@ -28,6 +28,10 @@ export function coversOf(covered: Covered, node: string | null, port: string): S
   return (node !== null && covered[node]?.[port]) || NONE;
 }
 
+/** The secrets that any output of a node is made with */
+export const coversOfNode = (node: string): SecretIds =>
+  union(Object.values(useEngineStore.getState().covered[node] ?? {}));
+
 /** The secrets that what's wired into a node is made with: all its inputs, or `input` alone */
 export function coversInto(node: string, input?: BmEdge['to']): SecretIds {
   const { covered } = useEngineStore.getState();
@@ -125,6 +129,16 @@ export function coverAllViews(): void {
 /** A view on its sheet: node ids repeat between sheets */
 export const shownViewKey = (node: string): string =>
   `${useSheetsStore.getState().activeId}/${pageStateKey(node)}`;
+
+/** Whether nothing of a view is covered now: it brings no covered value, or the user pressed Show */
+export function isViewShown(node: string, input?: BmEdge['to']): boolean {
+  const ids = coversInto(node, input);
+  return !ids.length || shows(useShownViews.getState().views[shownViewKey(node)], node, ids);
+}
+
+/** Show holds for the wires and the secrets it was pressed for */
+export const shows = (shown: Shown | undefined, node: string, ids: SecretIds): boolean =>
+  shown !== undefined && shown.of === wiredInto(node) && ids.every(id => shown.ids.includes(id));
 
 /** What a view's wires bring, by where they start */
 export function wiredInto(node: string): string {

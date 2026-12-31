@@ -17,6 +17,7 @@ import {
   coverView,
   showView,
   shownViewKey,
+  shows,
   useCoversInto,
   useShownViews,
   wiredInto,
@@ -54,7 +55,7 @@ function useViewCover(node: string, input: CoverProps['input']) {
   const key = shownViewKey(node);
   const of = useSheetStore(() => (ids.length ? wiredInto(node) : ''));
   const shown = useShownViews(s => s.views[key]);
-  const isShown = shown !== undefined && shown.of === of && ids.every(id => shown.ids.includes(id));
+  const isShown = shown?.of === of && shows(shown, node, ids);
   // Wired elsewhere: covered, also when it's wired back
   useEffect(() => {
     if (shown && ids.length && !isShown) coverView(key);
@@ -82,6 +83,7 @@ interface KeptRows<P> {
 /** A view that covers what its wires bring when it's made with a secret */
 export function coverable<P extends CoverProps>(View: ComponentType<P>, rows: KeptRows<P> = {}) {
   return function CoverableView(props: P) {
+    const { t } = useTranslation();
     const { node, input, place, visible } = props;
     const { ids, isShown, show, cover } = useViewCover(node.id, input);
     const shows = useMemo(() => ({ ids, cover }), [ids, cover]);
@@ -99,7 +101,9 @@ export function coverable<P extends CoverProps>(View: ComponentType<P>, rows: Ke
       );
     return (
       <ViewShowsContext.Provider value={shows}>
-        <View {...props} />
+        <div data-export-text={t('tools.bitsmixer.covered.written')}>
+          <View {...props} />
+        </div>
       </ViewShowsContext.Provider>
     );
   };
@@ -136,7 +140,10 @@ function CoveredView({
         </span>
       </div>
       {head}
-      <div className={cc([nodeStyles.monitorEmpty, nodeStyles.monitorCovered])}>
+      <div
+        className={cc([nodeStyles.monitorEmpty, nodeStyles.monitorCovered])}
+        data-export-text={t('tools.bitsmixer.covered.written')}
+      >
         {coveredText(ids)}
         {onShow && (
           <NodeActionButton onClick={onShow}>{t('tools.bitsmixer.covered.show')}</NodeActionButton>

@@ -26,7 +26,7 @@ import {
 } from '@/bitsmixer/features/document/links';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { outputRead } from '@/bitsmixer/features/nodes/use-wired-source';
-import { coversInto, mayBeSaved } from '@/bitsmixer/features/secrets/covers';
+import { coversInto, isViewShown, mayBeSaved } from '@/bitsmixer/features/secrets/covers';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
@@ -41,7 +41,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import { itemOf } from '@shared/tools/bitsmixer/list-types';
+import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { imageOpId, viewItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { MONITOR_IN, type BmEdge, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -263,7 +263,6 @@ export interface SaveItem {
   length: number;
 }
 
-/** The menu's entry: the save, its failure shown rather than lost; its offer the value's */
 /** A view's own text, of what it shows: a covered value's is asked for as the value is */
 async function saveOwnText(monitor: string, text: MonitorText): Promise<string | null> {
   const isReport = useSheetStore.getState().nodes.some(isReportOf(monitor));
@@ -275,6 +274,7 @@ async function saveOwnText(monitor: string, text: MonitorText): Promise<string |
 const isReportOf = (monitor: string) => (n: BmUiNode) =>
   n.id === monitor && n.kind === 'monitor.report';
 
+/** The menu's entry: the save, its failure shown rather than lost; its offer the value's */
 export function saveMonitorDataFromMenu(
   monitor: string,
   input?: BmEdge['to'],
@@ -377,6 +377,7 @@ export function monitorSaveBlocked(monitor: string, input?: BmEdge['to']): SaveB
   const text = useMonitorTexts.getState().texts[monitor];
   if (text) return text.pieces ? null : 'noValue';
   const v = blockedValue(monitor, input);
+  if (savesWhatItShows(monitor, v) && !isViewShown(monitor)) return 'covered';
   const engine = useEngineStore.getState();
   return saveBlocked({
     wired: v !== null,
@@ -384,6 +385,13 @@ export function monitorSaveBlocked(monitor: string, input?: BmEdge['to']): SaveB
     cancelled: v ? engine.cancelled[v.node] === true : false,
     failed: v ? stripFailed(v) : false,
   });
+}
+
+/** Whether a view's file is made by the view itself, from a diff's lines or a list's item: none while it's covered */
+function savesWhatItShows(monitor: string, v: MonitorValue | null): boolean {
+  const kind = useSheetStore.getState().nodes.find(n => n.id === monitor)?.kind;
+  if (kind === 'monitor.save' || kind === 'monitor.report') return false;
+  return kind === 'monitor.diff' || (v !== null && isList(v.type));
 }
 
 /** Whether the strip of the value's node says that the value failed */

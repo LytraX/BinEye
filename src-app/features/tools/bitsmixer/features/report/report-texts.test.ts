@@ -1,5 +1,6 @@
 import { i18n } from '@i18n';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmWindow } from '@shared/tools/bitsmixer/client/types';
 import {
   reportViews,
@@ -294,4 +295,9 @@ it.each([
   ['task', '- [ ] Task'],
 ] as const)('starts an empty %s with its text', (command, text) => {
   expect(reportCommand(command, '', 0, 0).text).toBe(text);
+});
+
+it('a value made with a secret is written (covered)', () => {
+  const error = new BmError('op-error', 'covered', { key: 'engine.errors.covered', values: {} });
+  expect(reportReadError(error)).toEqual({ kind: 'inline', text: '(covered)' });
 });

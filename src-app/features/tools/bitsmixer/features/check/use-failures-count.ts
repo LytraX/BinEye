@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
+import { coversOfNode } from '@/bitsmixer/features/secrets/covers';
 import { CHECK_FAILURES, summaryId } from '@shared/tools/bitsmixer/projection/check';
 import { valueWords } from '@shared/tools/bitsmixer/check/check-words';
 
@@ -33,7 +34,8 @@ export function useFailuresCount(check: string): string | null {
     let gone = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     void import('@/bitsmixer/engine/runtime').then(({ runtime }) =>
-      runtime.ensureClient().then(async client => {
+      // How many failed is said also of covered values
+      runtime.ensureClient({ shown: coversOfNode(id) }).then(async client => {
         try {
           const w = await client.request(id, CHECK_FAILURES, 0, 16, { priority: 2 }).result;
           const text = valueWords({ type: 'number', head: w.bytes, size: w.size });
