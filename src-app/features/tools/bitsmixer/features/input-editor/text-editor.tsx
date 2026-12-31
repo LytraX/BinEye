@@ -204,7 +204,8 @@ function TextEditorComponent({
   useEffect(() => onLineEnds(ends, isConvertible), [ends, isConvertible, onLineEnds]);
 
   const badBytes = own ? 0 : decoded.badBytes;
-  useEffect(() => {
+  // Before it's painted: the line it brings makes the field higher
+  useLayoutEffect(() => {
     if (unheld) {
       const chars = unheldChars(unheld, enc.id);
       const text = t('tools.bitsmixer.nodes.input.cantHold', { encoding: enc.name, chars });

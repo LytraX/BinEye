@@ -2485,6 +2485,12 @@ value (error)". The File node shows the same line under its buttons ("This File�
 document: choose one" when its source isn't there), and the List input above its strip ("This
 List’s items aren’t in the document: type new ones"; typing gives it a new source).
 
+**While its value is read** (a sheet shown again makes its nodes anew, and an entry is read from the
+engine again) the field is as high as it will be with it, so neither the nodes nor the wires move: in Hex the
+height comes from the source's size, in Text it's the last one the same value had at the same width
+(`lastTexts` in `input-field.tsx`; the first time there is none). The size and the line ends are there
+at once, and "Reading…" only after half a second (`useSteadyText`).
+
 #### The value the editor holds (`use-input-bytes.ts`, `patched-bytes.ts`)
 
 - **Up to 1 MiB, in memory:** typed bytes from the manifest, or an entry (a loaded file, typed bytes
@@ -4848,7 +4854,8 @@ value wired into it as a picture.
   (Lowest bits, and Bit plane on Red, Green or Blue), and on Lowest bits "5 bits left over". **Histogram** says
   the first two. **Raster operation and Compare images** say it of each of their pictures (`op-node/pictures-note.tsx`):
   "Source: Index 8, through its palette", "Source: Grey 8, one value a pixel" when it's grey beside one in
-  colour, "B: Grey 8, as 16 bits (v × 257)"; and Compare images "1,099 of 64,000 pixels differ". An output that a
+  colour, "B: Grey 8, as 16 bits (v × 257)"; and Compare images "1,099 of 64,000 pixels differ". Its _Where_ is a
+  record in words, "67 × 84 at 244, 112" (`ResultStrip`'s `recordText`). An output that a
   picture just doesn't have (Histogram's _Alpha_, Compare images' _Where_ with nothing different) says so quietly,
   not as an error.
 - **_Show pixels_** in the bar of a JPEG, a PNG, a GIF, a BMP or a WebP file (`showPixels` in `insert-parse.ts`)

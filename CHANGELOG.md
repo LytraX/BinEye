@@ -41,6 +41,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: opening a document that is damaged says what is wrong with it, not only that it didn't work.
 - Agents: the layout they make leaves enough room under a node with a wired output that is otherwise hidden, such as
   Decode image's.
+- BitsMixer: An Input no longer shrinks to one line and grows again when you switch to its sheet.
+- BitsMixer: Compare images shows the whole of *Where* on its node, as in *67 × 84 at 244, 112*. It was cut before.
 - VS Code: a BitsMixer file that can't be read, because it's damaged, made with a newer version, in use or
   gone, showed as an empty sheet without a word, and a change and Save replaced it. The editor now says why
   it can't be opened, and never writes over it.

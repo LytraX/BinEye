@@ -82,6 +82,8 @@ interface ResultStripProps {
    */
   note?: React.ReactNode;
   valueSource?: string;
+  /** A record's words from its whole JSON, in place of the JSON and its size (null: as any record) */
+  recordText?: (json: string) => string | null;
   /** Words in the preview's place for a value whose start says nothing there (op.json's) */
   previewSummary?: PreviewSummary;
   /**
@@ -156,6 +158,7 @@ export const ResultStrip = memo(function ResultStrip({
   type,
   note,
   valueSource,
+  recordText,
   previewSummary,
   errorOnTwoLines,
   absentErrors,
@@ -304,6 +307,11 @@ export const ResultStrip = memo(function ResultStrip({
   });
   const errorNodeTitle = useErrorNodeTitle(error, nodeId);
 
+  const recordWords =
+    recordText && json.state === 'value' && json.size === json.head.length
+      ? recordText(textLine(json.head, json.size, null))
+      : null;
+
   let content: React.ReactNode;
   let tone: string | undefined;
   let working = false;
@@ -394,6 +402,12 @@ export const ResultStrip = memo(function ResultStrip({
           </span>
         )}
       </>
+    );
+  } else if (recordWords !== null) {
+    content = (
+      <span className={cc([styles.stripText, styles.stripFacts])} data-bm-record-words>
+        {recordWords}
+      </span>
     );
   } else if (isRecordOut && json.state === 'value') {
     const size =
