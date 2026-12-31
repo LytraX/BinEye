@@ -213,7 +213,7 @@ describe('the values of the secrets', () => {
     [
       'typed after a name',
       ['--secret-env', 'API_KEY', VALUE],
-      `There is a word too many. --secret-env takes a variable’s name and --secrets-file a file’s, never a value.\n${HELP}`,
+      `There is a word too many. --secret-env and --password-env take a variable’s name and --secrets-file a file’s, never a value.\n${HELP}`,
     ],
     ...[[`--secret=${VALUE}`], ['--secret', `API_KEY=${VALUE}`]].map(
       (words): [string, string[], string] => [
@@ -239,6 +239,153 @@ describe('the values of the secrets', () => {
     ]);
     const plain = await runDocument(given, undefined, '--out', 'Plain', ...FILE);
     expect(plain.result.warnings).toBeUndefined();
+  });
+});
+
+const PASSWORD = 'the password of it';
+const kept = (names: readonly string[], more: object = {}): StandIn => ({
+  ...signing,
+  manifest: {
+    ...signing.manifest,
+    secrets: { version: 1, key: {}, names, nonce: '', values: '', ...more },
+  },
+  environment: { ...signing.environment, DOC: PASSWORD, WRONG: `${PASSWORD}!` },
+  passwords: { [PASSWORD]: { values: { API_KEY: VALUE, SALT: 'a1b2' } } },
+});
+
+describe('the secrets that the document keeps', () => {
+  const both = kept(['API_KEY', 'SALT']);
+  const runIt = (given: StandIn, ...options: string[]) =>
+    runProgram(given, ['run', '/work/doc.bineye', ...options]);
+  const OPENS = ['--password-env', 'DOC'];
+  const loaded = (text: string) => Buffer.from(text).toString('hex');
+  const keyLoaded = async (given: StandIn, ...options: string[]) =>
+    secretsLoaded((await runIt(given, ...options)).log)[0];
+
+  it('come after the environment’s and the file’s', async () => {
+    const { log, stderr, stdout } = await runIt(both, ...OPENS, '--out', 'Signature');
+    expect(secretsLoaded(log)).toEqual([
+      { hex: loaded(VALUE), valueType: 'text' },
+      { hex: 'a1b2', valueType: 'bytes' },
+    ]);
+    // Opened or not, what is made with them is covered
+    expect([stdout, stderr]).toEqual(['', `${HINT}\n`]);
+    const other = { ...both, files: { '/work/.env': 'API_KEY=of the file\n' } };
+    const file = await runIt(other, ...OPENS, ...FILE);
+    expect(secretsLoaded(file.log)).toEqual([
+      { hex: loaded('of the file'), valueType: 'text' },
+      { hex: 'a1b2', valueType: 'bytes' },
+    ]);
+    expect(file.stderr).not.toContain('It isn’t in');
+    expect(await keyLoaded(other, ...OPENS, ...FILE, '--secret-env', 'API_KEY=OTHER')).toEqual({
+      hex: loaded('other'),
+      valueType: 'text',
+    });
+  });
+
+  it('don’t take the place of a line that can’t be used', async () => {
+    const given = { ...both, files: { '/work/.env': `API_KEY="$\{SPARE}"\n` } };
+    const { stderr, log } = await runIt(given, ...OPENS, ...FILE);
+    expect(stderr).toContain('“API_KEY”: Line 1 of /work/.env has a $');
+    expect(secretsLoaded(log)[0]).toEqual({ missing: 'API_KEY', valueType: 'text' });
+  });
+
+  it('are named with how to open them, where a result needs one', async () => {
+    const said = (name: string) =>
+      `“${name}”: It is kept in the document. Give the document’s password with --password-env NAME, or a value with --secret-env ${name}.\n`;
+    expect((await runIt(both)).stderr).toContain(said('API_KEY') + said('SALT'));
+    expect((await runIt(both, ...FILE)).stderr).not.toContain('kept in the document');
+    const { stderr } = await runIt(both, '--secret-env', 'API_KEY');
+    expect(stderr).toContain(said('SALT'));
+    expect(stderr).not.toContain(said('API_KEY'));
+    expect((await runIt(both, '--out', 'Plain')).stderr).toBe('');
+    expect((await runIt(kept(['OLD']))).stderr).not.toContain('kept in the document');
+  });
+
+  it.each([
+    ['newer', { version: 2 }, 'were made by a newer BinEye. Update to open them.'],
+    ['damaged', { nonce: 5 }, 'are damaged and can’t be read.'],
+    ['damaged past its names', { names: 5 }, 'are damaged and can’t be read.'],
+  ])('are said to be %s', async (_, more, said) => {
+    const { stderr } = await runIt(kept(['API_KEY'], more), '--out', 'Signature');
+    expect(stderr).toContain(`“API_KEY”: The secrets in the document ${said}\n`);
+  });
+
+  it.each<[string, StandIn, string[], string]>([
+    [
+      'a wrong password',
+      both,
+      ['--password-env', 'WRONG'],
+      'The secrets in the document don’t open with this password.\n',
+    ],
+    ...(
+      [
+        ['damaged', 'The secrets in the document are damaged and can’t be read.\n'],
+        [
+          'newer',
+          'The secrets in the document were made by a newer BinEye. Update to open them.\n',
+        ],
+        ['noMemory', 'There isn’t enough memory to open the secrets in the document.\n'],
+      ] as const
+    ).map(([refused, said]): [string, StandIn, string[], string] => [
+      refused,
+      { ...both, passwords: { [PASSWORD]: { refused } } },
+      OPENS,
+      said,
+    ]),
+    [
+      'the password in place of a variable',
+      both,
+      ['--password-env', PASSWORD],
+      'There is no environment variable with the name given to --password-env, which takes a variable’s name and never the password.\n',
+    ],
+    [
+      'an empty one',
+      both,
+      ['--password-env', 'EMPTY'],
+      'The environment variable for the document’s password is empty.\n',
+    ],
+    [
+      'one that is no text',
+      both,
+      ['--password-env', 'BROKEN'],
+      'The environment variable for the document’s password isn’t text that can be read.\n',
+    ],
+    [
+      'a document that keeps none',
+      { ...signing, environment: both.environment },
+      OPENS,
+      'The document keeps no secrets, so it has no password.\n',
+    ],
+    [
+      'the password after the variable',
+      both,
+      [...OPENS, PASSWORD],
+      'There is a word too many. --secret-env and --password-env take a variable’s name and --secrets-file a file’s, never a value.\nFor help: bineye-cli run --help\n',
+    ],
+  ])('stop the command: %s', async (_, given, words, said) => {
+    const { stdout, stderr, exitCode, log } = await runIt(given, ...words);
+    expect([stdout, stderr, exitCode]).toEqual(['', `bineye-cli: ${said}`, 2]);
+    expect(stderr).not.toContain(PASSWORD);
+    expect(log.windows).toEqual([]);
+  });
+
+  it('are told by describe', async () => {
+    const one = kept(['API_KEY']);
+    const { stdout } = await runProgram(one, ['describe', '/work/doc.bineye']);
+    expect(stdout).toContain(
+      [
+        'Secrets, given with --secret-env NAME, --secrets-file FILE or, where the document keeps them, --password-env NAME:',
+        '  NAME     ID            READ AS  SHEET    KEPT',
+        '  API_KEY  sheet-1/key   Text     Signing  in the document',
+        '  SALT     sheet-1/salt  Hex      Signing\n',
+      ].join('\n')
+    );
+    const { stdout: json } = await runProgram(one, [
+      ...['describe', '/work/doc.bineye', '--format', 'json'],
+    ]);
+    const { secrets } = JSON.parse(json) as { secrets: { keptInDocument?: true }[] };
+    expect(secrets.map(({ keptInDocument }) => keptInDocument)).toEqual([true, undefined]);
   });
 });
 
@@ -294,8 +441,18 @@ describe('an agent', () => {
     expect(log.environment).toEqual([]);
   });
 
+  it('is told that the document keeps a secret, and no more', async () => {
+    const one = { ...kept(['API_KEY']), files: { '/work/doc.bineye': CONTAINER } };
+    const call = { document: '/work/doc.bineye', full: true };
+    const { reply, log } = await callTool('describe_document', call, one);
+    const text = JSON.stringify(reply);
+    expect(text.match(/"keptInDocument":true/g)).toHaveLength(1);
+    expect(text).not.toMatch(/nonce|argon2|password/i);
+    expect(log.commands.filter(({ cmd }) => String(cmd).startsWith('secrets'))).toEqual([]);
+  });
+
   it('has no option for a secret, on its server or in a call', async () => {
-    for (const option of ['--secrets-file', '--secret-env', '--show-secret'])
+    for (const option of ['--secrets-file', '--secret-env', '--password-env', '--show-secret'])
       expect(await runProgram(signing, ['mcp', option, 'x'])).toMatchObject({
         ...{ exitCode: 2, stdout: '' },
         stderr: expect.stringContaining(`mcp has no option ${option}.`) as string,
@@ -319,7 +476,7 @@ test('only these files can show what is made with a secret', () => {
     'headless/words/document.ts': 'has none',
   };
   const GIVES =
-    /\bgiveSecrets\(|\bshowing\(|\bengineWindow\(|\bshown: (this\.)?secrets\b|\.environment\(/;
+    /\bgiveSecrets\(|\bopenSecrets\(|\bshowing\(|\bengineWindow\(|\bshown: (this\.)?secrets\b|\.environment\(/;
   const ROOT = join(process.cwd(), 'src-shared/typescript');
   const files = ['headless', 'mcp'].flatMap(folder =>
     readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })

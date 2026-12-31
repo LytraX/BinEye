@@ -2,6 +2,7 @@
 import { detectFileKind, DETECT_BYTES } from '../format/common/detect';
 import type { Rect } from '../domain/placement';
 import type { WireSides } from '../domain/wire-sides';
+import type { DocumentSecretsRead, OpenedSecrets } from '../tools/bitsmixer/document-secrets';
 import type { SecretForm } from '../tools/bitsmixer/projection/secret';
 import type { DocumentCopy, OpenDocument as OpenInApp } from '../mcp/app/messages';
 import { bitsMixerDocument, openBitsMixer } from './bitsmixer/document';
@@ -65,16 +66,19 @@ export interface DocumentOutput extends Place {
   notRun(): Pick<NotRun, 'kind' | 'needs' | 'text'> | null;
 }
 
-/** A Secret, which has no value in the document: a run is given it by its name */
+/** A Secret, whose value a run is given by its name, or that the document keeps encrypted */
 export interface DocumentSecret extends NamedNode {
   name: string;
   form: SecretForm;
+  keptInDocument?: true;
 }
 
 export interface OpenDocument {
   inputs: readonly DocumentInput[];
   /** Each node: two with one name are one secret */
   secrets: readonly DocumentSecret[];
+  /** The values it keeps itself, encrypted with a password: what can be told without it */
+  keptSecrets: DocumentSecretsRead | null;
   /** The named ones, and every other by its id */
   outputs: readonly DocumentOutput[];
   /**
@@ -82,6 +86,8 @@ export interface OpenDocument {
    * they're made with one. An agent has neither
    */
   giveSecrets(values: ReadonlyMap<string, string>, shown: readonly DocumentOutput[]): void;
+  /** The values it keeps, by the secrets' names. Never for an agent */
+  openSecrets(password: string): Promise<OpenedSecrets>;
   /** The secrets these outputs are made from, as the sheets are wired */
   secretsBefore(outputs: readonly DocumentOutput[]): DocumentSecret[];
   /** Throws a `ValueProblem` for a given value that only the engine can read, and can't */
@@ -158,6 +164,7 @@ export interface GraphNode {
   rules?: readonly unknown[];
   /** What a Secret's value is typed as; the value itself is never here */
   form?: string;
+  keptInDocument?: true;
   /** The chain of the document it uses, and which version */
   chain?: { id: string; version: number };
   x?: number;
