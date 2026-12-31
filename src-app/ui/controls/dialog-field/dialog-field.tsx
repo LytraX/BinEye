@@ -3,11 +3,12 @@
  * secret one shows dots until its eye is pressed, and no copy of the dots gives the text. Enter is
  * the dialog's main button, but in a text of several lines, where it starts the next one.
  */
-import { useId, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuEye, LuEyeOff } from 'react-icons/lu';
 import cc from 'classcat';
 import { HoverHint } from '../hint-tooltip';
+import { KEPT_IN } from './kept-in';
 import styles from './dialog-field.module.scss';
 
 export interface DialogFieldProps {
@@ -24,11 +25,6 @@ export interface DialogFieldProps {
 }
 
 const LINES_MAX = 6;
-
-const keepIn = (e: SyntheticEvent) => {
-  e.preventDefault();
-  e.stopPropagation();
-};
 
 export function DialogField({
   label,
@@ -66,12 +62,9 @@ export function DialogField({
 
   return (
     // No browser may keep what is typed (edge-field.tsx, `isSecret`)
-    <form autoComplete="off" className={styles.field} onSubmit={keepIn}>
+    <form autoComplete="off" className={styles.field} onSubmit={e => e.preventDefault()}>
       <label htmlFor={id}>{label}</label>
-      <div
-        className={styles.box}
-        {...(isSeen ? {} : { onCopy: keepIn, onCut: keepIn, onDragStart: keepIn })}
-      >
+      <div className={styles.box} {...(isSeen ? {} : KEPT_IN)}>
         <textarea
           ref={box}
           id={id}

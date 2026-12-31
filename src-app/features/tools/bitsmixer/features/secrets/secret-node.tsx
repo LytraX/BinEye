@@ -22,6 +22,7 @@ import {
   type SecretNode as SecretNodeModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
+import { KEPT_IN } from '@ui/controls/dialog-field/kept-in';
 import { EdgeField } from '@ui/controls/edge-field/edge-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
@@ -58,12 +59,6 @@ const DOTS = DOT.repeat(12);
 const dots = (text: string) => text.replace(/[^\r\n]/g, DOT);
 const seen = (text: string) => text;
 
-/** A copy of what is typed is of the dots, until the eye shows it */
-const keepIn = (e: React.SyntheticEvent) => {
-  e.preventDefault();
-  e.stopPropagation();
-};
-
 /** The field a value is typed in. What is typed is its own until it's confirmed */
 function SecretField({
   name,
@@ -96,7 +91,7 @@ function SecretField({
         // A picture made while something is typed has none of it
         data-export-text={t(`${K}.placeholder`)}
         data-export-text-start
-        {...(isSeen ? {} : { onCopy: keepIn, onCut: keepIn, onDragStart: keepIn })}
+        {...(isSeen ? {} : KEPT_IN)}
       >
         <EdgeField
           text=""
