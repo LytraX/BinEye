@@ -492,7 +492,9 @@ export interface BmTransport {
   piece(req: BmPieceRequest): Promise<{ reply: BmPieceReply; bytes: Uint8Array }>;
   /** One stretch written into a save target: answered when it's in the file */
   write(req: BmWritePiece): Promise<BmPieceReply>;
-  /** Cancels a pending piece or write by its rid */
+  /** `secretsOpen` or `secretsSeal`: answered when it's done */
+  secrets(rid: number, cmd: Record<string, unknown>): Promise<Record<string, unknown>>;
+  /** Cancels a pending piece, write or secrets' command by its rid */
   cancel(rid: number): void;
   /**
    * The user stopped the work: an engine that can't take the cancels up in time is replaced. Only

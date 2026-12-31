@@ -263,6 +263,10 @@ export class ModelTransport implements BmTransport {
     });
   }
 
+  secrets(_rid: number, cmd: Json): Promise<Json> {
+    return this.command(cmd);
+  }
+
   private run(cmd: Json): Json {
     if (cmd.cmd === 'load') return this.take(cmd.graph as BmGraph);
     if (cmd.cmd === 'edit') {

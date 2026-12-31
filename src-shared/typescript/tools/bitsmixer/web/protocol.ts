@@ -11,7 +11,7 @@
  */
 
 /** Raised on any change to the messages or their fields; the worker refuses a page of another */
-export const BM_WORKER_PROTOCOL = 3;
+export const BM_WORKER_PROTOCOL = 4;
 
 /** The largest window one reply carries: the client cuts larger ones into pieces */
 export const WORKER_MAX_PIECE = 4 << 20;
@@ -90,6 +90,8 @@ export type ToWorker =
       pass?: number;
       shown?: readonly string[];
     }
+  /** `secretsOpen` or `secretsSeal`, answered when it's done; a cancel names it as a request */
+  | { t: 'secrets'; id: number; cmd: Json }
   | { t: 'cancel'; id: number; rid: number }
   /**
    * A file the user picked: a File (read with FileReaderSync) or an OPFS file handle. Where the
@@ -159,6 +161,7 @@ export function checkToWorker(m: unknown): string | null {
       if (o.test !== undefined && typeof o.test !== 'boolean') return 'hello: test';
       return null;
     case 'command':
+    case 'secrets':
       if (typeof o.cmd !== 'object' || o.cmd === null || Array.isArray(o.cmd))
         return 'command: cmd is an object';
       if (typeof (o.cmd as Json).cmd !== 'string') return 'command: { cmd: <name> }';

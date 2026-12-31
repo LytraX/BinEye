@@ -77,15 +77,18 @@ Session::Session(const SessionConfig& config) {
         std::lock_guard<std::mutex> l(listenerMu_);
         if (listener_) listener_();
     });
-    writes_ = std::make_unique<ValueWrites>(!config.sliced, [this] {
+    const auto finished = [this] {
         std::lock_guard<std::mutex> l(listenerMu_);
         if (listener_) listener_();
-    });
+    };
+    writes_ = std::make_unique<ValueWrites>(!config.sliced, finished);
+    secrets_ = std::make_unique<DocumentSecrets>(*store_, !config.sliced, finished);
 }
 
 Session::~Session() {
     eval_->setListener({});
     writes_.reset();
+    secrets_.reset();
     {
         std::lock_guard<std::mutex> l(mu_);
         pending_.clear();
@@ -127,7 +130,7 @@ bool Session::removeFile(const std::string& id) {
         for (auto& [rid, p] : pending_)
             if (p.write && p.write->fileId == id) cancelPending(p);
     }
-    writes_->cancelFile(id);
+    writes_->cancelAndWait([&](const ValueWrite& w) { return w.fileId == id; });
     // Its values may hold chunks that read it, and a long-lived host's next file has a new stamp:
     // what was worked out from it would only fill the cache
     if (!another) eval_->cache().dropSource("bm.file:" + stamp);
@@ -429,6 +432,11 @@ json Session::command(const json& cmd) {
                     {"files", fileCount()},
                     {"pending", pendingCount()}};
     }
+    if (name == "secretsLock") {
+        secrets_->lock();
+        return json::object();
+    }
+    if (name == "secretsOpen" || name == "secretsSeal") return secrets_->run(cmd);
     if (name.rfind("doc", 0) == 0 || name == "fileQuick" || name == "fileWrite")
         return docCommand(name, cmd);
     throw FormError("unknown command: " + name);
@@ -509,7 +517,25 @@ void Session::write(uint64_t rid, const json& cmd, uint64_t tag) {
     if (listener_) listener_();
 }
 
+void Session::secrets(uint64_t rid, json& cmd, uint64_t tag) {
+    struct Wiped {
+        json& cmd;
+        ~Wiped() { wipeTexts(cmd); }
+    } const wiped{cmd};
+    Pending p;
+    p.tag = tag;
+    {
+        std::lock_guard<std::mutex> l(mu_);
+        if (pending_.count(rid)) throw FormError("secrets: this id is pending already");
+        p.secrets = secrets_->start(cmd);
+        pending_[rid] = std::move(p);
+    }
+    std::lock_guard<std::mutex> l(listenerMu_);
+    if (listener_) listener_();
+}
+
 void Session::cancelPending(const Pending& p) {
+    if (p.secrets) p.secrets->cancelled = true;
     if (p.write) p.write->cancelled = true;
     if (p.ticket) p.ticket->cancel();
 }
@@ -579,10 +605,12 @@ void Session::takeCompletions(std::vector<Completion>& out) {
     for (auto it = pending_.begin(); it != pending_.end() && out.size() < out.capacity();) {
         const TicketPtr& t = it->second.ticket;
         const ValueWrite* w = it->second.write.get();
+        const SecretsWork* s = it->second.secrets.get();
         auto outcome = t ? t->outcome() : Ticket::Outcome::Value;
         // A write whose window came just now is the next call's to start
         const bool writes = w && outcome == Ticket::Outcome::Value;
-        if (outcome == Ticket::Outcome::Pending || (writes && !w->finished)) {
+        if (outcome == Ticket::Outcome::Pending || (writes && !w->finished) ||
+            (s && !s->finished)) {
             ++it;
             continue;
         }
@@ -591,7 +619,10 @@ void Session::takeCompletions(std::vector<Completion>& out) {
         c.tag = it->second.tag;
         c.outcome = outcome;
         try {
-            if (w) {
+            if (s) {
+                c.secrets = it->second.secrets;
+                if (s->cancelled) c.outcome = Ticket::Outcome::Cancelled;
+            } else if (w) {
                 c.isWrite = true;
                 c.failure = w->failure;
                 c.written = w->written;
@@ -658,14 +689,15 @@ size_t Session::pump(size_t chunks) {
     auto* sliced = dynamic_cast<SlicedExecutor*>(exec_.get());
     if (!sliced) return 0;
     startWrites();
-    // A piece of a write and the evaluator's slices take turns, so neither waits for the other
-    if (!wrote_ && writes_->step()) {
-        wrote_ = true;
-        return 1;
+    // They take turns, so that none waits for another
+    for (int looked = 0; looked < 3; ++looked) {
+        const size_t turn = turn_++ % 3;
+        const size_t used = turn == 0   ? size_t{writes_->step()}
+                            : turn == 1 ? size_t{secrets_->step()}
+                                        : sliced->pump(chunks);
+        if (used) return used;
     }
-    wrote_ = false;
-    const size_t used = sliced->pump(chunks);
-    return used ? used : (writes_->step() ? 1 : 0);
+    return 0;
 }
 
 json Session::errorJson(const std::string& key, const std::vector<ErrorValue>& values,

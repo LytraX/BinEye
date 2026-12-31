@@ -181,6 +181,10 @@ export class WorkerTransport implements BmTransport {
     return m.reply as unknown as BmPieceReply;
   }
 
+  async secrets(rid: number, cmd: Json): Promise<Json> {
+    return (await this.call(() => ({ t: 'secrets', id: rid, cmd }), rid)).reply;
+  }
+
   cancel(rid: number): void {
     const w = this.worker;
     if (!w || !this.waiters.has(rid)) return;

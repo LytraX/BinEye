@@ -715,18 +715,20 @@ void EngineHost::command(const std::string& json, ReplyFn done) {
     Json in = Json::parse(json);
     std::string cmd = in.str("cmd");
     static const std::set<std::string> allowed{
-        "load",       "edit",         "status",         "stats",          "cancelNode", "closeFile",
-        "stageInput", "releaseInput", "readInputBytes", "docOpen",        "docCreate",  "docSave",
-        "docInfo",    "docClose",     "docCompact",     "docCompactMore", "docExport",  "docCheck",
-        "fileQuick",  "fileWrite",    "fileStamp",      "valueWrite"};
+        "load",           "edit",       "status",       "stats",          "cancelNode",
+        "closeFile",      "stageInput", "releaseInput", "readInputBytes", "docOpen",
+        "docCreate",      "docSave",    "docInfo",      "docClose",       "docCompact",
+        "docCompactMore", "docExport",  "docCheck",     "fileQuick",      "fileWrite",
+        "fileStamp",      "valueWrite", "secretsLock",  "secretsOpen",    "secretsSeal"};
+    // Answered when they're done, and cancelled meanwhile, as a window request
+    static const std::set<std::string> later{"valueWrite", "secretsOpen", "secretsSeal"};
     if (!in.isObject() || !allowed.count(cmd)) {
         done(hostError("bad-command", "not a command the page may send: " + cmd));
         return;
     }
-    // A write is answered when it's done and can be cancelled, as a window request
     uint64_t pageRid = 0;
-    if (cmd == "valueWrite" && (!in.u64("rid", pageRid) || pageRid == 0)) {
-        done(hostError("bad-request", "a write needs its rid"));
+    if (later.count(cmd) && (!in.u64("rid", pageRid) || pageRid == 0)) {
+        done(hostError("bad-request", cmd + " needs its rid"));
         return;
     }
     auto* d = impl_.get();

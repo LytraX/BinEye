@@ -21,6 +21,15 @@ import { BmError, errorOfReply, heldBackError, isHeldBack, type BmErrorCode } fr
 import { splitWindow } from './framing';
 import { StopSuspects, type Asked, type OpenCall } from './stop-suspects';
 import { ValueNeeds } from './value-needs';
+import type {
+  DocumentSecretsBlock,
+  DocumentSecretsError,
+  OpenedSecrets,
+  OpenSecrets,
+  SealedSecrets,
+  SealSecrets,
+  SecretsRefusal,
+} from '../document-secrets';
 import { sha256 } from '../../../format/bitsmixer/sha256';
 import { bytesToHex, hexToBytes } from '../../../utils/hex';
 import type {
@@ -117,6 +126,10 @@ const NO_CONTAINER: ReadonlySet<string | undefined> = new Set([
   'badDirectory',
   'badZip64',
 ]);
+
+/** The browser's engine says it in a text that it has ready, as it has no memory for another */
+const isNoMemory = ({ key, message }: BmError) =>
+  key === 'engine.errors.limitNoMemory' || message === 'out of memory';
 
 const cancelledError = () => new BmError('cancelled', 'the request was cancelled');
 
@@ -540,6 +553,62 @@ export class BmClient {
     await this.command({ cmd: 'docClose', doc });
   }
 
+  /**
+   * The secrets that a document keeps with a password (document-secrets.ts). The engine keeps the key
+   * until `secretsLock`, which the page calls as it closes the document or opens another one
+   */
+  async secretsSeal(
+    { values, password, old }: SealSecrets,
+    options: { signal?: AbortSignal } = {}
+  ): Promise<SealedSecrets> {
+    const cmd = { cmd: 'secretsSeal', values, ...(password && { password }), ...(old && { old }) };
+    return this.secrets(
+      cmd,
+      ({ block }) => ({ block: block as DocumentSecretsBlock }),
+      options.signal
+    );
+  }
+
+  async secretsOpen(
+    { block, password }: OpenSecrets,
+    options: { signal?: AbortSignal } = {}
+  ): Promise<OpenedSecrets> {
+    return this.secrets(
+      { cmd: 'secretsOpen', block, password },
+      ({ values }) => ({ values: values as Record<string, string> }),
+      options.signal
+    );
+  }
+
+  /** Gives up what is under way too. An engine that ended took its key along */
+  async secretsLock(): Promise<void> {
+    await this.command({ cmd: 'secretsLock' });
+  }
+
+  private async secrets<T>(
+    cmd: Record<string, unknown>,
+    read: (reply: Record<string, unknown>) => T,
+    signal?: AbortSignal
+  ): Promise<T | SecretsRefusal> {
+    if (signal?.aborted) return { error: 'cancelled' };
+    const rid = this.nextId++;
+    let over = false;
+    const cancel = () => this.cancelCall(rid, { has: () => !over });
+    signal?.addEventListener('abort', cancel);
+    try {
+      const reply = await this.command(cmd, true, () => this.transport.secrets(rid, cmd));
+      return 'refused' in reply ? { error: reply.refused as DocumentSecretsError } : read(reply);
+    } catch (error) {
+      if (!(error instanceof BmError)) throw error;
+      if (error.code === 'cancelled') return { error: 'cancelled' };
+      if (isNoMemory(error)) return { error: 'noMemory' };
+      throw error;
+    } finally {
+      over = true;
+      signal?.removeEventListener('abort', cancel);
+    }
+  }
+
   /** A file's quick fingerprint (bitsmixer-sources.md 2.2): "blake3:<hex>" and its size */
   async fileQuick(file: string): Promise<{ size: number; quick: string }> {
     await this.docsReady();
@@ -782,12 +851,13 @@ export class BmClient {
   /** `counted`: as a call of its own, not a part of one that is counted (stop-suspects.ts) */
   private async command(
     cmd: Record<string, unknown>,
-    counted = true
+    counted = true,
+    send = () => this.transport.command(cmd)
   ): Promise<Record<string, unknown>> {
     const call = counted ? this.stops.begin(String(cmd.cmd)) : null;
     const { begun, ended } = this;
     try {
-      const r = await this.transport.command(cmd);
+      const r = await send();
       const err = errorOfReply(r);
       // The desktop's host starts an engine for what was sent as the one before ended: that one knows neither
       // the graph nor the documents, and refuses it

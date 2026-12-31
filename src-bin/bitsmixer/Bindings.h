@@ -62,7 +62,9 @@ constexpr const char* kScheme = "bineye-bm";
 // - 12: a document's `.env` file: bmChooseSecretsFile, and __bmDocFile's `secretsFile`,
 //   `secretsRead` and `secretsForget`.
 // - 13: bmDeviceSecrets, and `savePrune`'s `secrets`.
-constexpr int kBindingsVersion = 13;
+// - 14: __bmCommand takes `secretsOpen`, `secretsSeal` (with a `rid`, as `valueWrite`) and
+//   `secretsLock`.
+constexpr int kBindingsVersion = 14;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a

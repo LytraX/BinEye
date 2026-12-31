@@ -90,6 +90,10 @@ class FakeTransport implements BmTransport {
     return this.answer(req);
   }
 
+  secrets(rid: number, cmd: Json): Promise<Json> {
+    return this.command({ ...cmd, rid });
+  }
+
   cancel(rid: number): void {
     this.cancels.push(rid);
   }
@@ -119,6 +123,62 @@ const GRAPH: BmGraph = {
 function bytesOf(s: string): Uint8Array {
   return new TextEncoder().encode(s);
 }
+
+describe('BmClient: the secrets a document keeps', () => {
+  const block = { version: 1 };
+  const values = [{ name: 'KEY', value: 'k' }];
+  function fake(reply: Json) {
+    const t = new FakeTransport();
+    const sent: Json[] = [];
+    t.secrets = (rid, cmd) => {
+      sent.push({ rid, ...cmd });
+      return Promise.resolve(reply);
+    };
+    return { t, c: new BmClient(t), sent };
+  }
+
+  it('gives the block and the values, and asks no more than it was given', async () => {
+    const sealing = fake({ ok: true, block });
+    expect(await sealing.c.secretsSeal({ values, password: 'p' })).toEqual({ block });
+    expect(await sealing.c.secretsSeal({ values, old: block })).toEqual({ block });
+    const rid = expect.any(Number);
+    expect(sealing.sent).toEqual([
+      { rid, cmd: 'secretsSeal', values, password: 'p' },
+      { rid, cmd: 'secretsSeal', values, old: block },
+    ]);
+    const opening = fake({ ok: true, values: { KEY: 'k' } });
+    expect(await opening.c.secretsOpen({ block, password: 'p' })).toEqual({ values: { KEY: 'k' } });
+  });
+
+  it('answers with what was refused, and rejects when the engine stops', async () => {
+    const { t, c } = fake({ ok: true, refused: 'wrongPassword' });
+    expect(await c.secretsOpen({ block, password: 'p' })).toEqual({ error: 'wrongPassword' });
+    const gone = { ok: false, error: { code: 'engine-gone', reason: 'crash', message: 'gone' } };
+    t.secrets = () => Promise.resolve(gone);
+    await expect(c.secretsOpen({ block, password: 'p' })).rejects.toMatchObject({
+      code: 'engine-gone',
+    });
+  });
+
+  it('is given up by its signal, and settles with the engine’s answer', async () => {
+    const { t, c } = fake({});
+    let rid = -1;
+    let answer: (reply: Json) => void = () => undefined;
+    t.secrets = id => {
+      rid = id;
+      return new Promise(resolve => (answer = resolve));
+    };
+    const stop = new AbortController();
+    const opening = c.secretsOpen({ block, password: 'p' }, { signal: stop.signal });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    stop.abort();
+    expect(t.cancels).toEqual([rid]);
+    answer({ ok: true, outcome: 'cancelled' });
+    expect(await opening).toEqual({ error: 'cancelled' });
+    const late = c.secretsOpen({ block, password: 'p' }, { signal: stop.signal });
+    expect(await late).toEqual({ error: 'cancelled' });
+  });
+});
 
 describe('BmClient: a stretch the engine writes', () => {
   const into = { file: 'f1', at: 2, last: false };
