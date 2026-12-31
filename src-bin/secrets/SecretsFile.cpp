@@ -87,7 +87,8 @@ FileState readSecretsFile(std::string_view text, SecretsFile& out) {
         !sealed || sealed->size() < kTagBytes || !readKeeper(json::get(*file, "key"), out.keeper) ||
         !readEntries(json::get(*file, "secrets"), out.entries))
         return FileState::damaged;
-    out.rest = json::restOf<std::string>(*file, {"version", "id", "key", "secrets", "nonce", "values"});
+    out.rest =
+        json::restOf<std::string>(*file, {"version", "id", "key", "secrets", "nonce", "values"});
     const auto begin = static_cast<size_t>(file->back().value.data() - text.data()) + 1;
     out.associated = std::string(text.substr(0, begin));
     out.nonce = *nonce;
