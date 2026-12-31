@@ -19,9 +19,11 @@ import {
 import { showSnack } from '@shared/ui/snack';
 import {
   askNewPassword,
+  askOtherPassword,
   askSecret,
   askToDelete,
   askToStartEmpty,
+  askToStopPassword,
   deviceErrorText,
   noSystemText,
   openDevice,
@@ -54,13 +56,13 @@ const remove = async (secret: DeviceSecret) => {
     await change({ op: 'delete', id: secret.id });
 };
 const protect = async (by: DeviceSecretsBy) => {
+  if (by === 'system') {
+    await askToStopPassword();
+    return;
+  }
   if (!(await openDevice())) return;
-  if (by === 'system') return change({ op: 'protect', by });
   // With no file and no keyring it was set just now
   if (useDeviceSecrets.getState().list?.by !== 'password') await askNewPassword();
-};
-const changePassword = async () => {
-  if (await openDevice()) await askNewPassword();
 };
 const startEmpty = async () => {
   if (await askToStartEmpty()) await change({ op: 'startEmpty' });
@@ -228,7 +230,7 @@ export function SecretsSection() {
             <Box
               sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', mt: 2.5 }}
             >
-              <Act onClick={() => void changePassword()}>{t(`${K}.changePassword.open`)}</Act>
+              <Act onClick={() => void askOtherPassword()}>{t(`${K}.changePassword.open`)}</Act>
               {state === 'locked' ? (
                 <Act onClick={() => void unlockDevice()}>{t(`${K}.unlock.open`)}</Act>
               ) : (

@@ -35,6 +35,9 @@ export function noSystemText(): string | null {
   return i18n.t(`${K}.why.${system.why ?? 'noService'}`);
 }
 
+const passwordProblem = (error: DeviceSecretsError): string =>
+  error === 'wrongPassword' ? i18n.t(`${K}.unlock.wrong`) : deviceErrorText(error);
+
 const isByPassword = () => useDeviceSecrets.getState().list?.by === 'password';
 
 /** Asks for the password that opens them. Whether they are open */
@@ -45,10 +48,7 @@ export function askPassword(): Promise<boolean> {
     confirm: i18n.t(`${K}.unlock.confirm`),
     run: async ({ password }) => {
       const reply = await changeDevice({ op: 'unlock', password });
-      if (!isRefused(reply)) return null;
-      const isWrong = reply.error === 'wrongPassword';
-      const text = isWrong ? i18n.t(`${K}.unlock.wrong`) : deviceErrorText(reply.error);
-      return { field: 'password', text };
+      return isRefused(reply) ? { field: 'password', text: passwordProblem(reply.error) } : null;
     },
   });
 }
@@ -78,23 +78,64 @@ export function askPasswordInstead(): Promise<boolean> {
   return askNewPassword(`${why} ${i18n.t(`${K}.passwordInstead`)}`);
 }
 
-/** A new master password in the place of what keeps the key now. Whether it's set */
+/** A new master password in the place of the system's key. Whether it's set */
 export function askNewPassword(about?: string): Promise<boolean> {
-  const isChange = isByPassword();
-  const texts = isChange ? 'changePassword' : 'newPassword';
   return askFields({
-    title: i18n.t(`${K}.${texts}.title`),
+    title: i18n.t(`${K}.newPassword.title`),
     about,
     fields: [
-      { name: 'password', label: i18n.t(`${K}.${texts}.password`), isSecret: true },
+      { name: 'password', label: i18n.t(`${K}.newPassword.password`), isSecret: true },
       { name: 'again', label: i18n.t(`${K}.again`), isSecret: true },
     ],
     note: i18n.t(`${K}.forgotten`),
-    confirm: i18n.t(`${K}.${texts}.confirm`),
+    confirm: i18n.t(`${K}.newPassword.confirm`),
     run: async ({ password, again }) => {
       if (password !== again) return { field: 'again', text: i18n.t(`${K}.notSame`) };
       const reply = await changeDevice({ op: 'protect', by: 'password', password });
       return isRefused(reply) ? { field: 'password', text: deviceErrorText(reply.error) } : null;
+    },
+  });
+}
+
+const currentField = () =>
+  ({
+    name: 'current',
+    label: i18n.t(`${K}.changePassword.current`),
+    isSecret: true,
+  }) as const;
+
+/** Another master password for the one there is, which is asked for whether they're open or not */
+export function askOtherPassword(): Promise<boolean> {
+  type Field = 'current' | 'password' | 'again';
+  const run = async (typed: Record<Field, string>): Promise<FieldProblem<Field> | null> => {
+    const { current, password, again } = typed;
+    if (password !== again) return { field: 'again', text: i18n.t(`${K}.notSame`) };
+    const reply = await changeDevice({ op: 'protect', by: 'password', password, current });
+    return isRefused(reply) ? { field: 'current', text: passwordProblem(reply.error) } : null;
+  };
+  return askFields<Field>({
+    title: i18n.t(`${K}.changePassword.title`),
+    fields: [
+      currentField(),
+      { name: 'password', label: i18n.t(`${K}.changePassword.password`), isSecret: true },
+      { name: 'again', label: i18n.t(`${K}.changePassword.again`), isSecret: true },
+    ],
+    note: i18n.t(`${K}.forgotten`),
+    confirm: i18n.t(`${K}.changePassword.confirm`),
+    run,
+  });
+}
+
+/** Gives the key to this computer in the place of the master password, which is asked for */
+export function askToStopPassword(): Promise<boolean> {
+  return askFields({
+    title: i18n.t(`${K}.noPassword.title`),
+    about: i18n.t(`${K}.noPassword.text`),
+    fields: [currentField()],
+    confirm: i18n.t(`${K}.noPassword.confirm`),
+    run: async ({ current }) => {
+      const reply = await changeDevice({ op: 'protect', by: 'system', current });
+      return isRefused(reply) ? { field: 'current', text: passwordProblem(reply.error) } : null;
     },
   });
 }

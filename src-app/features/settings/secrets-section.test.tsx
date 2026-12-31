@@ -126,18 +126,57 @@ it('sets a master password typed twice, locks, and opens again only with it', as
   expect(await screen.findByRole('button', { name: 'Lock now' })).toBeInTheDocument();
 });
 
-it('asks for the password before a change while it’s locked, and leaves all when it isn’t given', async () => {
-  await kept('API_KEY');
-  await host.bmDeviceSecrets({ op: 'protect', by: 'password', password: 'pw' });
-  await host.bmDeviceSecrets({ op: 'lock' });
-  await show();
-  fireEvent.click(screen.getByRole('radio', { name: /This computer/ }));
-  await screen.findByText('Unlock the secrets');
-  confirm('Cancel');
-  await closed();
-  expect(disk.file?.by).toBe('password');
-  expect(mockSnack).not.toHaveBeenCalled();
-});
+const PASSWORD = { op: 'protect', by: 'password', password: 'pw' } as const;
+const wrong = async () =>
+  expect(await dialog().findByRole('alert')).toHaveTextContent('This isn’t the master password.');
+
+for (const state of ['open', 'locked'])
+  it(`${state}, another password needs the current one`, async () => {
+    await kept('API_KEY');
+    await host.bmDeviceSecrets(PASSWORD);
+    if (state === 'locked') await host.bmDeviceSecrets({ op: 'lock' });
+    await show();
+    press('Change the password…');
+    await screen.findByRole('dialog');
+    type('Current password', 'no');
+    type('New password', 'new');
+    type('New password again', 'new');
+    confirm('Change');
+    await wrong();
+    expect(dialog().getByLabelText('Current password')).toBeInvalid();
+    expect(dialog().getByLabelText('New password')).toHaveValue('new');
+    expect(dialog().getByLabelText('New password again')).toHaveValue('new');
+    expect(disk.file?.password).toBe('pw');
+    type('Current password', 'pw');
+    confirm('Change');
+    await closed();
+    expect(disk.file?.password).toBe('new');
+  });
+
+for (const state of ['open', 'locked'])
+  it(`${state}, back to this computer needs the password, and nothing changes without it`, async () => {
+    await kept('API_KEY');
+    await host.bmDeviceSecrets(PASSWORD);
+    if (state === 'locked') await host.bmDeviceSecrets({ op: 'lock' });
+    await show();
+    fireEvent.click(screen.getByRole('radio', { name: /This computer/ }));
+    expect(await screen.findByText(/^BinEye won’t ask for it any more/)).toBeVisible();
+    confirm('Cancel');
+    await closed();
+    expect(screen.getByRole('radio', { name: /Master password/ })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: /This computer/ }));
+    await screen.findByRole('dialog');
+    type('Current password', 'no');
+    confirm('Stop using it');
+    await wrong();
+    expect(disk.file?.by).toBe('password');
+    type('Current password', 'pw');
+    confirm('Stop using it');
+    await closed();
+    expect(disk.file?.by).toBe('system');
+    expect(screen.getByRole('radio', { name: /This computer/ })).toBeChecked();
+    expect(disk.file?.kept.map(({ value }) => value)).toEqual([VALUE]);
+  });
 
 it('without a keyring *This computer* is off with the reason', async () => {
   disk.system = { available: false, why: 'noService' };

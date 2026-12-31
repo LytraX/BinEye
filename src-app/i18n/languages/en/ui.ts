@@ -433,8 +433,15 @@ export default {
     changePassword: {
       open: 'Change the password…',
       title: 'Change the master password',
-      password: 'New master password',
+      current: 'Current password',
+      password: 'New password',
+      again: 'New password again',
       confirm: 'Change',
+    },
+    noPassword: {
+      title: 'Stop using the master password?',
+      text: 'BinEye won’t ask for it any more, and this computer opens the secrets.',
+      confirm: 'Stop using it',
     },
     unlock: {
       open: 'Unlock…',

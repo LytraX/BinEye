@@ -238,7 +238,8 @@ also write at the same moment in it; two VS Code windows do in `settings-sync.te
     No value ever comes to this page: the host's `list` has none.
   - *How they are protected*, *This computer* or *Master password* (`SettingOptions`, a choice whose options each have a
     line of words). *This computer* is off when the system can't keep a key, and says why. With a password there are
-    *Change the password…* and *Lock now*.
+    *Change the password…* and *Lock now*. Another password, and *This computer* in its place, need the current one, also
+    while the window is unlocked: the host refuses them without it.
   - Secrets that can't be opened stay in the list by name. Above it are the reason, *Try again* and *Start an empty
     list…*, which keeps the old file. The file of a newer version has only *Try again*.
   - The page's side of the store is `features/secrets/`: `device-store.ts` has the list and tells the open document of a
