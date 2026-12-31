@@ -309,7 +309,7 @@ private:
         reply(id, out);
     }
 
-    // { cmd: "request", node, port?, offset, length, priority?, pin?, region, dst, cap }
+    // { cmd: "request", node, port?, offset, length, priority?, pin?, shown?, region, dst, cap }
     void request(uint64_t id, const json& j) {
         bineye::bitsmixer::Request rq;
         if (!j.contains("node") || !j["node"].is_string())
@@ -365,6 +365,7 @@ private:
                 throw bineye::bitsmixer::FormError(std::string("request: ") + k);
             (k[0] == 'i' ? rq.item : rq.pass) = j[k].get<uint64_t>();
         }
+        rq.shown = bineye::bitsmixer::readShown(j);
         rq.offset = offset;
         rq.length = length;
         {

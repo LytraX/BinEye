@@ -44,6 +44,8 @@ namespace bineye::bitsmixer {
 
 using NodeId = std::string;
 
+struct ChainFailure;
+
 // An input's value, as the host gives it. Its key is its identity in the cache: the structural
 // key of bytes in memory, or the host's identity for a source (a file's path and change stamp):
 // hashing a 2 GB file before its first preview would miss 14.5.2's targets.
@@ -52,7 +54,8 @@ struct InputValue {
     ValueKey key;
     VType type; // bytes, text, or (the tests') a list
     bool pending = false;
-    bool reportGrouped = false;
+    // The host has no value for it, and why: what reads it fails with this
+    std::shared_ptr<const ChainFailure> failure;
     std::shared_ptr<FormatMemo> formats = std::make_shared<FormatMemo>();
     // A source's identity as it was given (source()): the cache drops what was worked out from it
     // once the source is gone (ValuePool::dropSource). Empty for bytes in memory
@@ -139,6 +142,8 @@ struct Node {
 
     // An input node; a chain input's default (null: none, and the port must be wired)
     std::shared_ptr<const InputValue> value;
+    // An input that is a secret: what is made with it is covered (cover.h)
+    bool secret = false;
 
     // A chain input: its port's id on the instance, and its declared type
     std::string port;

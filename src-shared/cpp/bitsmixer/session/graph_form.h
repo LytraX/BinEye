@@ -9,6 +9,9 @@
 //
 // - An input's value is read by the caller's resolver: a host resolves its own forms (a file the
 //   host handed over, bytes in the command), the tests theirs (generated values).
+// - An input with "secret": true is one: what is made with it is covered (engine/cover.h). Only on
+//   the sheet, never in a definition. A host's value { "missing": "<name>" } is one that nobody
+//   typed yet: what reads it fails with secretMissing.
 // - A parameter is a bool, a number, a string or { "hex": "..." } (bytes).
 // - limits: { "outputBudget": { "ratio": r | null, "absolute": n | null }, "maxInput": n | null,
 //   "time": ms | null }; a number raises (or lowers) the default, null is "no limit", and a limit
@@ -73,6 +76,8 @@ RawParam readRawParam(const nlohmann::json& v);
 NodeLimits readLimits(const nlohmann::json& v);
 RepeatMode readRepeat(const nlohmann::json& v);
 PortRef readPortRef(const std::string& s); // "node.port"
+// A request's or a write's "shown" (Request::shown), or none
+std::vector<NodeId> readShown(const nlohmann::json& request);
 // Throws FormError on a malformed form, OpError when the graph is refused
 Graph readGraph(const nlohmann::json& g, const InputResolver& inputs);
 Edit readEdit(const nlohmann::json& e, const InputResolver& inputs);

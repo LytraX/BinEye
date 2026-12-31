@@ -86,6 +86,7 @@ function keyOf(
     length,
     options.item ?? null,
     options.pass ?? null,
+    options.shown ?? [],
   ]);
 }
 

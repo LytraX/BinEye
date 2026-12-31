@@ -149,6 +149,11 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
             if (!value.is_object()) throw FormError("an input's value must be an object");
             value["valueType"] = n["valueType"];
         }
+        if (n.contains("secret")) {
+            if (!n["secret"].is_boolean()) throw FormError("secret must be a bool");
+            node.secret = n["secret"].get<bool>();
+            if (node.secret && inChain) throw FormError("a secret belongs on the sheet: " + id);
+        }
         node.value = inputs(value, id);
         if (!node.value) throw FormError("input " + id + ": its value was refused");
         return node;
@@ -369,6 +374,18 @@ PortRef readPortRef(const std::string& s) {
     auto dot = s.rfind('.');
     if (dot == std::string::npos || dot == 0) throw FormError("a port is node.port: " + s);
     return PortRef{s.substr(0, dot), s.substr(dot + 1)};
+}
+
+std::vector<NodeId> readShown(const json& request) {
+    std::vector<NodeId> shown;
+    if (!request.contains("shown")) return shown;
+    const json& ids = request["shown"];
+    if (!ids.is_array()) throw FormError("shown must be a list of the secrets' nodes");
+    for (auto& id : ids) {
+        if (!id.is_string()) throw FormError("shown must be a list of the secrets' nodes");
+        shown.push_back(id.get<std::string>());
+    }
+    return shown;
 }
 
 Graph readGraph(const json& g, const InputResolver& inputs) {

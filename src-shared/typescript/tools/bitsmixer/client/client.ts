@@ -133,8 +133,8 @@ const askKey = (
   node: string,
   port: string | undefined,
   offset: number,
-  { item, pass, value }: BmRequestOptions
-) => JSON.stringify([what, node, port, offset, item, pass, value]);
+  { item, pass, value, shown }: BmRequestOptions
+) => JSON.stringify([what, node, port, offset, item, pass, value, shown]);
 
 export class BmClient {
   private readonly transport: BmTransport;
@@ -590,6 +590,7 @@ export class BmClient {
             ...(options.format ? { format: true } : {}),
             ...(options.item ? { item: options.item } : {}),
             ...(options.pass ? { pass: options.pass } : {}),
+            ...(options.shown?.length ? { shown: options.shown } : {}),
           });
           const err = errorOfReply(given.reply);
           if (err) throw err;
@@ -630,9 +631,9 @@ export class BmClient {
     offset: number,
     length: number,
     into: { file: string; at: number; last?: boolean },
-    options: Pick<BmRequestOptions, 'priority' | 'signal' | 'item' | 'pass'> = {}
+    options: Pick<BmRequestOptions, 'priority' | 'signal' | 'item' | 'pass' | 'shown'> = {}
   ): Promise<BmWritten> {
-    const { priority, signal, item, pass } = options;
+    const { priority, signal, item, pass, shown } = options;
     const key = askKey('write', node, port, offset, options);
     const call = this.stops.begin(key, askedOf(node, port, offset, options), true);
     return this.track(node, call, signal, async rids => {
@@ -648,6 +649,7 @@ export class BmClient {
           ...(priority === undefined ? {} : { priority }),
           ...(item === undefined ? {} : { item }),
           ...(pass === undefined ? {} : { pass }),
+          ...(shown?.length ? { shown } : {}),
         });
         const err = errorOfReply(given);
         if (err) throw err;

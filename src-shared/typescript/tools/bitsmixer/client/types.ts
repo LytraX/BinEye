@@ -213,6 +213,11 @@ export interface BmNodeStatus {
   repeat?: BmRepeatFacts;
   /** A node run per item */
   lift?: BmLiftFacts;
+  /**
+   * The covered outputs and the secrets' nodes each is made with (ENGINE.md, "The cover"). Such a
+   * node's status has its state and, of its progress, the share out of 100
+   */
+  covered?: Record<string, string[]>;
 }
 
 export interface BmRequestOptions {
@@ -228,6 +233,8 @@ export interface BmRequestOptions {
    */
   item?: number;
   pass?: number;
+  /** The secrets' nodes the user chose to show here: a value made with another one is refused */
+  shown?: readonly string[];
   /** The key of the value asked for, when its asker knows it: work that ended an engine is known by it */
   value?: string;
   /** The user asked for this one: it isn't kept waiting with what the views ask (`waitsAfterStops`) */
@@ -419,6 +426,7 @@ export interface BmPieceRequest {
   format?: boolean;
   item?: number;
   pass?: number;
+  shown?: readonly string[];
 }
 
 /**
@@ -438,6 +446,7 @@ export interface BmWritePiece {
   /** As a request's (BmRequestOptions) */
   item?: number;
   pass?: number;
+  shown?: readonly string[];
 }
 
 /** The engine's reply to a window request (the host's own errors share the shape) */
@@ -453,6 +462,8 @@ export interface BmPieceReply {
   repeat?: BmRepeatFacts;
   lift?: BmLiftFacts;
   formats?: BmWindow['formats'];
+  /** The secrets' nodes of a value that was refused for them */
+  covered?: string[];
   error?: {
     code?: string;
     key?: string;

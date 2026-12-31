@@ -63,6 +63,9 @@ private:
     std::map<std::string, Rope> wiredLists_;
 };
 
+// Whether two values of a parameter are the same, as visibleWhen compares them
+bool sameParamValue(const ParamSpec& p, const ParamValue& v, const ParamValue& w);
+
 // Checks a bytes length against a constraint; throws InputError (engine.errors.constraint*)
 void checkLength(const std::string& name, const Constraint& c, uint64_t length);
 

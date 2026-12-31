@@ -136,7 +136,7 @@ add_custom_target(bm_formats_generated DEPENDS "${BM_GEN_DIR}/bm_formats_gen.h")
 # ---- the core ---------------------------------------------------------------------------------------
 
 set(BM_CORE_SOURCES
-  engine/cache.cpp engine/chain.cpp engine/container.cpp engine/evaluator.cpp engine/executor.cpp
+  engine/cache.cpp engine/chain.cpp engine/container.cpp engine/cover.cpp engine/evaluator.cpp engine/executor.cpp
   engine/graph.cpp engine/group.cpp engine/item_order.cpp engine/list.cpp engine/params.cpp
   engine/patch.cpp engine/record_values.cpp engine/run.cpp engine/tree_value.cpp
   engine/value_pool.cpp)
@@ -197,7 +197,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 # ---- the test runner --------------------------------------------------------------------------------
 
 add_executable(bm-engine-tests
-  tests/concurrency_tests.cpp tests/detect_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/fast_hash_tests.cpp tests/floats_tests.cpp tests/chain_tests.cpp tests/chain_vectors.cpp tests/graph_json.cpp tests/graph_tests.cpp
+  tests/concurrency_tests.cpp tests/detect_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/cover_tests.cpp tests/fast_hash_tests.cpp tests/floats_tests.cpp tests/chain_tests.cpp tests/chain_vectors.cpp tests/graph_json.cpp tests/graph_tests.cpp
   tests/fields_tests.cpp tests/format_bench.cpp tests/format_interp_tests.cpp tests/format_tests.cpp tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/normalize_tests.cpp tests/patch_tests.cpp tests/qr_tests.cpp tests/refuse_new.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/svg_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/image_bench.cpp tests/animation_tests.cpp tests/image_tests.cpp tests/archive_bench.cpp tests/archive_tests.cpp tests/media_tests.cpp tests/check_bench.cpp tests/diff_bench.cpp tests/diff_tests.cpp tests/template_tests.cpp tests/text_tests.cpp tests/tree_tests.cpp tests/value_write_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bineye_cpp_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)

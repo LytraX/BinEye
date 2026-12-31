@@ -71,6 +71,7 @@ export type ToWorker =
       /** A node inside a chain run per item or repeating: its item and pass (from 1) */
       item?: number;
       pass?: number;
+      shown?: readonly string[];
     }
   /** A stretch of a node's output into a save target's file; a cancel names it as a request */
   | {
@@ -86,6 +87,7 @@ export type ToWorker =
       last?: boolean;
       item?: number;
       pass?: number;
+      shown?: readonly string[];
     }
   | { t: 'cancel'; id: number; rid: number }
   /**

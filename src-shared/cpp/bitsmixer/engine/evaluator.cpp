@@ -423,6 +423,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     Graph doc;
     Graph graph;
     std::map<NodeId, ChainInstance> instances;
+    Covers covers; // of the graph as it is now
     uint64_t gen = 0;
     // This generation's keys: a node's op run key, its outputs' value keys (bypass followed)
     std::map<NodeId, ValueKey> runKeys;
@@ -1074,7 +1075,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (!resolve(node, p, nullptr)) return std::nullopt;
         const Node& n = *graph.node(node);
         if (n.kind == Node::Kind::Input) {
-            if (!n.value || n.value->pending) return std::nullopt;
+            if (!n.value || n.value->pending || n.value->failure) return std::nullopt;
             return n.value->rope.size();
         }
         if (n.kind == Node::Kind::Chain) return std::nullopt; // a group node's value is whole
@@ -1209,8 +1210,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                                  {"engine.errors.inputMissing", {{"name", node}}, node});
             }
             if (n.value->pending) return waitingInput(*vk, node);
-            if (n.value->reportGrouped)
-                return failedRun(*vk, node, {"engine.errors.reportGrouped", {}, node});
+            if (const auto& refused = n.value->failure)
+                return failedRun(*vk, node, {failureKey(refused->error), refused->values, node});
             auto r = completeRun(*vk, node, 0, n.value->rope);
             r->input = true;
             r->formats = n.value->formats;
@@ -2937,6 +2938,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             t->status.errorKey = f.key;
             t->status.errorValues = f.values;
             t->status.errorNode = f.node;
+            hideErrorOfCovered(t->status, t->req.shown);
         };
         auto resolvedPort = prog->probePort(rq.node, rq.port);
         if (!resolvedPort) {
@@ -3376,6 +3378,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         t.status.errorKey = f.key;
         t.status.errorValues = f.values;
         t.status.errorNode = failedNode(f, t.req.node);
+        hideErrorOfCovered(t.status, t.req.shown);
         if (auto facts = factsFor(r)) t.status.repeat = *facts;
         if (auto facts = liftFactsFor(r)) t.status.lift = *facts;
         // Last: until all of it is there the ticket is pending, for settle() to answer
@@ -5146,6 +5149,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 t->status.errorKey = failure->key;
                 t->status.errorValues = failure->values;
                 t->status.errorNode = failure->node;
+                hideErrorOfCovered(t->status, t->req.shown);
                 t->status.state = NodeState::Error;
                 t->outcome = Ticket::Outcome::Error;
             } else {
@@ -5262,9 +5266,96 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return ticket;
     }
 
+    // ---- the cover (cover.h) --------------------------------------------------------------------
+
+    static std::string failureKey(const ErrorId& error) {
+        return std::string("engine.errors.") + error.name;
+    }
+
+    // The ports whose lists run this node per item, on the sheet or inside a group node
+    std::vector<std::string> itemPorts(const NodeId& path) const {
+        const Node* n = graph.node(path);
+        if (n && n->kind != Node::Kind::Chain) return graph.typing(*n).liftedPorts;
+        const NodeId group = n ? path : groupOf(instances, path);
+        if (group.empty() || !graph.node(group) || !keptChain(*graph.node(group))) return {};
+        const auto program = programOf(group);
+        if (group == path) return program->liftedPorts;
+        const GroupProgram::Step* step = program->step(path);
+        return step ? step->liftedPorts : std::vector<std::string>{};
+    }
+
+    static void refuseCovered(TicketState& t, const SecretIds& secrets) {
+        t.window = Rope();
+        t.status = NodeStatus();
+        t.status.state = NodeState::Error;
+        t.status.errorKey = failureKey(engine_errors::covered);
+        t.status.errorNode = t.req.node;
+        t.status.covered = {{t.req.port, secrets}};
+        t.outcome = Ticket::Outcome::Error;
+    }
+
+    // Whether an error's values are of the graph alone, never of a value that went through it
+    static bool isOfTheGraph(const std::string& key) {
+        using namespace engine_errors;
+        static const ErrorId* const known[] = {
+            &paramUnknown,        &paramType,        &inputMissing,       &graphCycle,
+            &graphTypeMismatch,   &graphUnknownNode, &graphDuplicateNode, &graphUnknownPort,
+            &graphPortTaken,      &bypassNoPair,     &bypassChip,         &bypassNoValue,
+            &opUnknown,           &limitUnknown,     &repeatNoPair,       &repeatChip,
+            &repeatNeverFails,    &chainCycle,       &chainTooDeep,       &chainTooLarge,
+            &chainUnknown,        &chainRepeat,      &chainBypass,        &chainInvalid,
+            &chainDefaultInvalid, &reportGrouped,    &secretMissing};
+        return std::any_of(std::begin(known), std::end(known),
+                           [&](const ErrorId* e) { return key == failureKey(*e); });
+    }
+
+    static void hideErrorValues(NodeStatus& s) {
+        if (isOfTheGraph(s.errorKey)) return;
+        for (auto& value : s.errorValues) value.value = "\u2026";
+    }
+
+    // The values of an error that came from a covered node, for one that isn't covered itself
+    void hideErrorOfCovered(NodeStatus& s, const std::vector<NodeId>& shown) const {
+        if (!covers.empty() && !s.errorNode.empty() && !allShown(covers.ofNode(s.errorNode), shown))
+            hideErrorValues(s);
+    }
+
+    NodeStatus statusGiven(const NodeId& id) {
+        NodeStatus s = status(id);
+        if (covers.empty()) return s;
+        s.covered = covers.outputs(id);
+        // An instance's status can be its inner node's
+        if (s.covered.empty() && (s.inner.empty() || !covers.ofNode(s.inner))) {
+            hideErrorOfCovered(s, {});
+            return s;
+        }
+        NodeStatus given;
+        given.state = s.state;
+        given.waitingOn = std::move(s.waitingOn);
+        given.inner = std::move(s.inner);
+        given.innerOp = std::move(s.innerOp);
+        given.covered = std::move(s.covered);
+        if (s.total) {
+            given.total = 100;
+            given.done = static_cast<uint64_t>(100.0 * static_cast<double>(s.done) /
+                                               static_cast<double>(s.total));
+            given.done = std::min<uint64_t>(given.done, given.total);
+        }
+        given.errorKey = std::move(s.errorKey);
+        given.errorValues = std::move(s.errorValues);
+        given.errorNode = std::move(s.errorNode);
+        hideErrorValues(given);
+        return given;
+    }
+
     void answer(const TicketStatePtr& t, const Request& asked) {
         t->id = nextTicket++;
         tickets[t->id] = t;
+        t->req = asked;
+        if (auto secrets = covers.of(asked.node, asked.port); !allShown(secrets, asked.shown)) {
+            refuseCovered(*t, secrets);
+            return;
+        }
         Request rq = asked;
         bool known = instanceRequest(rq, *t);
         t->req = rq;
@@ -5384,10 +5475,32 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
     }
 
+    // Requests that wait for a value a secret is upstream of now: with equal bytes the value itself
+    // may be the same
+    void refuseNowCovered() {
+        if (covers.empty()) return;
+        std::vector<uint64_t> refused;
+        for (auto& [id, t] : tickets) {
+            if (t->outcome != Ticket::Outcome::Pending) continue;
+            auto secrets = covers.of(t->req.node, t->req.port);
+            if (allShown(secrets, t->req.shown)) continue;
+            refuseCovered(*t, secrets);
+            refused.push_back(id);
+        }
+        for (auto id : refused) closeTicket(id);
+        for (auto& j : jobs)
+            if (j->kind == Job::Kind::Seek &&
+                std::find(refused.begin(), refused.end(), j->ticket) != refused.end())
+                cancelJob(j);
+        if (!refused.empty()) dropUnneeded();
+    }
+
     uint64_t setGraph(Graph g) {
         graph = std::move(g);
         ++gen;
         rebuildKeys();
+        covers = Covers(doc, [this](const NodeId& path) { return itemPorts(path); });
+        refuseNowCovered();
         std::unordered_map<ValueKey, bool, ValueKeyHash> live;
         for (auto& [np, k] : outKeys) live[k] = true;
         for (auto it = declinedSeeks.begin(); it != declinedSeeks.end();)
@@ -5695,9 +5808,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         if (n->kind == Node::Kind::Input) {
             s.state = n->value && n->value->pending ? NodeState::Waiting : NodeState::Done;
-            if (n->value && n->value->reportGrouped) {
+            if (n->value && n->value->failure) {
                 s.state = NodeState::Error;
-                s.errorKey = "engine.errors.reportGrouped";
+                s.errorKey = failureKey(n->value->failure->error);
+                s.errorValues = n->value->failure->values;
                 s.errorNode = id;
             }
             return s;
@@ -6115,7 +6229,7 @@ TicketPtr Evaluator::request(const Request& request) {
 
 NodeStatus Evaluator::status(const NodeId& node) const {
     std::lock_guard<std::mutex> l(core_->mu);
-    return core_->status(node);
+    return core_->statusGiven(node);
 }
 
 EvaluatorCounters Evaluator::counters(const NodeId& node) const {

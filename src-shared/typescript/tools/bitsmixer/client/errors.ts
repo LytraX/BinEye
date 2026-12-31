@@ -32,6 +32,8 @@ export class BmError extends Error {
   readonly node?: string;
   /** For engine-gone: why; for a document: the container's code (notBitsMixer, badName, ...) */
   readonly reason?: BmGoneReason | string;
+  /** The secrets' nodes a covered value is made with (BmRequestOptions.shown) */
+  readonly covered?: readonly string[];
 
   constructor(
     code: BmErrorCode,
@@ -41,6 +43,7 @@ export class BmError extends Error {
       values?: Record<string, string>;
       node?: string;
       reason?: BmGoneReason | string;
+      covered?: readonly string[];
     } = {}
   ) {
     super(message);
@@ -50,6 +53,7 @@ export class BmError extends Error {
     this.values = extra.values;
     this.node = extra.node;
     this.reason = extra.reason;
+    this.covered = extra.covered;
   }
 }
 
@@ -108,6 +112,7 @@ export function errorOfReply(reply: BmPieceReply | Record<string, unknown>): BmE
     key: e.key,
     values: e.values,
     node: e.node,
+    covered: r.covered,
   });
 }
 

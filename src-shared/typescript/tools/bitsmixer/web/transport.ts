@@ -167,6 +167,7 @@ export class WorkerTransport implements BmTransport {
         ...(req.format ? { format: true } : {}),
         ...(req.item ? { item: req.item } : {}),
         ...(req.pass ? { pass: req.pass } : {}),
+        ...(req.shown?.length ? { shown: req.shown } : {}),
       }),
       req.rid
     );

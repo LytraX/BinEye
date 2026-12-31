@@ -16,8 +16,9 @@ nlohmann::json errorReply(const std::string& code, const std::string& message);
 // The reply to a command that threw; call it where the exception is caught
 nlohmann::json caughtErrorReply();
 
-// { ok, outcome, state, length?, size?, formats?, cut?, error?, repeat?, lift? }: `length` is how
-// many bytes of the window go with it, at most `capacity`
+// { ok, outcome, state, length?, size?, formats?, cut?, error?, covered?, repeat?, lift? }:
+// `length` is how many bytes of the window go with it, at most `capacity`; `covered` are the
+// secrets' nodes of a request that was refused for them
 nlohmann::json completionReply(const Completion& c, uint64_t capacity);
 
 // A write's (Session::write): { ok, outcome, state, written, size?, cut?, error? }, or the refusal

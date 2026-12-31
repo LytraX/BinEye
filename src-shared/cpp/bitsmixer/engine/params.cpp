@@ -417,8 +417,7 @@ static ParamValue checkOne(const ParamSpec& p, const RawParam& r) {
     return v;
 }
 
-// A parameter's value against one of visibleWhen's (as the cache key's sameValue)
-static bool sameParamValue(const ParamSpec& p, const ParamValue& v, const ParamValue& w) {
+bool sameParamValue(const ParamSpec& p, const ParamValue& v, const ParamValue& w) {
     switch (p.type) {
     case ParamType::Bool:
         return v.b == w.b;

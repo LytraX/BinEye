@@ -154,6 +154,7 @@ export function sameJson(a: unknown, b: unknown): boolean {
  */
 function replaced(a: BmNode, b: BmNode): boolean {
   if (a.type !== b.type) return true;
+  if (a.type === 'input' && b.type === 'input') return a.secret !== b.secret;
   if (
     a.type !== 'input' &&
     b.type !== 'input' &&
