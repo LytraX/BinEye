@@ -98,6 +98,32 @@ it.each([
   expect(container.innerHTML).not.toContain(VALUE);
 });
 
+it('takes a held value once the form is one it is right in', () => {
+  const { rerender } = show('hex');
+  type(VALUE);
+  press('Enter');
+  expect(screen.getByRole('alert')).toHaveTextContent(/isn’t hex/);
+  rerender(nodeOf('base64'));
+  expect(screen.getByRole('alert')).toHaveTextContent(/isn’t Base64/);
+  expect(secretOf('API_KEY')).toBeUndefined();
+  rerender(nodeOf('text'));
+  expect(secretOf('API_KEY')).toBe(VALUE);
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByRole('img', { name: 'API_KEY has a value' })).toBeInTheDocument();
+});
+
+it('takes it in place of the old one under Change…, too', () => {
+  setSecret('API_KEY', '00ff');
+  const { rerender } = show('hex');
+  choose('Change…');
+  type('+/+/');
+  press('Enter');
+  expect(secretOf('API_KEY')).toBe('00ff');
+  rerender(nodeOf('base64'));
+  expect(secretOf('API_KEY')).toBe('+/+/');
+  expect(screen.getByRole('img', { name: 'API_KEY has a value' })).toBeInTheDocument();
+});
+
 it('says when a value that is set isn’t in the form chosen after it', () => {
   setSecret('API_KEY', VALUE);
   const { rerender } = show();

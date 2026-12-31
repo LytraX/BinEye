@@ -82,6 +82,7 @@ function SecretField({
           view={isSeen ? seen : dots}
           className={cc([styles.value, !isSeen && styles.dotted])}
           check={check}
+          form={form}
           lines={form === 'text'}
           isSecret
           placeholder={t(`${K}.placeholder`)}

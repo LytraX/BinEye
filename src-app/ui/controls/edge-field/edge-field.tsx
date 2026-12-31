@@ -56,6 +56,11 @@ export interface EdgeFieldProps {
   textOffset?: (text: string, viewOffset: number) => number;
   /** What's wrong with a text, or null: a text with a problem is red and isn't sent */
   check?: (text: string) => string | null;
+  /**
+   * The form that the owner has the text read in, when there are several: a refused text is
+   * confirmed once one is chosen that it is right in
+   */
+  form?: string;
   /** The field may hold line breaks: the Lines chip, and a pasted line break edits in lines */
   lines?: boolean;
   /**
@@ -157,6 +162,7 @@ export function EdgeField({
   view,
   textOffset,
   check,
+  form,
   isSecret,
   lines = false,
   placeholder,
@@ -236,12 +242,13 @@ export function EdgeField({
       shownRef.current = next;
       caretRef.current = next.length;
       leavingRef.current = false;
-      if (typed === settled && draft === null) setSettled(next);
+      if (draft !== null) setSettled(text);
+      else if (typed === settled) setSettled(next);
       setDraft(null);
       setTyped(next);
       setEditing(true);
     },
-    [draft, editing, settled, typed]
+    [draft, editing, settled, text, typed]
   );
   useImperativeHandle(handleRef, () => ({ shown: () => shownRef.current, set: setText, rewrite }), [
     setText,
@@ -295,6 +302,16 @@ export function EdgeField({
     },
     [check, draft, onConfirm, onFinish, settled, text, typed]
   );
+
+  const lastForm = useRef(form);
+  useEffect(() => {
+    if (lastForm.current === form) return;
+    lastForm.current = form;
+    if (editing || draft === null || check?.(draft)) return;
+    setDraft(null);
+    if (draft !== text) onConfirm(draft);
+    onFinish?.(false);
+  }, [check, draft, editing, form, onConfirm, onFinish, text]);
 
   // The editor's height follows its text (in lines: from LINES_MIN rows to LINES_MAX, then it
   // scrolls), and the caret goes where the click was
