@@ -18,6 +18,7 @@
 #include <iterator>
 #include <mutex>
 #include <string>
+#include <thread>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
