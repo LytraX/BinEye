@@ -118,6 +118,7 @@ it('is a field whose text no browser keeps', () => {
   show();
   fireEvent.click(screen.getByLabelText('The value of API_KEY'));
   expect(editor()).toHaveAttribute('autocomplete', 'one-time-code');
+  expect(editor().closest('form')).toHaveAttribute('autocomplete', 'off');
 });
 
 it('a picture has nothing of what is being typed', () => {

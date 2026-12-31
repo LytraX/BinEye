@@ -59,8 +59,9 @@ export interface EdgeFieldProps {
   /** The field may hold line breaks: the Lines chip, and a pasted line break edits in lines */
   lines?: boolean;
   /**
-   * No browser may keep what is typed. Edge keeps the text of a field with `off`, and of a new
-   * password's, in its form history; a code that is used once it doesn't
+   * No browser may keep what is typed. Edge has the text of a field with `off` in its form history,
+   * not that of a code that is used once; and Chrome has the code's in the file it opens its tabs
+   * from again, unless the form around it is `off`
    */
   isSecret?: boolean;
   /** The quiet text of an empty field */
@@ -362,6 +363,43 @@ export function EdgeField({
   const drawn = view ? view(shown) : shown;
   const state: EdgeFieldState = { text: shown, problem, editing, multiline, editLines };
 
+  const editor = (
+    <textarea
+      ref={editorRef}
+      data-while-editing
+      className={cc([styles.value, styles.editor, multiline && styles.lines, atSpaces, className])}
+      value={typed}
+      placeholder={placeholder}
+      aria-label={label}
+      aria-invalid={problem !== null}
+      rows={1}
+      spellCheck={false}
+      autoComplete={isSecret ? 'one-time-code' : 'off'}
+      onChange={e => {
+        const next = e.target.value;
+        shownRef.current = next;
+        setTyped(next);
+        onTyping?.(e.target, () => {
+          if (!leavingRef.current && shownRef.current === next && next !== text && !check?.(next)) {
+            setSettled(next);
+            onConfirm(next);
+          }
+        });
+      }}
+      onKeyDown={onKeyDown}
+      onPaste={e => {
+        if (lines && !multiline && /[\r\n]/.test(e.clipboardData.getData('text'))) {
+          setMultiline(true);
+        }
+      }}
+      onBlur={e => {
+        if (leavingRef.current) return;
+        leavingRef.current = true;
+        finish(isFieldReplacement(e.currentTarget) ? 'cancel' : 'confirm');
+      }}
+    />
+  );
+
   return (
     <div className={cc([styles.root, chips ? edgeClasses.host : styles.plain])}>
       <EdgeFrame
@@ -372,51 +410,13 @@ export function EdgeField({
         {...frameProps}
       >
         {editing ? (
-          <textarea
-            ref={editorRef}
-            data-while-editing
-            className={cc([
-              styles.value,
-              styles.editor,
-              multiline && styles.lines,
-              atSpaces,
-              className,
-            ])}
-            value={typed}
-            placeholder={placeholder}
-            aria-label={label}
-            aria-invalid={problem !== null}
-            rows={1}
-            spellCheck={false}
-            autoComplete={isSecret ? 'one-time-code' : 'off'}
-            onChange={e => {
-              const next = e.target.value;
-              shownRef.current = next;
-              setTyped(next);
-              onTyping?.(e.target, () => {
-                if (
-                  !leavingRef.current &&
-                  shownRef.current === next &&
-                  next !== text &&
-                  !check?.(next)
-                ) {
-                  setSettled(next);
-                  onConfirm(next);
-                }
-              });
-            }}
-            onKeyDown={onKeyDown}
-            onPaste={e => {
-              if (lines && !multiline && /[\r\n]/.test(e.clipboardData.getData('text'))) {
-                setMultiline(true);
-              }
-            }}
-            onBlur={e => {
-              if (leavingRef.current) return;
-              leavingRef.current = true;
-              finish(isFieldReplacement(e.currentTarget) ? 'cancel' : 'confirm');
-            }}
-          />
+          isSecret ? (
+            <form autoComplete="off" className={styles.form}>
+              {editor}
+            </form>
+          ) : (
+            editor
+          )
         ) : (
           <div
             ref={viewRef}
