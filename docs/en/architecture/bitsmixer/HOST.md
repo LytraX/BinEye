@@ -169,8 +169,8 @@ match.
 **A document's `.env` file** has the same owner check, and the same map ([DOCUMENT.md](DOCUMENT.md), "Security").
 `bmChooseSecretsFile(doc, docPath)` opens the dialog and records what was chosen; it starts in the folder of the file in
 use, else of the document. It lists hidden files: `FOS_FORCESHOWHIDDEN` on Windows, `showsHiddenFiles` on macOS. GTK keeps
-its choice for the next dialog too, so it's put back when the dialog closes. On Windows and macOS a link that is chosen
-gives the file it points to.
+its choice for the next dialog too, so it's put back when the dialog closes. Windows' dialog answers a symbolic link
+with the file it points to.
 
 `secretsRead` answers the file's bytes, at most 1 MiB, or why there are none (`state`: `gone`, `locked`, `denied`,
 `notFile`, `tooLarge`, and `snapHidden` for a hidden file straight in the home folder, which the snap's `home` interface
