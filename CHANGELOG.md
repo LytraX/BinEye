@@ -65,6 +65,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - VS Code: when you compare a BitsMixer file with an older version in Source Control, the older side showed an
   empty sheet. It now says that it can't show that version.
 - BitsMixer: an exported picture of a Report could miss the line under a table's last row.
+- Windows: what you typed into BinEye's fields, keys and passwords too, was also kept in the form history of the web
+  view that BinEye is shown in, on your computer. It isn't any more, and what was there is cleared at the first start.
 
 ## 4.4.0 – 2026-12-30
 

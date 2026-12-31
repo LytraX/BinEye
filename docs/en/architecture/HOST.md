@@ -402,7 +402,8 @@ What the browser keeps in localStorage, the desktop keeps in one file
 | Linux | `$XDG_DATA_HOME/BinEye`, by default `~/.local/share/BinEye` |
 
 The folder is created by the first write. (The WebView2 profile is a separate folder,
-`%APPDATA%\BinEye.exe`, made by the webview library.)
+`%APPDATA%\BinEye.exe`, made by the webview library.) WebView2 would keep there what is typed into the
+page's fields, also those with `autocomplete="off"`: `src-bin/system/FormHistory.h` turns that off.
 
 **Format.** One JSON object of string values by key, as localStorage holds them. The keys are the
 app's localStorage keys: `bineye.session`, its kept copies (`bineye.session.unreadable.<ISO time>`,
