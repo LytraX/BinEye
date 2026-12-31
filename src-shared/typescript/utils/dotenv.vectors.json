@@ -1,0 +1,892 @@
+{
+  "from": "values and refused: worked out by hand from the rules. node: util.parseEnv of Node 26.12.1. python: dotenv_values of python-dotenv 1.2.4, null for a name without a value",
+  "files": [
+    {
+      "name": "plain values",
+      "file": "A=1\nB=two words\nC=x=y==\n",
+      "values": [
+        ["A", "1"],
+        ["B", "two words"],
+        ["C", "x=y=="]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "1"],
+        ["B", "two words"],
+        ["C", "x=y=="]
+      ],
+      "python": [
+        ["A", "1"],
+        ["B", "two words"],
+        ["C", "x=y=="]
+      ]
+    },
+    {
+      "name": "no line end at the end",
+      "file": "A=1\nB=2",
+      "values": [
+        ["A", "1"],
+        ["B", "2"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "1"],
+        ["B", "2"]
+      ],
+      "python": [
+        ["A", "1"],
+        ["B", "2"]
+      ]
+    },
+    {
+      "name": "nothing",
+      "file": "",
+      "values": [],
+      "refused": [],
+      "node": [],
+      "python": []
+    },
+    {
+      "name": "only comments and empty lines",
+      "file": "# A=1\n\n   # B=2\n \t \n",
+      "values": [],
+      "refused": [],
+      "differs": {
+        "node": "it reads a # after spaces as a name"
+      },
+      "node": [["# B", "2"]],
+      "python": []
+    },
+    {
+      "name": "spaces around the sign, the name and the value",
+      "file": "  A = 1  \n\tB\t=\t2\t\n",
+      "values": [
+        ["A", "1"],
+        ["B", "2"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "1"],
+        ["B", "2"]
+      ],
+      "python": [
+        ["A", "1"],
+        ["B", "2"]
+      ]
+    },
+    {
+      "name": "export",
+      "file": "export A=1\nexport   B = 2\n  export\tC=3\n",
+      "values": [
+        ["A", "1"],
+        ["B", "2"],
+        ["C", "3"]
+      ],
+      "refused": [],
+      "differs": {
+        "node": "export with a tab after it is export too"
+      },
+      "node": [
+        ["A", "1"],
+        ["B", "2"],
+        ["export\tC", "3"]
+      ],
+      "python": [
+        ["A", "1"],
+        ["B", "2"],
+        ["C", "3"]
+      ]
+    },
+    {
+      "name": "a variable called export",
+      "file": "export=1\n",
+      "values": [["export", "1"]],
+      "refused": [],
+      "node": [["export", "1"]],
+      "python": [["export", "1"]]
+    },
+    {
+      "name": "an empty value",
+      "file": "A=\nB=   \nC=\"\"\nD=''\n",
+      "values": [
+        ["A", ""],
+        ["B", ""],
+        ["C", ""],
+        ["D", ""]
+      ],
+      "refused": [],
+      "differs": {
+        "node": "spaces alone make it take the next line"
+      },
+      "node": [
+        ["A", ""],
+        ["B", "C=\"\""],
+        ["D", ""]
+      ],
+      "python": [
+        ["A", ""],
+        ["B", ""],
+        ["C", ""],
+        ["D", ""]
+      ]
+    },
+    {
+      "name": "CRLF",
+      "file": "A=1\r\nB=\"2\"\r\n\r\n# C\r\nD=4 \r\n",
+      "values": [
+        ["A", "1"],
+        ["B", "2"],
+        ["D", "4"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "1"],
+        ["B", "2"],
+        ["D", "4"]
+      ],
+      "python": [
+        ["A", "1"],
+        ["B", "2"],
+        ["D", "4"]
+      ]
+    },
+    {
+      "name": "CR alone",
+      "file": "A=1\rB=2\r",
+      "values": [
+        ["A", "1"],
+        ["B", "2"]
+      ],
+      "refused": [],
+      "differs": {
+        "node": "any line end counts"
+      },
+      "node": [["A", "1B=2"]],
+      "python": [
+        ["A", "1"],
+        ["B", "2"]
+      ]
+    },
+    {
+      "name": "a byte order mark",
+      "file": "﻿A=1\nB=2\n",
+      "values": [
+        ["A", "1"],
+        ["B", "2"]
+      ],
+      "refused": [],
+      "differs": {
+        "node": "the mark is skipped, not part of the first name"
+      },
+      "node": [
+        ["B", "2"],
+        ["﻿A", "1"]
+      ],
+      "python": [
+        ["A", "1"],
+        ["B", "2"]
+      ]
+    },
+    {
+      "name": "a comment after a value",
+      "file": "A=1 # one\nB=2\t# two\nC=a#b\nD=a #\n",
+      "values": [
+        ["A", "1"],
+        ["B", "2"],
+        ["C", "a#b"],
+        ["D", "a"]
+      ],
+      "refused": [],
+      "differs": {
+        "node": "only a # after a space begins a comment: keys have one in them"
+      },
+      "node": [
+        ["A", "1"],
+        ["B", "2"],
+        ["C", "a"],
+        ["D", "a"]
+      ],
+      "python": [
+        ["A", "1"],
+        ["B", "2"],
+        ["C", "a#b"],
+        ["D", "a"]
+      ]
+    },
+    {
+      "name": "a comment in the place of a value",
+      "file": "A= # put your key here\nB=#x\n",
+      "values": [
+        ["A", ""],
+        ["B", "#x"]
+      ],
+      "refused": [],
+      "differs": {
+        "node": "only a # after a space begins a comment"
+      },
+      "node": [
+        ["A", ""],
+        ["B", ""]
+      ],
+      "python": [
+        ["A", ""],
+        ["B", "#x"]
+      ]
+    },
+    {
+      "name": "a # in quotes",
+      "file": "A=\"x # y\"\nB='x # y'\n",
+      "values": [
+        ["A", "x # y"],
+        ["B", "x # y"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "x # y"],
+        ["B", "x # y"]
+      ],
+      "python": [
+        ["A", "x # y"],
+        ["B", "x # y"]
+      ]
+    },
+    {
+      "name": "a comment after quotes",
+      "file": "A=\"x\" # y\nB='x'# y\n",
+      "values": [
+        ["A", "x"],
+        ["B", "x"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "x"],
+        ["B", "x"]
+      ],
+      "python": [
+        ["A", "x"],
+        ["B", "x"]
+      ]
+    },
+    {
+      "name": "single quotes are as written",
+      "file": "A='a\\nb'\nB='\\\\'\nC='say \"hi\"'\nD='${HOME} $(id)'\n",
+      "values": [
+        ["A", "a\\nb"],
+        ["B", "\\\\"],
+        ["C", "say \"hi\""],
+        ["D", "${HOME} $(id)"]
+      ],
+      "refused": [],
+      "differs": {
+        "python": "it reads \\\\ in single quotes, and fills in ${…} there"
+      },
+      "node": [
+        ["A", "a\\nb"],
+        ["B", "\\\\"],
+        ["C", "say \"hi\""],
+        ["D", "${HOME} $(id)"]
+      ],
+      "python": [
+        ["A", "a\\nb"],
+        ["B", "\\"],
+        ["C", "say \"hi\""],
+        ["D", " $(id)"]
+      ]
+    },
+    {
+      "name": "what double quotes read",
+      "file": "A=\"a\\nb\"\nB=\"a\\tb\"\nC=\"a\\rb\"\n",
+      "values": [
+        ["A", "a\nb"],
+        ["B", "a\tb"],
+        ["C", "a\rb"]
+      ],
+      "refused": [],
+      "differs": {
+        "node": "it reads \\n alone"
+      },
+      "node": [
+        ["A", "a\nb"],
+        ["B", "a\\tb"],
+        ["C", "a\\rb"]
+      ],
+      "python": [
+        ["A", "a\nb"],
+        ["B", "a\tb"],
+        ["C", "a\rb"]
+      ]
+    },
+    {
+      "name": "a quote and a backslash in double quotes",
+      "file": "A=\"say \\\"hi\\\"\"\nB=\"C:\\\\new\"\nC=\"end\\\\\"\n",
+      "values": [
+        ["A", "say \"hi\""],
+        ["B", "C:\\new"],
+        ["C", "end\\"]
+      ],
+      "refused": [],
+      "differs": {
+        "node": "it reads \\n alone, and ends at the first quote"
+      },
+      "node": [
+        ["A", "say \\"],
+        ["B", "C:\\\new"],
+        ["C", "end\\\\"]
+      ],
+      "python": [
+        ["A", "say \"hi\""],
+        ["B", "C:\\new"],
+        ["C", "end\\"]
+      ]
+    },
+    {
+      "name": "any other backslash stays",
+      "file": "A=\"\\d+\\w \\u0041\"\nB=C:\\new\n",
+      "values": [
+        ["A", "\\d+\\w \\u0041"],
+        ["B", "C:\\new"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "\\d+\\w \\u0041"],
+        ["B", "C:\\new"]
+      ],
+      "python": [
+        ["A", "\\d+\\w \\u0041"],
+        ["B", "C:\\new"]
+      ]
+    },
+    {
+      "name": "quotes inside a value",
+      "file": "A=a\"b\"c\nB=it's\n",
+      "values": [
+        ["A", "a\"b\"c"],
+        ["B", "it's"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "a\"b\"c"],
+        ["B", "it's"]
+      ],
+      "python": [
+        ["A", "a\"b\"c"],
+        ["B", "it's"]
+      ]
+    },
+    {
+      "name": "a key over several lines",
+      "file": "A=\"-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n\"\nB='-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n'\nC=1\n",
+      "values": [
+        [
+          "A",
+          "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n"
+        ],
+        [
+          "B",
+          "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n"
+        ],
+        ["C", "1"]
+      ],
+      "refused": [],
+      "node": [
+        [
+          "A",
+          "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n"
+        ],
+        [
+          "B",
+          "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n"
+        ],
+        ["C", "1"]
+      ],
+      "python": [
+        [
+          "A",
+          "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n"
+        ],
+        [
+          "B",
+          "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n"
+        ],
+        ["C", "1"]
+      ]
+    },
+    {
+      "name": "a key over several lines, CRLF",
+      "file": "A=\"-----BEGIN EC PRIVATE KEY-----\r\nMHcCAQEEIBvK9x/1+q3Zp0==\r\n-----END EC PRIVATE KEY-----\r\n\"\r\nB='-----BEGIN EC PRIVATE KEY-----\r\nMHcCAQEEIBvK9x/1+q3Zp0==\r\n-----END EC PRIVATE KEY-----\r\n'\r\nC=1\r\n",
+      "values": [
+        [
+          "A",
+          "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n"
+        ],
+        [
+          "B",
+          "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n"
+        ],
+        ["C", "1"]
+      ],
+      "refused": [],
+      "node": [
+        [
+          "A",
+          "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n"
+        ],
+        [
+          "B",
+          "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n"
+        ],
+        ["C", "1"]
+      ],
+      "python": [
+        [
+          "A",
+          "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n"
+        ],
+        [
+          "B",
+          "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIBvK9x/1+q3Zp0==\n-----END EC PRIVATE KEY-----\n"
+        ],
+        ["C", "1"]
+      ]
+    },
+    {
+      "name": "lines like others inside a value",
+      "file": "A=\"one\nB=2\n# three\n\"\nC=3\n",
+      "values": [
+        ["A", "one\nB=2\n# three\n"],
+        ["C", "3"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "one\nB=2\n# three\n"],
+        ["C", "3"]
+      ],
+      "python": [
+        ["A", "one\nB=2\n# three\n"],
+        ["C", "3"]
+      ]
+    },
+    {
+      "name": "the same name twice",
+      "file": "A=1\nB=2\nA=3\n",
+      "values": [
+        ["A", "3"],
+        ["B", "2"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "3"],
+        ["B", "2"]
+      ],
+      "python": [
+        ["A", "3"],
+        ["B", "2"]
+      ]
+    },
+    {
+      "name": "the same name twice, the last one refused",
+      "file": "A=1\nA=${B}\n",
+      "values": [],
+      "refused": [
+        {
+          "line": 2,
+          "name": "A",
+          "why": "fillsIn"
+        }
+      ],
+      "differs": {
+        "node": "a value that other tools fill in is refused",
+        "python": "a value that other tools fill in is refused"
+      },
+      "node": [["A", "${B}"]],
+      "python": [["A", ""]]
+    },
+    {
+      "name": "the same name twice, the first one refused",
+      "file": "A=${B}\nA=\"1\nA=3\n",
+      "values": [["A", "3"]],
+      "refused": [],
+      "node": [["A", "3"]],
+      "python": [["A", "3"]]
+    },
+    {
+      "name": "filled in elsewhere",
+      "file": "A=x${HOME}\nB=\"$(id)\"\nC=1\n",
+      "values": [["C", "1"]],
+      "refused": [
+        {
+          "line": 1,
+          "name": "A",
+          "why": "fillsIn"
+        },
+        {
+          "line": 2,
+          "name": "B",
+          "why": "fillsIn"
+        }
+      ],
+      "differs": {
+        "node": "a value that other tools fill in is refused",
+        "python": "a value that other tools fill in is refused"
+      },
+      "node": [
+        ["A", "x${HOME}"],
+        ["B", "$(id)"],
+        ["C", "1"]
+      ],
+      "python": [
+        ["A", "x"],
+        ["B", "$(id)"],
+        ["C", "1"]
+      ]
+    },
+    {
+      "name": "filled in elsewhere, behind a backslash",
+      "file": "A=\"\\${HOME}\"\n",
+      "values": [],
+      "refused": [
+        {
+          "line": 1,
+          "name": "A",
+          "why": "fillsIn"
+        }
+      ],
+      "differs": {
+        "node": "a value that other tools fill in is refused",
+        "python": "a value that other tools fill in is refused"
+      },
+      "node": [["A", "\\${HOME}"]],
+      "python": [["A", "\\"]]
+    },
+    {
+      "name": "a dollar sign alone",
+      "file": "A=pa$$word\nB=\"5$\"\nC=a # ${HOME}\n",
+      "values": [
+        ["A", "pa$$word"],
+        ["B", "5$"],
+        ["C", "a"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "pa$$word"],
+        ["B", "5$"],
+        ["C", "a"]
+      ],
+      "python": [
+        ["A", "pa$$word"],
+        ["B", "5$"],
+        ["C", "a"]
+      ]
+    },
+    {
+      "name": "names no secret can have",
+      "file": "my-key=1\napp.key=2\n1A=3\nÄ=4\nD=${E}\nE=5\n",
+      "values": [["E", "5"]],
+      "refused": [
+        {
+          "line": 5,
+          "name": "D",
+          "why": "fillsIn"
+        }
+      ],
+      "differs": {
+        "node": "a name no secret can have is passed over",
+        "python": "a name no secret can have is passed over"
+      },
+      "node": [
+        ["1A", "3"],
+        ["D", "${E}"],
+        ["E", "5"],
+        ["app.key", "2"],
+        ["my-key", "1"],
+        ["Ä", "4"]
+      ],
+      "python": [
+        ["my-key", "1"],
+        ["app.key", "2"],
+        ["1A", "3"],
+        ["Ä", "4"],
+        ["D", ""],
+        ["E", "5"]
+      ]
+    },
+    {
+      "name": "a name of 65 characters",
+      "file": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=1\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=2\n",
+      "values": [["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "2"]],
+      "refused": [],
+      "differs": {
+        "node": "a name no secret can have is passed over",
+        "python": "a name no secret can have is passed over"
+      },
+      "node": [
+        ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "2"],
+        ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1"]
+      ],
+      "python": [
+        ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "1"],
+        ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "2"]
+      ]
+    },
+    {
+      "name": "a value of a name no secret can have, over lines",
+      "file": "my-key=\"1\nA=2\n\"\nB=3\n",
+      "values": [["B", "3"]],
+      "refused": [],
+      "differs": {
+        "node": "a name no secret can have is passed over",
+        "python": "a name no secret can have is passed over"
+      },
+      "node": [
+        ["B", "3"],
+        ["my-key", "1\nA=2\n"]
+      ],
+      "python": [
+        ["my-key", "1\nA=2\n"],
+        ["B", "3"]
+      ]
+    },
+    {
+      "name": "lines that say nothing",
+      "file": "A=1\nB\nexport C\nmy key=2\n=3\nD: 4\nE=5\n",
+      "values": [
+        ["A", "1"],
+        ["E", "5"]
+      ],
+      "refused": [
+        {
+          "line": 2,
+          "why": "notRead"
+        },
+        {
+          "line": 3,
+          "why": "notRead"
+        },
+        {
+          "line": 4,
+          "why": "notRead"
+        },
+        {
+          "line": 5,
+          "why": "notRead"
+        },
+        {
+          "line": 6,
+          "why": "notRead"
+        }
+      ],
+      "differs": {
+        "node": "refused, with its line, instead of a guess",
+        "python": "refused, with its line, instead of a guess"
+      },
+      "node": [
+        ["A", "1"],
+        ["E", "5"],
+        ["my key", "2"]
+      ],
+      "python": [
+        ["A", "1"],
+        ["B", null],
+        ["C", null],
+        ["E", "5"]
+      ]
+    },
+    {
+      "name": "text after the quotes",
+      "file": "A=\"x\"y\nB='it\\'s'\nC=1\n",
+      "values": [["C", "1"]],
+      "refused": [
+        {
+          "line": 1,
+          "name": "A",
+          "why": "notRead"
+        },
+        {
+          "line": 2,
+          "name": "B",
+          "why": "notRead"
+        }
+      ],
+      "differs": {
+        "node": "refused, with its line, instead of a guess",
+        "python": "it reads \\' in single quotes"
+      },
+      "node": [
+        ["A", "x"],
+        ["B", "it\\"],
+        ["C", "1"]
+      ],
+      "python": [
+        ["B", "it's"],
+        ["C", "1"]
+      ]
+    },
+    {
+      "name": "quotes without an end",
+      "file": "A=\"x\nB=2\nC='y\nD=4\n",
+      "values": [
+        ["B", "2"],
+        ["D", "4"]
+      ],
+      "refused": [
+        {
+          "line": 1,
+          "name": "A",
+          "why": "notRead"
+        },
+        {
+          "line": 3,
+          "name": "C",
+          "why": "notRead"
+        }
+      ],
+      "differs": {
+        "node": "refused, with its line, instead of a guess"
+      },
+      "node": [
+        ["A", "\"x"],
+        ["B", "2"],
+        ["C", "'y"],
+        ["D", "4"]
+      ],
+      "python": [
+        ["B", "2"],
+        ["D", "4"]
+      ]
+    },
+    {
+      "name": "quotes that end in a later line by mistake",
+      "file": "A=\"x\nB=\"2\"\nC=3\n",
+      "values": [
+        ["B", "2"],
+        ["C", "3"]
+      ],
+      "refused": [
+        {
+          "line": 1,
+          "name": "A",
+          "why": "notRead"
+        }
+      ],
+      "differs": {
+        "node": "refused, with its line, instead of a guess",
+        "python": "it drops the line after too"
+      },
+      "node": [
+        ["A", "x\nB="],
+        ["C", "3"]
+      ],
+      "python": [["C", "3"]]
+    },
+    {
+      "name": "line numbers after a value over several lines",
+      "file": "A=\"1\n2\n3\"\n\nB\nC='1\n2'\nD\n",
+      "values": [
+        ["A", "1\n2\n3"],
+        ["C", "1\n2"]
+      ],
+      "refused": [
+        {
+          "line": 5,
+          "why": "notRead"
+        },
+        {
+          "line": 8,
+          "why": "notRead"
+        }
+      ],
+      "differs": {
+        "python": "refused, with its line, instead of a guess"
+      },
+      "node": [
+        ["A", "1\n2\n3"],
+        ["C", "1\n2"]
+      ],
+      "python": [
+        ["A", "1\n2\n3"],
+        ["B", null],
+        ["C", "1\n2"],
+        ["D", null]
+      ]
+    },
+    {
+      "name": "letters outside ASCII",
+      "file": "A=ключ-κλειδί-🔑\nB=\"ä\\n\"\n",
+      "values": [
+        ["A", "ключ-κλειδί-🔑"],
+        ["B", "ä\n"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "ключ-κλειδί-🔑"],
+        ["B", "ä\n"]
+      ],
+      "python": [
+        ["A", "ключ-κλειδί-🔑"],
+        ["B", "ä\n"]
+      ]
+    },
+    {
+      "name": "a line separator is no line end",
+      "file": "A=1 2\nB=3 # x y\n",
+      "values": [
+        ["A", "1 2"],
+        ["B", "3"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "1 2"],
+        ["B", "3"]
+      ],
+      "python": [
+        ["A", "1 2"],
+        ["B", "3"]
+      ]
+    },
+    {
+      "name": "names of objects",
+      "file": "__proto__=1\nconstructor=2\n",
+      "values": [
+        ["__proto__", "1"],
+        ["constructor", "2"]
+      ],
+      "refused": [],
+      "node": [
+        ["__proto__", "1"],
+        ["constructor", "2"]
+      ],
+      "python": [
+        ["__proto__", "1"],
+        ["constructor", "2"]
+      ]
+    },
+    {
+      "name": "small letters are other names",
+      "file": "a=1\nA=2\n",
+      "values": [
+        ["a", "1"],
+        ["A", "2"]
+      ],
+      "refused": [],
+      "node": [
+        ["A", "2"],
+        ["a", "1"]
+      ],
+      "python": [
+        ["a", "1"],
+        ["A", "2"]
+      ]
+    },
+    {
+      "name": "backticks are no quotes",
+      "file": "A=`x`\n",
+      "values": [["A", "`x`"]],
+      "refused": [],
+      "differs": {
+        "node": "it reads backticks as quotes"
+      },
+      "node": [["A", "x"]],
+      "python": [["A", "`x`"]]
+    }
+  ]
+}

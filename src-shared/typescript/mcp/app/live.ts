@@ -443,18 +443,27 @@ export class LiveDocuments {
       fit?: { scale: number; side: number; bytes: number };
     },
     seconds: number
-  ): { data: string; width: number; height: number; scale?: number; late: boolean } {
+  ): {
+    data: string;
+    width: number;
+    height: number;
+    scale?: number;
+    late: boolean;
+    leftOut: number;
+  } {
     const request: AppRequest = { type: 'picture', id, ...asked, wait: WAIT_MS };
     const { result } = this.ask(id, request, seconds, 'pictureLate');
     const answer = isObject(result) ? result : {};
-    const { data, width, height, scale } = answer;
+    const { data, width, height, scale, leftOut } = answer;
     if (typeof data === 'string' && typeof width === 'number' && typeof height === 'number')
       return {
         ...{ data, width, height, late: answer.late === true },
+        leftOut: typeof leftOut === 'number' ? leftOut : 0,
         ...(typeof scale === 'number' ? { scale } : {}),
       };
     if (answer.number === true) throw refusal('pictureNumber');
     if (answer.empty === true) throw refusal('pictureEmpty');
+    if (answer.secret === true) throw refusal('pictureSecret');
     if (answer.held === true) throw refusal('pictureHeld');
     if (answer.changed === true) throw refusal('pictureChanged');
     if (answer.busy === true) throw refusal('pictureBusy');

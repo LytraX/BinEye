@@ -7,6 +7,7 @@
  * it was, so what the page shows of the node stays as it is, with nothing asked again.
  */
 import type { BmGraph, BmWire } from '@shared/tools/bitsmixer/client/types';
+import { walkDeep, type DeepWalk } from '@shared/utils/deep-walk';
 
 /** A 53-bit string hash (cyrb53), as 14 hex digits */
 export function graphValueHash(text: string): string {
@@ -55,25 +56,21 @@ export function valueKeys(graph: BmGraph): Record<string, string> {
     definitionKeys.set(id, key);
     return key;
   };
-  const keyOf = (id: string): string => {
-    const known = keys[id];
-    if (known !== undefined) return known;
+  function* keyOf(id: string): DeepWalk<string, string> {
     const node = graph.nodes[id];
     if (!node) return '-';
     // A loop can't be in the engine's graph; should one come, it ends here rather than recursing
     if (visiting.has(id)) return 'loop';
     visiting.add(id);
-    const wires = (into.get(id) ?? [])
-      .map(w => {
-        const from = nodeOf(w.from);
-        return JSON.stringify([
-          w.to.slice(id.length),
-          keyOf(from),
-          w.from.slice(from.length),
-          w.chip ?? null,
-        ]);
-      })
-      .sort();
+    const wires: string[] = [];
+    for (const w of into.get(id) ?? []) {
+      const from = nodeOf(w.from);
+      const key = yield from;
+      wires.push(
+        JSON.stringify([w.to.slice(id.length), key, w.from.slice(from.length), w.chip ?? null])
+      );
+    }
+    wires.sort();
     visiting.delete(id);
     const key = graphValueHash(
       (node.type === 'input' && node.secret ? SALT : '') +
@@ -84,8 +81,9 @@ export function valueKeys(graph: BmGraph): Record<string, string> {
     );
     keys[id] = key;
     return key;
-  };
-  for (const id of Object.keys(graph.nodes)) keyOf(id);
+  }
+  for (const id of Object.keys(graph.nodes))
+    if (keys[id] === undefined) walkDeep(keyOf(id), keyOf, from => keys[from]);
   return keys;
 }
 

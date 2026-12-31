@@ -33,6 +33,7 @@ import {
   type GraphWire,
   type DocumentInput,
   type DocumentOutput,
+  type DocumentSecret,
   type OpenDocument,
 } from '../document';
 import { framesOf } from '../frames';
@@ -51,9 +52,17 @@ import { fileError } from '../commands/run-writes';
 import { say } from '../texts';
 import { OUT_OF_TIME, PAST_END, settleValue, ValueError } from './engine-value';
 import { FileEmbedded, type Embedded } from './embedded';
+import { showing, shownSecrets } from './engine-window';
 import { givenInput, isInput, savedValue, type InputNode } from './inputs';
 import { nodesBefore } from './nodes-before';
-import { ANSWERS, SheetRun, pageNodeBefore, type AnswerView } from './sheet-run';
+import {
+  ANSWERS,
+  SheetRun,
+  pageNodeBefore,
+  secretsOn,
+  type Answered,
+  type AnswerView,
+} from './sheet-run';
 import { shownText } from './shown-text';
 import { sourceValue, type Sources } from './sources';
 import {
@@ -125,6 +134,7 @@ function portTitle(node: BmUiNode, port: string): string | undefined {
 class BitsMixerDocument implements OpenDocument {
   readonly inputs: readonly DocumentInput[];
   readonly outputs: readonly Output[];
+  readonly secrets: readonly DocumentSecret[];
   private readonly sheets = new Map<string, ReadSheet>();
   private readonly lacking = new Map<string, ValueWarning>();
   private readonly refs: ReadonlyMap<string, SourceDoc>;
@@ -134,7 +144,11 @@ class BitsMixerDocument implements OpenDocument {
   } = { values: new Map(), unread: new Map() };
   /** Lists whose items only the engine can read */
   private readonly lists: DocumentInput[] = [];
-  private last: { sheet: ReadSheet; run: SheetRun; view: BmUiNode } | undefined;
+  private last:
+    | { sheet: ReadSheet; run: SheetRun; view: BmUiNode; shown: readonly string[] }
+    | undefined;
+  private secretValues: ReadonlyMap<string, string> = new Map();
+  private shownOutputs: ReadonlySet<DocumentOutput> = new Set();
   /** The sheets as the document has them, before any value is given */
   private readonly own: readonly ReadSheet[];
   /** The document as `graph` gives it, once asked for: no value given changes it */
@@ -157,6 +171,13 @@ class BitsMixerDocument implements OpenDocument {
     this.outputs = sheets.flatMap(sheet =>
       sheet.nodes.flatMap(node => this.outputsOf(sheet, node))
     );
+    this.secrets = sheets.flatMap(sheet =>
+      sheet.nodes.flatMap(node =>
+        node.kind === 'secret'
+          ? [{ ...namedNode(this.placeOf(sheet, node)), name: node.name, form: node.form }]
+          : []
+      )
+    );
   }
 
   private readonly refOf = (source: string) => this.refs.get(source);
@@ -176,6 +197,20 @@ class BitsMixerDocument implements OpenDocument {
     for (const file of this.opened.splice(0)) bineyeHost.releaseFile(file);
     this.lists.length = 0;
     this.last = undefined;
+    this.giveSecrets(new Map(), []);
+  }
+
+  giveSecrets(values: ReadonlyMap<string, string>, shown: readonly DocumentOutput[]): void {
+    this.secretValues = values;
+    this.shownOutputs = new Set(shown);
+  }
+
+  secretsBefore(outputs: readonly DocumentOutput[]): DocumentSecret[] {
+    return this.own.flatMap(sheet => {
+      const asked = outputs.filter(({ sheetId }) => sheetId === sheet.id).map(({ id }) => id);
+      const before = withBefore(sheet.edges, asked);
+      return this.secrets.filter(({ sheetId, id }) => sheetId === sheet.id && before.has(id));
+    });
   }
 
   reopen(): boolean {
@@ -511,6 +546,8 @@ class BitsMixerDocument implements OpenDocument {
     }
   }
 
+  private readonly secretOf = (name: string) => this.secretValues.get(name);
+
   check(): void {
     for (const input of this.lists) {
       const sheet = this.sheets.get(input.sheetId);
@@ -518,7 +555,7 @@ class BitsMixerDocument implements OpenDocument {
       if (!sheet || !node) continue;
       try {
         // The list alone: nothing else on the sheet can stop it
-        new SheetRun({ ...sheet, nodes: [node], edges: [] }, this.sources);
+        new SheetRun({ ...sheet, nodes: [node], edges: [] }, this.sources, this.secretOf);
         settleValue({ node: node.id, port: FILE_OUT });
       } catch (error) {
         if (!(error instanceof ValueError)) throw error;
@@ -577,42 +614,67 @@ class BitsMixerDocument implements OpenDocument {
     if (runs.length) {
       await this.loadSources(sheet);
       try {
-        run = new SheetRun(withViews, this.sources);
+        run = new SheetRun(withViews, this.sources, this.secretOf);
       } catch (error) {
         if (!(error instanceof EngineRefusal)) throw error;
         refused = runError(error.error);
       }
     }
-    for (const [output, view] of views) {
-      const at = namedNode(output);
-      const answering = ANSWERS.has(view.kind);
-      if (!SHOWS_INPUT.has(view.kind) && !answering) {
-        await answer(output, { ...at, ...pageKind(view, this.titleIn) });
-        continue;
-      }
-      const given = !run
-        ? { error: refused }
-        : answering
-          ? await run.answerOf(view as AnswerView, this.reportSources)
-          : run.valueOf(view);
-      if ('needs' in given && given.needs !== undefined) {
-        await answer(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
-        continue;
-      }
-      if (run && !('error' in given && given.error)) this.hearLacks(sheet, run, view);
-      // Before it's answered: the answer may be written into a file at once, by `writeRaw`
-      if (run && !answering) this.last = { sheet, run, view };
-      const from = run && !answering ? run.bytesOf(view) : null;
-      await answer(output, {
+    const secrets = secretsOn(sheet);
+    // The answer too: it may be written into a file, which reads the value
+    for (const [output, view] of views)
+      await showing(this.shownOutputs.has(output) ? secrets : [], () =>
+        this.answerView(sheet, output, view, run ?? { refused }, answer)
+      );
+  }
+
+  private async answerView(
+    sheet: ReadSheet,
+    output: DocumentOutput,
+    view: BmUiNode,
+    run: SheetRun | { refused: RunError | undefined },
+    answer: (output: DocumentOutput, given: RunOutput | NotRun) => Promise<void>
+  ): Promise<void> {
+    const at = namedNode(output);
+    const answering = ANSWERS.has(view.kind);
+    if (!SHOWS_INPUT.has(view.kind) && !answering)
+      return answer(output, { ...at, ...pageKind(view, this.titleIn) });
+    const type = answering ? { type: answerType(view.kind) } : {};
+    if ('refused' in run)
+      return answer(output, {
         ...at,
-        ...(from ? { source: `${sheet.id}/${from.node}:${from.port}` } : {}),
-        ...(answering ? { type: answerType(view.kind) } : {}),
-        ...this.withTexts(sheet, view.id, output.id, given as Partial<RunOutput>),
-        ...(output.port === undefined && !answering
-          ? await shownText(view, given as Partial<RunOutput>)
-          : {}),
+        ...type,
+        ...this.withTexts(sheet, view.id, output.id, { error: run.refused }),
+      });
+    const given: Answered = answering
+      ? await run.answerOf(view as AnswerView, this.reportSources)
+      : run.valueOf(view);
+    if ('needs' in given && given.needs !== undefined)
+      return answer(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
+    if ('secrets' in given) {
+      const names = this.secrets.filter(
+        ({ sheetId, id }) => sheetId === sheet.id && given.secrets.includes(id)
+      );
+      const covered = [...new Set(names.map(({ name }) => name))].sort();
+      return answer(output, {
+        ...at,
+        ...(given.type ? { type: given.type } : {}),
+        ...type,
+        covered,
       });
     }
+    const value = given as Partial<RunOutput>;
+    if (!value.error) this.hearLacks(sheet, run, view);
+    // Before it's answered: the answer may be written into a file at once, by `writeRaw`
+    if (!answering) this.last = { sheet, run, view, shown: shownSecrets() };
+    const from = answering ? null : run.bytesOf(view);
+    return answer(output, {
+      ...at,
+      ...(from ? { source: `${sheet.id}/${from.node}:${from.port}` } : {}),
+      ...type,
+      ...this.withTexts(sheet, view.id, output.id, value),
+      ...(output.port === undefined && !answering ? await shownText(view, value) : {}),
+    });
   }
 
   /** The sentences of a result, on the nodes the document has */
@@ -644,6 +706,7 @@ class BitsMixerDocument implements OpenDocument {
   ): RunError | null {
     const { type = '' } = result;
     const from = this.last?.run.bytesOf(this.last.view);
+    const shown = this.last?.shown;
     const said = (
       key: 'cli.output.rawRecord' | 'cli.output.rawImage' | 'cli.output.rawType',
       values: object
@@ -659,8 +722,8 @@ class BitsMixerDocument implements OpenDocument {
       return said('cli.output.rawType', { type });
     const reply = JSON.parse(
       into
-        ? bineyeHost.writeOutputValue(into.output, from.node, from.port)
-        : bineyeHost.writeValue(from.node, from.port)
+        ? bineyeHost.writeOutputValue(into.output, from.node, from.port, shown)
+        : bineyeHost.writeValue(from.node, from.port, shown)
     ) as { ok: boolean; outcome?: string; error?: EngineError; failure?: string };
     if (reply.failure && into) return fileError(reply.failure, into.file);
     if (reply.ok && reply.outcome === 'value') return null;

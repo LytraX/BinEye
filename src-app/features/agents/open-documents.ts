@@ -73,6 +73,11 @@ export interface LiveDocument<Content = unknown> {
 export interface SheetDrawing {
   /** The nodes a picture of the sheet would show, by their ids; `number`: it isn't one of nodes */
   nodes: (sheet: string) => readonly string[] | 'missing' | 'number';
+  /**
+   * Those of them that no agent sees: whether a node made with a secret has a result, a failure or
+   * more lines already tells something of the value, and an agent could ask that many times
+   */
+  secret?: (sheet: string) => ReadonlySet<string>;
   /** Whether the sheet itself is shown, with no chain's definition open over it */
   isShown: (sheet: string) => boolean;
   /** Something of the sheet shown would be lost if another one was shown */

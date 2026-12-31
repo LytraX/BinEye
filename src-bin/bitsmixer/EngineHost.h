@@ -88,10 +88,19 @@ public:
     //   { op: "take", id?, data, last } the bytes of a file the page has no path for, in pieces:
     //                                   { id } to send the next one under, at the last one the
     //                                   file open for the engine; `drop` gives it up
+    //   { op: "secretsFile" | "secretsForget", doc, docPath }  the document's `.env` file on this
+    //                                   device: { path, name }, neither without one
+    //   { op: "secretsRead", doc, docPath, known? }  the same with a `state` and, when it's
+    //                                   "ready", the bytes as base64 and a `stamp`; "same" for
+    //                                   the stamp `known`
     void docFile(const std::string& json, ReplyFn done);
     bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
                                  const std::string& node, const std::string& dialogPath,
                                  bool folder = false);
+    // The `.env` file chosen for a document in the open dialog, and the folder the dialog starts in
+    bool rememberSecretsFile(const std::string& doc, const std::string& docPath,
+                             const std::string& dialogPath);
+    std::string secretsFolder(const std::string& doc, const std::string& docPath);
     // Opens an approved file for the engine: { ok, file, size } or an error
     std::string openFile(const std::string& utf8Path);
     // The path of a file the host has open for the engine, by its id there; empty for none

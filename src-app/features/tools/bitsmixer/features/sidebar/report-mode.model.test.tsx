@@ -82,11 +82,11 @@ let run = 0;
 /** One turn of the event loop, so the pending promise chains (the pins read and written) have run */
 const flush = () => act(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
 
-/** The pending work run, then `check` waited for, within a bound */
+/** The pending work run, then `check` waited for */
 async function settle(check: () => void = () => undefined) {
   const at = run;
   await flush();
-  await waitFor(check, { timeout: 5000 });
+  await waitFor(check);
   if (at !== run) throw new Error('the test has ended');
 }
 

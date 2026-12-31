@@ -123,7 +123,7 @@ export interface HeadlessHost {
   /** Writes text. A failed write to stdout ends the program with an error, whatever `main` gives */
   write(stream: HostStream, text: string): void;
   /** Writes all the bytes of a node's output to stdout; the reply of its last window */
-  writeValue(node: string, port: string): string;
+  writeValue(node: string, port: string, shown?: readonly string[]): string;
   isTerminal(stream: HostStream): boolean;
   /**
    * A file to write a result into, by its absolute path. It has no name of its own until
@@ -142,7 +142,7 @@ export interface HeadlessHost {
    * Writes all the bytes of a node's output into the file; the reply of its last window, with
    * `failure` where the file couldn't take them
    */
-  writeOutputValue(output: string, node: string, port: string): string;
+  writeOutputValue(output: string, node: string, port: string, shown?: readonly string[]): string;
   /** Gives the file its name; its size in bytes */
   finishOutput(output: string): { size: number } | ({ error: OutputFailure } & Refused);
   dropOutput(output: string): void;
@@ -170,6 +170,11 @@ export interface HeadlessHost {
    * as its deadline would; `later` keeps it for `nextMessage`; anything else drops it, dealt with
    */
   listen(heard: (message: string) => 'stop' | 'later' | 'done'): void;
+  /**
+   * An environment variable; null when it isn't set, `notText` for a value that isn't Unicode. A
+   * server for an agent can't ask for one
+   */
+  environment(name: string): { value: string } | { error: 'notText' } | null;
   /** A file's size and when it was last written, to tell that it changed; null for nothing there */
   fileStamp(path: string): string | null;
   /** `path` in full */
@@ -186,13 +191,17 @@ export interface HeadlessHost {
    * A window of a node's output, once it's there: the reply as JSON, and its bytes. The outcome
    * `waiting`, which no page gets, says that it never comes: an input it needs is the page's to
    * give. `outOfTime`: the deadline is over. A length of `Number.MAX_SAFE_INTEGER - 1` waits for the
-   * whole value, and the reply has its size; its bytes are at most one window's
+   * whole value, and the reply has its size; its bytes are at most one window's. `shown` and
+   * `runCovered` as `BmRequestOptions` has them; a server for an agent shows no secret, whatever it
+   * gives here
    */
   window(
     node: string,
     port: string,
     offset: number,
-    length: number
+    length: number,
+    shown?: readonly string[],
+    runCovered?: boolean
   ): { reply: string; bytes: ArrayBuffer };
   /** Whether a file is open in a running BinEye; false too for one outside the allowed folders */
   openInApp(path: string): boolean;

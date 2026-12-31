@@ -43,6 +43,13 @@ export function say(key: TranslationKey | PluralKey, values?: Record<string, unk
   return i18n.t((own ?? key) as TranslationKey, options);
 }
 
+/** `API_KEY`, `API_KEY and SALT`, `API_KEY, SALT and PEPPER` */
+export function listWords(words: readonly string[]): string {
+  const [last = '', ...before] = [...words].reverse();
+  const list = before.reverse().join(say('ui.ports.comma'));
+  return list ? say('ui.ports.and', { list, last }) : last;
+}
+
 /** Whether the texts have a sentence for a key that comes from elsewhere */
 export function hasText(key: string): key is TranslationKey {
   return i18n.exists(key);

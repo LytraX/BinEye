@@ -352,33 +352,37 @@ export function collapseSelection(
   const typesRead = (from: PortRef, crosses: (e: BmEdge) => boolean): string[] => {
     const types = new Set<string>();
     const seen = new Set<string>();
-    const read = (wires: readonly BmEdge[]) => {
-      for (const e of wires) {
-        const to = byId.get(e.to.node);
-        const converter = e.converter?.op;
-        // A converter takes its op's own type, and gives the port another
-        const type = converter ? CONVERTER_TAKES[converter] : to && env.portTypeOf(to, e.to.port);
-        if (!converter && to?.kind === 'reroute') {
-          if (seen.has(to.id)) continue;
-          seen.add(to.id);
-          read(sheet.edges.filter(x => x.from.node === to.id));
-        } else if (type && PORT_TYPES.has(type)) types.add(type);
-      }
-    };
     const own = keyOf(from);
-    read(sheet.edges.filter(e => keyOf(e.from) === own && crosses(e)));
+    // Each reroute's readers in its place, so the types come in the order of the wires
+    const wires = sheet.edges.filter(e => keyOf(e.from) === own && crosses(e)).reverse();
+    for (let e = wires.pop(); e; e = wires.pop()) {
+      const to = byId.get(e.to.node);
+      const converter = e.converter?.op;
+      // A converter takes its op's own type, and gives the port another
+      const type = converter ? CONVERTER_TAKES[converter] : to && env.portTypeOf(to, e.to.port);
+      if (!converter && to?.kind === 'reroute') {
+        if (seen.has(to.id)) continue;
+        seen.add(to.id);
+        wires.push(...sheet.edges.filter(x => x.from.node === to.id).reverse());
+      } else if (type && PORT_TYPES.has(type)) types.add(type);
+    }
     return [...types];
   };
 
   /** The newer BinEye's node that an output of unknown type starts at, behind a reroute or a First */
-  const newerSource = (from: PortRef, seen = new Set<string>()): BmUiNode | undefined => {
-    const node = byId.get(from.node);
-    if (!node || node.kind === 'opaque' || seen.has(node.id)) return node;
-    seen.add(node.id);
-    const wire = sheet.edges.find(
-      e => e.to.node === node.id && env.outputTypeOf(sheet, e.from) === UNKNOWN
-    );
-    return wire ? newerSource(wire.from, seen) : node;
+  const newerSource = (from: PortRef): BmUiNode | undefined => {
+    const seen = new Set<string>();
+    let id = from.node;
+    for (;;) {
+      const node = byId.get(id);
+      if (!node || node.kind === 'opaque' || seen.has(node.id)) return node;
+      seen.add(node.id);
+      const wire = sheet.edges.find(
+        e => e.to.node === node.id && env.outputTypeOf(sheet, e.from) === UNKNOWN
+      );
+      if (!wire) return node;
+      id = wire.from.node;
+    }
   };
 
   // Chain inputs: one per outside port wired in, in the order the wires come

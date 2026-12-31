@@ -15,6 +15,7 @@ import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
 import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
 import type { CheckGraph } from '../../tools/bitsmixer/projection/check';
 import type { ValueFacts } from '../../tools/bitsmixer/projection/ports';
+import type { SecretOf } from '../../tools/bitsmixer/projection/secret';
 import {
   COUNTS_TYPE,
   MONITOR_IN,
@@ -29,6 +30,7 @@ import { QUERY_OP } from '../../tools/bitsmixer/record/record-facts';
 import { documentNode, engineCommand, nodeFields } from '../host';
 import type { NotRun, RunError, RunOutput, StoppedAt } from '../output';
 import { factsOf, listInfoOf, NeedsPage, readValue, settleValue, ValueError } from './engine-value';
+import { CoveredValue, engineWindow, shownSecrets } from './engine-window';
 import { nodesBefore, wiresOf, type NodeBefore } from './nodes-before';
 import { say } from '../texts';
 import { NOT_WIRED } from './texts';
@@ -67,6 +69,10 @@ const NO_NODE = 'engine.errors.graphUnknownNode';
 /** A value that waits for another that never comes */
 const NEVER_READY = 'cli.output.neverReady';
 
+/** The nodes of a sheet's secrets */
+export const secretsOn = (sheet: ReadSheet): string[] =>
+  sheet.nodes.filter(({ kind }) => kind === 'secret').map(({ id }) => id);
+
 /** The node whose value a page gives (graph.ts: `pending`), if a node needs one */
 export function pageNodeBefore(before: NodeBefore[]): string | undefined {
   for (const [path, node] of before)
@@ -93,24 +99,6 @@ const SETTLED: ReadonlySet<BmNodeStatus['state']> = new Set([
   'opaque',
 ]);
 
-/** Where a limit stopped a value that this node's is made from: it has only what came before */
-function limitBefore(
-  before: NodeBefore[],
-  statuses: ReadonlyMap<string, BmNodeStatus>
-): StoppedAt | undefined {
-  for (const [path] of before) {
-    const { cut, repeat } = statuses.get(path) ?? {};
-    if (cut)
-      return {
-        limit: cut.limit,
-        value: cut.value,
-        text: limitText(cut, repeat),
-        ...nodeFields(path),
-      };
-  }
-  return undefined;
-}
-
 function skippedNotes(lift: BmLiftFacts, op: string | undefined): DecodeNote[] {
   const { skipped = 0 } = lift;
   if (!skipped) return [];
@@ -133,9 +121,19 @@ function decodeNotes(node: string, ports: readonly string[]): DecodeNote[] {
   } catch (error) {
     // Its own output says why it has no value
     if (error instanceof ValueError || error instanceof NeedsPage) return [];
+    // What is wrong with a picture is said of one that is given
+    if (error instanceof CoveredValue) return [];
     throw error;
   }
 }
+
+/** A view's value or answer, why it has none, the node it needs a page for, or what covers it */
+export type Answered =
+  | Partial<RunOutput>
+  | Pick<NotRun, 'needs'>
+  | { type?: string; secrets: readonly string[] };
+
+type LimitFacts = Pick<BmNodeStatus, 'cut' | 'repeat' | 'lift'>;
 
 /** One sheet in the engine, which holds one at a time, as the app's active one */
 export class SheetRun {
@@ -146,6 +144,8 @@ export class SheetRun {
   private readonly checks = new Map<string, CheckGraph>();
   /** The statuses that won't change: a sheet's many outputs don't ask for the same nodes again */
   private readonly settled = new Map<string, BmNodeStatus>();
+  /** The nodes of the sheet's secrets */
+  private readonly secrets: readonly string[];
 
   /** The engine's status of each of these nodes */
   private statusesOf(paths: Iterable<string>): Map<string, BmNodeStatus> {
@@ -166,12 +166,13 @@ export class SheetRun {
   }
 
   /** Throws an `EngineRefusal` for a sheet the engine doesn't take */
-  constructor(sheet: ReadSheet, sources: Sources) {
+  constructor(sheet: ReadSheet, sources: Sources, secretOf: SecretOf) {
     this.sheet = sheet;
     this.sources = sources;
+    this.secrets = secretsOn(sheet);
     const valueOf = (id: string | null) => (id === null ? null : (sources.values.get(id) ?? null));
     this.graph = {
-      ...projectGraph(sheet, valueOf, { checks: this.checks }),
+      ...projectGraph(sheet, valueOf, { checks: this.checks, secretOf }),
       ...(sheet.chains ? { chains: sheet.chains.graph } : {}),
     };
     engineCommand({ cmd: 'load', graph: this.graph });
@@ -180,7 +181,9 @@ export class SheetRun {
   /** Why a Tree view's pin has no value; null for one that has, or that waits for a page */
   private pinError(tree: string, pin: string): RunError | null {
     const node = pinNodeId(tree, pin);
-    const known = this.pins.get(node);
+    // The values of an error come only where the secrets are shown
+    const key = `${node} ${shownSecrets().length}`;
+    const known = this.pins.get(key);
     if (known !== undefined) return known;
     let error: RunError | null = null;
     try {
@@ -191,7 +194,7 @@ export class SheetRun {
       // A pin whose path doesn't fit the tree's value: the sheet gives it no node in the engine
       if (error?.key === NO_NODE) error = { key: NO_INPUT, node: tree };
     }
-    this.pins.set(node, error);
+    this.pins.set(key, error);
     return error;
   }
 
@@ -212,8 +215,37 @@ export class SheetRun {
    */
   private readonly unstopped = new Set<string>();
 
+  /** Where a limit stopped a value that this node's is made from: it has only what came before */
   private limitBefore(before: NodeBefore[]): StoppedAt | undefined {
-    return limitBefore(before, this.statusesOf(before.map(([path]) => path)));
+    const statuses = this.statusesOf(before.map(([path]) => path));
+    for (const [path] of before) {
+      const status = statuses.get(path);
+      const { cut, repeat } = (status && this.limitsOf(path, status)) ?? {};
+      if (cut)
+        return {
+          limit: cut.limit,
+          value: cut.value,
+          text: limitText(cut, repeat),
+          ...nodeFields(path),
+        };
+    }
+    return undefined;
+  }
+
+  /**
+   * What a status says of a node's limits and items. A covered node's has none of it. Where its
+   * secrets aren't shown, a Check still says which limit stopped it, and nothing of what was made
+   */
+  private limitsOf(path: string, status: BmNodeStatus): LimitFacts {
+    const [port] = Object.keys(status.covered ?? {});
+    const isShown = shownSecrets().length > 0;
+    const { state } = status;
+    // One that never ran isn't run for this
+    const isAsked = state === 'cut' || (state !== 'idle' && (isShown || !SETTLED.has(state)));
+    if (port === undefined || !isAsked) return status;
+    const { reply } = engineWindow(path, port, 0, 1, { shown: this.secrets });
+    const { cut, repeat, lift } = JSON.parse(reply) as LimitFacts;
+    return isShown ? { cut, repeat, lift } : { cut };
   }
 
   /** Whether no node before `start`, or it, stopped at a limit; false also where it can't tell */
@@ -231,7 +263,7 @@ export class SheetRun {
     }
     // Only an op stops at a limit; an input never runs, and its status stays idle
     const statuses = this.statusesOf([...seen].filter(id => nodes[id]?.type === 'op'));
-    for (const status of statuses.values()) if (status.cut) return false;
+    for (const [id, status] of statuses) if (this.limitsOf(id, status).cut) return false;
     // The op just read is often still running though its value is whole: it's asked again next
     // time, the others are known
     for (const id of seen) {
@@ -295,7 +327,8 @@ export class SheetRun {
     return paths.flatMap(path => {
       const node = graph.nodes[path];
       const op = node.type === 'op' ? node.op : undefined;
-      const lift = statuses.get(path)?.lift;
+      const status = statuses.get(path);
+      const lift = status && this.limitsOf(path, status).lift;
       const ports = asked.filter(from => from.node === path).map(({ port }) => port);
       const notes = lift
         ? skippedNotes(lift, op)
@@ -326,8 +359,8 @@ export class SheetRun {
     return json in this.graph.nodes ? { node: json, port: 'out' } : null;
   }
 
-  /** The value wired into a view, why it has none, or the node it needs a page for */
-  valueOf(view: BmUiNode): Partial<RunOutput> | Pick<NotRun, 'needs'> {
+  /** The value wired into a view */
+  valueOf(view: BmUiNode): Answered {
     const { sheet, graph } = this;
     const edge = this.wireOf(view);
     if (!edge) return { error: { key: NOT_WIRED, node: view.id } };
@@ -348,6 +381,7 @@ export class SheetRun {
           : this.limitBefore(nodesBefore(graph, specOf, from)),
       };
     } catch (error) {
+      if (error instanceof CoveredValue) return { type, secrets: error.secrets };
       if (error instanceof ValueError) return { type, error: error.error };
       if (!(error instanceof NeedsPage)) throw error;
       const needs = pageNodeBefore(nodesBefore(graph, specOf, from));
@@ -357,11 +391,8 @@ export class SheetRun {
     }
   }
 
-  /** A Check's, a Diff's, an Entropy view's or a Report's answer, why it has none, or the node it needs a page for */
-  async answerOf(
-    view: AnswerView,
-    sources: ReportSources
-  ): Promise<Partial<RunOutput> | Pick<NotRun, 'needs'>> {
+  /** A Check's, a Diff's, an Entropy view's or a Report's answer */
+  async answerOf(view: AnswerView, sources: ReportSources): Promise<Answered> {
     const { sheet, graph } = this;
     const wired = sheet.edges.filter(({ to }) => to.node === view.id);
     const unwired = view.kind === 'monitor.report' ? null : notWired(sheet, view);
@@ -377,7 +408,7 @@ export class SheetRun {
     try {
       const answer =
         view.kind === 'monitor.check'
-          ? await checkAnswer(sheet, view, this.checks.get(view.id))
+          ? await checkAnswer(sheet, view, this.checks.get(view.id), this.secrets)
           : view.kind === 'monitor.diff'
             ? await diffAnswer(sheet, view)
             : view.kind === 'monitor.entropy'
@@ -400,6 +431,7 @@ export class SheetRun {
       }
       return answer;
     } catch (error) {
+      if (error instanceof CoveredValue) return { secrets: error.secrets };
       if (error instanceof ValueError) return { error: error.error };
       if (!(error instanceof NeedsPage)) throw error;
       for (const from of froms) {

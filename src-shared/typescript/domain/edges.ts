@@ -17,6 +17,7 @@
  */
 import { edgeSockets, type EdgeSockets } from '@shared/format/common/edge-sockets';
 import type { Edge, PortRef } from '@shared/format/words';
+import { walkDeep, type DeepWalk } from '@shared/utils/deep-walk';
 
 export type { Edge, EdgeSockets, PortRef };
 
@@ -249,7 +250,7 @@ export function getNodeLoops(edges: readonly Edge[]): Map<string, number> {
   let loopCount = 0;
 
   // Strongly connected components (Tarjan); returns the node's low link
-  const visit = (nodeId: string): number => {
+  function* visit(nodeId: string): DeepWalk<string, number> {
     const index = nextIndex++;
     let lowLink = index;
     indexes.set(nodeId, index);
@@ -259,7 +260,7 @@ export function getNodeLoops(edges: readonly Edge[]): Map<string, number> {
     for (const next of downstream.get(nodeId) ?? []) {
       const nextIndexValue = indexes.get(next);
       if (nextIndexValue === undefined) {
-        lowLink = Math.min(lowLink, visit(next));
+        lowLink = Math.min(lowLink, yield next);
       } else if (onStack.has(next)) {
         lowLink = Math.min(lowLink, nextIndexValue);
       }
@@ -282,10 +283,10 @@ export function getNodeLoops(edges: readonly Edge[]): Map<string, number> {
     }
 
     return lowLink;
-  };
+  }
 
   for (const id of downstream.keys()) {
-    if (!indexes.has(id)) visit(id);
+    if (!indexes.has(id)) walkDeep(visit(id), visit);
   }
 
   return loops;

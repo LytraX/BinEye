@@ -28,8 +28,10 @@ std::string createPathResponse(bool success, const std::string& path = "", const
 // The files chosen in a dialog for several: `paths`, and the first as `path`
 std::string createPathsResponse(const std::vector<std::string>& paths);
 
-// What the open dialog chooses. `folder`: a folder, not a file, and the filter is not used
-enum class Pick { file, files, folder };
+// What the open dialog chooses. `folder`: a folder, not a file, and the filter is not used.
+// `hidden`: a file, with those shown that the system hides, as macOS and GTK do with a name that
+// begins with a dot
+enum class Pick { file, files, folder, hidden };
 
 // Platform-specific dialog functions. `folder`: where the dialog starts, the one
 // the page remembers (src-app/utils/dialog-folders.ts); empty, or one that isn't a folder, is the

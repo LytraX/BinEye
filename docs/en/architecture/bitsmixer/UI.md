@@ -3855,7 +3855,7 @@ names and doesn't hold (DOCUMENT.md, "The manifest"). What is made with it is co
 - **The value** is in `stores/secrets.ts`, by name, and nowhere else: not in the sheet, so no undo
   step, copy, working copy or log can have it. The graph for the engine takes it from there, and an
   engine that starts again does too. Another document, a revert or a reload empties the store. A
-  rename takes the value along.
+  rename takes a typed value along.
 - **Typing it:** dots from the first letter (`-webkit-text-security`, not a password field: a
   browser would offer to keep it). `EdgeField`'s `isSecret` keeps it out of a browser's form history,
   which Edge also has for fields with `autocomplete="off"`, and out of the file that Chrome opens its
@@ -3863,6 +3863,11 @@ names and doesn't hold (DOCUMENT.md, "The manifest"). What is made with it is co
   It's taken on Enter or on leaving the field. One that isn't in the chosen form is said under the
   field, without repeating it. Set, it's a row of dots of one length for every value.
 - **The node's menu** has _Change…_, where Escape keeps the old value, and _Forget…_, which asks.
+- **From a `.env` file** (desktop only, `features/secrets/secrets-file.ts` and HOST.md): the menu has _Take it from a .env
+  file…_, one file for the document. The hint line says where the value is from or why the file has none, with the file's
+  path in its tooltip. What is typed comes before the file's, which follows the name: a renamed Secret has what the file
+  has for the new one, and a view that showed it is covered again. The store keeps the names in use alone. A value that
+  changed in the file is no undo step.
 
 **A view on a covered value** (`features/secrets/view-cover.tsx`): `coverable()` wraps each view, and
 while it's covered the view isn't mounted, so nothing of it can ask, copy or be found. In its place is

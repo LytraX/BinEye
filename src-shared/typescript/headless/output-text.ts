@@ -9,7 +9,8 @@ import {
   type RunError,
   type RunOutput,
 } from './output';
-import { say } from './texts';
+import { quotedName } from './names';
+import { listWords, say } from './texts';
 
 function summaryText({ format, textSize, items, matches }: RecordSummary): string {
   const facts = [
@@ -74,8 +75,17 @@ export function errorSentence(error: RunError, output: RunOutput): string {
 
 /** What there is to say of a result beside its value, a line each; `raw` is how to ask for its bytes */
 export function notesOn(name: string, output: RunOutput, raw: string): string[] {
-  const { error, stoppedAt, cut, items, size, summary, note, inPage = [] } = output;
+  const { error, stoppedAt, cut, items, size, summary, note, inPage = [], covered } = output;
   const lines: string[] = [];
+  if (covered)
+    lines.push(
+      say('cli.secrets.covered', {
+        name,
+        count: covered.length,
+        names: listWords(covered),
+        use: quotedName(name),
+      })
+    );
   if (note) lines.push(say('cli.output.note', { name, text: note }));
   for (const text of inPage) lines.push(say('cli.output.note', { name, text }));
   // A file that wasn't written: the result has its value

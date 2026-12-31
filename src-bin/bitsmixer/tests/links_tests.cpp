@@ -205,6 +205,29 @@ int main() {
               "pins are read back from the file");
     }
     {
+        using namespace bineye::bitsmixer::links;
+        fs::remove(destinations, ec);
+        SaveDestinations saves;
+        saves.setFile(destinations.u8string());
+        check(saves.choose(a, kSecretsKey, link) && saves.choose(a, "save-1", link),
+              "a document's .env file is kept beside its destinations");
+        saves.copy(a, c);
+        check(saves.get(c, kSecretsKey) == link, "Save As takes the .env file along");
+        saves.prune(c, {kSecretsKey});
+        check(saves.get(c, kSecretsKey) == link && saves.get(c, "save-1").empty(),
+              "it's kept while the document has a secret");
+        saves.forget(a, kSecretsKey);
+        saves.copy(a, c);
+        check(saves.get(c, kSecretsKey).empty(),
+              "saved over a file with another .env file, the document has none");
+        check(isHiddenFromSnap("/home/me/.env", "/home/me") &&
+                  isHiddenFromSnap("/home/me/.config/a/.env", "/home/me/") &&
+                  !isHiddenFromSnap("/home/me/work/.env", "/home/me") &&
+                  !isHiddenFromSnap("/home/men/.env", "/home/me") &&
+                  !isHiddenFromSnap("/home/me/.env", ""),
+              "a snap can't read what is hidden straight in the home folder");
+    }
+    {
         // The pins of the sidebar's own window: the same rules under their own key
         using bineye::bitsmixer::links::PinsPlace;
         using Ids = std::vector<std::string>;

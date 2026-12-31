@@ -134,6 +134,18 @@ export default {
           value: 'FORMAT',
           help: 'text for reading, json with everything known of each result, raw for exactly the bytes of one result',
         },
+        'secrets-file': {
+          value: 'FILE',
+          help: 'Takes the values of the document’s secrets from a .env file, NAME=value a line. Names the document has no secret for are left alone',
+        },
+        'secret-env': {
+          value: 'NAME[=VARIABLE]',
+          help: 'Takes the value of the secret NAME from the environment variable of that name, or from VARIABLE. It is used where the file has the name too. describe shows the names',
+        },
+        'show-secret': {
+          value: 'NAME',
+          help: 'Gives this result though it is made with a secret, by its name or its id',
+        },
         'max-time': {
           value: 'SECONDS',
           help: 'Stops when the results take longer than this',
@@ -167,11 +179,15 @@ export default {
         checks: 'Only the Checks, for a build to stop on a failure',
         write: 'Writes one result into a file',
         each: 'One result for each file, written beside the others as out/NAME.txt',
+        secrets: 'The Checks, with the values of the secrets from a file',
+        showSecret: 'A result that is made with a secret, whose value is in the environment',
       },
       notes: {
         saved: 'An input you don’t set keeps the value saved in the document.',
         secret:
-          'What you type in a command stays in the shell’s history, and other programs can see it. Give a key as NAME=@FILE or NAME=-.',
+          'What you type in a command stays in the shell’s history, and other programs can see it. Give a Secret’s value with --secret-env or --secrets-file, and a key that goes into an input as NAME=@FILE or NAME=-.',
+        covered:
+          'A result made with a secret isn’t given: run names the secret and ends with 1, and the other results are given. --show-secret gives one all the same. A Report has (covered) in place of such a value. A Check says whether it passed, and never the value.',
         names:
           'When two sheets have an input of the same name, write Sheet/Name. describe shows each name as run takes it.',
         each: 'A List takes an item a line. Anything awkward to quote can go in the file for --inputs.',
@@ -260,6 +276,48 @@ export default {
     jsonNumber:
       '“{{name}}” in {{file}}: JSON would round this number. Write it in quotes to keep all its digits.',
     jsonList: '“{{name}}” in {{file}}: only a List takes a list of values.',
+  },
+  // The values of the document's secrets, and what is made with them
+  secrets: {
+    covered_one:
+      '“{{name}}” is made with the secret {{names}}. Add --show-secret {{use}} to give it anyway.',
+    covered_other:
+      '“{{name}}” is made with the secrets {{names}}. Add --show-secret {{use}} to give it anyway.',
+    noSuchOption:
+      'There is no option --secret, as a value typed in a command stays in the shell’s history. Name an environment variable with --secret-env NAME, or a file with --secrets-file FILE.',
+    noCommand: 'The command’s name is missing, such as run, or there is a word too many before it.',
+    extraArgument:
+      'There is a word too many. --secret-env takes a variable’s name and --secrets-file a file’s, never a value.',
+    unknown: 'The document has no secret with that name.',
+    noneInDocument: 'It has no secrets.',
+    noInput:
+      '“{{name}}” is a secret of the document. Give its value with --secret-env or --secrets-file.',
+    // The value that --secret-env takes from the environment
+    notSet: 'The environment variable {{name}} isn’t set.',
+    noVariable:
+      'For {{name}}: there is no environment variable with the name after the =. Put the variable’s name there, never the value.',
+    variableEmpty: 'The environment variable for {{name}} is empty.',
+    variableNotText: 'The environment variable for {{name}} isn’t text that can be read.',
+    variableNotHex: 'The environment variable for {{name}} isn’t hex.',
+    variableNotBase64: 'The environment variable for {{name}} isn’t Base64.',
+    // The file of --secrets-file
+    noFile:
+      'There is no file with the name given to --secrets-file, which takes a file’s name and never a value.',
+    tooLarge: '{{file}} is too large for a file of secrets: 1 MB is the most.',
+    notUtf8: '{{file}} isn’t UTF-8 text.',
+    // Said after the secret's name: “API_KEY”: …
+    notInFile: 'It isn’t in {{file}}.',
+    fileEmpty: 'It has no value in {{file}}.',
+    notRead: 'Line {{line}} of {{file}} couldn’t be read.',
+    fillsIn:
+      'Line {{line}} of {{file}} has a $ that puts another value in, which isn’t done here. Write the whole value, or put it in single quotes to use it as it is.',
+    fileValueNotHex: 'Its value in {{file}} isn’t hex.',
+    fileValueNotBase64: 'Its value in {{file}} isn’t Base64.',
+    linesNotRead_one: 'Line {{lines}} couldn’t be read.',
+    linesNotRead_other: 'Lines {{lines}} couldn’t be read.',
+    // --show-secret
+    showsCheck: '“{{name}}” is a Check: it says whether it passed, and never the value.',
+    showsNotAsked: '“{{name}}” isn’t among the results asked for. Add {{option}}.',
   },
   file: {
     missing: 'There is no file at {{path}}.',
@@ -355,8 +413,6 @@ export default {
     sameBom:
       'The Diff finds A and B the same, but their bytes differ: only {{side}} starts with a BOM.',
     text: '{{side}} is in {{encoding}}: this patch is of its text, in UTF-8, not of its bytes.',
-    // The last of a list of what the Diff ignores
-    and: '{{list}} and {{last}}',
     ignored: {
       lineEndings: 'line endings',
       whitespace: 'white space',
@@ -406,6 +462,7 @@ export default {
       document: 'the document',
       input: 'the file given to “{{name}}”',
       inputs: 'the file of --inputs',
+      secretsFile: 'the file with the secrets',
       each: 'one of the files of --each',
     },
     noFile: 'There is no file name after the =. Write {{option}} {{name}}=FILE.',
@@ -486,6 +543,7 @@ export default {
     numberSheet: 'Number sheet',
     inputs: 'Inputs, set with --in NAME=VALUE',
     inputsById: 'Inputs without a name of their own, set with --in-id ID=VALUE',
+    secrets: 'Secrets, given with --secret-env NAME or --secrets-file FILE',
     outputs: 'Outputs, given with --out NAME',
     outputsById: 'Other outputs, given with --out-id ID',
     notRun: 'Not run here',
@@ -502,6 +560,7 @@ export default {
       type: 'TYPE',
       sheet: 'SHEET',
       kind: 'WHAT',
+      form: 'READ AS',
     },
     types: {
       unknown: 'nothing wired',

@@ -13,6 +13,7 @@ import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
 import { liftedPorts, wiredSource, wireEmpty } from '@shared/tools/bitsmixer/edit/wires';
 import { edgeTo } from '@shared/tools/bitsmixer/projection/lookup';
 import type { ValueFacts } from '@shared/tools/bitsmixer/projection/ports';
+import { walkDeep, type DeepWalk } from '@shared/utils/deep-walk';
 import { isRuntimeSource, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { colouredReportParts, reportHtml } from '@shared/tools/bitsmixer/report/export';
 import { readReportViewExport } from '@shared/tools/bitsmixer/report/view-export';
@@ -153,11 +154,13 @@ function boundary(scope: Scope, id: string) {
   return null;
 }
 
-function address(
-  scope: Scope,
-  node: string,
-  port: string
-): { scope: Scope; node: string; port: string } {
+interface End {
+  scope: Scope;
+  node: string;
+  port: string;
+}
+
+function address(scope: Scope, node: string, port: string): End {
   const start = boundary(scope, node);
   return start ? address(start.scope, start.node, start.port) : { scope, node, port };
 }
@@ -292,17 +295,15 @@ export class ReportRuntime {
     populate(root, 0);
     const dependencies = new Map<string, string>();
     const locating = new Map<string, Entry | null>();
-    const nodeKey = (scope: Scope, id: string, port: string): string => {
-      const end = address(scope, id, port);
-      const path = end.scope.path + end.node + '.' + end.port;
-      const known = dependencies.get(path);
-      if (known !== undefined) return known;
+    const pathOf = (end: End) => end.scope.path + end.node + '.' + end.port;
+    function* nodeKey(end: End): DeepWalk<End, string> {
+      const path = pathOf(end);
       dependencies.set(path, 'cycle');
       const candidate = end.scope.sheet.nodes.find(node => node.id === end.node);
       const projected = end.scope.nodes[end.node];
       let key: string;
       if (candidate?.kind === 'monitor.report') {
-        const entry = plan(end.scope, candidate);
+        const entry = yield* plan(end.scope, candidate);
         key = entry?.groupSlots
           ? 'reportGrouped'
           : (entry?.ref?.content.hash ?? entry?.pending ?? 'cycle');
@@ -310,10 +311,12 @@ export class ReportRuntime {
         const child = end.scope.children.get(end.node);
         const out = child?.chain.outputs.find(output => output.port === end.port)?.from;
         const inner = out && child ? split(out) : undefined;
-        const outside = (end.scope.incoming.get(end.node) ?? []).map(wire => {
+        const outside: unknown[] = [];
+        for (const wire of end.scope.incoming.get(end.node) ?? []) {
           const from = split(wire.from);
-          return [wire.to, nodeKey(end.scope, from.node, from.port), wire.chip];
-        });
+          const key = yield address(end.scope, from.node, from.port);
+          outside.push([wire.to, key, wire.chip]);
+        }
         const context = end.scope.parent?.instance;
         const local = projected?.type === 'chain' ? { ...projected, chain: '' } : projected;
         key = graphValueHash(
@@ -322,14 +325,18 @@ export class ReportRuntime {
             outside,
             context?.params,
             context?.limits,
-            inner && child ? nodeKey(child.scope, inner.node, inner.port) : null,
+            inner && child ? yield address(child.scope, inner.node, inner.port) : null,
           ])
         );
       }
       dependencies.set(path, key);
       return key;
-    };
-    const plan = (scope: Scope, node: ReportNode): Entry | null => {
+    }
+    const plan = function* (
+      this: ReportRuntime,
+      scope: Scope,
+      node: ReportNode
+    ): Generator<End, Entry | null, string> {
       const path = scope.path + node.id;
       if (locating.has(path)) return locating.get(path) ?? null;
       locating.set(path, null);
@@ -376,7 +383,7 @@ export class ReportRuntime {
           port: end.port,
           name: typeof sourceName === 'string' ? sourceName : undefined,
         };
-        const key = JSON.stringify([reading, nodeKey(scope, wired.resultId, wired.port)]);
+        const key = JSON.stringify([reading, yield end]);
         sources.set(name, reading);
         const old = previous?.groupSlots === !!scope.grouped ? previous.cells.get(name) : undefined;
         const cell: Cell =
@@ -476,10 +483,14 @@ export class ReportRuntime {
       active.set(path, entry);
       scope.reports.set(node.id, entry);
       return entry;
+    }.bind(this);
+    const planAll = function* (): DeepWalk<End, string> {
+      for (const level of levels)
+        for (const node of level.sheet.nodes)
+          if (node.kind === 'monitor.report') yield* plan(level, node);
+      return '';
     };
-    for (const level of levels) {
-      for (const node of level.sheet.nodes) if (node.kind === 'monitor.report') plan(level, node);
-    }
+    walkDeep(planAll(), nodeKey, end => dependencies.get(pathOf(end)));
     for (const [path, entry] of this.active) {
       const current = active.get(path);
       if (current === entry) continue;

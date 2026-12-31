@@ -64,6 +64,7 @@ function readingError(error: DocumentReadError): RunError {
 class WordsDocument implements OpenDocument {
   readonly inputs: readonly DocumentInput[];
   readonly outputs: readonly DocumentOutput[];
+  readonly secrets = [];
   private readonly numbers = new Map<string, NumberSheetV2>();
   private readonly nodes = new Map<string, CalculatorNode[]>();
 
@@ -91,6 +92,14 @@ class WordsDocument implements OpenDocument {
     for (const sheet of this.sheets)
       if (sheet.type === 'number') this.numbers.set(sheet.id, sheet);
       else this.nodes.set(sheet.id, sheet.nodes as CalculatorNode[]);
+  }
+
+  giveSecrets(): void {
+    // It has no Secret
+  }
+
+  secretsBefore(): [] {
+    return [];
   }
 
   close(): void {

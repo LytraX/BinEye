@@ -14,6 +14,7 @@ import { specOf } from '@shared/tools/bitsmixer/ops';
 import { inputDefault, listReadingParams } from '@shared/tools/bitsmixer/projection';
 import { addListProducer, LIST_LINES_OP } from '@shared/tools/bitsmixer/projection/list-producer';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
+import { walkDeep, type DeepWalk } from '@shared/utils/deep-walk';
 
 const projection = graphProjection(specOf);
 export const { engineEndOf, wireSource } = projection;
@@ -277,16 +278,16 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
     else into.set(n, [w]);
   }
   const done = new Set<string>();
-  const visit = (node: string) => {
+  function* visit(node: string): DeepWalk<string, void> {
     if (done.has(node)) return;
     done.add(node);
-    for (const w of into.get(node) ?? []) visit(nodeOf(w.from));
+    for (const w of into.get(node) ?? []) yield nodeOf(w.from);
     for (const w of into.get(node) ?? []) {
       // A wire whose source is a Reroute names no graph node: it goes in below
       if (next.nodes[nodeOf(w.from)]) edits.push({ connect: { from: w.from, to: w.to } });
     }
-  };
-  for (const w of connects) visit(nodeOf(w.to));
+  }
+  for (const w of connects) walkDeep(visit(nodeOf(w.to)), visit);
   // A wire whose source is a Reroute names no graph node: connect it from the source
   // the graph carries now, after everything upstream of it
   for (const w of connects) {

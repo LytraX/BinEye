@@ -167,6 +167,8 @@ export interface ReportOutcome {
 
 export interface RunOutput extends NamedNode, Partial<OutputValue> {
   error?: RunError;
+  /** The names of the secrets it's made with, in place of everything but its type: it isn't shown */
+  covered?: string[];
   check?: CheckOutcome;
   diff?: DiffOutcome;
   entropy?: EntropyOutcome;

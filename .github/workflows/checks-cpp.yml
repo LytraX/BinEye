@@ -200,6 +200,10 @@ jobs:
         timeout-minutes: 3
         run: node scripts/cli/check-writes.mjs --program build-cli/bineye-cli --work "$RUNNER_TEMP/writes"
 
+      - name: 'bineye-cli: secrets'
+        timeout-minutes: 3
+        run: node scripts/cli/check-secrets.mjs --program build-cli/bineye-cli --work "$RUNNER_TEMP/secrets"
+
       - name: 'bineye-cli: an image'
         timeout-minutes: 3
         run: node scripts/cli/check-images.mjs --program build-cli/bineye-cli --work "$RUNNER_TEMP/images"

@@ -5,7 +5,16 @@ import type { SecretNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { applyHistory, flushHistory, historyContentNow, resetHistory } from './history';
 import { nameNode } from './node-name';
 import { Rng } from './rng-test-utils';
-import { clearSecrets, forgetSecret, secretOf, setSecret, useSecrets } from './secrets';
+import {
+  clearSecrets,
+  forgetSecret,
+  secretOf,
+  setSecret,
+  setSecretsReader,
+  takeSecretsFile,
+  useSecrets,
+  type SecretNote,
+} from './secrets';
 import { useSheetStore } from './sheet-store';
 import { allSheets, useSheetsStore } from './sheets-store';
 
@@ -13,6 +22,10 @@ import { allSheets, useSheetsStore } from './sheets-store';
  * A model test of whose value is whose. The sheets, their history and the secrets are driven in
  * seeded random orders beside a plain model, in which each state of the document says outright
  * which secret each node is. The real sheets have only the names.
+ *
+ * A `.env` file is beside them, which an editor changes at any time. BinEye reads it when it's
+ * chosen, when the window has the focus again and when a name is asked for that it wasn't read for:
+ * in the model a value of the file is there only from such a reading on, while its name is in use.
  */
 
 const SEQUENCES = Number(process.env.SECRETS_MODEL_SEQUENCES ?? 400);
@@ -38,10 +51,18 @@ interface ModelNode {
 }
 type State = readonly ModelNode[];
 
+/** What an editor has written: a value, or the line of one that BinEye can't use */
+type Says = string | { line: number; why: 'notRead' | 'fillsIn' };
+type OnDisk = Map<string, Says>;
+
 class Model {
   states: State[] = [[]];
   at = 0;
   secrets = new Set<Secret>();
+  disk: OnDisk = new Map();
+  /** What was read for each name since the file was chosen; null without a file */
+  read: OnDisk | null = null;
+  readFor = new Set<string>();
 
   get now(): State {
     return this.states[this.at];
@@ -49,6 +70,36 @@ class Model {
   step(state: State): void {
     this.states = [...this.states.slice(0, this.at + 1), state];
     this.at++;
+  }
+  get names(): Set<string> {
+    return new Set(this.now.map(n => n.name));
+  }
+  /** A name that no node has any more is forgotten, what the file had for it too */
+  dropUnused(): void {
+    const { names } = this;
+    for (const name of this.readFor) if (!names.has(name)) this.readFor.delete(name);
+  }
+  readFile(): void {
+    this.read = new Map(this.disk);
+    this.readFor = this.names;
+  }
+  giveUpFile(): void {
+    this.read = null;
+    this.readFor.clear();
+  }
+  valueOf({ name, secret }: ModelNode): string | undefined {
+    if (secret.value !== undefined) return secret.value;
+    const inFile = this.readFor.has(name) ? this.read?.get(name) : undefined;
+    return typeof inFile === 'string' && inFile ? inFile : undefined;
+  }
+  noteOf({ name, secret }: ModelNode): SecretNote | undefined {
+    if (secret.value !== undefined) return 'typed';
+    if (!this.read) return undefined;
+    if (!this.readFor.has(name)) return 'reading';
+    const inFile = this.read.get(name);
+    if (inFile === undefined) return 'notInFile';
+    if (typeof inFile !== 'string') return inFile;
+    return inFile ? 'file' : 'empty';
   }
   secret(name: string, value?: string): Secret {
     const made: Secret = { names: new Set([name]), ...(value !== undefined && { value }) };
@@ -95,7 +146,24 @@ const EMPTY: DocSheet[] = TABS.map(id => ({
   frames: [],
 }));
 
+const FILE = { name: '.env', path: 'C:\\work\\.env' };
+/** The file as the page's reader gives it */
+const readDisk = (model: Model) => {
+  const values = new Map<string, string>();
+  const refused: { name: string; line: number; why: 'notRead' | 'fillsIn' }[] = [];
+  for (const [name, says] of model.disk)
+    if (typeof says === 'string') values.set(name, says);
+    else refused.push({ name, ...says });
+  takeSecretsFile(FILE, { values, refused });
+  model.readFile();
+};
+let isAsked = false;
+setSecretsReader(() => {
+  isAsked = true;
+});
+
 function start(): Model {
+  isAsked = false;
   clearSecrets();
   sheets().loadAll(EMPTY, TABS[0]);
   resetHistory();
@@ -146,25 +214,104 @@ const paste = (model: Model, node: SecretNode) => {
 const real = () =>
   allSheets().flatMap(({ id: tab, nodes }) =>
     nodes.flatMap(n =>
-      n.kind === 'secret' ? [{ tab, id: n.id, name: n.name, value: secretOf(n.name) }] : []
+      n.kind === 'secret'
+        ? [
+            {
+              tab,
+              id: n.id,
+              name: n.name,
+              value: secretOf(n.name),
+              note: useSecrets.getState().notes[n.name],
+            },
+          ]
+        : []
     )
   );
 const byPlace = (a: { tab: string; id: string }, b: { tab: string; id: string }) =>
   `${a.tab}/${a.id}` < `${b.tab}/${b.id}` ? -1 : 1;
 
+/** As it is before the file is read for a new name, and after it */
 function check(model: Model): void {
-  const expected = model.now.map(({ tab, id, name, secret }) => ({
-    tab,
-    id,
-    name,
-    value: secret.value,
+  model.dropUnused();
+  checkNow(model);
+  const isNew = model.read !== null && [...model.names].some(name => !model.readFor.has(name));
+  expect(isAsked).toBe(isNew);
+  isAsked = false;
+  if (!isNew) return;
+  readDisk(model);
+  checkNow(model);
+}
+
+function checkNow(model: Model): void {
+  const expected = model.now.map(node => ({
+    tab: node.tab,
+    id: node.id,
+    name: node.name,
+    value: model.valueOf(node),
+    note: model.noteOf(node),
   }));
   expect(real().sort(byPlace)).toEqual(expected.sort(byPlace));
   // What a deleted one had is nowhere to be asked for by a name
   const names = new Set(expected.map(n => n.name));
   expect(Object.keys(useSecrets.getState().values).filter(name => !names.has(name))).toEqual([]);
-  expect(JSON.stringify(historyContentNow())).not.toContain('value-');
+  expect(JSON.stringify(historyContentNow())).not.toMatch(/value-|file-/);
 }
+
+const write = (model: Model, name: string, says: string) => {
+  model.disk.set(name, says);
+};
+const giveUp = (model: Model) => {
+  takeSecretsFile(null);
+  model.giveUpFile();
+};
+
+it('a typed value goes along to a name that the file has, and wins until it is forgotten', () => {
+  const model = start();
+  write(model, 'B', 'file-b');
+  const node = add(model, 'A');
+  readDisk(model);
+  check(model);
+  expect(useSecrets.getState().notes.A).toBe('notInFile');
+  type(model, 'A', 'value-a');
+  rename(model, node, 'B');
+  check(model);
+  expect(secretOf('B')).toBe('value-a');
+  forgetSecret('B');
+  model.forget('B');
+  check(model);
+  expect(secretOf('B')).toBe('file-b');
+  move(model, -1);
+  check(model);
+  expect(secretOf('A')).toBeUndefined();
+});
+
+it('an undo after the file was given up brings nothing of it back', () => {
+  const model = start();
+  write(model, 'A', 'file-a');
+  const node = add(model, 'A');
+  readDisk(model);
+  expect(secretOf('A')).toBe('file-a');
+  remove(model, node);
+  giveUp(model);
+  move(model, -1);
+  check(model);
+  expect(secretOf('A')).toBeUndefined();
+  expect(useSecrets.getState()).toEqual({ values: {}, notes: {}, file: null });
+});
+
+it('a name that comes back has what the file has now, not what it had', () => {
+  const model = start();
+  write(model, 'A', 'file-a');
+  const node = add(model, 'A');
+  readDisk(model);
+  remove(model, node);
+  check(model);
+  write(model, 'A', 'file-new');
+  move(model, -1);
+  expect(secretOf('A')).toBeUndefined();
+  check(model);
+  expect(secretOf('A')).toBe('file-new');
+});
 
 it('two renames and two undos: each node has its own again', () => {
   const model = start();
@@ -211,13 +358,16 @@ it('a deleted one keeps its value when another with a value takes its name', () 
 
 it('a closed document has nothing left, and its undo steps bring nothing back', () => {
   const model = start();
+  write(model, 'B', 'file-b');
   const first = add(model, 'A');
+  add(model, 'B');
+  readDisk(model);
   type(model, 'A', 'value-a');
   remove(model, first);
   clearSecrets();
   applyHistory('undo');
   expect(secretOf('A')).toBeUndefined();
-  expect(useSecrets.getState().values).toEqual({});
+  expect(useSecrets.getState()).toEqual({ values: {}, notes: {}, file: null });
 });
 
 it('any order of steps on two sheets: each node has its own value, or the one typed since', () => {
@@ -241,6 +391,10 @@ it('any order of steps on two sheets: each node has its own value, or the one ty
           ['paste', 1],
           ['switch', 2],
           ['move', 1],
+          ['choose', 1],
+          ['write', 3],
+          ['focus', 2],
+          ['give up', 0.3],
         ] as const);
         const node = here.length ? rng.pick(here) : null;
         const name = rng.pick(NAMES);
@@ -250,7 +404,20 @@ it('any order of steps on two sheets: each node has its own value, or the one ty
         else if (what === 'redo' && model.at < model.states.length - 1) move(model, 1);
         else if (what === 'switch') sheets().select(TABS[1 - TABS.indexOf(active())]);
         else if (what === 'paste' && copied) paste(model, copied);
-        else if (node) {
+        else if (what === 'choose' || (what === 'focus' && model.read)) readDisk(model);
+        else if (what === 'give up') giveUp(model);
+        else if (what === 'write') {
+          const line = event + 1;
+          const says = rng.weighted<Says | null>([
+            [`file-${seed}-${event}`, 6],
+            ['', 1],
+            [{ line, why: 'fillsIn' }, 1],
+            [{ line, why: 'notRead' }, 1],
+            [null, 2],
+          ]);
+          if (says === null) model.disk.delete(name);
+          else model.disk.set(name, says);
+        } else if (node) {
           if (what === 'type') type(model, node.name, `value-${seed}-${event}`);
           else if (what === 'rename' && name !== node.name) rename(model, node.id, name);
           else if (what === 'delete') remove(model, node.id);

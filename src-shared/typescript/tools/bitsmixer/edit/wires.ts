@@ -18,6 +18,7 @@ import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
 import { diffOutputEnd } from '@shared/tools/bitsmixer/projection/diff';
 import { BmSheet, BmUiNode, MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
+import { nodeIn } from '@shared/tools/bitsmixer/projection/lookup';
 import {
   convertedType,
   converterId,
@@ -207,21 +208,17 @@ function withWire(sheet: FlowSheet, from: PortRef, to: PortRef): FlowSheet {
  * number of further reroutes. A reroute is only a bend, so a wire may enter it only if it would
  * go into every receiver the bend leads to.
  */
-function downstreamReceivers(
-  sheet: FlowSheet,
-  rerouteId: string,
-  seen = new Set<string>()
-): PortRef[] {
-  if (seen.has(rerouteId)) return [];
-  seen.add(rerouteId);
+function downstreamReceivers(sheet: FlowSheet, rerouteId: string): PortRef[] {
   const out: PortRef[] = [];
-  for (const e of sheet.edges) {
-    if (e.from.node !== rerouteId) continue;
-    const n = sheet.nodes.find(x => x.id === e.to.node);
-    if (!n) continue;
-    if (n.kind === 'reroute') out.push(...downstreamReceivers(sheet, n.id, seen));
-    else out.push(e.to);
-  }
+  // A Set gives what's added while it's gone through as well
+  const reroutes = new Set([rerouteId]);
+  for (const id of reroutes)
+    for (const e of sheet.edges) {
+      if (e.from.node !== id) continue;
+      const n = nodeIn(sheet.nodes, e.to.node);
+      if (n?.kind === 'reroute') reroutes.add(n.id);
+      else if (n) out.push(e.to);
+    }
   return out;
 }
 
@@ -390,22 +387,21 @@ export function wiredSource(
   sheet: Pick<BmSheet, 'nodes' | 'edges'>,
   to: PortRef
 ): WiredSource | null {
+  return converterSource(sheet, to) ?? sourceBeforeConverter(sheet, to);
+}
+
+/** The converter on the wire into `to`, when it runs: what's wired in is its value */
+function converterSource(sheet: Pick<BmSheet, 'nodes' | 'edges'>, to: PortRef): WiredSource | null {
   const edge = edgeTo(sheet.edges, to);
-  if (!edge) return null;
-  const from = sheet.nodes.find(n => n.id === edge.from.node);
-  const type = from ? outputTypeOf(sheet, edge.from) : 'bytes';
-  // A wire's converter that runs: what's wired in is its value, whatever the wire comes from
-  const conv = from ? converterOf(sheet, edge) : null;
-  if (conv && !passesThrough(conv)) {
-    return {
-      resultId: converterId(to),
-      port: converterOutput(conv.op),
-      first: true,
-      type: convertedType(type, conv.op),
-      pin: null,
-    };
-  }
-  return sourceBeforeConverter(sheet, to);
+  const conv = edge && nodeIn(sheet.nodes, edge.from.node) ? converterOf(sheet, edge) : null;
+  if (!edge || !conv || passesThrough(conv)) return null;
+  return {
+    resultId: converterId(to),
+    port: converterOutput(conv.op),
+    first: true,
+    type: convertedType(outputTypeOf(sheet, edge.from), conv.op),
+    pin: null,
+  };
 }
 
 /** What the wire into `to` starts from, as `wiredSource` gives it for a wire without a converter */
@@ -413,14 +409,22 @@ export function sourceBeforeConverter(
   sheet: Pick<BmSheet, 'nodes' | 'edges'>,
   to: PortRef
 ): WiredSource | null {
-  const edge = edgeTo(sheet.edges, to);
-  if (!edge) return null;
-  const from = sheet.nodes.find(n => n.id === edge.from.node);
-  const type = from ? outputTypeOf(sheet, edge.from) : 'bytes';
+  let edge = edgeTo(sheet.edges, to);
+  let from = edge && nodeIn(sheet.nodes, edge.from.node);
   // A wire out of a Reroute reads from whatever feeds the reroute
-  if (from?.kind === 'reroute') {
-    return wiredSource(sheet, { node: from.id, port: 'in' });
+  const reroutes = new Set<string>();
+  while (from?.kind === 'reroute') {
+    // A loop of reroutes: nothing feeds it
+    if (reroutes.has(from.id)) return null;
+    reroutes.add(from.id);
+    const into = { node: from.id, port: 'in' };
+    const converted = converterSource(sheet, into);
+    if (converted) return converted;
+    edge = edgeTo(sheet.edges, into);
+    from = edge && nodeIn(sheet.nodes, edge.from.node);
   }
+  if (!edge) return null;
+  const type = from ? outputTypeOf(sheet, edge.from) : 'bytes';
   if (from?.kind === 'monitor.check') {
     // The Check monitor's outputs are its summary's
     return {

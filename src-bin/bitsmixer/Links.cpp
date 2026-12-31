@@ -501,6 +501,13 @@ std::string pinsValue(const std::vector<std::string>& ids) {
 
 } // namespace
 
+bool isHiddenFromSnap(const std::string& path, const std::string& home) {
+    if (home.empty()) return false;
+    const std::string start = home.back() == '/' ? home : home + '/';
+    return path.size() > start.size() && path.compare(0, start.size(), start) == 0 &&
+           path[start.size()] == '.';
+}
+
 void SaveDestinations::setFile(const std::string& f) {
     std::lock_guard<std::mutex> l(mu_);
     file_ = f;
@@ -683,11 +690,13 @@ void SaveDestinations::copy(const std::string& from, const std::string& to,
     const DestinationLock lock(u8(file_));
     load();
     const auto previous = entries_;
-    // The file saved over may have pins of its own, also on sheets that have none now
+    // The file saved over may have pins of its own, also on sheets that have none now, and a
+    // `.env` file that this document doesn't use
     if (const auto target = entries_.find(to); target != entries_.end()) {
         auto& entries = target->second;
         for (auto it = entries.begin(); it != entries.end();)
-            it = isPinsKey(it->first) ? entries.erase(it) : std::next(it);
+            it = isPinsKey(it->first) || it->first == kSecretsKey ? entries.erase(it)
+                                                                  : std::next(it);
         if (entries.empty()) entries_.erase(target);
     }
     if (const auto doc = entries_.find(from); doc != entries_.end()) {

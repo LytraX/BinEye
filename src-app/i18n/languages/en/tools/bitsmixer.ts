@@ -462,6 +462,32 @@ export default {
       forgetTitle: 'Forget {{name}}?',
       forgetText: 'What needs it waits until you type it again.',
       forgetConfirm: 'Forget',
+      // Its value from a file of the user's own, on the desktop
+      env: {
+        take: 'Take it from a .env file…',
+        changeFile: 'Change the .env file…',
+        leave: 'Don’t use the .env file',
+        failed: 'The .env file can’t be used right now.',
+        change: 'Type another value…',
+        forgetText: 'Then the value in {{file}} is used.',
+        from: 'From {{file}}',
+        reading: 'Reading {{file}}…',
+        notInFile: '{{name}} isn’t in {{file}}',
+        notInFileUnread: '{{name}} isn’t in {{file}}, and line {{line}} can’t be read',
+        empty: '{{name}} has no value in {{file}}',
+        notRead: 'Line {{line}} of {{file}} can’t be read',
+        fillsIn: 'Line {{line}} uses ${…} or $(…), which BinEye doesn’t fill in',
+        problem: {
+          gone: '{{file}} isn’t there any more',
+          locked: 'Another program keeps {{file}} from being read',
+          denied: '{{file}} can’t be read',
+          notFile: '{{file}} isn’t a file',
+          snapHidden:
+            'A snap can’t read hidden files straight in your home folder: move {{file}} into a project’s folder',
+          tooLarge: '{{file}} is larger than 1 MB',
+          notUtf8: '{{file}} isn’t UTF-8 text',
+        },
+      },
     },
     // The Reroute: a wire's dot
     reroute: {

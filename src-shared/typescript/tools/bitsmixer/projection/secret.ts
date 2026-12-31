@@ -3,6 +3,7 @@ import type { SecretNodeDoc } from '../../../format/bitsmixer/schema';
 import { base64ToBytes } from '../../../utils/base64';
 import { bytesToHex, hexToBytes, parseHexInput } from '../../../utils/hex';
 import type { BmNode } from '../client/types';
+import type { FlowSheet } from './ports';
 import type { BmUiNode } from './sheet';
 
 export type SecretForm = SecretNodeDoc['form'];
@@ -13,6 +14,17 @@ export type SecretOf = (name: string) => string | undefined;
 /** The type a form gives */
 export const secretType = (form: SecretForm): 'text' | 'bytes' =>
   form === 'text' ? 'text' : 'bytes';
+
+/** The Secrets of a sheet, and every node that something made with one is wired into */
+export function madeWithSecrets({ nodes, edges }: FlowSheet): ReadonlySet<string> {
+  const made = new Set(nodes.filter(({ kind }) => kind === 'secret').map(({ id }) => id));
+  if (!made.size) return made;
+  const into = new Map<string, string[]>();
+  for (const { from, to } of edges) into.set(from.node, [...(into.get(from.node) ?? []), to.node]);
+  // Those added meanwhile are gone through too
+  for (const id of made) for (const next of into.get(id) ?? []) made.add(next);
+  return made;
+}
 
 /** The bytes of a typed value, or null where its form doesn't read it; an empty one is no value */
 export function secretBytes(form: SecretForm, typed: string): Uint8Array | null {

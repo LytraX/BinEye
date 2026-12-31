@@ -213,10 +213,61 @@ void groupFinishAfterEdit(Tally& t, const std::string& spillRoot) {
     }
 }
 
+// Nothing the engine works out goes one call deeper with each node: a thread's stack holds a row of
+// some hundred nodes at most (1 MB on Windows and in the browser)
+void longRows(Tally& t, const std::string& spillRoot) {
+    const int nodes = 1500;
+    const json upper =
+        json::parse(R"({"type":"op","op":"text.case.change","params":{"to":"upper"}})");
+    for (const std::string kind : {"ops", "ops on a list", "chains on a list"}) {
+        const bool chains = kind == "chains on a list";
+        const char* in = chains ? ".i1" : ".in";
+        const char* out = chains ? ".o1" : ".out";
+        json graph = json::parse(R"({
+            "chains": {"def": {
+                "nodes": {"i": {"type":"chainInput","port":"i1","valueType":"text"}},
+                "wires": [{"from":"i.out","to":"u.in"}],
+                "outputs": [{"port":"o1","from":"u.out","valueType":"text"}]
+            }},
+            "nodes": {
+                "a": {"type":"input","value":{"text":"b","valueType":"text"}},
+                "lines": {"type":"op","op":"list.split.split"}
+            },
+            "wires": [{"from":"a.out","to":"lines.in"}]
+        })");
+        graph["chains"]["def"]["nodes"]["u"] = upper;
+        std::string from = kind == "ops" ? "a.out" : "lines.out";
+        for (int i = 0; i < nodes; ++i) {
+            const std::string id = "n" + std::to_string(i);
+            graph["nodes"][id] = chains ? json{{"type", "chain"}, {"chain", "def"}} : upper;
+            graph["wires"].push_back({{"from", from}, {"to", id + in}});
+            from = id + out;
+        }
+        Session s(sessionConfig(spillRoot, true));
+        Request last;
+        last.node = "n" + std::to_string(nodes - 1);
+        auto given = [&](uint64_t rid) {
+            s.request(rid, last, 0);
+            Completion c;
+            if (!waitFor(s, rid, c, 60'000) || c.outcome != Ticket::Outcome::Value)
+                return std::string("no value");
+            return text(c.window).substr(0, 1);
+        };
+        s.command({{"cmd", "load"}, {"graph", graph}});
+        const std::string loaded = given(1);
+        const json value{{"text", "c"}, {"valueType", "text"}};
+        s.command({{"cmd", "edit"}, {"edit", {{"setInput", {{"node", "a"}, {"value", value}}}}}});
+        const std::string edited = given(2);
+        t.check(loaded == "B" && edited == "C", "session: a row of " + std::to_string(nodes) + " " +
+                                                    kind + " gives " + loaded + ", " + edited);
+    }
+}
+
 } // namespace
 
 void runSessionTests(Tally& t, const std::string& spillRoot) {
     groupFinishAfterEdit(t, spillRoot);
+    longRows(t, spillRoot);
 #ifdef __EMSCRIPTEN__
     const bool modes[] = {true}; // no threads in the WebAssembly runner
 #else

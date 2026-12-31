@@ -79,7 +79,7 @@ struct OpenedFile {
     intptr_t handle = -1;
     uint64_t size = 0;
     std::string stamp;
-    long code = 0;      // the system's error, of an open for writing that failed
+    long code = 0;      // the system's error, of an open that failed
     intptr_t lock = -1; // the file whose lock stands for this one's (setLockFolder)
 };
 bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& error);

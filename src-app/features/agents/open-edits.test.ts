@@ -356,6 +356,17 @@ describe('an agent’s change of the open document', () => {
     expect(label()).toMatch(/^Claude Code: \d nodes moved$/);
     for (const element of drawn) element.remove();
   });
+
+  it('doesn’t tell the size of a node made with a secret', () => {
+    const key = sheet().addNode({ kind: 'secret' }, { x: 0, y: 300 });
+    void sheet().connect({ node: key, port: 'out' }, { node: 'hex', port: 'in' });
+    const drawn = drawWide();
+    const { sizes } = ask() as { sizes?: Record<string, object> };
+    const given = Object.keys(sizes?.['sheet-1'] ?? {});
+    expect(given).toContain('in');
+    for (const id of [key, 'hex', 'view']) expect(given).not.toContain(id);
+    for (const element of drawn) element.remove();
+  });
 });
 
 /** The document as a server has it, from the page itself */

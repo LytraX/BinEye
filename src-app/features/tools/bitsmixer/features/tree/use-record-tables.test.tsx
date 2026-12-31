@@ -132,7 +132,7 @@ describe("a Fields record's tables", () => {
     await flush();
     expect(tableReads).toBe(4);
     // Shown once the old value's reads give way to the new one's
-    await waitFor(() => expect(result.current.stale).toBe(false), { timeout: 3000 });
+    await waitFor(() => expect(result.current.stale).toBe(false));
     expect(result.current.fieldTables).toEqual([{ flags: false, entries: [] }]);
   });
 });

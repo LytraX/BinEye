@@ -104,6 +104,11 @@ export function didYouMean(text: string, all: readonly Place[]): string {
     const { by, use } = nameOf(place, all);
     return by === 'name' ? [use] : [];
   });
+  return nearestName(text, names);
+}
+
+/** `didYouMean` among names alone */
+export function nearestName(text: string, names: readonly string[]): string {
   const near = nearest(text, names);
   return near === undefined ? '' : ` ${say('cli.usage.didYouMean', { nearest: `“${near}”` })}`;
 }
