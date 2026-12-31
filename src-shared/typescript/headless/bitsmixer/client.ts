@@ -6,6 +6,7 @@
 import { BmClient } from '../../tools/bitsmixer/client/client';
 import type { BmPieceReply, BmTransport } from '../../tools/bitsmixer/client/types';
 import { NeedsPage, OUT_OF_TIME, ValueError } from './engine-value';
+import { engineWindow } from './engine-window';
 
 const transport: BmTransport = {
   kind: 'headless',
@@ -13,8 +14,8 @@ const transport: BmTransport = {
   maxPiece: Number.MAX_SAFE_INTEGER,
   command: cmd =>
     Promise.resolve(JSON.parse(bineyeHost.command(JSON.stringify(cmd))) as Record<string, unknown>),
-  piece({ node, port = 'out', offset, length }) {
-    const { reply: json, bytes } = bineyeHost.window(node, port, offset, length);
+  piece({ node, port = 'out', offset, length, shown, runCovered }) {
+    const { reply: json, bytes } = engineWindow(node, port, offset, length, { shown, runCovered });
     const reply = JSON.parse(json) as Omit<BmPieceReply, 'outcome'> & { outcome?: string };
     // What a page's engine never answers: the client would read them as no outcome at all
     if (reply.outcome === 'outOfTime') throw new ValueError(OUT_OF_TIME);

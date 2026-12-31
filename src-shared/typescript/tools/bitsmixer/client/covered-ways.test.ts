@@ -1,8 +1,8 @@
 /**
- * Every command, export and method that could give a value made with a secret, or a fact about one
- * (ENGINE.md, "The cover"). A new one fails here until it is in its table: with `refused` when it
- * answers "covered" to a call that doesn't name the secrets as shown (tests/cover_tests.cpp has its
- * case then), otherwise with why it can give none.
+ * Every command, export, method and function that could give a value made with a secret, or a fact
+ * about one (ENGINE.md, "The cover"). A new one fails here until it is in its table: with `refused`
+ * when it answers "covered" to a call that doesn't name the secrets as shown (tests/cover_tests.cpp
+ * and scripts/cli/check-secrets.mjs have its case then), otherwise with why it can give none.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -112,6 +112,58 @@ const METHODS: Record<string, string> = {
   noteRunning: LIFE,
 };
 
+const FILES = 'the files of this computer, as they are';
+const WINDOWS = 'the app’s windows, whose own cover holds in what they answer';
+const PROGRAM = 'the program’s own life: no value is in it';
+
+/** What the program without a window gives its script (`bineyeHost`) */
+const HOST: Record<string, string> = {
+  window: REFUSED,
+  writeValue: REFUSED,
+  writeOutputValue: REFUSED,
+  command: 'a session’s commands, above',
+  environment: 'a variable that the command line names; a server for an agent has none',
+  write: 'prints the text that comes with it',
+  createOutput: 'opens a file to write in',
+  writeOutput: 'writes the text that comes with it',
+  writeOutputBase64: 'writes the bytes that come with it',
+  writeOutputFile: 'a scratch file, which only a document’s container is written in',
+  scratchFile: 'an empty file',
+  finishOutput: 'the size of what was written',
+  dropOutput: 'gives nothing',
+  openFile: FILES,
+  openShared: FILES,
+  releaseFile: FILES,
+  readFile: FILES,
+  absolutePath: FILES,
+  realPath: FILES,
+  caselessAt: FILES,
+  remoteDrive: FILES,
+  fileKind: FILES,
+  listFolder: FILES,
+  fileStamp: FILES,
+  libraryChains: FILES,
+  openStdin: 'what is piped in',
+  nextMessage: 'what is piped in',
+  listen: 'what is piped in',
+  resource: 'the program’s own files',
+  isTerminal: PROGRAM,
+  setDeadline: PROGRAM,
+  guardFolders: PROGRAM,
+  openInApp: WINDOWS,
+  agentSettings: WINDOWS,
+  linkWindows: WINDOWS,
+  windows: WINDOWS,
+  askWindows: WINDOWS,
+  nameAgent: WINDOWS,
+  showAgent: WINDOWS,
+  agentStopped: WINDOWS,
+  startApp: WINDOWS,
+  encodeUtf8: 'the bytes of the text that comes with it',
+  decodeText: 'the text of the bytes that come with it',
+  sha256: 'a digest of the bytes that come with it',
+};
+
 const ENGINE = 'src-shared/cpp/bitsmixer';
 
 test('every command of the engine is known', () => {
@@ -143,4 +195,20 @@ test('every method of the page’s client is known', () => {
   const own = source.slice(source.indexOf('export class BmClient'));
   const methods = found(own, /^ {2}(?:async |get )?(\w+)(?:<[^>]*>)?\(/gm);
   expect(methods.filter(name => name !== 'constructor')).toEqual(Object.keys(METHODS).sort());
+});
+
+test('every function the program gives its script is known', () => {
+  const functions = found(read('src-shared/cpp/headless/script_host.cpp'), /\badd\("(\w+)"/g);
+  expect(functions).toEqual(Object.keys(HOST).sort());
+});
+
+test('a server for an agent shows no secret and reads no variable', () => {
+  const host = read('src-shared/cpp/headless/script_host.cpp');
+  // The only two places: what the script asks is no part of either
+  expect([...host.matchAll(/request\.shown/g)]).toHaveLength(1);
+  expect(host).toContain('if (!guard_.active()) request.shown = cover.shown;');
+  expect([...host.matchAll(/\bGetEnvironmentVariableW?\(|\bgetenv\(/g)]).toHaveLength(3);
+  expect(host).toContain(
+    'if (host.guard().active()) throw std::runtime_error("a server reads no environment variable");'
+  );
 });

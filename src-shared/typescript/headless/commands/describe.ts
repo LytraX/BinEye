@@ -1,5 +1,11 @@
 /** `describe`: what a document takes and gives, in the names `run` takes */
-import type { DocumentInput, DocumentOutput, OpenDocument, SavedValue } from '../document';
+import type {
+  DocumentInput,
+  DocumentOutput,
+  DocumentSecret,
+  OpenDocument,
+  SavedValue,
+} from '../document';
 import { baseName } from '../../utils/path';
 import { formatSize } from '../../utils/format-size';
 import { nameOf, type PlaceName } from '../names';
@@ -126,7 +132,27 @@ function sections(
   });
 }
 
-function describedText(found: Description, values: boolean): string {
+function secretsSection(secrets: readonly DocumentSecret[]): string[][] {
+  if (!secrets.length) return [];
+  const heads = (['name', 'id', 'form', 'sheet'] as const).map(key =>
+    say(`cli.describe.columns.${key}`)
+  );
+  const rows = secrets.map(secret => ({
+    cells: [
+      secret.name,
+      idOf(secret),
+      say(`tools.bitsmixer.nodes.secret.forms.${secret.form}`),
+      secret.sheet,
+    ],
+  }));
+  return [[`${say('cli.describe.secrets')}:`, ...table(heads, rows)]];
+}
+
+function describedText(
+  found: Description,
+  values: boolean,
+  secrets: readonly DocumentSecret[]
+): string {
   const { document, inputs, outputs, checks, notRun } = found;
   const parts = [
     ...sections(
@@ -134,6 +160,7 @@ function describedText(found: Description, values: boolean): string {
       { name: say('cli.describe.inputs'), id: say('cli.describe.inputsById') },
       values
     ),
+    ...secretsSection(secrets),
     ...sections(
       outputs,
       { name: say('cli.describe.outputs'), id: say('cli.describe.outputsById') },
@@ -202,7 +229,10 @@ function run(given: Given): number {
   if (typeof opened === 'number') return opened;
   const values = given.has('values');
   const description = describeDocument(opened, baseName(path), values);
-  print(json ? `${printJson(description)}\n` : describedText(description, values));
+  const { secrets } = opened;
+  // For whoever can give them: an agent's description has no such list
+  const all = secrets.length ? { ...description, secrets } : description;
+  print(json ? `${printJson(all)}\n` : describedText(description, values, secrets));
   if (!json) tellWarnings(description);
   return EXIT.done;
 }

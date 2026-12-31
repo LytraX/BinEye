@@ -31,6 +31,7 @@ import {
 } from './run-writes';
 import { runBatch } from './run-batch';
 import { isWhole, placeOf, resultOf, runResult, wasRun, type Answer } from './run-result';
+import { giveSecrets, secretsAsked } from './run-secrets';
 import { UsageError } from './usage-error';
 
 /** The one output a name means, or an id */
@@ -202,9 +203,10 @@ function printRaw(opened: OpenDocument, name: PlaceName, answer: Answer): boolea
     tell(say('cli.output.notRun', { name: name.use, text: answer.text }));
     return false;
   }
-  const { error, shown } = answer;
+  const { error, covered, shown } = answer;
   if (shown !== undefined) bineyeHost.write('stdout', shown);
-  const problem = error || shown !== undefined ? null : opened.writeRaw(name.use, answer);
+  const problem =
+    error || covered || shown !== undefined ? null : opened.writeRaw(name.use, answer);
   const { cut: _cut, summary: _summary, ...rest } = answer;
   void _cut;
   void _summary;
@@ -274,12 +276,14 @@ async function run(given: Given): Promise<number> {
       listed(printed, opened.outputs, 'out'),
       'cli.output.rawOne'
     );
+  const checks = given.has('checks') ? opened.outputs.filter(({ isCheck }) => isCheck) : undefined;
+  const secrets = secretsAsked(given, opened, asked);
   const set = assignments(given, opened);
   refuseReadFiles(files.values(), readKeys(filesRead(path, set, given)));
+  const warnings = giveSecrets(secrets, opened, [...asked, ...(checks ?? [])]);
   const values = openValues(set);
   if (seconds !== undefined) bineyeHost.setDeadline(seconds);
 
-  const checks = given.has('checks') ? opened.outputs.filter(({ isCheck }) => isCheck) : undefined;
   const done = new Map<DocumentOutput, Answer>();
   if (format === 'json')
     running = { path, opened, set, asked, checks, answers: done, start: Date.now() };
@@ -292,6 +296,7 @@ async function run(given: Given): Promise<number> {
     asked,
     checks,
     files: { files, replace: () => overwrite },
+    warnings,
     done,
   });
   running = undefined;
@@ -380,6 +385,23 @@ export const runDocument: Command = {
     },
     { name: 'checks', help: 'cli.commands.run.options.checks.help' },
     {
+      name: 'secrets-file',
+      value: 'cli.commands.run.options.secrets-file.value',
+      help: 'cli.commands.run.options.secrets-file.help',
+    },
+    {
+      name: 'secret-env',
+      value: 'cli.commands.run.options.secret-env.value',
+      help: 'cli.commands.run.options.secret-env.help',
+      repeats: true,
+    },
+    {
+      name: 'show-secret',
+      value: 'cli.commands.run.options.show-secret.value',
+      help: 'cli.commands.run.options.show-secret.help',
+      repeats: true,
+    },
+    {
       name: 'each',
       value: 'cli.commands.run.options.each.value',
       help: 'cli.commands.run.options.each.help',
@@ -416,6 +438,14 @@ export const runDocument: Command = {
       line: 'run packet.bitsmixer.bineye --each "in/*.bin" --in-each Packet --out Body=out/{name}.txt --allow-writes',
       help: 'cli.commands.run.examples.each',
     },
+    {
+      line: 'run webhook.bitsmixer.bineye --secrets-file .env --checks',
+      help: 'cli.commands.run.examples.secrets',
+    },
+    {
+      line: 'run webhook.bitsmixer.bineye --secret-env API_KEY --out Signature --show-secret Signature',
+      help: 'cli.commands.run.examples.showSecret',
+    },
   ],
   notes: [
     'cli.commands.run.notes.saved',
@@ -429,6 +459,7 @@ export const runDocument: Command = {
     'cli.commands.run.notes.write',
     'cli.commands.run.notes.save',
     'cli.commands.run.notes.secret',
+    'cli.commands.run.notes.covered',
   ],
   exitCodes: ['done', 'incomplete', 'usage', 'unreadable', 'refused'],
   run,

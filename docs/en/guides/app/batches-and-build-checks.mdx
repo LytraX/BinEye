@@ -47,6 +47,17 @@ jobs:
       - run: bineye-cli run verdict.bitsmixer.bineye --checks
 ```
 
+If the document has a [Secret](/help/en/guides/bitsmixer/secrets#on-the-command-line), keep its value in the
+repository's secrets and give it to the step as an environment variable:
+
+```yaml secret-step
+- run: bineye-cli run webhook.bitsmixer.bineye --secret-env WEBHOOK_KEY --checks
+  env:
+    WEBHOOK_KEY: ${{ secrets.WEBHOOK_KEY }}
+```
+
+The log says whether each Check passed, and never the value.
+
 ## Check several documents
 
 Save this as `check-documents.sh` and pass the document names as arguments to Bash. It prints each
@@ -95,3 +106,4 @@ packets/two.b64: Note = world
 BinEye prints one result per input file and a final count. With `--format json` each is a JSON line.
 A failure makes the command exit with `1`. It still tries later files unless you add `--stop`.
 For a separate output per input, use a name like `Note={name}.txt` with `--out` and `--allow-writes`.
+Every file gets the same secrets: give them once, with `--secrets-file` or `--secret-env`.

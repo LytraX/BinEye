@@ -64,6 +64,8 @@ export function parseCommandLine(commands: readonly Command[], words: readonly s
     const equals = word.indexOf('=');
     const written = equals < 0 ? word : word.slice(0, equals);
     const option = optionOf(options, written);
+    // What comes after it, or after its `=`, is a secret: nothing of it is said
+    if (written === '--secret') throw fail(say('cli.secrets.noSuchOption'));
     if (!option) {
       const near = nearest(
         written.replace(/^-+/, ''),
@@ -97,6 +99,8 @@ export function parseCommandLine(commands: readonly Command[], words: readonly s
     values.push(given);
   }
 
+  // `--secret-env API_KEY the-value`: the word that is one too many isn't repeated
+  const mayHoldSecret = found.has('secret-env') || found.has('secrets-file');
   if (found.has('help')) return { kind: 'help', command };
   if (found.has('version')) return { kind: 'version' };
   if (!command) {
@@ -108,6 +112,7 @@ export function parseCommandLine(commands: readonly Command[], words: readonly s
     );
     const line = `${say('cli.program')} run ${quotedName(given)}`;
     const lines = !near && looksLikePath(given) ? [say('cli.usage.document', { line })] : [];
+    if (mayHoldSecret) throw fail(say('cli.secrets.noCommand'));
     throw fail(say('cli.usage.unknownCommand', { given }) + meant(near), lines);
   }
 
@@ -119,6 +124,8 @@ export function parseCommandLine(commands: readonly Command[], words: readonly s
     throw fail(
       say('cli.usage.missingArgument', { command: command.name, line: usageLine(command) })
     );
+  if (many < 0 && args.length > specs.length && mayHoldSecret)
+    throw fail(say('cli.secrets.extraArgument'));
   if (many < 0 && args.length > specs.length)
     throw fail(say('cli.usage.extraArgument', { given: args[specs.length] }));
   const given = specs.flatMap(({ name }, i) => (i < args.length ? [[name, args[i]]] : []));

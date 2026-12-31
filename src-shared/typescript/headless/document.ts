@@ -2,6 +2,7 @@
 import { detectFileKind, DETECT_BYTES } from '../format/common/detect';
 import type { Rect } from '../domain/placement';
 import type { WireSides } from '../domain/wire-sides';
+import type { SecretForm } from '../tools/bitsmixer/projection/secret';
 import type { DocumentCopy, OpenDocument as OpenInApp } from '../mcp/app/messages';
 import { bitsMixerDocument, openBitsMixer } from './bitsmixer/document';
 import { CopyEmbedded } from './bitsmixer/embedded';
@@ -64,10 +65,25 @@ export interface DocumentOutput extends Place {
   notRun(): Pick<NotRun, 'kind' | 'needs' | 'text'> | null;
 }
 
+/** A Secret, which has no value in the document: a run is given it by its name */
+export interface DocumentSecret extends NamedNode {
+  name: string;
+  form: SecretForm;
+}
+
 export interface OpenDocument {
   inputs: readonly DocumentInput[];
+  /** Each node: two with one name are one secret */
+  secrets: readonly DocumentSecret[];
   /** The named ones, and every other by its id */
   outputs: readonly DocumentOutput[];
+  /**
+   * The secrets' values by their names, as they'd be typed, and the outputs that are given though
+   * they're made with one. An agent has neither
+   */
+  giveSecrets(values: ReadonlyMap<string, string>, shown: readonly DocumentOutput[]): void;
+  /** The secrets these outputs are made from, as the sheets are wired */
+  secretsBefore(outputs: readonly DocumentOutput[]): DocumentSecret[];
   /** Throws a `ValueProblem` for a given value that only the engine can read, and can't */
   check(): void;
   /** One answer for each, in their order; nothing else is computed. `answered` hears of each */

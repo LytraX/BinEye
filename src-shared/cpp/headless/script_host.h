@@ -72,15 +72,21 @@ public:
     void releaseFile(const std::string& id);
     bool readFile(const std::string& id, uint64_t offset, uint64_t length, std::string& bytes);
     std::string command(const std::string& text);
+    // What a request says of the cover (Request::shown and runCovered). Once the folders are
+    // guarded, an agent is served: it can name no secret as shown
+    struct Cover {
+        std::vector<std::string> shown{};
+        bool runCovered = false;
+    };
     std::string window(const std::string& node, const std::string& port, uint64_t offset,
-                       uint64_t length, std::string& bytes);
+                       uint64_t length, const Cover& cover, std::string& bytes);
     void write(Stream stream, std::string_view text);
-    std::string writeValue(const std::string& node, const std::string& port);
+    std::string writeValue(const std::string& node, const std::string& port, const Cover& cover);
     std::string createOutput(const std::string& path, bool replace);
     std::string writeOutput(const std::string& id, std::string_view bytes);
     std::string writeOutputBase64(const std::string& id, std::string_view text);
     std::string writeOutputValue(const std::string& id, const std::string& node,
-                                 const std::string& port);
+                                 const std::string& port, const Cover& cover);
     std::string finishOutput(const std::string& id);
     void dropOutput(const std::string& id);
     // A file of the program's own that the engine may write a document's container into, gone
@@ -122,7 +128,7 @@ private:
     std::string openedFile(const std::string& path, bool releasable, bool shared);
     std::string addFile(const std::shared_ptr<const FileSource>& file, bool releasable = false);
     // All of a value, a window at a time; `sink` false stops it. The reply of the last window
-    std::string eachWindow(const std::string& node, const std::string& port,
+    std::string eachWindow(const std::string& node, const std::string& port, const Cover& cover,
                            const std::function<bool(std::string_view)>& sink);
     struct Output {
         std::filesystem::path path;

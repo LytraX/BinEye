@@ -96,7 +96,7 @@ export interface ReadFile {
   what: string;
 }
 
-/** The files a run reads: the document, and those of `--in NAME=@FILE` and `--inputs` */
+/** The files a run reads: the document, and those of `--in NAME=@FILE`, `--inputs` and `--secrets-file` */
 export function filesRead(
   document: string,
   set: readonly { name: string; wanted: object }[],
@@ -110,6 +110,9 @@ export function filesRead(
         : []
     ),
     ...given.values('inputs').map(path => ({ path, what: say('cli.write.read.inputs') })),
+    ...given
+      .values('secrets-file')
+      .map(path => ({ path, what: say('cli.write.read.secretsFile') })),
   ];
 }
 
@@ -214,7 +217,8 @@ export function reservedName(path: string): boolean {
 
 /**
  * Writes a result into its file, while `run` answers it: what `--format raw` gives for it, or the
- * text of an answer that has no bytes (a Check, a Diff). Nothing of a result that has an error
+ * text of an answer that has no bytes (a Check, a Diff). Nothing of a result that has an error, or
+ * that a secret covers
  */
 export async function writeResult(
   opened: OpenDocument,
@@ -223,7 +227,7 @@ export async function writeResult(
   { given, path }: OutputFile,
   replace: boolean
 ): Promise<{ written: Written } | { error: RunError } | null> {
-  if (answer.error) return null;
+  if (answer.error || answer.covered) return null;
   const created = bineyeHost.createOutput(path, replace);
   if ('error' in created) return { error: fileError(created.error, given, created) };
   const { output } = created;

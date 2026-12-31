@@ -2,6 +2,7 @@
 // runs here. Usage: node scripts/cli/check-guides.mjs --program PATH --work NEW_FOLDER
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
@@ -44,6 +45,8 @@ const base64 = 'base64.bitsmixer.bineye';
 const verdict = 'verdict.bitsmixer.bineye';
 const read = file => readFileSync(join(REPO, file), 'utf8');
 const put = (file, bytes) => writeFileSync(join(work, file), bytes);
+const WEBHOOK = 'src-app/features/examples/library/webhook-signature/document.json';
+const MESSAGE = '{"event":"order.paid","order":4711,"amount":"25.00"}';
 const fromRepo = JSON.parse(read('src-app/features/examples/library/base64-to-json/document.json'));
 const { loadSite } = await importRepo('scripts/docs/site.ts');
 const { guideTexts } = await importRepo('scripts/docs/reference.ts');
@@ -54,8 +57,8 @@ put(base64, containerBytes(fromRepo));
 put(verdict, failingDocument);
 
 /** Take each named fence once, so adding a command or result requires checking it here. */
-function guide(name) {
-  const file = `docs/en/guides/app/${name}.mdx`;
+function guide(name, folder = 'app') {
+  const file = `docs/en/guides/${folder}/${name}.mdx`;
   const fences = [...read(file).matchAll(/^```([^\r\n]*)\r?\n([\s\S]*?)^```\s*$/gm)];
   const blocks = new Map();
   for (const [, info, body] of fences) {
@@ -119,6 +122,16 @@ output(
 assert.deepEqual(readFileSync(join(work, 'note.txt')), Buffer.from('hello'));
 first.done();
 
+put('webhook.bitsmixer.bineye', containerBytes(JSON.parse(read(WEBHOOK))));
+put('.env', 'WEBHOOK_KEY=blue-kettle-42\n');
+const secrets = guide('secrets', 'bitsmixer');
+output('secrets', run(secrets.take('secret-checks')), '', secrets.take('secret-checks-output'));
+const covered = secrets.take('covered-result');
+output('a covered result', run(covered, 1), '', secrets.take('covered-result-output'));
+const shown = run(`${covered} --show-secret "Signature of the message"`).stdout;
+assert.equal(shown, createHmac('sha256', 'blue-kettle-42').update(MESSAGE).digest('hex'));
+secrets.done();
+
 const batches = guide('batches-and-build-checks');
 const check = batches.take('failing-check');
 const failed = batches.take('failed-check-output');
@@ -127,6 +140,9 @@ output('failing Check', run(check, 1), '', failed);
 const workflow = parseYaml(batches.take('workflow'));
 const step = workflow.jobs.check.steps.find(item => item.run).run;
 output('failing workflow step', run(step, 1), '', failed);
+const [secretStep] = parseYaml(batches.take('secret-step'));
+assert.deepEqual(Object.keys(secretStep.env), ['WEBHOOK_KEY']);
+output('step with a secret', run(`WEBHOOK_KEY=blue-kettle-42 ${secretStep.run}`), '', passed);
 
 // The Check's example starts with lowercase text. Save it with the passing value from the guide.
 fromDocs.sources.find(source => source.value === 'hello world').value = 'Hello world';

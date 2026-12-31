@@ -9,7 +9,7 @@ import {
 import { assignmentsIn, didYouMean, listed, nameOf, placesCalled, type PlaceName } from '../names';
 import { readTextFile } from '../read-text-file';
 import { refusedFile } from '../host';
-import { say } from '../texts';
+import { say, speaksToAgents } from '../texts';
 import { repeatedName } from '../../utils/json';
 import { sameName } from '../../utils/names';
 import type { Given } from './command';
@@ -30,7 +30,13 @@ const INPUTS_MAX = 16 * 1024 * 1024;
 
 type By = PlaceName['by'];
 
-function unknownInput(given: string, by: By, { inputs, outputs }: OpenDocument): UsageError {
+function unknownInput(given: string, by: By, opened: OpenDocument): UsageError {
+  const { inputs, outputs, secrets } = opened;
+  // Only the user has a secret's value, so an agent isn't told of a way to give it
+  if (!speaksToAgents() && secrets.some(({ name }) => name === given)) {
+    const key = 'cli.secrets.noInput';
+    return new UsageError(say(key, { name: given }), [], key);
+  }
   if (by === 'name' && placesCalled(given, outputs, by).length)
     return new UsageError(say('cli.names.outputGiven', { given }), [], 'cli.names.outputGiven');
   const key = by === 'id' ? 'cli.names.noInputId' : 'cli.names.noInput';

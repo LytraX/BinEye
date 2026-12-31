@@ -18,6 +18,7 @@
 #include <array>
 #include <cerrno>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -254,10 +255,26 @@ JSValue hostCommand(JSContext* context, ScriptHost& host, JSValueConst* a) {
     return textValue(context, host.command(stringOf(context, a[0])));
 }
 
+std::vector<std::string> stringsOf(JSContext* context, JSValueConst list) {
+    std::vector<std::string> strings;
+    if (!JS_IsArray(list)) return strings;
+    const Value length(context, JS_GetPropertyStr(context, list, "length"));
+    uint32_t n = 0;
+    JS_ToUint32(context, &n, length.get());
+    for (uint32_t i = 0; i < n; ++i) {
+        const Value item(context, JS_GetPropertyUint32(context, list, i));
+        strings.push_back(stringOf(context, item.get()));
+    }
+    return strings;
+}
+
+// (node, port, offset, length, shown, runCovered)
 JSValue hostWindow(JSContext* context, ScriptHost& host, JSValueConst* a) {
     std::string bytes;
-    const std::string reply = host.window(stringOf(context, a[0]), stringOf(context, a[1]),
-                                          offsetOf(context, a[2]), offsetOf(context, a[3]), bytes);
+    const ScriptHost::Cover cover{stringsOf(context, a[4]), JS_ToBool(context, a[5]) > 0};
+    const std::string reply =
+        host.window(stringOf(context, a[0]), stringOf(context, a[1]), offsetOf(context, a[2]),
+                    offsetOf(context, a[3]), cover, bytes);
     JSValue result = JS_NewObject(context);
     JS_SetPropertyStr(context, result, "reply", textValue(context, reply));
     JS_SetPropertyStr(context, result, "bytes", bytesValue(context, bytes));
@@ -279,7 +296,8 @@ JSValue hostIsTerminal(JSContext* context, ScriptHost&, JSValueConst* a) {
 }
 
 JSValue hostWriteValue(JSContext* context, ScriptHost& host, JSValueConst* a) {
-    return textValue(context, host.writeValue(stringOf(context, a[0]), stringOf(context, a[1])));
+    return textValue(context, host.writeValue(stringOf(context, a[0]), stringOf(context, a[1]),
+                                              {stringsOf(context, a[2])}));
 }
 
 JSValue hostCreateOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
@@ -301,7 +319,7 @@ JSValue hostWriteOutputBase64(JSContext* context, ScriptHost& host, JSValueConst
 JSValue hostWriteOutputValue(JSContext* context, ScriptHost& host, JSValueConst* a) {
     return textValue(context,
                      host.writeOutputValue(stringOf(context, a[0]), stringOf(context, a[1]),
-                                           stringOf(context, a[2])));
+                                           stringOf(context, a[2]), {stringsOf(context, a[3])}));
 }
 
 JSValue hostFinishOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
@@ -323,6 +341,46 @@ JSValue hostWriteOutputFile(JSContext* context, ScriptHost& host, JSValueConst* 
     const std::string failure =
         host.writeOutputFile(stringOf(context, a[0]), stringOf(context, a[1]));
     return failure.empty() ? JS_NULL : textValue(context, failure);
+}
+
+// An environment variable: { value }, { error: "notText" } for one that isn't Unicode, or null when
+// it isn't set. A server for an agent has none to give
+JSValue hostEnvironment(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    if (host.guard().active()) throw std::runtime_error("a server reads no environment variable");
+    const std::string name = stringOf(context, a[0]);
+    if (name.empty() || name.find_first_of(std::string_view("=\0", 2)) != std::string::npos)
+        return JS_NULL;
+    Utf16Sink text;
+#ifdef _WIN32
+    const std::wstring wide = pathOf(name).wstring();
+    // With room for the closing zero, so 0 is one that isn't set and 1 an empty one
+    std::wstring value(GetEnvironmentVariableW(wide.c_str(), nullptr, 0), L'\0');
+    if (value.empty()) return JS_NULL;
+    value.resize(
+        GetEnvironmentVariableW(wide.c_str(), value.data(), static_cast<DWORD>(value.size())));
+    for (size_t i = 0; i < value.size(); ++i) {
+        const auto unit = static_cast<uint16_t>(value[i]);
+        text.units.push_back(unit);
+        if (unit < 0xD800 || unit > 0xDFFF) continue;
+        if (unit < 0xDC00 && i + 1 < value.size() && IS_LOW_SURROGATE(value[i + 1]))
+            text.units.push_back(static_cast<uint16_t>(value[++i]));
+        else
+            text.damaged = true;
+    }
+#else
+    const char* value = std::getenv(name.c_str());
+    if (!value) return JS_NULL;
+    text::Decoder decoder(*text::findEncoding("utf-8"));
+    decoder.push(reinterpret_cast<const uint8_t*>(value), std::strlen(value), text);
+    decoder.end(text);
+#endif
+    JSValue found = JS_NewObject(context);
+    if (text.damaged)
+        JS_SetPropertyStr(context, found, "error", JS_NewString(context, "notText"));
+    else
+        JS_SetPropertyStr(context, found, "value",
+                          JS_NewStringUTF16(context, text.units.data(), text.units.size()));
+    return found;
 }
 
 // Whether the guard refuses a path: then nothing is told of it
@@ -440,13 +498,7 @@ JSValue hostLibraryChains(JSContext* context, ScriptHost&, JSValueConst*) {
 
 std::vector<fs::path> pathsOf(JSContext* context, JSValueConst list) {
     std::vector<fs::path> paths;
-    const Value length(context, JS_GetPropertyStr(context, list, "length"));
-    uint32_t n = 0;
-    JS_ToUint32(context, &n, length.get());
-    for (uint32_t i = 0; i < n; ++i) {
-        const Value item(context, JS_GetPropertyUint32(context, list, i));
-        paths.push_back(pathOf(stringOf(context, item.get())));
-    }
+    for (const std::string& path : stringsOf(context, list)) paths.push_back(pathOf(path));
     return paths;
 }
 
@@ -667,19 +719,20 @@ ScriptHost::ScriptHost() {
     add("remoteDrive", hostFunction<hostRemoteDrive>, 1);
     add("readFile", hostFunction<hostReadFile>, 3);
     add("command", hostFunction<hostCommand>, 1);
-    add("window", hostFunction<hostWindow>, 4);
+    add("window", hostFunction<hostWindow>, 6);
     add("write", hostFunction<hostWrite>, 2);
     add("isTerminal", hostFunction<hostIsTerminal>, 1);
-    add("writeValue", hostFunction<hostWriteValue>, 2);
+    add("writeValue", hostFunction<hostWriteValue>, 3);
     add("openStdin", hostFunction<hostOpenStdin>, 0);
     add("createOutput", hostFunction<hostCreateOutput>, 2);
     add("writeOutput", hostFunction<hostWriteOutput>, 2);
     add("writeOutputBase64", hostFunction<hostWriteOutputBase64>, 2);
-    add("writeOutputValue", hostFunction<hostWriteOutputValue>, 3);
+    add("writeOutputValue", hostFunction<hostWriteOutputValue>, 4);
     add("finishOutput", hostFunction<hostFinishOutput>, 1);
     add("dropOutput", hostFunction<hostDropOutput>, 1);
     add("scratchFile", hostFunction<hostScratchFile>, 0);
     add("writeOutputFile", hostFunction<hostWriteOutputFile>, 2);
+    add("environment", hostFunction<hostEnvironment>, 1);
     add("fileKind", hostFunction<hostFileKind>, 1);
     add("listFolder", hostFunction<hostListFolder>, 1);
     add("resource", hostFunction<hostResource>, 1);
@@ -963,10 +1016,11 @@ bool ScriptHost::flushOutput() {
 }
 
 std::string ScriptHost::eachWindow(const std::string& node, const std::string& port,
+                                   const Cover& cover,
                                    const std::function<bool(std::string_view)>& sink) {
     for (uint64_t offset = 0;;) {
         std::string bytes;
-        const std::string reply = window(node, port, offset, kMaxWindow, bytes);
+        const std::string reply = window(node, port, offset, kMaxWindow, cover, bytes);
         const bool more = sink(bytes);
         offset += bytes.size();
         if (bytes.empty() || !more) return reply;
@@ -976,8 +1030,9 @@ std::string ScriptHost::eachWindow(const std::string& node, const std::string& p
 }
 
 // The value's bytes to stdout; the reply of the last window, which says why when it isn't a value
-std::string ScriptHost::writeValue(const std::string& node, const std::string& port) {
-    return eachWindow(node, port, [this](std::string_view bytes) {
+std::string ScriptHost::writeValue(const std::string& node, const std::string& port,
+                                   const Cover& cover) {
+    return eachWindow(node, port, cover, [this](std::string_view bytes) {
         write(Stream::Out, bytes);
         return !outputFailed_;
     });
@@ -1058,10 +1113,10 @@ std::string ScriptHost::writeOutputBase64(const std::string& id, std::string_vie
 // The value's bytes into the file: the reply of its last window, with `failure` when the file
 // couldn't take them
 std::string ScriptHost::writeOutputValue(const std::string& id, const std::string& node,
-                                         const std::string& port) {
+                                         const std::string& port, const Cover& cover) {
     OutputFile& file = outputOf(id);
     OutputFile::Failure failure = OutputFile::Failure::None;
-    const std::string reply = eachWindow(node, port, [&](std::string_view bytes) {
+    const std::string reply = eachWindow(node, port, cover, [&](std::string_view bytes) {
         failure = file.write(bytes);
         return failure == OutputFile::Failure::None;
     });
@@ -1335,13 +1390,15 @@ std::string ScriptHost::command(const std::string& text) {
 }
 
 std::string ScriptHost::window(const std::string& node, const std::string& port, uint64_t offset,
-                               uint64_t length, std::string& bytes) {
+                               uint64_t length, const Cover& cover, std::string& bytes) {
     bitsmixer::Session& engine = session();
     bitsmixer::Request request;
     request.node = node;
     request.port = port;
     request.offset = offset;
     request.length = length >= kAllTheRest ? UINT64_MAX : std::min(length, kMaxWindow);
+    if (!guard_.active()) request.shown = cover.shown;
+    request.runCovered = cover.runCovered;
     const uint64_t id = nextRequest_++;
     json reply;
     try {
