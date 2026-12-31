@@ -9,7 +9,8 @@
  *   and the entries embedded since.
  * - The user's file is written only by Save and Save As:
  *   - the desktop appends a save to it (the entries the working copy has, copied by the engine,
- *     and the manifest), or compacts everything into the new file on Save As; the working copy
+ *     and the manifest), or compacts everything into a new file: on Save As, and for a Save after
+ *     which the file would have too much that nothing uses, or what has to be gone. The working copy
  *     goes once the file has it all. On the desktop an opened document's embedded entries are
  *     read from the user's file in place; the working copy holds only what's new.
  *   - the web compacts the working copy into a scratch file and writes that to the user's file
@@ -93,6 +94,11 @@ import { flushShownSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { SECRETS_KEY } from '@shared/tools/bitsmixer/links/save-bindings';
 import { coverAllViews } from '@/bitsmixer/features/secrets/covers';
 import {
+  checkDeviceSecrets,
+  moveDeviceSecrets,
+  openDeviceSecrets,
+} from '@/bitsmixer/features/secrets/device';
+import {
   checkSecretsFile,
   moveSecretsFile,
   openSecretsFile,
@@ -168,6 +174,7 @@ import * as web from './web-storage';
 import * as vs from './vscode-host';
 import {
   fillChosen,
+  fillOwn,
   focusCheck,
   installFocusChecks,
   linkedRuntime,
@@ -185,14 +192,15 @@ import {
   withNumbersNow,
 } from './words-links';
 import {
-  hasSecrets,
   parseManifest,
   pinnableMonitors,
   saveNodeIds,
+  secretNamesOf,
   sourceUse,
 } from './manifest-parts';
 import {
   DEAD_MAX,
+  DEAD_MIN,
   DEAD_RATIO,
   LONG_SAVE_BYTES,
   PERSIST_DELAY_MS,
@@ -255,6 +263,7 @@ interface HeldDocument {
     example: string | null;
     reopenSession: Session | null;
     unread: boolean;
+    saveAnew: boolean;
   };
   homes: [entry: string, doc: string][];
   checks: ReturnType<EntryChecks['held']>;
@@ -299,6 +308,13 @@ const engineIsGone = (error: unknown): error is BmError =>
 /** Why unsaved changes that were kept can't be read */
 const keptUnread = (error: unknown): unknown =>
   engineIsGone(error) || error instanceof KeptUnread ? error : new KeptUnread(error);
+
+/** A working copy's manifest says so where the next Save has to write the file anew */
+type WorkManifest = ManifestDoc & { saveAnew?: boolean };
+
+/** Whether a container has more that nothing uses than it may (5.2) */
+const isWasteful = (dead: number, size: number): boolean =>
+  dead > DEAD_MAX || dead > size * DEAD_RATIO;
 
 /** A container is no document: reading it again gives the same. A failed read of it isn't that */
 const isDamaged = (error: unknown): boolean =>
@@ -395,6 +411,8 @@ export class Documents {
   });
   /** A load that leaves the history and what its steps kept in place (a revert) */
   private keepHistory = false;
+  /** What was taken out has to be gone from the file: the next Save writes it anew */
+  private saveAnew = false;
   private pending = new Map<string, PendingEmbed>();
   /** The web: the user's file's handle (Chromium) */
   private fileHandle: FileSystemFileHandle | null = null;
@@ -413,7 +431,7 @@ export class Documents {
   private unread = false;
   /** The last Save or Save As, its dialog included; never rejects */
   private saving: Promise<void> = Promise.resolve();
-  /** The user's file's dead space after the last Save, and whether the rule (5.2) is due */
+  /** The user's file's dead space after the last Save, and whether the next writes it anew */
   private deadSpace: { dead: number; size: number; due: boolean } | null = null;
 
   /** VS Code (VSCODE.md): what the extension said at the start */
@@ -620,7 +638,7 @@ export class Documents {
       this.changed(historyDirty());
     });
     installFocusChecks(async () => {
-      await Promise.all([checkLinkedDocuments(), checkSecretsFile()]);
+      await Promise.all([checkLinkedDocuments(), checkSecretsFile(), checkDeviceSecrets()]);
     });
     if (this.host === 'desktop') watchWordsLinks(() => this.loading > 0 || this.retired);
     if (this.host === 'vscode') {
@@ -971,6 +989,7 @@ export class Documents {
   private async pruneSaveDestinations(manifest: ManifestDoc) {
     const nodes = saveNodeIds(manifest);
     const pins = pinnableMonitors(manifest);
+    const secrets = secretNamesOf(manifest);
     const doc = manifest.id;
     try {
       if (this.host === 'desktop') {
@@ -978,8 +997,9 @@ export class Documents {
           op: 'savePrune',
           doc,
           docPath: this.docPathNow(),
-          nodes: hasSecrets(manifest) ? [...nodes, SECRETS_KEY] : nodes,
+          nodes: secrets.length ? [...nodes, SECRETS_KEY] : nodes,
           pins,
+          secrets,
         });
       } else if (this.host === 'vscode') {
         await vs.request({ op: 'saveNodePrune', doc, nodes, pins });
@@ -1027,8 +1047,11 @@ export class Documents {
       useSourceStore.getState().replaceAll(sources);
       useChainsStore.getState().loadRead(read.chains);
       useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
-      if (this.host === 'desktop' && !this.keepHistory)
-        openSecretsFile(m.id, this.docPathNow(), hasSecrets(shown));
+      if (this.host === 'desktop' && !this.keepHistory) {
+        const hasSecrets = secretNamesOf(shown).length > 0;
+        openSecretsFile(m.id, this.docPathNow(), hasSecrets);
+        openDeviceSecrets(m.id, this.docPathNow(), hasSecrets);
+      }
       if (shown !== m) useDocStore.getState().set({ viewChanged: true });
       if (useDocStore.getState().dirty) markHistorySaved(undefined);
       this.pending.clear();
@@ -1197,14 +1220,14 @@ export class Documents {
 
   private hold(): HeldDocument {
     const { base, work, workOwner, slot, slotDirty, fileHandle, webSourceStamp } = this;
-    const { manifest, openedChains, example, reopenSession, unread } = this;
+    const { manifest, openedChains, example, reopenSession, unread, saveAnew } = this;
     const { absentAtOpen, absentEntries } = this;
     const shown: Partial<DocState> = { ...useDocStore.getState() };
     delete shown.set;
     return {
       fields: {
         ...{ base, work, workOwner, slot, slotDirty, fileHandle, webSourceStamp },
-        ...{ manifest, openedChains, example, reopenSession, unread },
+        ...{ manifest, openedChains, example, reopenSession, unread, saveAnew },
         ...{ absentAtOpen, absentEntries },
       },
       homes: [...this.homes],
@@ -1222,6 +1245,7 @@ export class Documents {
     const before = this.hold();
     this.base = null;
     this.work = null;
+    this.saveAnew = false;
     this.homes.clear();
     try {
       await change();
@@ -1542,7 +1566,9 @@ export class Documents {
     // VS Code: the working copy is the backup, so it names the file its other entries are in
     // (VSCODE.md, "Backups"); the field never reaches the user's file (`current()` drops it)
     const written =
-      this.host === 'vscode' ? ({ ...manifest, vscodeBase: this.vsBase } as ManifestDoc) : manifest;
+      this.host === 'vscode'
+        ? ({ ...manifest, vscodeBase: this.vsBase } as ManifestDoc)
+        : this.workManifest(manifest);
     const r = await client.docSave(this.work.doc, { manifest: serializeManifest(written), add });
     this.manifest = manifest;
     this.dropSessionView();
@@ -1574,6 +1600,65 @@ export class Documents {
     ) {
       this.changed(historyDirty());
     }
+  }
+
+  private workManifest(manifest: ManifestDoc): ManifestDoc {
+    const work: WorkManifest = this.saveAnew ? { ...manifest, saveAnew: true } : manifest;
+    return work;
+  }
+
+  /** A working copy's manifest as the document has it, once it's the open one's */
+  private fromWork(manifest: ManifestDoc): ManifestDoc {
+    const { saveAnew, ...rest }: WorkManifest = manifest;
+    this.saveAnew = saveAnew === true;
+    // The window may have ended before the working copy was written anew
+    if (this.saveAnew) void this.leaveNothingOld();
+    return rest;
+  }
+
+  /**
+   * What was taken out of the sheet is to be nowhere any more: it leaves the working copy now, and
+   * the file with the next Save. The sheet, its sources and its history no longer have it. What
+   * goes wrong is said here
+   */
+  leaveNothingOld(): Promise<void> {
+    return this.run(async () => {
+      if (this.host !== 'desktop' || this.waits || this.retired) return;
+      this.saveAnew = true;
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null;
+      await this.persist();
+      await this.releaseHistoryArchive();
+      await this.workAnew().catch((error: unknown) =>
+        console.warn('bitsmixer: the working copy goes with the next Save only', error)
+      );
+    }).catch((error: unknown) => this.fail(error));
+  }
+
+  /**
+   * The working copy written anew, without what nothing uses any more. It is replaced in one step,
+   * and what replaces it has all changes: a window that ends at any moment loses none
+   */
+  private async workAnew(): Promise<void> {
+    const { work, workOwner: docPath } = this;
+    if (!work) return;
+    const client = await this.client();
+    const of = { op: 'work', doc: this.docId, docPath };
+    const names = (await client.docInfo(work.doc)).entries.map(({ name }) => name);
+    const manifest = serializeManifest(this.workManifest(this.manifest));
+    const drop = unreferencedEntries(names, this.manifest);
+    const out = this.nextId('out');
+    await fillOwn(of, work.file, async (_, file) => {
+      await client.docCompact(work.doc, out, file, { manifest, drop });
+      await client.docClose(out);
+    });
+    const file = String((await this.openWritten({ ...of, create: false })).file);
+    const doc = this.nextId('work');
+    const { entries } = await client.docOpen(doc, file, true);
+    this.work = { doc, file, writable: true };
+    this.homed(entries, doc);
+    this.revalue();
+    await this.closeContainer(work);
   }
 
   /** Sources whose bytes just went into an entry: they read from it now, with their hash */
@@ -1797,7 +1882,7 @@ export class Documents {
                 : null,
             });
             const viewFile = this.sessionViewFile();
-            await this.showOpened(parsed.manifest, viewFile ?? undefined);
+            await this.showOpened(this.fromWork(parsed.manifest), viewFile ?? undefined);
             if (!viewFile) this.dropSessionView();
             shown = true;
           } else {
@@ -2249,7 +2334,7 @@ export class Documents {
     this.work = { doc, file: wf, writable: true };
     // Its entries are newer than the file's
     this.homed(kept.entries, doc);
-    return kept.manifest;
+    return this.fromWork(kept.manifest);
   }
 
   /**
@@ -2721,45 +2806,21 @@ export class Documents {
     return add;
   }
 
-  /** The desktop's Save: appended to the user's file, the working copy's entries copied in */
+  /**
+   * The desktop's Save. The file is written anew when something has to be gone from it, or when it
+   * has too much that nothing uses; else what's new is appended, as also where it can't be replaced
+   */
   private async saveDesktop(): Promise<void> {
     const base = this.base as Container;
-    const client = await this.client();
     useDocStore.getState().set({ busy: 'saving', message: null });
     try {
-      const checkpoint = historySnapshot();
-      const { manifest, add: waiting } = this.current('all', 'save');
-      await this.preserveHistoryEntries(manifest);
-      const info = await client.docInfo(base.doc);
-      const inBase = new Set(info.entries.map(e => e.name));
-      const add = this.withEntries(waiting, manifest, inBase);
-      const t0 = performance.now();
-      const r = await client.docSave(base.doc, {
-        manifest: serializeManifest(manifest),
-        add,
-        drop: unreferencedEntries([...inBase], manifest),
-      });
-      this.manifest = manifest;
-      // Every entry the file has is read from it from now on (the working copy goes below)
-      this.homed((await client.docInfo(base.doc)).entries, base.doc);
-      this.applyWritten(add, r.entries);
-      this.revalue();
-      useDocStore.getState().set({
-        ...this.recordSave(checkpoint),
-        savedFileBytes: r.fileSize,
-        lastWrite: {
-          to: 'file',
-          bytes: r.written,
-          ms: Math.round((performance.now() - t0) * 10) / 10,
-        },
-      });
-      // The dead space's rule (5.2) needs the file compacted into a temp file renamed over it: not
-      // built yet (DOCUMENT.md, "Compaction"). Save As compacts. Noted for the toolbar's checks.
-      this.deadSpace = {
-        dead: r.dead,
-        size: r.fileSize,
-        due: r.dead > DEAD_MAX || r.dead > r.fileSize * DEAD_RATIO,
-      };
+      if (!(await this.isAnewDue(base)) || !(await this.saveOver(base))) {
+        await this.append(base);
+        if (this.saveAnew && !useDocStore.getState().message)
+          useDocStore.getState().set({
+            message: { kind: 'info', text: i18n.t('tools.bitsmixer.document.oldLeft') },
+          });
+      }
       await this.removeWork(true);
       await this.noteWork();
       this.dropSessionView();
@@ -2767,8 +2828,73 @@ export class Documents {
       const { path } = useDocStore.getState();
       if (path) noteRecent('bitsmixer', path);
     } finally {
-      useDocStore.getState().set({ busy: null });
+      useDocStore.getState().set({ busy: null, progress: null });
     }
+  }
+
+  /** Whether the file would have too much in it that nothing uses, after a save appended to it */
+  private async isAnewDue(base: Container): Promise<boolean> {
+    if (this.saveAnew) return true;
+    const { entries, dead, fileSize } = await (await this.client()).docInfo(base.doc);
+    const names = entries.map(({ name }) => name);
+    const gone = new Set(unreferencedEntries(names, this.current('all', 'save').manifest));
+    const old = entries.filter(({ name }) => name === 'manifest.json' || gone.has(name));
+    const unused = old.reduce((sum, { size }) => sum + size, dead);
+    return unused > DEAD_MIN && isWasteful(unused, fileSize);
+  }
+
+  /**
+   * The whole document in the place of its own file. False when it couldn't be, and the file is as
+   * it was: a Save doesn't fail for that
+   */
+  private async saveOver(base: Container): Promise<boolean> {
+    const { path, name } = useDocStore.getState();
+    if (!path) return false;
+    try {
+      await this.compactDesktop(path, base.file);
+      return true;
+    } catch (error) {
+      if (error instanceof SaveStopped || error instanceof SavedNotOpened) throw error;
+      const { at } = await fileAt(base.file, path);
+      // Appended to a file that has lost its name, the save would be lost
+      if (at === 'other') throw new ChangedOutside(name);
+      if (at !== 'same') throw error;
+      console.warn('bitsmixer: the file is not written anew', error);
+      return false;
+    }
+  }
+
+  /** What's new appended to the user's file, the working copy's entries copied in */
+  private async append(base: Container): Promise<void> {
+    const client = await this.client();
+    const checkpoint = historySnapshot();
+    const { manifest, add: waiting } = this.current('all', 'save');
+    await this.preserveHistoryEntries(manifest);
+    const info = await client.docInfo(base.doc);
+    const inBase = new Set(info.entries.map(e => e.name));
+    const add = this.withEntries(waiting, manifest, inBase);
+    const t0 = performance.now();
+    const r = await client.docSave(base.doc, {
+      manifest: serializeManifest(manifest),
+      add,
+      drop: unreferencedEntries([...inBase], manifest),
+    });
+    this.manifest = manifest;
+    // Every entry the file has is read from it from now on (the working copy goes below)
+    this.homed((await client.docInfo(base.doc)).entries, base.doc);
+    this.applyWritten(add, r.entries);
+    this.revalue();
+    useDocStore.getState().set({
+      ...this.recordSave(checkpoint),
+      savedFileBytes: r.fileSize,
+      lastWrite: {
+        to: 'file',
+        bytes: r.written,
+        ms: Math.round((performance.now() - t0) * 10) / 10,
+      },
+    });
+    const { dead, fileSize: size } = r;
+    this.deadSpace = { dead, size, due: isWasteful(dead, size) };
   }
 
   /** The desktop's Save As (and compaction): every live entry into a new file, the old ones closed */
@@ -2811,6 +2937,7 @@ export class Documents {
           useDocStore.getState().set({ message: { kind: 'error', text: docErrorText(error) } })
         );
       moveSecretsFile(path);
+      moveDeviceSecrets(path);
       // The working copy this session wrote goes (the old file's name, or the id's for a document
       // with no file yet); the note follows the new file (noteWork). The old file's
       // note stays, as it is that file's; a document with no file had only this session's
@@ -2834,18 +2961,19 @@ export class Documents {
     return isOwn;
   }
 
-  private async compactDesktop(path: string): Promise<void> {
+  /** `own`: the host's id of the document's file, which is at `path` and is replaced whole */
+  private async compactDesktop(path: string, own?: string): Promise<void> {
     const from = this.base ?? this.work;
     if (!from) {
       // Nothing written yet: a working copy first, then compacted from it
       await this.persist();
-      return this.compactDesktop(path);
+      return this.compactDesktop(path, own);
     }
     const { sources } = useSourceStore.getState();
     const { base } = this;
     const relinked = new Map<string, SourceDoc>();
     try {
-      await this.compactInto(path, from, relinked);
+      await this.compactInto(path, from, relinked, own);
     } catch (error) {
       if (this.base === base) this.relinkBack(relinked, sources);
       if (error instanceof SavedNotOpened && base) {
@@ -2897,7 +3025,8 @@ export class Documents {
   private async compactInto(
     path: string,
     from: Container,
-    relinked: Map<string, SourceDoc>
+    relinked: Map<string, SourceDoc>,
+    own?: string
   ): Promise<void> {
     const client = await this.client();
     // Links relative to the new folder, before the manifest is written (2.2)
@@ -2929,12 +3058,16 @@ export class Documents {
       // The host puts the file in its place next, which nothing cancels
       useDocStore.getState().set({ progress: null });
     };
-    await fillChosen(path, fill, watch.signal);
+    const request = { op: 'open', path, create: true, target: 'save' };
+    if (own) await fillOwn(request, own, fill, watch.signal);
+    else await fillChosen(path, fill, watch.signal);
     const res = saved as unknown as BmDocSaved;
-    await this.dropReplaced(path).catch((error: unknown) =>
-      console.warn('bitsmixer: the unsaved changes of the file that was replaced', error)
-    );
-    const opened = await docFile(globalThis, { op: 'open', path }).catch((error: unknown) => {
+    // The document's own working copy goes at the end of the save
+    if (!own)
+      await this.dropReplaced(path).catch((error: unknown) =>
+        console.warn('bitsmixer: the unsaved changes of the file that was replaced', error)
+      );
+    const opened = await this.openWritten({ op: 'open', path }).catch((error: unknown) => {
       throw new SavedNotOpened(markDocumentFile(error), baseName(path));
     });
     const file = String(opened.file);
@@ -2946,6 +3079,8 @@ export class Documents {
       throw new SavedNotOpened(error, baseName(path));
     }
     this.manifest = manifest;
+    this.saveAnew = false;
+    this.deadSpace = { dead: 0, size: res.fileSize, due: false };
     const oldBase = this.base;
     this.base = { doc: into, file, writable: opened.writable === true };
     this.homed(entries, into);
@@ -2969,6 +3104,18 @@ export class Documents {
       await this.closeContainer(oldBase).catch((error: unknown) =>
         console.warn('bitsmixer: closing the file before a Save As', error)
       );
+  }
+
+  /** The file a save has just put in place. Another program may look at a new file for a moment */
+  private async openWritten(request: Record<string, unknown>) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await docFile(globalThis, request);
+      } catch (error) {
+        if (attempt === 9 || !isInUse(error)) throw error;
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+    }
   }
 
   /**

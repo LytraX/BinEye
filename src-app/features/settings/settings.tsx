@@ -20,6 +20,7 @@ import {
 } from './registry';
 import './general-section';
 import './agents-section';
+import './register-secrets';
 
 /** The pages loaded so far, by section: a section shown again shows at once */
 const loaded = new Map<string, ComponentType>();

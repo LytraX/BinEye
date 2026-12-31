@@ -8,7 +8,7 @@
  * `jest.mock('@/bitsmixer/engine/runtime', …)` gives the page `runtime` from here.
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import { calls, documentsOver, failing, heldOf, mayFail } from './container-test-utils';
+import { calls, documentsOver, failing, heldOf, mayFail, waste } from './container-test-utils';
 
 export {
   calls,
@@ -49,6 +49,8 @@ export const readOnly = new Set<string>();
 export const full = new Set<string>();
 /** Files in a folder that allows no other file beside them */
 export const alone = new Set<string>();
+/** Files and working copies that nothing can take the place of, as another program holds them */
+export const fixed = new Set<string>();
 /** Paths on a drive that is gone */
 export const away = new Set<string>();
 /** Linked files that nobody allowed the document yet */
@@ -80,7 +82,7 @@ interface Opened {
 /** Files the engine holds: id -> a user's file or a working copy */
 export const handles = new Map<string, Opened>();
 /** The files of saves under way, each beside the one it replaces */
-const staged = new Map<string, { path: string; replaces: string }>();
+const staged = new Map<string, { path: string; replaces: string; own?: Opened }>();
 let nextHandle = 1;
 const handle = (h: Opened) => {
   // A file that is open is given again
@@ -90,15 +92,31 @@ const handle = (h: Opened) => {
   handles.set(id, h);
   return id;
 };
-/** Another program puts a file of its own at the path, or removes the one there: a handle keeps it */
-export function changeOutside(path: string, content: string | null): void {
+/** What had the name until now is there for those that have it open */
+function keepOpened(path: string): void {
   const before = `${path}#${nextHandle++}`;
   disk.files.set(before, disk.files.get(path) ?? '');
   for (const held of handles.values()) if (held.path === path) held.path = before;
+}
+/** Another program puts a file of its own at the path, or removes the one there: a handle keeps it */
+export function changeOutside(path: string, content: string | null): void {
+  keepOpened(path);
   if (content === null) disk.files.delete(path);
   else disk.files.set(path, content);
 }
 const refuse = (code: string) => ({ ok: false, error: { code, message: code } });
+
+/** A file beside the document's own or its working copy, open as `own`, to take its place */
+function stageOwn(own: string): Record<string, unknown> {
+  const opened = handles.get(own);
+  const name = opened?.path ?? opened?.work ?? '';
+  if (!opened || fixed.has(name) || name.includes('#')) return refuse('cannot-replace');
+  const beside = `${name}.part`;
+  disk.files.set(beside, '');
+  const file = handle({ path: beside });
+  staged.set(file, { path: beside, replaces: name, own: opened });
+  return { ok: true, file, size: 0, writable: true, staged: true, replaces: true };
+}
 
 function adoptOld(): void {
   if (adopted) return;
@@ -198,10 +216,23 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
     // A save's file goes in the place of the chosen one, or it's removed
     case 'saveCommit':
     case 'saveAbort': {
-      const { path = '', replaces } = staged.get(str(req.file)) ?? {};
+      const { path = '', replaces, own } = staged.get(str(req.file)) ?? {};
       if (!replaces) return refuse('not-approved');
+      const isPlaced = !own || (own.path ?? own.work) === replaces;
+      if (req.op === 'saveCommit' && (!isPlaced || fixed.has(replaces)))
+        return refuse('cannot-replace');
       staged.delete(str(req.file));
       handles.delete(str(req.file));
+      if (own?.work && req.op === 'saveCommit') {
+        const before = `${replaces}#${nextHandle++}`;
+        disk.files.set(before, disk.work.get(replaces) ?? '');
+        disk.work.set(replaces, disk.files.get(path) ?? '');
+        own.path = before;
+        delete own.work;
+        disk.files.delete(path);
+        return { ok: true };
+      }
+      if (own && req.op === 'saveCommit') keepOpened(replaces);
       if (req.op === 'saveCommit') disk.files.set(replaces, disk.files.get(path) ?? '');
       disk.files.delete(path);
       return { ok: true };
@@ -212,6 +243,7 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
       if (req.target === 'save') {
         if (busy.has(path)) return refuse('save-file-open');
         if (refused.has(path)) return refuse(refused.get(path) as string);
+        if (req.own) return stageOwn(str(req.own));
         const replaces = disk.files.has(path);
         if (alone.has(path)) {
           disk.files.set(path, '');
@@ -235,6 +267,7 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
       const name = nameOf(doc, docPath);
       if (busy.has(name))
         return { ok: false, error: { code: 'open-failed', message: busy.get(name) } };
+      if (req.own) return stageOwn(str(req.own));
       if (!req.create && !disk.work.has(name)) return refuse('not-found');
       if (req.create) disk.work.set(name, '');
       return { ok: true, file: handle({ work: name }), size: 1, writable: true };
@@ -340,14 +373,27 @@ export const client = {
 const engine = failing(client);
 export const runtime = { ensureClient: () => Promise.resolve(engine) };
 
+/** BinEye's process ends here: what is on the disk now. The function starts the next one on it */
+export function killed(): () => void {
+  const left = Object.values(disk).map((kept: Map<string, unknown>) => new Map(kept));
+  return () => {
+    Object.values(disk).forEach((kept: Map<string, unknown>, i) => {
+      kept.clear();
+      for (const [name, held] of left[i]) if (!name.includes('#')) kept.set(name, held);
+    });
+    for (const opened of [handles, staged, documents.containers]) opened.clear();
+  };
+}
+
 /** Another computer: nothing is kept and nothing is open */
 export function resetDesktopHost(): void {
   for (const kept of [...Object.values(disk), handles, staged, leadsTo, documents.containers])
     kept.clear();
-  for (const said of [busy, refused, full, readOnly, alone, away, approved, notAllowed])
+  for (const said of [busy, refused, full, fixed, readOnly, alone, away, approved, notAllowed])
     said.clear();
   ops.length = 0;
   writes.mockClear();
   adopted = false;
-  Object.assign(calls, { made: 0, at: 0 });
+  Object.assign(calls, { made: 0, at: 0, seen: () => undefined });
+  Object.assign(waste, { bytes: 0, of: 1_000_000 });
 }

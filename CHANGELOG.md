@@ -31,10 +31,14 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   wrote.
 
 - BitsMixer: **Secret** holds a password, a key or a token that you type and the document doesn't save. What is made
-  with it is covered on the sheet, in Reports and in pictures until you press *Show* in a view. In the desktop app a
-  document can take its secrets from your project's `.env` file, and `bineye-cli run` takes them from such a file or
-  from environment variables. The new example *Webhook signature* checks a message with one, and the guide *Secrets*
-  says how it works.
+  with it is covered on the sheet, in Reports and in pictures until you press *Show* in a view. The desktop app can keep
+  a secret on your device, encrypted, for the documents that you let use it. Settings has a new section, *Secrets*, with
+  the list, and you choose whether your computer opens it or a master password. *Make this a secret…* on an Input takes
+  a key out of a document that has it. A document can also take its secrets from your project's `.env` file, and
+  `bineye-cli run` takes them from such a file or from environment variables. The new example *Webhook signature* checks
+  a message with one, and the guide *Secrets* says how it works.
+- The desktop app: a click on the document's name, beside the toolbar's buttons, shows where its file is, with
+  *Copy path* and *Show in folder*.
 
 ### Changed
 
@@ -55,6 +59,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - The desktop app: a save in a folder where files can be made but not deleted finishes for a new file too, and says
   so when a temporary file is left beside it.
 - BitsMixer: opening a document that is damaged says what is wrong with it, not only that it didn't work.
+- The desktop app: what you removed from a BitsMixer document stayed in its file, unseen, until you used *Save as…*.
+  Now a Save writes the file anew once too much has gathered in it, or when you make an Input's value a secret.
 - Agents: the layout they make leaves enough room under a node with a wired output that is otherwise hidden, such as
   Decode image's.
 - BitsMixer: a text that isn't hex, typed in a node's bytes field and clicked again, was lost when you then chose *TEXT*.

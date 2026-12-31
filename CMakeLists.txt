@@ -354,6 +354,34 @@ if(BINEYE_ENGINE)
   # linked privately, as the engine's entry point is
   target_link_libraries(BinEye PRIVATE bineye_json_check)
 
+  # The secrets on this device (src-bin/secrets, HOST.md): C++17 like the app, but for what they are
+  # encrypted with, on the engine's OpenSSL
+  find_package(OpenSSL REQUIRED)
+  add_library(bineye_secret_crypto STATIC src-bin/secrets/SecretCrypto.cpp)
+  target_compile_features(bineye_secret_crypto PRIVATE cxx_std_20)
+  set_target_properties(bineye_secret_crypto PROPERTIES CXX_EXTENSIONS OFF)
+  target_compile_options(bineye_secret_crypto PRIVATE ${BM_COMPILE_OPTIONS})
+  target_link_libraries(bineye_secret_crypto PRIVATE bineye_shared OpenSSL::Crypto)
+  set(BINEYE_SECRETS_SOURCES
+    src-bin/secrets/DeviceSecrets.cpp
+    src-bin/secrets/JsonText.cpp
+    src-bin/secrets/SecretsFile.cpp
+  )
+  if(WIN32)
+    list(APPEND BINEYE_SECRETS_SOURCES src-bin/secrets/SystemKeyWin.cpp)
+    set(BINEYE_SECRETS_LIBRARIES bineye_secret_crypto crypt32)
+  elseif(APPLE)
+    list(APPEND BINEYE_SECRETS_SOURCES src-bin/secrets/SystemKeyMac.cpp)
+    set(BINEYE_SECRETS_LIBRARIES bineye_secret_crypto "-framework Security" "-framework CoreFoundation")
+  else()
+    list(APPEND BINEYE_SECRETS_SOURCES src-bin/secrets/SystemKeyLinux.cpp)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0 gio-unix-2.0)
+    set(BINEYE_SECRETS_LIBRARIES bineye_secret_crypto PkgConfig::GIO)
+  endif()
+  target_sources(BinEye PRIVATE ${BINEYE_SECRETS_SOURCES})
+  target_link_libraries(BinEye PRIVATE ${BINEYE_SECRETS_LIBRARIES})
+
   # The self-test page (BinEye --bm-selftest): the client, the script and what they import as ES
   # modules, built by Node's type stripping into the build folder and embedded; never in dist/, so
   # never on the web. The script lists the files, and one that changes configures again: it may
@@ -560,6 +588,22 @@ if(BM_LIBRARY_TEST_HOOKS)
   if(TARGET bm-library-tests)
     target_compile_definitions(bm-library-tests PRIVATE BM_LIBRARY_TEST_HOOKS)
   endif()
+endif()
+
+# The secrets on this device: the file against ones written outside BinEye, the requests, and with
+# arguments several windows and the computer's own system. Built only when asked for
+# (`--target device-secrets-tests`), never shipped
+if(BINEYE_ENGINE)
+  add_executable(device-secrets-tests EXCLUDE_FROM_ALL
+    src-bin/secrets/tests/device_secrets_tests.cpp
+    ${BINEYE_SECRETS_SOURCES}
+    src-bin/infrastructure/AtomicFile.cpp
+    src-bin/infrastructure/FileLock.cpp
+    src-bin/infrastructure/InstallKind.cpp
+  )
+  target_link_libraries(device-secrets-tests PRIVATE ${BINEYE_SECRETS_LIBRARIES})
+  target_compile_definitions(device-secrets-tests PRIVATE
+    DEVICE_SECRETS_FILES="${CMAKE_SOURCE_DIR}/src-bin/secrets/tests/files")
 endif()
 
 # A document's file open for writing has one writer: Windows' sharing mode, POSIX's

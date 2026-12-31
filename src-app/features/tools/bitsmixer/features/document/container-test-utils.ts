@@ -20,8 +20,9 @@ export const host = { desktop: false };
  * One call of what a document is opened and saved with, the engine's, the host's and the storage's,
  * can fail: the `at`th from `made` on
  */
-export const calls = { made: 0, at: 0 };
+export const calls = { made: 0, at: 0, seen: (): void => undefined };
 export function mayFail(): void {
+  calls.seen();
   if (++calls.made === calls.at) throw new Error('this one fails');
 }
 
@@ -69,6 +70,9 @@ const CHECK_STEP = 2000;
 export const compaction: { during: ((watch?: BmDocCompactWatch) => unknown) | null } = {
   during: null,
 };
+
+/** What a file has in it that nothing uses, and its size */
+export const waste = { bytes: 0, of: 1_000_000 };
 
 interface SaveSpec {
   manifest: string;
@@ -201,7 +205,11 @@ export function documentsOver(files: {
         return { at, crc: at, ...(at === size && { damaged }) };
       },
       docInfo: (doc: string) =>
-        Promise.resolve({ entries: infoOf(containerOf(contentOf(doc)).entries) }),
+        Promise.resolve({
+          entries: infoOf(containerOf(contentOf(doc)).entries),
+          fileSize: waste.of,
+          dead: waste.bytes,
+        }),
       docClose: (doc: string, _letGo = false) => {
         containers.delete(doc);
         return Promise.resolve();

@@ -232,6 +232,19 @@ also write at the same moment in it; two VS Code windows do in `settings-sync.te
     system's folder dialog, the host's `showFolderDialog`) and a × to remove one. Both servers read
     them at each path they're asked for (src-shared/cpp/headless/folders.cpp).
   - All are keys of the storage file ([Other persisted data](formats/OTHER_PERSISTED_DATA.md)).
+- **Secrets** (the desktop app only: `register-secrets.ts` adds the section when the window has `bmDeviceSecrets`;
+  `features/settings/secrets-section.tsx`):
+  - The names of the secrets kept on this device and when each was changed, with *Add…*, *Change the value…* and *Delete…*.
+    No value ever comes to this page: the host's `list` has none.
+  - *How they are protected*, *This computer* or *Master password* (`SettingOptions`, a choice whose options each have a
+    line of words). *This computer* is off when the system can't keep a key, and says why. With a password there are
+    *Change the password…* and *Lock now*. Another password, and *This computer* in its place, need the current one, also
+    while the window is unlocked: the host refuses them without it.
+  - Secrets that can't be opened stay in the list by name. Above it are the reason, *Try again* and *Start an empty
+    list…*, which keeps the old file. The file of a newer version has only *Try again*.
+  - The page's side of the store is `features/secrets/`: `device-store.ts` has the list and tells the open document of a
+    change, `device-dialogs.ts` has the questions. The Secret nodes use both. The list is read again when the window
+    gets the focus, for another window's change. A wait for the system's own question can be given up.
 - **Opening it:** the gear at the bottom of the sidebar (web, PWA, desktop) opens General, and is
   selected while the settings show; code opens a section with `useOpenSettings()(sectionId)`.
 

@@ -13,7 +13,9 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace bineye::bitsmixer::host {
 
@@ -101,6 +103,17 @@ public:
     bool rememberSecretsFile(const std::string& doc, const std::string& docPath,
                              const std::string& dialogPath);
     std::string secretsFolder(const std::string& doc, const std::string& docPath);
+    // The secrets on this device that a document may use, by their ids; nothing for a document the
+    // user didn't choose. Any thread
+    std::optional<std::vector<std::string>> deviceSecrets(const std::string& doc,
+                                                          const std::string& docPath);
+    bool allowDeviceSecret(const std::string& doc, const std::string& docPath,
+                           const std::string& id, bool isAllowed);
+    // Who knows the ids that the secrets' names have now, for `savePrune`: nothing when it can't
+    // tell
+    using SecretIdsFn =
+        std::function<std::optional<std::vector<std::string>>(const std::vector<std::string>&)>;
+    void setSecretIds(SecretIdsFn idsOf);
     // Opens an approved file for the engine: { ok, file, size } or an error
     std::string openFile(const std::string& utf8Path);
     // The path of a file the host has open for the engine, by its id there; empty for none

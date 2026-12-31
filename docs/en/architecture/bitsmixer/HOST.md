@@ -20,6 +20,11 @@ src-bin/bitsmixer/
   Links.*           paths: refused kinds, network paths, real paths; the approvals file
   WorkCopies.*      the working copies' names by owner (the id and the file), old names moved
   Library.*         the chain library: its files, the lock, the revision check, Removed
+src-bin/secrets/     the secrets kept on this device (below, "Secrets on this device")
+  DeviceSecrets.*   what the page asks, the key in memory, several windows
+  SecretsFile.*     the file's text (../formats/DEVICE_SECRETS.md); JsonText.* reads it
+  SystemKey*        the key with Windows, macOS or the Linux desktop
+  SecretCrypto.*    AES-GCM, Argon2id and HKDF, and memory that is wiped
 src-bin/infrastructure/
   AtomicFile.*      a file written whole (a temp file renamed over it): every file the host writes whole
   Bindings.*        the page's bindings and events
@@ -139,13 +144,13 @@ path only for what the user chose; the host checks every one.
 | `op` | What |
 | --- | --- |
 | `page` | a page starts: what the page before it held goes (below, "A page's start") |
-| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. A file that is open already keeps its id, unless its path has another file by now: that one is opened, and the one before stays open under its id until it's closed. The file of a document open for writing may be saved into with no dialog. With `create` and `target: "save"`, a save into a path the save dialog returned: a staging file beside it (`staged`; `replaces` says whether a file has the name already) or, where none may be made beside it, the new file itself (`created`), finished by `saveCommit` or `saveAbort` (below, "A save over a file"). With `create` alone, the path itself, emptied and written in place (an exported chain); `close` with `discard` then removes a file that wasn't there before. `valueWrite` and `fileWrite` take only such a file. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened |
+| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. A file that is open already keeps its id, unless its path has another file by now: that one is opened, and the one before stays open under its id until it's closed. The file of a document open for writing may be saved into with no dialog. With `create` and `target: "save"`, a save into a path the save dialog returned: a staging file beside it (`staged`; `replaces` says whether a file has the name already) or, where none may be made beside it, the new file itself (`created`), finished by `saveCommit` or `saveAbort` (below, "A save over a file"). With `create` alone, the path itself, emptied and written in place (an exported chain); `close` with `discard` then removes a file that wasn't there before. `valueWrite` and `fileWrite` take only such a file. With `target: "save"` and `own`, the id of the document's file that is open here: a staging file for that file itself (below, "The document's own file, replaced"), or `cannot-replace`. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened |
 | `take` | a file the page has the bytes of and no path for (dropped, pasted: "Files without a path" below), in pieces of at most 3 MiB, `data` in base64: the first without an `id`, whose reply has the one to send the next under; the last (`last`) is answered with the file open for the engine to read, as a picked one is. `drop` gives it up, and so does a page's start |
 | `sameFile` | whether a `path` the user chose is the file the host has open as `file`, by the file's identity, so another spelling or a link is the same file: *Save As* onto the document's own file is a Save. `at` tells a *Save* what the path has now: `same`, `other`, `missing` (its folder is there, on the file's disk, without it) or `unknown` (a drive or a share that's gone). `stamp`: the size, time and identity of the file that is there, held by another program or not |
 | `secretsFile`, `secretsRead`, `secretsForget` | the document's `.env` file: its name and path, its bytes (on a thread of its own), or given up |
 | `saveFolderEntries`, `saveFolderOpen` | the entries in the folder bound to this owner and node, or a staged save of a checked plain name inside it. The page supplies the entry name and whether replacement was confirmed. |
 | `saveCommit`, `saveAbort` | a staged save (`file`), its Save to file node's or its dialog's: put in the chosen file's place, or removed |
-| `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
+| `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. `work` with `own`, the id of the working copy that is open: a staging file that takes its place, as `open` with `own` gives one. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
 | `base`, `head`, `close`, `stat` | the session's file, from the note of that file's working copy (`docPath`); its first bytes (the app's Open), or with `whole` all of a file the user picked, up to 64 MiB in base64 (a Words document to link to); closing an engine file; a link's size and time |
 | `resolve` | a link's candidates (relative, absolute, same name), DOCUMENT.md's order and rules; answers its state, and its file id when ready. With `read` it answers the bytes instead, up to 64 MiB in base64, and opens nothing for the engine (a Number's Words document). A link not approved is never touched |
 | `allow`, `linkCreated` | an approval (a network path for the session only); a link the user just made, approved with its real path |
@@ -179,6 +184,57 @@ for the engine is, so a program that has it open for writing doesn't matter; one
 about 0.1 s, as an editor that saves replaces it. The page asks when the document opens, when the window gets the focus
 and when a Secret gets a name that is new: nothing watches the file. The page takes it apart
 (`src-shared/typescript/utils/dotenv.ts`) and keeps the names that the document has.
+
+### Secrets on this device
+
+`bmDeviceSecrets(request)`: the secrets that the user keeps on this computer, one encrypted file for all documents
+([the format](../formats/DEVICE_SECRETS.md)). The requests and the answers are typed in
+`src-shared/typescript/tools/bitsmixer/device-secrets.ts`; a refusal is `{ error }` and never in words.
+
+| `op` | What |
+| --- | --- |
+| `list` | the secrets' names, ids and times, never a value; the state; whether this system can keep a key, or why not. Asks the user nothing |
+| `read` | for a document (`doc`, `docPath`): the ids it may use, and with the store open their values by name |
+| `allow`, `leave` | the document may use a secret, or not any more |
+| `keep`, `delete` | a new secret or a new value for one (`replaces`), or one gone. The first `keep` makes the file |
+| `unlock`, `lock` | the store opened with the master password, or with the system asked again; the key gone from memory |
+| `protect` | the key with the system or from a master password, or from another one: a new key, and everything written again. A store with a master password wants it for that (`current`), also while it's open: the key in memory isn't enough |
+| `startEmpty` | the file put aside under another name |
+| `giveUp` | ends the wait for the system's question |
+
+- **A document gets only what it was allowed.** The owner check is the one of the document's other choices on this device, and
+  the ids are in their map ([DOCUMENT.md](DOCUMENT.md), "Security"): a file with the right id at another path starts with none.
+  `read` is the one request with a value in its answer. An agent's server and `bineye-cli` have no such binding.
+- **The states** are `none` (no file yet), `ready`, `locked`, `noSystem` (the key is with a system that isn't here now),
+  `keyLost`, `damaged` and `newer`. In the last three nothing writes the file.
+- **When the user is asked.** Opening a document asks nothing as long as its keyring is open: a locked one is said to be `locked`,
+  and only a request that comes from a press (`isAsked`, `unlock`, and every change) lets the system put its question up.
+  A sandbox's portal can't tell beforehand if it will ask, so there the first reading may bring the question up,
+  once in a run. A document with no allowed secret never has the key asked for.
+- **On threads of their own.** A request may wait for as long as the user looks at the system's question, and a password's key takes
+  60 to 150 ms (measured on an M4 and in a virtual machine). The requests that need the key go one after another. A reading nobody pressed for waits 3 s behind a
+  question and is `locked` then. `giveUp` and the window's end stop the wait; the key is taken whole or not at all.
+- **The systems:**
+  - Windows (DPAPI) never asks.
+  - macOS: the host uses `/usr/bin/security`, with the key on its standard input. An item that BinEye made itself would belong to
+    that build of BinEye, and macOS would ask for the keychain's password after each update. Started over SSH, BinEye can't use the
+    keychain (`overSsh`).
+  - Linux: the Secret Service over D-Bus, without libsecret. A desktop where the user has no keyring yet says
+    `noKeyring`: one is never made. A snap and a Flatpak use the Secret portal. KDE's answers
+    a cancelled question with new bytes each time, so there the store says `keyLost` until it's asked again.
+- **A new key is read back** from the system and compared before a file is written with it: one that says it kept the key and
+  didn't would cost every secret at the next start. If it isn't there the file stays as it was, and the answer is `noSystem`
+  (`locked` from a portal, where it's what a cancelled question on KDE gives).
+- **Several windows** are several processes, each with the key in its own memory. The file is read again for each
+  request, and changed under `secrets.lock`. A window whose key was changed by another one is `locked` for a
+  password, and asks the system for the new key by itself otherwise.
+- **What it protects from:** somebody with a copy of the file, a backup or another account on the computer. A program that runs as
+  the same user can ask the system for the key as BinEye does; with a master password it can't, until it's typed.
+- **In memory** the host wipes the key, the values and the password after their use. The page gets the values as text,
+  which JavaScript can't wipe, and the web view keeps its own copies of the messages for as long as it likes.
+
+`device-secrets-tests` (`src-bin/secrets/tests/`, built with `--target device-secrets-tests`) holds the format, the requests and the
+rules against a made-up system; `--system <folder>` tries this computer's own, with its own items alone.
 
 **Files without a path.** No webview tells the page where a dropped or a pasted file is, only its bytes. The
 host may know, and the page asks it with `__bmGivenFiles(from)`, answered
@@ -257,6 +313,20 @@ would lose the permissions given to it alone.
 - The copy runs on a thread of its own, without the registry's lock. A page's start leaves it alone,
   and the app's close waits for its end: the staged file is the only whole one until then.
 
+**The document's own file, replaced** (`own`; `AtomicFile::swapStaged`). A Save that writes the file anew has the
+old one open meanwhile, and that one would be lost with a replacement that has steps in between. So it takes its
+place in one: `rename` on POSIX, and on Windows a rename with POSIX semantics (`FileRenameInfoEx`), which works
+while BinEye has the file open. `ReplaceFile` moves the old file to `<name>~RF<…>.TMP` first: ended there, no
+file has the name (44 of 500 tries). What belongs to the file is given to the new one before, and if any of it can't be, the
+file isn't replaced: its owner, access list, attributes, streams up to 1 MiB each and creation time.
+
+- `open` and `work` ask first whether it can be done, before the page fills the staging file (`canSwap`), and
+  `saveCommit` checks again that the path still has the file that was open. Any no is `cannot-replace`, with the
+  file as it was and nothing beside it. The bytes are never copied into the file, as a stopped copy would be the
+  only one: the page appends instead.
+- The old file stays open under its id until the page closes it. The page opens the new one by its path.
+- What an ended BinEye left beside a document goes when the document is opened for writing.
+
 **What a refused save answers**, each code with words of its own in the app
 (`tools.bitsmixer.document.failed`):
 
@@ -270,6 +340,7 @@ would lose the permissions given to it alone.
 | `save-destination` | the finished data couldn't be put into the file, which is as it was |
 | `save-stage-kept` | the chosen file is missing, or holds part of the data; the staged file is the only whole one: `values.path` |
 | `save-left` | `saveAbort` couldn't remove the unfinished file |
+| `cannot-replace` | the document's own file, or its working copy, can't be replaced. No words: the page saves in the other way |
 | `save-choice`, `save-destinations-unreadable` | the nodes' chosen files couldn't be recorded (a forgotten one or a Save As's copies too), or read |
 
 An error with `values.left` names an unfinished file that couldn't be removed, and the message says
@@ -298,7 +369,8 @@ bindings for nodes absent from its manifest.
 The same map holds the monitor sidebar's pins (DOCUMENT.md, "The per-device map"): the
 docFile ops `savePins` (`{ doc, docPath, sheet }`, answered `{ pins }`) and `saveSetPins` (with
 `pins`, the monitors' ids in the tabs' order) read and write a sheet's entry under the same owner, and
-`savePrune` takes an optional `pins` (each sheet's monitor ids) to prune the pins too. Both ops take
+`savePrune` takes an optional `pins` (each sheet's monitor ids) to prune the pins too, and an optional `secrets`
+(the names of the document's Secrets) for those on this device that it may use. The two pins ops take
 `place: "window"` for the pins of the sidebar's own window, kept under `window-pins:<sheet>` by the same
 rules. A pins key of either kind is never a destination: `get`, `choose`, `adopt`, `forget` and the
 offer ignore it.
@@ -362,8 +434,8 @@ engine ended about 7 ms after the host's kill.
 
 **`__bmReveal({ path, doc?, docPath?, folder? })`**: *Show in folder*. The host asks its
 own `known` (above) first, and refuses any other path (`not-approved`): a page can't make it open
-the file manager anywhere it names. The menu on the document's name in the file row asks it in both
-tools (`ui/file-toolbar/document-name.tsx`); Words' document reopened at launch was picked in an
+the file manager anywhere it names. The document's name in the file row asks it in both tools, from
+its popover and its menu (`ui/file-toolbar/document-name.tsx`); Words' document reopened at launch was picked in an
 earlier session, so the app's own documents are known by their extension. Then, on the UI thread, the platform's file manager opens the
 file's folder with the file selected (`revealInFileManager`, in each platform's route file, as
 they're the files built one per platform):
@@ -423,6 +495,7 @@ the two always match.
   - 10: `__bmDocFile`'s `resolve` with `read`, and `head` with `whole`.
   - 11: `docCheck`.
   - 12: `bmChooseSecretsFile`, and `__bmDocFile`'s `secretsFile`, `secretsRead` and `secretsForget`.
+  - 13: `bmDeviceSecrets`, and `savePrune`'s `secrets`.
 
 Proven: the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the

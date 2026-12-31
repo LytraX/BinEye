@@ -25,6 +25,7 @@
 //                         which WebKitGTK keeps from the page. macOS: those of the "drop" or on the
 //                         "clipboard", which the page has the bytes of. Windows: those the page
 //                         posted with chrome.webview.postMessageWithAdditionalObjects just before
+//   bmDeviceSecrets(req)  the secrets on this device (src-bin/secrets/DeviceSecrets.h)
 //   __bmSharedInit()      E only: posts the SharedBuffer to the page
 //   __bmTest(op)          the self-test only (BinEye --bm-selftest)
 // Events come as window.__bineyeBm.onEvent({ event: "engine" | "status", ... }).
@@ -60,7 +61,8 @@ constexpr const char* kScheme = "bineye-bm";
 // - 11: `docCheck`.
 // - 12: a document's `.env` file: bmChooseSecretsFile, and __bmDocFile's `secretsFile`,
 //   `secretsRead` and `secretsForget`.
-constexpr int kBindingsVersion = 12;
+// - 13: bmDeviceSecrets, and `savePrune`'s `secrets`.
+constexpr int kBindingsVersion = 13;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a

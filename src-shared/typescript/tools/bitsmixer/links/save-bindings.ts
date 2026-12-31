@@ -11,8 +11,10 @@
  *   (`pinEntry`, domain/pin-entry.ts), so every host keeps it as it keeps an id: a Report's mode, and the lock on the
  *   view shown.
  * - **The document's `.env` file:** keyed `secrets:file`, on the desktop alone.
- * Save As copies every entry to the new owner, whose own pins and `.env` file go first; an open
- * prunes the entries of nodes, sheets and monitors the document doesn't have.
+ * - **The secrets on this device that it may use:** keyed `secrets:device`, on the desktop alone;
+ *   their ids as the pins' are.
+ * Save As copies every entry to the new owner, whose own pins, `.env` file and secrets go first; an
+ * open prunes the entries of nodes, sheets and monitors the document doesn't have.
  */
 import { isPinsValue, pinEntry, pinsFromValue } from '../../../domain/pin-entry';
 

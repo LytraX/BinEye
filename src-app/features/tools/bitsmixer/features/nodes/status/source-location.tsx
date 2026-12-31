@@ -7,9 +7,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranslationKey } from '@i18n';
-import { useClipboardRefusal } from '@ui/clipboard';
-import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
-import { HoverHint } from '@ui/controls/hint-tooltip';
+import { FileLocation } from '@ui/file-location/file-location';
 import { revealPath, type RevealFailure } from '@/bitsmixer/features/document/reveal';
 import { allowPath } from '@/bitsmixer/features/document/origin';
 import { parentDir } from '@/bitsmixer/features/document/links';
@@ -28,8 +26,6 @@ type Tt = (key: TranslationKey, v?: Record<string, unknown>) => string;
 /** Where the file lives: its path (selectable) or name, its size and time, Copy path, Show in folder */
 export function LocationBlock({ location }: { location: SourceLocation }) {
   const { t } = useTranslation();
-  const copy = useCopyText();
-  const refused = useClipboardRefusal(s => s.text);
   const tt = t as unknown as Tt;
   const [failure, setFailure] = useState<RevealFailure | null>(null);
   const [revealing, setRevealing] = useState(false);
@@ -66,47 +62,20 @@ export function LocationBlock({ location }: { location: SourceLocation }) {
   ].filter(Boolean);
   return (
     <div className={styles.location} data-bm-source-location>
-      {path ? (
-        <div className={styles.locationPath} data-bm-source-path>
-          {path}
-        </div>
-      ) : (
-        <div className={styles.locationName}>{location.name}</div>
-      )}
-      {facts.length > 0 && <div className={styles.locationFacts}>{facts.join(' · ')}</div>}
-      {location.browser && (
-        <div className={styles.locationFacts} data-bm-source-browser>
-          {t(`tools.bitsmixer.sources.location.${folder ? 'browserFolder' : 'browser'}`)}
-        </div>
-      )}
-      {(path || location.canReveal) && (
-        <div className={styles.locationActions}>
-          {path && (
-            <button
-              type="button"
-              className={styles.action}
-              data-bm-source-action="copyPath"
-              aria-disabled={refused || undefined}
-              aria-description={refused ? t('ui.clipboard.refused') : undefined}
-              onClick={refused ? undefined : event => copy(event.currentTarget, path)}
-            >
-              <CopyIndicator>{t('tools.bitsmixer.sources.location.copyPath')}</CopyIndicator>
-              {refused && <HoverHint kind="state" hint={() => t('ui.clipboard.refused')} />}
-            </button>
-          )}
-          {location.canReveal && path && (
-            <button
-              type="button"
-              className={styles.action}
-              data-bm-source-action={folder ? 'openFolder' : 'showInFolder'}
-              disabled={revealing}
-              onClick={() => reveal(false)}
-            >
-              {t(`tools.bitsmixer.sources.location.${folder ? 'openFolder' : 'showInFolder'}`)}
-            </button>
-          )}
-        </div>
-      )}
+      <FileLocation
+        name={location.name}
+        path={path}
+        folder={folder}
+        onReveal={location.canReveal ? () => reveal(false) : undefined}
+        revealing={revealing}
+      >
+        {facts.length > 0 && <div className={styles.locationFacts}>{facts.join(' · ')}</div>}
+        {location.browser && (
+          <div className={styles.locationFacts} data-bm-source-browser>
+            {t(`tools.bitsmixer.sources.location.${folder ? 'browserFolder' : 'browser'}`)}
+          </div>
+        )}
+      </FileLocation>
       {failure?.kind === 'refused' && path && (
         <div data-bm-source-reveal-ask>
           <Answer

@@ -29,7 +29,10 @@ import { useEditorPlace } from '@/bitsmixer/features/input-editor/editor-place';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { useInputFile } from '@/bitsmixer/features/input-editor/use-input-file';
 import { editInNode } from '@/bitsmixer/features/sidebar/edit-input';
+import { canBeSecret, makeSecret } from '@/bitsmixer/features/secrets/make-secret';
+import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import {
   FILE_OUT,
   type InputNode as InputNodeModel,
@@ -156,6 +159,19 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
     []
   );
 
+  // A chain's definition has no secrets (UI.md, "The Secret node")
+  const canBe = useSourceStore(s => canBeSecret(s.sources[node.source]));
+  const isInChain = useOpenChain(s => s.levels.length > 0);
+  const menuItems =
+    canBe && !isInChain
+      ? [
+          {
+            label: t('tools.bitsmixer.nodes.secret.make.open'),
+            onAction: () => void makeSecret(node),
+          },
+        ]
+      : undefined;
+
   const { load } = file;
   useEffect(() => {
     inputDrops.set(node.id, load);
@@ -170,6 +186,7 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
       {...inputHeader(node)}
       width={shownWidth}
       sourceId={node.source}
+      menuItems={menuItems}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
     >

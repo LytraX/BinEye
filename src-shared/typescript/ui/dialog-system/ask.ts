@@ -29,9 +29,10 @@ export interface AskConfig<T> {
   aside?: ReactNode;
   /**
    * The main button's work, done before the dialog closes. It must not reject: it reports its own
-   * failure (the dialog would otherwise never answer)
+   * failure (the dialog would otherwise never answer). With `false` the dialog stays, to be
+   * answered again
    */
-  running?: (signal: AbortSignal) => Promise<void>;
+  running?: (signal: AbortSignal) => Promise<void> | Promise<false | undefined>;
   /** The work starts as the dialog opens, the main button showing it runs */
   runAtOnce?: boolean;
 }
@@ -61,9 +62,9 @@ export function ask<T>(config: AskConfig<T>): Promise<T | null> {
     };
     const confirm = (value: T) => {
       if (!config.running) return answer(value);
-      return config
-        .running(controller.signal)
-        .then(() => answer(controller.signal.aborted ? null : value));
+      return config.running(controller.signal).then(done => {
+        if (done !== false) answer(controller.signal.aborted ? null : value);
+      });
     };
     const main = config.equal ? undefined : config.buttons[0];
     const others = config.equal ? config.buttons : config.buttons.slice(1);

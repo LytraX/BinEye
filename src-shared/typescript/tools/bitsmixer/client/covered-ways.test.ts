@@ -164,6 +164,23 @@ const HOST: Record<string, string> = {
   sha256: 'a digest of the bytes that come with it',
 };
 
+const NOW = 'the store’s state and who keeps its key';
+
+/** The secrets kept on this device, which only the app's own page can ask for */
+const DEVICE_SECRETS: Record<string, string> = {
+  read: 'the values that the user allowed this document, for the page to put in its graph',
+  list: 'names, ids and times',
+  keep: 'the id of what comes with it',
+  allow: NOW,
+  leave: NOW,
+  delete: NOW,
+  unlock: NOW,
+  lock: NOW,
+  protect: NOW,
+  startEmpty: NOW,
+  giveUp: NOW,
+};
+
 const ENGINE = 'src-shared/cpp/bitsmixer';
 
 test('every command of the engine is known', () => {
@@ -200,6 +217,16 @@ test('every method of the page’s client is known', () => {
 test('every function the program gives its script is known', () => {
   const functions = found(read('src-shared/cpp/headless/script_host.cpp'), /\badd\("(\w+)"/g);
   expect(functions).toEqual(Object.keys(HOST).sort());
+});
+
+test('every request to the secrets on this device is known', () => {
+  const source = read('src-bin/secrets/DeviceSecrets.cpp');
+  expect(found(source, /\bop == "(\w+)"/g)).toEqual(Object.keys(DEVICE_SECRETS).sort());
+  // The one place where a value goes into an answer
+  expect([...source.matchAll(/putText\(reply, view\(/g)]).toHaveLength(1);
+  // An agent's server and the command line have no way to it
+  const programs = ['src-shared/cpp/headless/script_host.cpp', 'src-bin/agents/McpMain.cpp'];
+  for (const file of programs) expect(read(file)).not.toMatch(/DeviceSecrets/);
 });
 
 test('a server for an agent shows no secret and reads no variable', () => {

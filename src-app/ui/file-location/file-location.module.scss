@@ -1,0 +1,46 @@
+.path,
+.name {
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--menu-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.path {
+  user-select: text;
+  cursor: text;
+}
+
+// The buttons' words start on the path's edge
+.actions {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 0 -4px;
+}
+
+.action {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--joy-palette-primary-plainColor);
+  font: inherit;
+  font-size: 12px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--menu-bg-hover);
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    color: var(--joy-palette-text-tertiary);
+    cursor: default;
+
+    &:hover {
+      background-color: transparent;
+    }
+  }
+}

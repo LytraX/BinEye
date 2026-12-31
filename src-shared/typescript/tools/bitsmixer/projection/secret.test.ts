@@ -1,7 +1,7 @@
 import { bytesToHex } from '../../../utils/hex';
 import { createManifest, parseManifest, serializeManifest } from '../../../format/bitsmixer';
 import { sheetFromDoc, sheetToDoc } from '../edit/manifest-glue';
-import { newSecretName, secretBytes, secretInput } from './secret';
+import { newSecretName, secretBytes, secretInput, secretNameFrom } from './secret';
 import type { BmUiNode } from './sheet';
 
 const read = (...args: Parameters<typeof secretBytes>) => {
@@ -76,4 +76,21 @@ it('a new Secret gets a name that no other has', () => {
   const secret = (name: string) => ({ kind: 'secret', name }) as BmUiNode;
   expect(newSecretName([])).toBe('SECRET');
   expect(newSecretName([secret('SECRET'), secret('SECRET_3')])).toBe('SECRET_2');
+});
+
+it.each([
+  ['API key', 'API_KEY'],
+  ['Clé d’accès (2)', 'CLE_D_ACCES_2'],
+  ['apiKey', 'apiKey'],
+  ['2nd key', '_2ND_KEY'],
+  ['κλειδί', 'SECRET'],
+  ['', 'SECRET'],
+  ['a b'.repeat(40), `A_B${'A_B'.repeat(40)}`.slice(0, 64)],
+])('a node named “%s” becomes the secret %s', (from, name) => {
+  const free = secretNameFrom(from, () => false);
+  expect(free).toBe(name);
+  const second = secretNameFrom(from, taken => taken === name);
+  expect(second).toBe(`${name.slice(0, 62)}_2`);
+  for (const made of [free, second])
+    expect(parsedWith({ name: made, form: 'text' }).success).toBe(true);
 });

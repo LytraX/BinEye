@@ -51,6 +51,16 @@ bool fillStaged(const StagingFile& temp, std::string_view bytes, std::error_code
 enum class ReplaceResult { replaced, locked, accessDenied, unsupported, kept, failed };
 ReplaceResult replaceStaged(const StagingFile& temp, const std::filesystem::path& target,
                             std::string* error);
+// The staged file takes the place of a file that this process may have open itself, in one step of
+// the system: killed at any moment, either the old file or the new one has the name, whole. Windows'
+// ReplaceFile, which `replaceStaged` uses, moves the old one away first. The target keeps all that
+// belongs to it, or stays as it was with any answer but `replaced`; no file of that name:
+// `unsupported`
+ReplaceResult swapStaged(const StagingFile& temp, const std::filesystem::path& target,
+                         std::string* error);
+// Whether `swapStaged` could do that now, asked before the staged file is filled
+ReplaceResult canSwap(const StagingFile& temp, const std::filesystem::path& target,
+                      std::string* error);
 // The way when a replacement is refused, as it needs more rights than writing: the staged file's
 // bytes, written over the target's, or into a new file where there is none. `opened` runs once the
 // target is open and nobody else can write it. The staged file is renamed first, in `temp` too, to
@@ -88,6 +98,8 @@ void setStagingDenied(bool denied);
 // reason in `error` when it's given, when nothing was replaced.
 bool write(const std::filesystem::path& target, std::string_view bytes,
            std::string* error = nullptr, const std::function<void()>& beforeReplace = {});
+// The same, and on POSIX no other user may read the file
+bool writePrivate(const std::filesystem::path& target, std::string_view bytes);
 
 // A name a write's temp file has
 bool isTemp(std::string_view name);

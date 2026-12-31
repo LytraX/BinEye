@@ -293,29 +293,9 @@
   border-top: 1px solid var(--menu-border);
 }
 
-.locationPath,
-.locationName {
-  font-family: monospace;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--menu-text-primary);
-  overflow-wrap: anywhere;
-}
-
-.locationPath {
-  user-select: text;
-  cursor: text;
-}
-
 .locationFacts {
   font-size: 12px;
   color: var(--joy-palette-text-tertiary);
-}
-
-.locationActions {
-  display: flex;
-  gap: 6px;
-  margin: 2px 0 0 -4px;
 }
 
 .locationFailure {

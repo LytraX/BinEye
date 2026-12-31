@@ -44,8 +44,10 @@ stored in a scrambled form. That isn't encryption: whoever opens the document in
 ## Save a copy without what you removed
 
 In the desktop app, **Save** adds the new state of a BitsMixer document at the end of its file. That's quick, also with
-large files in it, but what earlier saves wrote is still there. BinEye shows only the last state; another program
-can read the earlier ones.
+large files in it, but what earlier saves wrote can still be there. BinEye shows only the last state; another program
+can read the earlier ones. When more than a quarter of a larger file is no longer used, Save writes the file anew
+without it. It also does after **Make this a secret…** ([Secrets](/help/en/guides/bitsmixer/secrets)). For anything
+else you removed, save a copy:
 
 1. Take out what the copy shouldn't have.
 2. Press the arrow beside **Save**, choose **Save As**, and give it a new name.

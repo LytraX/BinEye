@@ -16,8 +16,13 @@ export function saveNodeIds(manifest: ManifestDoc): string[] {
   );
 }
 
-export const hasSecrets = (manifest: ManifestDoc): boolean =>
-  manifest.sheets.some(sheet => sheet.nodes.some(n => n.type === 'secret'));
+export const secretNamesOf = (manifest: ManifestDoc): string[] => [
+  ...new Set(
+    manifest.sheets.flatMap(sheet =>
+      sheet.nodes.flatMap(n => (n.type === 'secret' ? String(n.name) : []))
+    )
+  ),
+];
 
 /**
  * Each sheet's monitors the sidebar can show (Save to file isn't one), in every form a pin of one is

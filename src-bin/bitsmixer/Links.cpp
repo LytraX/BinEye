@@ -488,6 +488,11 @@ bool isPinsValue(const std::string& value) {
     return !ids.empty() && std::all_of(ids.begin(), ids.end(), isPinId);
 }
 
+// Whether a key's value is a list of ids: never a path, and no node's destination
+bool isListKey(const std::string& key) {
+    return isPinsKey(key) || key == kDeviceSecretsKey;
+}
+
 std::string pinsValue(const std::vector<std::string>& ids) {
     std::string value;
     std::set<std::string> seen;
@@ -561,7 +566,7 @@ void SaveDestinations::load() {
                     break;
                 }
                 const std::string value = json_object_get_string(path);
-                if (isPinsKey(node) ? isPinsValue(value)
+                if (isListKey(node) ? isPinsValue(value)
                                     : classify(value).kind != PathKind::Refused)
                     entries_[owner][node] = value;
             }
@@ -606,7 +611,7 @@ void SaveDestinations::save() {
 
 bool SaveDestinations::choose(const std::string& owner, const std::string& node,
                               const std::string& dialogPath) {
-    if (!isOwnerKey(owner) || node.empty() || isPinsKey(node) ||
+    if (!isOwnerKey(owner) || node.empty() || isListKey(node) ||
         classify(dialogPath).kind == PathKind::Refused)
         return false;
     std::lock_guard<std::mutex> l(mu_);
@@ -618,8 +623,8 @@ bool SaveDestinations::choose(const std::string& owner, const std::string& node,
 }
 
 std::string SaveDestinations::get(const std::string& owner, const std::string& node) {
-    // A sheet's pins share the map: never a node's destination
-    if (isPinsKey(node)) return {};
+    // The lists share the map: never a node's destination
+    if (isListKey(node)) return {};
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
@@ -636,13 +641,13 @@ bool SaveDestinations::holds(const std::string& owner, const std::string& path, 
     const auto doc = entries_.find(owner);
     if (doc == entries_.end()) return false;
     return std::any_of(doc->second.begin(), doc->second.end(), [&](const auto& entry) {
-        return !isPinsKey(entry.first) && entry.second == path &&
+        return !isListKey(entry.first) && entry.second == path &&
                (entry.first.rfind("folder:", 0) == 0) == folder;
     });
 }
 
 std::string SaveDestinations::other(const std::string& owner, const std::string& node) const {
-    if (!isOwnerKey(owner) || isPinsKey(node)) return {};
+    if (!isOwnerKey(owner) || isListKey(node)) return {};
     const auto prefix = owner.substr(0, owner.find(' ') + 1);
     for (auto it = entries_.lower_bound(prefix);
          it != entries_.end() && it->first.compare(0, prefix.size(), prefix) == 0; ++it) {
@@ -661,7 +666,7 @@ std::string SaveDestinations::offer(const std::string& owner, const std::string&
 }
 
 std::string SaveDestinations::adopt(const std::string& owner, const std::string& node) {
-    if (isPinsKey(node)) return {};
+    if (isListKey(node)) return {};
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
@@ -676,7 +681,7 @@ std::string SaveDestinations::adopt(const std::string& owner, const std::string&
 }
 
 void SaveDestinations::forget(const std::string& owner, const std::string& node) {
-    if (isPinsKey(node)) return;
+    if (isListKey(node)) return;
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
@@ -691,11 +696,11 @@ void SaveDestinations::copy(const std::string& from, const std::string& to,
     load();
     const auto previous = entries_;
     // The file saved over may have pins of its own, also on sheets that have none now, and a
-    // `.env` file that this document doesn't use
+    // `.env` file and secrets that this document doesn't use
     if (const auto target = entries_.find(to); target != entries_.end()) {
         auto& entries = target->second;
         for (auto it = entries.begin(); it != entries.end();)
-            it = isPinsKey(it->first) || it->first == kSecretsKey ? entries.erase(it)
+            it = isListKey(it->first) || it->first == kSecretsKey ? entries.erase(it)
                                                                   : std::next(it);
         if (entries.empty()) entries_.erase(target);
     }
@@ -718,14 +723,15 @@ void SaveDestinations::copy(const std::string& from, const std::string& to,
 }
 
 void SaveDestinations::prune(const std::string& owner, const std::set<std::string>& live,
-                             const std::map<std::string, std::set<std::string>>* pins) {
+                             const std::map<std::string, std::set<std::string>>* pins,
+                             const std::set<std::string>* secrets) {
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
     auto& nodes = entries_[owner];
     bool changed = false;
     for (auto it = nodes.begin(); it != nodes.end();) {
-        if (!isPinsKey(it->first)) {
+        if (!isListKey(it->first)) {
             if (live.count(it->first) ||
                 (it->first.compare(0, 7, "folder:") == 0 && live.count(it->first.substr(7)))) {
                 ++it;
@@ -735,16 +741,21 @@ void SaveDestinations::prune(const std::string& owner, const std::set<std::strin
             }
             continue;
         }
-        if (!pins) {
+        const bool isSecrets = it->first == kDeviceSecretsKey;
+        if (isSecrets ? !secrets : !pins) {
             ++it;
             continue;
         }
         // A sheet's pins keep the monitors still on it; a sheet gone takes its entry
-        const auto sheet = pins->find(it->first.substr(pinsPrefixSize(it->first)));
+        const std::set<std::string>* left = secrets;
+        if (!isSecrets) {
+            const auto sheet = pins->find(it->first.substr(pinsPrefixSize(it->first)));
+            left = sheet == pins->end() ? nullptr : &sheet->second;
+        }
         std::vector<std::string> kept;
-        if (sheet != pins->end()) {
+        if (left) {
             for (const auto& id : pinIds(it->second))
-                if (sheet->second.count(id)) kept.push_back(id);
+                if (left->count(id)) kept.push_back(id);
         }
         const auto value = pinsValue(kept);
         if (value.empty()) {
@@ -764,24 +775,55 @@ void SaveDestinations::prune(const std::string& owner, const std::set<std::strin
 
 std::vector<std::string> SaveDestinations::pins(const std::string& owner, const std::string& sheet,
                                                 PinsPlace place) {
+    return idList(owner, pinsKey(sheet, place));
+}
+
+std::vector<std::string> SaveDestinations::deviceSecrets(const std::string& owner) {
+    return idList(owner, kDeviceSecretsKey);
+}
+
+std::vector<std::string> SaveDestinations::idList(const std::string& owner,
+                                                  const std::string& key) {
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
     const auto doc = entries_.find(owner);
     if (doc == entries_.end()) return {};
-    const auto entry = doc->second.find(pinsKey(sheet, place));
+    const auto entry = doc->second.find(key);
     if (entry == doc->second.end()) return {};
     return pinIds(entry->second);
 }
 
 void SaveDestinations::setPins(const std::string& owner, const std::string& sheet,
                                const std::vector<std::string>& ids, PinsPlace place) {
-    if (!isOwnerKey(owner) || !isPinId(sheet)) return;
+    if (!isPinId(sheet)) return;
+    changeIdList(owner, pinsKey(sheet, place),
+                 [&](const std::vector<std::string>&) { return ids; });
+}
+
+void SaveDestinations::allowDeviceSecret(const std::string& owner, const std::string& id,
+                                         bool isAllowed) {
+    changeIdList(owner, kDeviceSecretsKey, [&](std::vector<std::string> ids) {
+        const auto at = std::find(ids.begin(), ids.end(), id);
+        if (isAllowed && at == ids.end()) ids.push_back(id);
+        if (!isAllowed && at != ids.end()) ids.erase(at);
+        return ids;
+    });
+}
+
+void SaveDestinations::changeIdList(
+    const std::string& owner, const std::string& key,
+    const std::function<std::vector<std::string>(const std::vector<std::string>&)>& change) {
+    if (!isOwnerKey(owner)) return;
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
-    const auto key = pinsKey(sheet, place);
-    const auto value = pinsValue(ids);
+    const auto before = entries_.find(owner);
+    std::vector<std::string> now;
+    if (before != entries_.end())
+        if (const auto entry = before->second.find(key); entry != before->second.end())
+            now = pinIds(entry->second);
+    const auto value = pinsValue(change(now));
     auto& nodes = entries_[owner];
     const auto it = nodes.find(key);
     if (value.empty()) {

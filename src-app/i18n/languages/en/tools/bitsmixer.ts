@@ -454,7 +454,7 @@ export default {
       hide: 'Hide the value',
       set: '{{name}} has a value',
       none: 'no value',
-      kept: 'Kept until you close the document.',
+      kept: 'Kept until you close the document',
       notHex: 'This isn’t hex: use digits 0 to 9 and letters A to F, two for each byte.',
       notBase64: 'This isn’t Base64.',
       change: 'Change…',
@@ -462,13 +462,44 @@ export default {
       forgetTitle: 'Forget {{name}}?',
       forgetText: 'What needs it waits until you type it again.',
       forgetConfirm: 'Forget',
+      another: 'Type another value…',
+      // An Input made one, on the desktop
+      make: {
+        open: 'Make this a secret…',
+        title: 'Make this a secret',
+        name: 'Name',
+        keep: 'Keep it on this device',
+        note: 'After the next Save it’s no longer in this document. Older copies of the file still have it. You can’t undo this, or any step before it.',
+        confirm: 'Make it a secret',
+        tooLong: 'The value is too long for a secret.',
+        unread: 'The value can’t be read right now.',
+        onlyKept:
+          'The value is kept on this device as {{name}}. The document changed meanwhile, so the Input isn’t a secret yet.',
+      },
+      // Its value kept on this device, on the desktop (the rest: ui.secrets)
+      device: {
+        keep: 'Keep on this device',
+        kept: 'Kept on this device',
+        locked: 'Kept on this device, locked',
+        unlock: 'Unlock…',
+        offered: '{{name}} is kept on this device',
+        use: 'Use it here',
+        leave: 'Don’t use it here',
+        closed: 'The secrets on this device can’t be opened',
+        failed: 'The secrets on this device can’t be read right now',
+        settings: 'Settings',
+        forgetText: 'Then the value kept on this device is used.',
+        replaceTitle: 'Replace the value of {{name}}?',
+        replaceText:
+          '{{name}} is already kept on this device.\nOther documents that use it get the new value.',
+        replaceConfirm: 'Replace',
+      },
       // Its value from a file of the user's own, on the desktop
       env: {
         take: 'Take it from a .env file…',
         changeFile: 'Change the .env file…',
         leave: 'Don’t use the .env file',
         failed: 'The .env file can’t be used right now.',
-        change: 'Type another value…',
         forgetText: 'Then the value in {{file}} is used.',
         from: 'From {{file}}',
         reading: 'Reading {{file}}…',
@@ -2202,10 +2233,6 @@ export default {
       linked: 'read where it is',
       browser: 'Picked in the browser: its folder isn’t known to the page',
       browserFolder: 'Picked in the browser: only the folder’s name is known to the page',
-      copyPath: 'Copy path',
-      copied: 'Copied',
-      showInFolder: 'Show in folder',
-      openFolder: 'Open folder',
       // Show in folder on a path not approved for this sheet: the links' Allow, asked in place
       ask: 'Show {{folder}} in the file manager?',
       askNetwork:
@@ -2586,6 +2613,9 @@ export default {
     ownEmptied: '{{name}} is empty until you save it again.',
     chosenRemoved: '{{name}} was left empty, so BinEye removed it.',
     partWritten: '{{name}} holds only part of the document.',
+    // After a Save that couldn't write the file anew
+    oldLeft:
+      'Saved, but what you removed is still in the file. Use Save as… to make a file without it.',
     // Before why
     savedNotOpened: '{{name}} was saved, but BinEye couldn’t open it.',
     discardTitle: 'Unsaved changes',

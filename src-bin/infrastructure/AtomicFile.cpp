@@ -240,6 +240,190 @@ bool hasOtherNames(const fs::path& target) {
     CloseHandle(file);
     return more;
 }
+
+class Handle {
+public:
+    explicit Handle(HANDLE h) : h_(h) {}
+    ~Handle() {
+        if (h_ != INVALID_HANDLE_VALUE) CloseHandle(h_);
+    }
+    Handle(const Handle&) = delete;
+    Handle& operator=(const Handle&) = delete;
+    operator HANDLE() const { return h_; }
+    explicit operator bool() const { return h_ != INVALID_HANDLE_VALUE; }
+
+private:
+    HANDLE h_;
+};
+
+HANDLE openShared(const fs::path& file, DWORD access, DWORD how = OPEN_EXISTING) {
+    return CreateFileW(file.c_str(), access,
+                       FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, how,
+                       FILE_ATTRIBUTE_NORMAL, nullptr);
+}
+
+// A file's owner, group and access list; empty when the system doesn't tell
+std::vector<char> securityOf(HANDLE file) {
+    constexpr SECURITY_INFORMATION all =
+        OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION;
+    DWORD size = 0;
+    GetKernelObjectSecurity(file, all, nullptr, 0, &size);
+    std::vector<char> made(size);
+    if (!size || !GetKernelObjectSecurity(file, all, made.data(), size, &size)) made.clear();
+    return made;
+}
+
+bool sameOwner(std::vector<char>& a, std::vector<char>& b) {
+    for (const auto get : {GetSecurityDescriptorOwner, GetSecurityDescriptorGroup}) {
+        PSID one = nullptr, other = nullptr;
+        BOOL given = FALSE;
+        if (!get(a.data(), &one, &given) || !get(b.data(), &other, &given)) return false;
+        if (one != other && (!one || !other || !EqualSid(one, other))) return false;
+    }
+    return true;
+}
+
+bool sameAccess(std::vector<char>& a, std::vector<char>& b) {
+    std::string lists[2];
+    int at = 0;
+    for (auto* it : {&a, &b}) {
+        SECURITY_DESCRIPTOR_CONTROL control = 0;
+        DWORD revision = 0;
+        BOOL present = FALSE, given = FALSE;
+        PACL list = nullptr;
+        if (!GetSecurityDescriptorControl(it->data(), &control, &revision) ||
+            !GetSecurityDescriptorDacl(it->data(), &present, &list, &given))
+            return false;
+        auto& text = lists[at++];
+        text = (control & SE_DACL_PROTECTED) ? "p" : "-";
+        if (!present || !list) continue; // allows everyone everything
+        text += "l";
+        for (DWORD k = 0; k < list->AceCount; ++k) {
+            void* entry = nullptr;
+            if (!GetAce(list, k, &entry)) return false;
+            text.append(static_cast<const char*>(entry), static_cast<ACE_HEADER*>(entry)->AceSize);
+        }
+    }
+    return lists[0] == lists[1];
+}
+
+bool keepSecurity(HANDLE from, HANDLE to, const fs::path& toPath) {
+    auto old = securityOf(from), made = securityOf(to);
+    if (old.empty() || made.empty()) return false;
+    if (!sameOwner(old, made)) {
+        const Handle owned(openShared(toPath, WRITE_OWNER));
+        if (!owned || !SetKernelObjectSecurity(
+                          owned, OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION,
+                          old.data()))
+            return false;
+    }
+    if (sameAccess(old, made)) return true;
+    // As it is: SetSecurityInfo would work the inherited entries out anew from the folder
+    SECURITY_DESCRIPTOR_CONTROL control = 0;
+    DWORD revision = 0;
+    if (!GetSecurityDescriptorControl(old.data(), &control, &revision)) return false;
+    if (control & SE_DACL_AUTO_INHERITED)
+        SetSecurityDescriptorControl(old.data(), SE_DACL_AUTO_INHERIT_REQ,
+                                     SE_DACL_AUTO_INHERIT_REQ);
+    if (!SetKernelObjectSecurity(to, DACL_SECURITY_INFORMATION, old.data())) return false;
+    made = securityOf(to);
+    return !made.empty() && sameAccess(old, made);
+}
+
+// The streams beside a file's bytes, the mark of a download among them
+bool keepStreams(const fs::path& from, const fs::path& to) {
+    constexpr long long most = 1 << 20;
+    WIN32_FIND_STREAM_DATA found{};
+    const auto search = FindFirstStreamW(from.c_str(), FindStreamInfoStandard, &found, 0);
+    // A file system without streams says so
+    if (search == INVALID_HANDLE_VALUE)
+        return GetLastError() == ERROR_HANDLE_EOF || GetLastError() == ERROR_INVALID_PARAMETER;
+    bool ok = true;
+    do {
+        const std::wstring name = found.cStreamName;
+        if (name == L"::$DATA") continue;
+        ok = found.StreamSize.QuadPart <= most;
+        if (!ok) break;
+        std::vector<char> bytes(static_cast<size_t>(found.StreamSize.QuadPart));
+        const auto size = static_cast<DWORD>(bytes.size());
+        DWORD done = 0;
+        const Handle in(openShared(fs::path(from.native() + name), GENERIC_READ));
+        // Not CREATE_ALWAYS, which a hidden file refuses
+        const Handle out(openShared(fs::path(to.native() + name), GENERIC_WRITE, OPEN_ALWAYS));
+        ok = in && out && ReadFile(in, bytes.data(), size, &done, nullptr) && done == size &&
+             WriteFile(out, bytes.data(), size, &done, nullptr) && done == size &&
+             SetEndOfFile(out);
+    } while (ok && FindNextStreamW(search, &found));
+    ok = ok && GetLastError() == ERROR_HANDLE_EOF;
+    FindClose(search);
+    return ok;
+}
+
+// What belongs to the file `from` and not to its bytes, given to `to`, which takes its place. False
+// when some of it can't be
+bool keepWhatBelongs(HANDLE from, HANDLE to, const fs::path& fromPath, const fs::path& toPath) {
+    BY_HANDLE_FILE_INFORMATION names{};
+    FILE_BASIC_INFO old{}, now{};
+    if (!GetFileInformationByHandle(from, &names) || names.nNumberOfLinks > 1 ||
+        !GetFileInformationByHandleEx(from, FileBasicInfo, &old, sizeof old) ||
+        !GetFileInformationByHandleEx(to, FileBasicInfo, &now, sizeof now))
+        return false;
+    constexpr DWORD made = FILE_ATTRIBUTE_ENCRYPTED | FILE_ATTRIBUTE_COMPRESSED;
+    if ((old.FileAttributes ^ now.FileAttributes) & made) return false;
+    if (!keepStreams(fromPath, toPath) || !keepSecurity(from, to, toPath)) return false;
+    constexpr DWORD settable = FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN |
+                               FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_NOT_CONTENT_INDEXED |
+                               FILE_ATTRIBUTE_PINNED | FILE_ATTRIBUTE_UNPINNED;
+    FILE_BASIC_INFO kept{}; // a time of 0 stays as it is
+    kept.CreationTime = old.CreationTime;
+    kept.FileAttributes = (old.FileAttributes & settable) | FILE_ATTRIBUTE_ARCHIVE;
+    return SetFileInformationByHandle(to, FileBasicInfo, &kept, sizeof kept) != 0;
+}
+
+ReplaceResult swapRefused(DWORD code, const char* what, std::string* error) {
+    fail(error, std::string(what) + " failed (" + std::to_string(code) + ")");
+    return windowsReplaceError(code);
+}
+
+// The name goes from one file to the other in one step, also while the old one is open
+DWORD renameOver(HANDLE file, const fs::path& target) {
+    const auto& name = target.native();
+    const auto bytes = name.size() * sizeof(wchar_t);
+    std::vector<char> room(sizeof(FILE_RENAME_INFO) + bytes);
+    auto* to = reinterpret_cast<FILE_RENAME_INFO*>(room.data());
+    to->Flags = FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
+    to->FileNameLength = static_cast<DWORD>(bytes);
+    std::memcpy(to->FileName, name.c_str(), bytes + sizeof(wchar_t));
+    return SetFileInformationByHandle(file, FileRenameInfoEx, to, static_cast<DWORD>(room.size()))
+               ? ERROR_SUCCESS
+               : GetLastError();
+}
+
+ReplaceResult swapWindows(const fs::path& temp, const fs::path& target, bool isTry,
+                          std::string* error) {
+    // Refused while another program has it open without letting it be deleted
+    const Handle old(openShared(target, DELETE | READ_CONTROL | FILE_READ_ATTRIBUTES));
+    if (!old) return swapRefused(GetLastError(), "opening the destination", error);
+    DWORD can = 0;
+    if (!GetVolumeInformationByHandleW(old, nullptr, 0, nullptr, nullptr, &can, nullptr, 0) ||
+        !(can & FILE_SUPPORTS_POSIX_UNLINK_RENAME)) {
+        fail(error, "the file system can't replace a file that is open");
+        return ReplaceResult::unsupported;
+    }
+    const Handle made(
+        openShared(temp, GENERIC_READ | GENERIC_WRITE | DELETE | READ_CONTROL | WRITE_DAC));
+    if (!made) return swapRefused(GetLastError(), "opening the staged file", error);
+    if (!keepWhatBelongs(old, made, target, temp)) {
+        fail(error, "a new file can't have all that belongs to the destination");
+        return ReplaceResult::unsupported;
+    }
+    if (isTry) return ReplaceResult::replaced;
+    if (!FlushFileBuffers(made)) return swapRefused(GetLastError(), "FlushFileBuffers", error);
+    if (const auto code = renameOver(made, target)) return swapRefused(code, "renaming", error);
+    // What is removed next may be on another disk
+    FlushFileBuffers(made);
+    return ReplaceResult::replaced;
+}
 #else
 
 // Network folders mounted by another program (gvfs, WebDAV) and FAT have no modes to set. False
@@ -603,6 +787,36 @@ ReplaceResult replaceStaged(const StagingFile& temp, const fs::path& target, std
 #endif
 }
 
+ReplaceResult swapStaged(const StagingFile& temp, const fs::path& target, std::string* error) {
+#ifdef _WIN32
+    return swapWindows(temp.path, target, false, error);
+#else
+    std::error_code ec;
+    if (fs::is_regular_file(fs::symlink_status(target, ec)))
+        return replaceStaged(temp, target, error);
+    fail(error, "the destination isn't there");
+    return ReplaceResult::unsupported;
+#endif
+}
+
+ReplaceResult canSwap(const StagingFile& temp, const fs::path& target, std::string* error) {
+#ifdef _WIN32
+    return swapWindows(temp.path, target, true, error);
+#else
+    const int fd = ::open(temp.path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    const int old = ::open(target.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    const bool kept = fd >= 0 && old >= 0 && keepWhatBelongs(old, fd);
+    if (!kept) fail(error, "a new file can't have all that belongs to the destination");
+    if (fd >= 0) {
+        dropAttributes(fd);
+        setMode(fd, 0600);
+        ::close(fd);
+    }
+    if (old >= 0) ::close(old);
+    return kept ? ReplaceResult::replaced : ReplaceResult::unsupported;
+#endif
+}
+
 namespace {
 
 // The staged file and the target it's copied into, whose bytes change only in write() and end()
@@ -922,8 +1136,8 @@ bool fillStaged(const StagingFile& temp, std::string_view bytes, std::error_code
     return code == 0;
 }
 
-bool write(const fs::path& target, std::string_view bytes, std::string* error,
-           const std::function<void()>& beforeReplace) {
+static bool writeAs([[maybe_unused]] unsigned mode, const fs::path& target, std::string_view bytes,
+                    std::string* error, const std::function<void()>& beforeReplace) {
 #ifdef _WIN32
     fs::path temp;
     HANDLE f = INVALID_HANDLE_VALUE;
@@ -945,7 +1159,7 @@ bool write(const fs::path& target, std::string_view bytes, std::string* error,
     int fd = -1;
     for (int attempt = 0; attempt < kNameTries && fd < 0; ++attempt) {
         temp = tempFor(target);
-        fd = ::open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
+        fd = ::open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, mode);
         if (fd < 0 && errno != EEXIST) break;
     }
     if (fd < 0) {
@@ -967,6 +1181,15 @@ bool write(const fs::path& target, std::string_view bytes, std::string* error,
     if (!ok) ::unlink(temp.c_str());
 #endif
     return ok;
+}
+
+bool write(const fs::path& target, std::string_view bytes, std::string* error,
+           const std::function<void()>& beforeReplace) {
+    return writeAs(0644, target, bytes, error, beforeReplace);
+}
+
+bool writePrivate(const fs::path& target, std::string_view bytes) {
+    return writeAs(0600, target, bytes, nullptr, {});
 }
 
 size_t sweep(const fs::path& dir, std::string_view prefix, std::chrono::seconds minAge) {
