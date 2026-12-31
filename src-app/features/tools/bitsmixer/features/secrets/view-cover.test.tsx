@@ -7,7 +7,8 @@ import type { MonitorViewProps } from '@/bitsmixer/features/nodes/monitor-view';
 import { monitorSaveBlocked } from '@/bitsmixer/features/save/save-monitor';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { coverAllViews } from './covers';
+import { nameNode } from '@/bitsmixer/stores/node-name';
+import { coverAllViews, isViewShown } from './covers';
 import { coverable, CoverAgain } from './view-cover';
 import { useViewClient } from './view-shows';
 
@@ -119,6 +120,43 @@ it('a further secret in the same value covers it again; one fewer doesn’t', ()
   const third = secret('THIRD');
   covered({ [key]: [key, third] });
   expect(isShown(view)).toBe(false);
+});
+
+it('a secret renamed to a free name is the same, also one of two that had the name', () => {
+  covered({ [key]: [key] });
+  render(viewOf(view));
+  press('Show');
+  act(() => void nameNode(key, 'TEST_KEY'));
+  expect(isShown(view)).toBe(true);
+  act(() => void secret('TEST_KEY'));
+  expect(isShown(view)).toBe(true);
+  act(() => void nameNode(key, 'OWN_KEY'));
+  expect(isShown(view)).toBe(true);
+});
+
+it('a secret that takes the name of another one is that one, and covers', () => {
+  covered({ [key]: [key] });
+  render(viewOf(view));
+  press('Show');
+  act(() => void nameNode(key, 'SALT'));
+  expect(isShown(view)).toBe(false);
+  expect(isViewShown(view)).toBe(false);
+  expect(screen.getByText('Covered: made with SALT')).toBeInTheDocument();
+});
+
+it('a new secret with the id of a deleted one covers', () => {
+  covered({ [salt]: [salt] });
+  wire(salt, view);
+  render(viewOf(view));
+  press('Show');
+  const { nodes } = sheet();
+  act(() => useSheetStore.setState({ nodes: nodes.filter(n => n.id !== salt) }));
+  act(() =>
+    useSheetStore.setState({
+      nodes: nodes.map(n => (n.id === salt ? { ...n, name: 'NEW' } : n)),
+    })
+  );
+  expect(isViewShown(view)).toBe(false);
 });
 
 it('is covered in a report, with no Show, while the same view shows it elsewhere', () => {

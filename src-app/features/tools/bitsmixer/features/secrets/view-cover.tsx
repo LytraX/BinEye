@@ -15,6 +15,7 @@ import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button
 import {
   coveredText,
   coverView,
+  secretMarks,
   showView,
   shownViewKey,
   shows,
@@ -54,6 +55,7 @@ function useViewCover(node: string, input: CoverProps['input']) {
   const ids = useCoversInto(node, input);
   const key = shownViewKey(node);
   const of = useSheetStore(() => (ids.length ? wiredInto(node) : ''));
+  useSheetStore(() => secretMarks(ids));
   const shown = useShownViews(s => s.views[key]);
   const isShown = shown?.of === of && shows(shown, node, ids);
   // Wired elsewhere: covered, also when it's wired back

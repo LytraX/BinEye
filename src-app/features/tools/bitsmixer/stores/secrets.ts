@@ -29,9 +29,14 @@ export const useSecrets = create<{ values: Readonly<Record<string, string>> }>((
 let inUse: ReadonlyMap<string, Secret> = new Map();
 /** Also those that only an undo or a redo brings back */
 const all = new Set<Secret>();
-let secretOfNode = new WeakMap<SecretNode, Secret>();
+/** `mark`: another one once the node takes the name of another secret, not with a new name */
+let ownOf = new WeakMap<SecretNode, { secret: Secret; mark: number }>();
+let marks = 0;
 
 export const secretOf: SecretOf = name => useSecrets.getState().values[name];
+
+/** Which secret a node is: the same number while it stays the same one, whatever its name */
+export const secretMark = (node: SecretNode): number | undefined => ownOf.get(node)?.mark;
 
 function publish(): void {
   const { values } = useSecrets.getState();
@@ -66,7 +71,7 @@ export function clearSecrets(): void {
   for (const secret of all) delete secret.value;
   all.clear();
   inUse = new Map();
-  secretOfNode = new WeakMap();
+  ownOf = new WeakMap();
   publish();
 }
 
@@ -83,8 +88,8 @@ function secretsIn(nodes: readonly BmUiNode[]): readonly SecretNode[] {
   return secrets;
 }
 
-function newSecret(name: string, value?: string): Secret {
-  const secret: Secret = { names: new Set([name]), value };
+function newSecret(value?: string): Secret {
+  const secret: Secret = { names: new Set(), value };
   all.add(secret);
   return secret;
 }
@@ -107,26 +112,27 @@ export function secretsFollower(): (sheets: Sheets) => void {
     const now = new Map<string, Secret>();
     // Those with the name they had, or put back by an undo: a name that is there keeps its secret
     const others = placed.filter(({ node, old }) => {
-      const own =
-        secretOfNode.get(node) ?? (old?.name === node.name ? secretOfNode.get(old) : undefined);
-      if (own && !now.has(node.name)) now.set(node.name, own);
-      return !own;
+      const own = ownOf.get(node) ?? (old?.name === node.name ? ownOf.get(old) : undefined);
+      if (!own) return true;
+      ownOf.set(node, own);
+      if (!now.has(node.name)) now.set(node.name, own.secret);
+      return false;
     });
     const taken = new Set(now.values());
     for (const { node, old } of others) {
-      if (now.has(node.name)) continue;
+      const last = old && ownOf.get(old);
+      let secret = now.get(node.name);
+      const mark = last && !secret ? last.mark : ++marks;
       // A new name: the secret goes along, or a copy of it while another node still has it
-      const own = old && old.name !== node.name ? secretOfNode.get(old) : undefined;
-      const secret = own && !taken.has(own) ? own : newSecret(node.name, own?.value);
-      now.set(node.name, secret);
-      taken.add(secret);
+      if (!secret) {
+        const own = last?.secret;
+        secret = own && !taken.has(own) ? own : newSecret(own?.value);
+        now.set(node.name, secret);
+        taken.add(secret);
+      }
+      ownOf.set(node, { secret, mark });
     }
-    for (const { node } of placed) {
-      const secret = now.get(node.name);
-      if (!secret) continue;
-      secret.names.add(node.name);
-      if (!secretOfNode.has(node)) secretOfNode.set(node, secret);
-    }
+    for (const [name, secret] of now) secret.names.add(name);
     inUse = now;
     publish();
   };

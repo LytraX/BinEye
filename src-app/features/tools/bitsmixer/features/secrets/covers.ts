@@ -6,11 +6,12 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import i18n from 'i18next';
 import { ask } from '@shared/ui/dialog-system/ask';
-import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmEdge, BmUiNode, SecretNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { wireSource } from '@/bitsmixer/engine/graph-glue';
 import { NONE_COVERED, useEngineStore, type Covered } from '@/bitsmixer/stores/engine-store';
 import { pageStateKey, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { secretMark } from '@/bitsmixer/stores/secrets';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 
 /** The secrets' nodes, sorted; none: nothing is covered */
@@ -57,15 +58,20 @@ export function useCoversInto(node: string, input?: BmEdge['to']): SecretIds {
   return useMemo(() => (key ? key.split(',') : NONE), [key]);
 }
 
-/** The names of the secrets, each once: two nodes can be the same one */
-export function secretNames(ids: SecretIds): string[] {
+function secretNodes(ids: SecretIds): SecretNode[] {
   // Secrets are on the tab's own sheet, whatever level is open
-  const nodes = useOpenChain.getState().above[0]?.nodes ?? useSheetStore.getState().nodes;
-  const names = nodes.flatMap((n: BmUiNode) =>
-    n.kind === 'secret' && ids.includes(n.id) ? [n.name] : []
-  );
-  return [...new Set(names)].sort();
+  const nodes: readonly BmUiNode[] =
+    useOpenChain.getState().above[0]?.nodes ?? useSheetStore.getState().nodes;
+  return nodes.filter(n => n.kind === 'secret').filter(n => ids.includes(n.id));
 }
+
+/** The names of the secrets, each once: two nodes can be the same one */
+export const secretNames = (ids: SecretIds): string[] =>
+  [...new Set(secretNodes(ids).map(n => n.name))].sort();
+
+/** Which secrets the nodes are: a node that takes the name of another one is that one from then */
+export const secretMarks = (ids: SecretIds): string =>
+  ids.length ? secretNodes(ids).map(secretMark).join() : '';
 
 /** "API_KEY", "API_KEY and SALT", "API_KEY, SALT and 3 more" */
 export function namesText(names: readonly string[]): string {
@@ -99,10 +105,10 @@ export async function mayBeSaved(ids: SecretIds): Promise<boolean> {
   return answer === true;
 }
 
-/** What a view was wired to when the user pressed Show, and the secrets it showed */
+/** What a view was wired to when the user pressed Show, and the secrets it showed (`secretMarks`) */
 interface Shown {
   of: string;
-  ids: SecretIds;
+  marks: readonly string[];
 }
 
 /**
@@ -114,7 +120,9 @@ export const useShownViews = create<{ views: Readonly<Record<string, Shown>> }>(
 }));
 
 export function showView(key: string, of: string, ids: SecretIds): void {
-  useShownViews.setState(({ views }) => ({ views: { ...views, [key]: { of, ids } } }));
+  useShownViews.setState(({ views }) => ({
+    views: { ...views, [key]: { of, marks: secretMarks(ids).split(',') } },
+  }));
 }
 
 export function coverView(key: string): void {
@@ -138,7 +146,11 @@ export function isViewShown(node: string, input?: BmEdge['to']): boolean {
 
 /** Show holds for the wires and the secrets it was pressed for */
 export const shows = (shown: Shown | undefined, node: string, ids: SecretIds): boolean =>
-  shown !== undefined && shown.of === wiredInto(node) && ids.every(id => shown.ids.includes(id));
+  shown !== undefined &&
+  shown.of === wiredInto(node) &&
+  secretMarks(ids)
+    .split(',')
+    .every(mark => shown.marks.includes(mark));
 
 /** What a view's wires bring, by where they start */
 export function wiredInto(node: string): string {
