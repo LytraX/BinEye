@@ -1,7 +1,8 @@
 /**
  * *Make this a secret…* on an Input: its value is a secret's from then on, and what BinEye keeps of
  * the document has it nowhere any more (`leaveNothingOld`): no sheet, no step, no working copy,
- * and no part of the file after the next Save.
+ * and no part of the file after the next Save. To be kept on this device it's kept there first: the
+ * Input stays as it was unless that is done, as the page alone has the value afterwards.
  */
 import i18n from 'i18next';
 import { newSecretRefusal } from '@shared/tools/bitsmixer/edit/node-name';
@@ -12,6 +13,7 @@ import { lookOf, type InputLook } from '@shared/tools/bitsmixer/input-look';
 import { secretNameFrom, type SecretForm } from '@shared/tools/bitsmixer/projection/secret';
 import type { InputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { bytesToHex } from '@shared/utils/hex';
+import { showSnack } from '@shared/ui/snack';
 import { askFields } from '@features/secrets/ask-fields';
 import { isTooLong } from '@features/secrets/device-dialogs';
 import { documents } from '@/bitsmixer/features/document/document';
@@ -29,7 +31,7 @@ import { setSecret } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { makeInputsSecret, nodesOfOtherSheets } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
-import { canKeepOnDevice, keepOnDevice } from './device';
+import { canKeepOnDevice, checkDeviceSecrets, keepOnDevice, untypeKept } from './device';
 
 const K = 'tools.bitsmixer.nodes.secret.make';
 
@@ -40,29 +42,48 @@ export function canBeSecret(source: SourceRuntime | undefined): boolean {
   return typed <= DEVICE_SECRET_MAX;
 }
 
+interface TypedValue {
+  form: SecretForm;
+  value: string;
+}
+
 /** The bytes as a secret's typed value: text only where it gives the very same bytes */
-function typedOf(bytes: Uint8Array, look: InputLook): { form: SecretForm; value: string } {
+function typedOf(bytes: Uint8Array, look: InputLook): TypedValue {
   const isText = look.mode === 'text' && look.encoding === DEFAULT_ENCODING;
   const text = isText ? exactText(bytes, look.encoding) : null;
   return text === null ? { form: 'hex', value: bytesToHex(bytes) } : { form: 'text', value: text };
 }
 
-async function valueOf(source: string) {
-  flushInputs();
-  flushHistory();
-  const held = useSourceStore.getState().sources[source];
-  const bytes = held?.size ? await readValue(held, held.size) : null;
-  return bytes && typedOf(bytes, lookOf(held.ref));
+/** What an Input's source has at the moment this answers; null when it can't be read */
+async function valueOf(source: string): Promise<TypedValue | null> {
+  const now = () => {
+    flushInputs();
+    return useSourceStore.getState().sources[source];
+  };
+  for (;;) {
+    const held = now();
+    const bytes = held?.size ? await readValue(held, held.size) : null;
+    if (now()?.value === held?.value) return bytes && typedOf(bytes, lookOf(held.ref));
+  }
 }
 
 const refusalOf = (name: string, id: string) =>
   newSecretRefusal(name, id, useSheetStore.getState().nodes, nodesOfOtherSheets());
 
-function become(
-  node: InputNode,
-  name: string,
-  { form, value }: { form: SecretForm; value: string }
-) {
+/** While the device's questions were open an agent, or the user, could change the document */
+async function isAsItWas(node: InputNode, name: string, kept: TypedValue): Promise<boolean> {
+  const now = await valueOf(node.source);
+  const { nodes } = useSheetStore.getState();
+  return (
+    now?.value === kept.value &&
+    now.form === kept.form &&
+    nodes.some(n => n.id === node.id && n.kind === 'input' && n.source === node.source) &&
+    !refusalOf(name, node.id)
+  );
+}
+
+function become(node: InputNode, name: string, { form, value }: TypedValue): void {
+  flushHistory();
   editInNode(node.id);
   dropCopyOf(node.source);
   documents.forget(node.source);
@@ -76,8 +97,19 @@ function become(
   void documents.leaveNothingOld();
 }
 
+async function keepAndBecome(node: InputNode, name: string, typed: TypedValue): Promise<void> {
+  if (!(await keepOnDevice(name, typed.value))) return;
+  if (!(await isAsItWas(node, name, typed))) {
+    void showSnack(i18n.t(`${K}.onlyKept`, { name }), { variant: 'warning' });
+    return;
+  }
+  become(node, name, typed);
+  await checkDeviceSecrets();
+  untypeKept(name, typed.value);
+}
+
 export async function makeSecret(node: InputNode): Promise<void> {
-  const made = { name: '', value: '', isKept: false };
+  let toKeep: { name: string; typed: TypedValue } | undefined;
   await askFields<'name'>({
     title: i18n.t(`${K}.title`),
     fields: [
@@ -99,10 +131,11 @@ export async function makeSecret(node: InputNode): Promise<void> {
       if (signal.aborted) return null;
       if (!value) return problem(i18n.t(`${K}.unread`));
       if (isTooLong(value.value)) return problem(i18n.t(`${K}.tooLong`));
-      become(node, name, value);
-      Object.assign(made, { name, value: value.value, isKept });
+      // The device's questions take the place of this dialog
+      if (isKept) toKeep = { name, typed: value };
+      else become(node, name, value);
       return null;
     },
   });
-  if (made.isKept) await keepOnDevice(made.name, made.value);
+  if (toKeep) await keepAndBecome(node, toKeep.name, toKeep.typed);
 }

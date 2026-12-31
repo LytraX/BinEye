@@ -3876,7 +3876,9 @@ names and doesn't hold (DOCUMENT.md, "The manifest"). What is made with it is co
   the host again when a Secret with a new name comes, and when the window gets the focus.
 - **An Input made a secret** (desktop only, `features/secrets/make-secret.ts`): _Make this a secret…_ is in the menu of an
   Input that has a value of at most 1 MiB, not inside a chain. Its dialog has the name, taken from the node's, and
-  _Keep it on this device_. There is no undo. What it takes out of BinEye's files is in DOCUMENT.md, "Security".
+  _Keep it on this device_, which asks for the master password when it has to. Without an answer, or when the value can't
+  be kept, the Input stays as it is. There is no undo of the step, or of one before it. What it takes out of BinEye's
+  files is in DOCUMENT.md, "Security".
 
 **A view on a covered value** (`features/secrets/view-cover.tsx`): `coverable()` wraps each view, and
 while it's covered the view isn't mounted, so nothing of it can ask, copy or be found. In its place is

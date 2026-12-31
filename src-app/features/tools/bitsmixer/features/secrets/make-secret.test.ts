@@ -6,6 +6,15 @@
 import '@i18n';
 import { createManifest, serializeManifest } from '@shared/format/bitsmixer';
 import type * as DesktopClient from '@shared/tools/bitsmixer/client/desktop';
+import type {
+  DeviceSecretsRefusal,
+  DeviceSecretsRequest,
+} from '@shared/tools/bitsmixer/device-secrets';
+import {
+  deviceSecretsDisk,
+  fakeDeviceSecrets,
+  type DeviceSecretsDisk,
+} from '@shared/tools/bitsmixer/device-secrets-test-utils';
 import type { InputMode } from '@shared/tools/bitsmixer/input-look';
 import type { InputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { bytesToHex } from '@shared/utils/hex';
@@ -55,7 +64,8 @@ jest.mock('@/bitsmixer/features/document/document', () => ({
 const shown = documentModule as { documents: Documents };
 
 interface Asked {
-  fields: { text: string }[];
+  title: string;
+  fields: { name: string; text: string }[];
   choice?: { isOn: boolean };
   run: (
     typed: { name: string },
@@ -65,25 +75,37 @@ interface Asked {
 }
 /** What is typed in the dialog, null for what it starts with; and whether *Cancel* is pressed */
 const mockAnswer = { name: null as string | null, isOn: false, isCancelled: false };
+/** What an agent does as soon as the button is pressed */
+let mockMeanwhile: () => void = () => undefined;
 let mockAsked: Asked | undefined;
 let mockProblem: string | undefined;
+/** The device's own questions, and how the one to replace a value is answered; the others are left */
+const mockQuestions: string[] = [];
+let mockReply: () => boolean | null = () => null;
 jest.mock('@features/secrets/ask-fields', () => ({
   askFields: async (config: Asked) => {
+    if (config.fields[0].name !== 'name') {
+      mockQuestions.push(config.title);
+      return false;
+    }
     mockAsked = config;
     const control = new AbortController();
     const typed = { name: mockAnswer.name ?? config.fields[0].text };
     const running = config.run(typed, mockAnswer.isOn, control.signal);
     if (mockAnswer.isCancelled) control.abort();
+    mockMeanwhile();
     mockProblem = (await running)?.text;
     return mockProblem === undefined;
   },
 }));
-const mockKeep = jest.fn();
-jest.mock('./device', () => ({
-  ...jest.requireActual<object>('./device'),
-  canKeepOnDevice: () => true,
-  keepOnDevice: (...a: unknown[]) => Promise.resolve(mockKeep(...a)),
+jest.mock('@shared/ui/dialog-system/ask', () => ({
+  ask: ({ title }: { title: string }) => {
+    mockQuestions.push(title);
+    return Promise.resolve(mockReply());
+  },
 }));
+const mockSnack = jest.fn();
+jest.mock('@shared/ui/snack', () => ({ showSnack: (...a: unknown[]) => mockSnack(...a) }));
 
 const FILE = 'C:\\Cases\\A.bitsmixer.bineye';
 const VALUE = 'zq#7Vk-blue-kettle';
@@ -138,7 +160,10 @@ beforeEach(async () => {
   disk.files.set(FILE, contentWith(serializeManifest(createManifest()), new Map()));
   approve(FILE);
   Object.assign(mockAnswer, { name: null, isOn: false, isCancelled: false });
-  mockKeep.mockReset();
+  mockSnack.mockReset();
+  mockQuestions.length = 0;
+  mockReply = () => null;
+  mockMeanwhile = () => undefined;
   await start();
   await doc().openPath(FILE);
 });
@@ -250,6 +275,13 @@ it('gives the same bytes: text as text, and hex for what is no text', async () =
   expect(nodeOf(broken.id)).toMatchObject({ form: 'hex', name: 'SECRET_3' });
 });
 
+it('a value that changes while it’s read is the secret’s', async () => {
+  const input = await typedInput(VALUE);
+  mockMeanwhile = () => setTyped(input.source, '6162', 'text');
+  await makeSecret(input);
+  expect(useSecrets.getState().values).toEqual({ SECRET: 'ab' });
+});
+
 it('every Input of the document with that value becomes it, on the other sheets too', async () => {
   const input = await typedInput(VALUE);
   useSheetsStore.getState().add();
@@ -294,23 +326,142 @@ it('a name that can’t be, or a Cancel, changes nothing', async () => {
   expect(useHistoryStore.getState().undo).toBeDefined();
 });
 
-it('is kept on the device only when asked, once it’s a secret', async () => {
-  const input = await typedInput(VALUE);
-  mockAnswer.isOn = true;
-  mockKeep.mockImplementation(() => {
-    expect(nodeOf(input.id)).toMatchObject({ kind: 'secret' });
-    expect(useHistoryStore.getState().undo).toBeUndefined();
-    return false;
+describe('kept on this device', () => {
+  let device: DeviceSecretsDisk;
+  /** What the host answers in the place of its own answer */
+  let refuses: Partial<Record<DeviceSecretsRequest['op'], DeviceSecretsRefusal>>;
+  let input: InputNode;
+
+  const kept = () => device.file?.kept.map(({ name, value }) => [name, value]);
+  /** Everything of the document that the step changes */
+  const all = () => {
+    flushHistory();
+    const { dirty, message } = useDocStore.getState();
+    return {
+      nodes: sheet().nodes,
+      edges: sheet().edges,
+      sources: useSourceStore.getState().sources,
+      history: useHistoryStore.getState(),
+      copy: lastCopy(),
+      written: JSON.stringify([...disk.files, ...disk.work]),
+      shown: { dirty, message },
+      secrets: useSecrets.getState().values,
+    };
+  };
+
+  beforeEach(async () => {
+    device = deviceSecretsDisk();
+    refuses = {};
+    const host = fakeDeviceSecrets(device);
+    Object.assign(globalThis, {
+      bmDeviceSecrets: (request: DeviceSecretsRequest) =>
+        refuses[request.op] ?? host.bmDeviceSecrets(request),
+    });
+    mockAnswer.isOn = true;
+    input = await typedInput(VALUE);
+    const sources = new Map([[input.source, useSourceStore.getState().sources[input.source]]]);
+    const taken = { document: createManifest(), sources, docId: '', place: placeNow() };
+    keepCopy({ ...taken, wires: { into: [], outOf: [], ends: new Map() } }, new Map());
   });
-  await makeSecret(input);
-  expect(mockAsked?.choice?.isOn).toBe(true);
-  expect(mockKeep).toHaveBeenCalledWith('SECRET', VALUE);
-  // Not kept: it stays a typed one
-  expect(useSecrets.getState().values).toEqual({ SECRET: VALUE });
-  mockKeep.mockReset();
-  mockAnswer.isOn = false;
-  await makeSecret(await typedInput(VALUE));
-  expect(mockKeep).not.toHaveBeenCalled();
+  afterEach(() => Reflect.deleteProperty(globalThis, 'bmDeviceSecrets'));
+
+  it('is there before it’s taken out, and has no typed value then', async () => {
+    const seen: unknown[] = [];
+    const stop = useSheetStore.subscribe(({ nodes }) => {
+      if (nodes.some(n => n.kind === 'secret')) seen.push(kept());
+    });
+    await makeSecret(input);
+    stop();
+    expect(mockAsked?.choice?.isOn).toBe(true);
+    expect(seen[0]).toEqual([['SECRET', VALUE]]);
+    expect(nodeOf(input.id)).toMatchObject({ kind: 'secret', name: 'SECRET' });
+    expect(useSecrets.getState()).toMatchObject({
+      values: { SECRET: VALUE },
+      notes: { SECRET: 'device' },
+    });
+    await doc().save();
+    expect(findsOf(VALUE)).toEqual([]);
+    expect(mockSnack).not.toHaveBeenCalled();
+  });
+
+  it('isn’t unless it’s asked for', async () => {
+    mockAnswer.isOn = false;
+    await makeSecret(input);
+    expect(device.file).toBeNull();
+    expect(useSecrets.getState().notes).toEqual({ SECRET: 'typed' });
+  });
+
+  const REFUSED = ['noSystem', 'keyLost', 'damaged', 'newer', 'locked', 'failed'] as const;
+  it.each([
+    ...REFUSED.map(error => ['keep', error] as const),
+    ['allow', 'notApproved'] as const,
+    ['allow', 'failed'] as const,
+  ])('a refusal is said and changes nothing: %s, %s', async (op, error) => {
+    // One is there already, so that no first file is asked about
+    await fakeDeviceSecrets(device).bmDeviceSecrets({ op: 'keep', name: 'OTHER', value: 'red' });
+    refuses[op] = { error };
+    const before = all();
+    await makeSecret(input);
+    await doc().flush();
+    expect(all()).toEqual(before);
+    expect(nodeOf(input.id)).toBe(input);
+    expect(mockSnack).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the password to open them', { by: 'password' as const }],
+    ['a first password, where the system keeps no key', { by: undefined }],
+    ['whether to replace the one there is', { by: 'system' as const }],
+  ])('a question that is cancelled changes nothing: %s', async (_, { by }) => {
+    const other = fakeDeviceSecrets(device);
+    if (by) await other.bmDeviceSecrets({ op: 'keep', name: 'SECRET', value: 'red' });
+    else device.system = { available: false, why: 'noKeyring' };
+    if (by === 'password') await other.bmDeviceSecrets({ op: 'protect', by, password: 'pw' });
+    const before = all();
+    const was = kept();
+    await makeSecret(input);
+    await doc().flush();
+    expect(mockQuestions).toHaveLength(1);
+    expect(all()).toEqual(before);
+    expect(kept()).toEqual(was);
+    expect(mockSnack).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['another value', () => setTyped(input.source, '6162', 'text')],
+    ['the Input deleted', () => sheet().removeNodes([input.id])],
+    [
+      'the name taken',
+      () => void sheet().addNode({ kind: 'secret', name: 'SECRET' }, { x: 0, y: 0 }),
+    ],
+  ])('says so when it’s kept and the document changed meanwhile: %s', async (_, change) => {
+    await fakeDeviceSecrets(device).bmDeviceSecrets({ op: 'keep', name: 'SECRET', value: 'red' });
+    let after: ReturnType<typeof all> | undefined;
+    mockReply = () => {
+      change();
+      after = all();
+      return true;
+    };
+    await makeSecret(input);
+    expect(mockQuestions).toEqual(['Replace the value of SECRET?']);
+    expect(kept()).toEqual([['SECRET', VALUE]]);
+    expect(sheet().nodes).toEqual(after?.nodes);
+    expect(useSourceStore.getState().sources).toEqual(after?.sources);
+    expect(all().history).toEqual(after?.history);
+    expect(mockSnack.mock.calls).toEqual([
+      [expect.stringContaining('kept on this device as SECRET'), { variant: 'warning' }],
+    ]);
+  });
+
+  it('a value that was moved meanwhile is still made one', async () => {
+    await fakeDeviceSecrets(device).bmDeviceSecrets({ op: 'keep', name: 'SECRET', value: 'red' });
+    mockReply = () => {
+      sheet().moveNode(input.id, 70, 80);
+      return true;
+    };
+    await makeSecret(input);
+    expect(nodeOf(input.id)).toMatchObject({ kind: 'secret', x: 70, y: 80 });
+  });
 });
 
 it('isn’t for an Input without a value, or with one longer than a secret', async () => {

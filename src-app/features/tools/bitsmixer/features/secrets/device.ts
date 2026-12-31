@@ -173,9 +173,20 @@ async function keep(name: string, value: string): Promise<string | null> {
 }
 
 /**
+ * What is typed for a name is no typed value any more once the page has it from the device: before,
+ * the node would be without one. False, which is said, when the page hasn't got it
+ */
+export function untypeKept(name: string, value: string): boolean {
+  if (typedSecret(name) !== value) return true;
+  if (useSecrets.getState().device[name] !== 'ready') return say('failed');
+  untypeSecret(name, value);
+  return true;
+}
+
+/**
  * Keeps the value of a name on this device, and lets the document shown use it. It asks what there
  * is to ask, and says what fails. Whether it's kept: what was typed for the name is then no typed
- * value any more, and stays one otherwise
+ * value any more, and stays one otherwise. The document needs no Secret of the name yet
  */
 export async function keepOnDevice(name: string, value: string): Promise<boolean> {
   const of = reader;
@@ -188,11 +199,7 @@ export async function keepOnDevice(name: string, value: string): Promise<boolean
   if (id === null) return false;
   const allowed = await changeDevice({ op: 'allow', id, ...place(of) });
   if (isRefused(allowed)) return say(allowed.error);
-  if (reader !== of || typedSecret(name) !== value) return true;
-  // Only once the page has it from there: else the node would be without a value
-  if (useSecrets.getState().device[name] !== 'ready') return say('failed');
-  untypeSecret(name, value);
-  return true;
+  return reader !== of || untypeKept(name, value);
 }
 
 /** *Keep on this device*, for what is typed now */
