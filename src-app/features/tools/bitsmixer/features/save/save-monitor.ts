@@ -377,7 +377,8 @@ export function monitorSaveBlocked(monitor: string, input?: BmEdge['to']): SaveB
   const text = useMonitorTexts.getState().texts[monitor];
   if (text) return text.pieces ? null : 'noValue';
   const v = blockedValue(monitor, input);
-  if (savesWhatItShows(monitor, v) && !isViewShown(monitor)) return 'covered';
+  // Asked at each change of each view: with nothing covered, the first question ends it
+  if (!isViewShown(monitor) && savesWhatItShows(monitor, v)) return 'covered';
   const engine = useEngineStore.getState();
   return saveBlocked({
     wired: v !== null,

@@ -149,6 +149,20 @@ function useLastingRun(nodeId: string): BmNodeStatus | null {
 /** Errors that are no fault: the strip says them in quiet words, and an instance names no node in it */
 const QUIET_ERRORS: ReadonlySet<ErrorKind> = new Set(['noInput', 'covered', 'noSecret']);
 
+function CoveredWord({ nodeId, port }: { nodeId: string; port: string }) {
+  const { t } = useTranslation();
+  const coveredBy = useEngineStore(s => coversOf(s.covered, nodeId, port));
+  return (
+    <span
+      className={styles.stripQuiet}
+      {...hintProps({ state: coveredText(coveredBy) })}
+      data-bm-strip-covered
+    >
+      {t('tools.bitsmixer.covered.word')}
+    </span>
+  );
+}
+
 export const ResultStrip = memo(function ResultStrip({
   nodeId,
   opId,
@@ -310,7 +324,6 @@ export const ResultStrip = memo(function ResultStrip({
     return chainErrorText(s, nodeId, error, status?.innerOp);
   });
   const errorNodeTitle = useErrorNodeTitle(error, nodeId);
-  const coveredBy = useEngineStore(s => coversOf(s.covered, nodeId, shownPort ?? 'out'));
 
   const recordWords =
     recordText && json.state === 'value' && json.size === json.head.length
@@ -365,15 +378,7 @@ export const ResultStrip = memo(function ResultStrip({
   } else if (error && errorKind(error.key) === 'noInput') {
     content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.noInput')}</span>;
   } else if (error && errorKind(error.key) === 'covered') {
-    content = (
-      <span
-        className={styles.stripQuiet}
-        {...hintProps({ state: coveredText(coveredBy) })}
-        data-bm-strip-covered
-      >
-        {t('tools.bitsmixer.covered.word')}
-      </span>
-    );
+    content = <CoveredWord nodeId={nodeId} port={shownPort ?? 'out'} />;
   } else if (error && errorKind(error.key) === 'noSecret') {
     // It names the secret, which says more than the node before this one
     const text = errorText(error, opId);

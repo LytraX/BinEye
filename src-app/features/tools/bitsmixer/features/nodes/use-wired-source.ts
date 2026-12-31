@@ -155,14 +155,19 @@ export function useStop(node: string | null, port?: string, isAll = false): BmEr
 export const useFirstResult = (node: string | null): StripResult | undefined =>
   useEngineStore(s => (node ? s.results[node] : undefined));
 
+/** Whether a view shows the value that the strip has covered */
+function useAsksItself(strip: StripResult | undefined): boolean {
+  const shows = useViewShows() !== null;
+  return shows && !!strip?.error && errorKind(strip.error.key) === 'covered';
+}
+
 /**
  * The same for a view that shows a covered value: its strip stays covered, so the view asks for
  * itself (`useViewClient`)
  */
 export function useViewResult(node: string | null): StripResult | undefined {
   const strip = useFirstResult(node);
-  const shows = useViewShows() !== null;
-  const asks = shows && !!strip?.error && errorKind(strip.error.key) === 'covered';
+  const asks = useAsksItself(strip);
   const own = usePortHeadResult(asks ? node : null, asks ? undefined : null);
   return useMemo(() => {
     if (!asks) return strip;
@@ -219,20 +224,22 @@ export interface OutputState {
 
 /** What one output of a node gave (`port` undefined: its first); null while it isn't known */
 export function useOutputState(node: string | null, port: string | undefined): OutputState | null {
-  const result = useViewResult(node);
+  const result = useFirstResult(node);
+  const asks = useAsksItself(result);
   const read = useOutputRead(node, port);
+  // One reader for both: every wired input of every node is here, and each hook of it counts
+  const isOwn = read === 'own' || asks;
   const own = usePortHeadResult(
-    read === 'own' ? node : null,
-    read === 'own' ? (port ?? null) : null
+    isOwn ? node : null,
+    read === 'own' ? (port ?? null) : asks ? undefined : null
   );
   const isAged = useIsAged(node);
   return useMemo(() => {
-    if (read === 'own')
-      return own && { error: own.error, value: own.value ?? null, isOld: own.isOld };
+    if (isOwn) return own && { error: own.error, value: own.value ?? null, isOld: own.isOld };
     if (read === 'waits' || !result) return null;
     if (result.error) return { error: result.error, value: null, isOld: isAged };
     return port === undefined ? { value: result, isOld: isAged } : null;
-  }, [read, own, result, port, isAged]);
+  }, [isOwn, read, own, result, port, isAged]);
 }
 
 export function useWiredSource(

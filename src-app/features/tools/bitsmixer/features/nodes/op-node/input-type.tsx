@@ -19,6 +19,11 @@ import { RecordChip } from '../record-in-view';
 import { typeWords } from '@shared/tools/bitsmixer/type-words';
 import styles from '../bm-node.module.scss';
 
+function CoveredSize() {
+  const { t } = useTranslation();
+  return <span className={styles.inputSize}>{` · ${t('tools.bitsmixer.covered.word')}`}</span>;
+}
+
 /**
  * What's wired into an input, on its row after the port's type (from the wire's source: a pin's is
  * its hidden op's, `useWiredSource`): a record's format and items, an image's size and
@@ -27,7 +32,6 @@ import styles from '../bm-node.module.scss';
  * output than the source's first (Query's Values, its Count) by its own window.
  */
 function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
-  const { t } = useTranslation();
   const { source, result, value } = useWiredSource(nodeId, port);
   // A record: its format and items, the sizes on hover
   const isRecord = source?.type === 'record';
@@ -48,8 +52,7 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
     source && !source.first ? source.port : undefined,
     isImage
   );
-  if (source && result?.error && errorKind(result.error.key) === 'covered')
-    return <span className={styles.inputSize}>{` · ${t('tools.bitsmixer.covered.word')}`}</span>;
+  if (source && result?.error && errorKind(result.error.key) === 'covered') return <CoveredSize />;
   if (!source || !result || result.error) return null;
   if (isRecord) {
     return facts ? (
