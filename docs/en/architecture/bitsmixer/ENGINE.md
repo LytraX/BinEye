@@ -413,7 +413,7 @@ refuses, so a view, a strip or a tool that forgets to ask gets a refusal and nev
 and looks for the secrets' bytes in each reply. `client/covered-ways.test.ts` lists each command of
 the engine, each function of the web's, each method of the page's client and each function that the
 program without a window gives its script, and what it gives of a covered value; one it doesn't list
-fails. `scripts/cli/check-secrets.mjs` searches all that a built `bineye-cli` prints and writes.
+fails. So are the requests to the secrets on this device, where only `read` answers with a value. `scripts/cli/check-secrets.mjs` searches all that a built `bineye-cli` prints and writes.
 
 ## Text encodings
 

@@ -20,6 +20,11 @@ src-bin/bitsmixer/
   Links.*           paths: refused kinds, network paths, real paths; the approvals file
   WorkCopies.*      the working copies' names by owner (the id and the file), old names moved
   Library.*         the chain library: its files, the lock, the revision check, Removed
+src-bin/secrets/     the secrets kept on this device (below, "Secrets on this device")
+  DeviceSecrets.*   what the page asks, the key in memory, several windows
+  SecretsFile.*     the file's text (../formats/DEVICE_SECRETS.md); JsonText.* reads it
+  SystemKey*        the key with Windows, macOS or the Linux desktop
+  SecretCrypto.*    AES-GCM, Argon2id and HKDF, and memory that is wiped
 src-bin/infrastructure/
   AtomicFile.*      a file written whole (a temp file renamed over it): every file the host writes whole
   Bindings.*        the page's bindings and events
@@ -180,6 +185,54 @@ about 0.1 s, as an editor that saves replaces it. The page asks when the documen
 and when a Secret gets a name that is new: nothing watches the file. The page takes it apart
 (`src-shared/typescript/utils/dotenv.ts`) and keeps the names that the document has.
 
+### Secrets on this device
+
+`bmDeviceSecrets(request)`: the secrets that the user keeps on this computer, one encrypted file for all documents
+([the format](../formats/DEVICE_SECRETS.md)). The requests and the answers are typed in
+`src-shared/typescript/tools/bitsmixer/device-secrets.ts`; a refusal is `{ error }` and never in words.
+
+| `op` | What |
+| --- | --- |
+| `list` | the secrets' names, ids and times, never a value; the state; whether this system can keep a key, or why not. Asks the user nothing |
+| `read` | for a document (`doc`, `docPath`): the ids it may use, and with the store open their values by name |
+| `allow`, `leave` | the document may use a secret, or not any more |
+| `keep`, `delete` | a new secret or a new value for one (`replaces`), or one gone. The first `keep` makes the file |
+| `unlock`, `lock` | the store opened with the master password, or with the system asked again; the key gone from memory |
+| `protect` | the key with the system or from a master password, or from another one: a new key, and everything written again |
+| `startEmpty` | the file put aside under another name |
+| `giveUp` | ends the wait for the system's question |
+
+- **A document gets only what it was allowed.** The owner check is the one of the document's other choices on this device, and
+  the ids are in their map ([DOCUMENT.md](DOCUMENT.md), "Security"): a file with the right id at another path starts with none.
+  `read` is the one request with a value in its answer. An agent's server and `bineye-cli` have no such binding.
+- **The states** are `none` (no file yet), `ready`, `locked`, `noSystem` (the key is with a system that isn't here now),
+  `keyLost`, `damaged` and `newer`. In the last three nothing writes the file.
+- **When the user is asked.** Opening a document asks nothing as long as its keyring is open: a locked one is said to be `locked`,
+  and only a request that comes from a press (`isAsked`, `unlock`, and every change) lets the system put its question up.
+  A sandbox's portal can't tell beforehand if it will ask, so there the first reading may bring the question up,
+  once in a run. A document with no allowed secret never has the key asked for.
+- **On threads of their own.** A request may wait for as long as the user looks at the system's question, and a password's key takes
+  about a fifth of a second. The requests that need the key go one after another. A reading nobody pressed for waits 3 s behind a
+  question and is `locked` then. `giveUp` and the window's end stop the wait; the key is taken whole or not at all.
+- **The systems:**
+  - Windows (DPAPI) never asks.
+  - macOS: the host uses `/usr/bin/security`, with the key on its standard input. An item that BinEye made itself would belong to
+    that build of BinEye, and macOS would ask for the keychain's password after each update. Started over SSH, BinEye can't use the
+    keychain (`overSsh`).
+  - Linux: the Secret Service over D-Bus, without libsecret. A desktop where the user has no keyring yet says
+    `noKeyring`: one is never made. A snap and a Flatpak use the Secret portal, which is asked twice before the
+    first file is written, as a key that differs the second time would lose everything.
+- **Several windows** are several processes, each with the key in its own memory. The file is read again for each
+  request, and changed under `secrets.lock`. A window whose key was changed by another one is `locked` for a
+  password, and asks the system for the new key by itself otherwise.
+- **What it protects from:** somebody with a copy of the file, a backup or another account on the computer. A program that runs as
+  the same user can ask the system for the key as BinEye does; with a master password it can't, until it's typed.
+- **In memory** the host wipes the key, the values and the password after their use. The page gets the values as text,
+  which JavaScript can't wipe, and the web view keeps its own copies of the messages for as long as it likes.
+
+`device-secrets-tests` (`src-bin/secrets/tests/`, built with `--target device-secrets-tests`) holds the format, the requests and the
+rules against a made-up system; `--system <folder>` tries this computer's own, with its own items alone.
+
 **Files without a path.** No webview tells the page where a dropped or a pasted file is, only its bytes. The
 host may know, and the page asks it with `__bmGivenFiles(from)`, answered
 `{ ok: true, files: [{ path, name, folder, size, temporary }] }`. A file it names is approved, as one picked
@@ -298,7 +351,8 @@ bindings for nodes absent from its manifest.
 The same map holds the monitor sidebar's pins (DOCUMENT.md, "The per-device map"): the
 docFile ops `savePins` (`{ doc, docPath, sheet }`, answered `{ pins }`) and `saveSetPins` (with
 `pins`, the monitors' ids in the tabs' order) read and write a sheet's entry under the same owner, and
-`savePrune` takes an optional `pins` (each sheet's monitor ids) to prune the pins too. Both ops take
+`savePrune` takes an optional `pins` (each sheet's monitor ids) to prune the pins too, and an optional `secrets`
+(the names of the document's Secrets) for those on this device that it may use. The two pins ops take
 `place: "window"` for the pins of the sidebar's own window, kept under `window-pins:<sheet>` by the same
 rules. A pins key of either kind is never a destination: `get`, `choose`, `adopt`, `forget` and the
 offer ignore it.
@@ -423,6 +477,7 @@ the two always match.
   - 10: `__bmDocFile`'s `resolve` with `read`, and `head` with `whole`.
   - 11: `docCheck`.
   - 12: `bmChooseSecretsFile`, and `__bmDocFile`'s `secretsFile`, `secretsRead` and `secretsForget`.
+  - 13: `bmDeviceSecrets`, and `savePrune`'s `secrets`.
 
 Proven: the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the

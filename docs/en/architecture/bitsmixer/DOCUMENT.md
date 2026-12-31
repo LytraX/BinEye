@@ -1464,6 +1464,13 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   - Save As copies it. Opening keeps it while the document has a Secret, else it's pruned. _Don't use the .env file_
     removes it.
   - The path is in this file only: not in the manifest, the working copy, the session, a Report, a picture or a log.
+- **The secrets on this device that a document may use** (desktop only) are in the same map under `secrets:device`:
+  the secrets' ids, separated by spaces, and neither a name nor a value. The secrets themselves are in a file for all
+  documents ([HOST.md](HOST.md#secrets-on-this-device)).
+  - An id gets in only when the user allows that secret for this document; for a copy of the document, or another one of its
+    id, they are asked again.
+  - Save As copies them. An open drops those whose names the document has no more.
+  - The list is never offered, adopted or read as a file.
 - **The per-device map** also holds a sheet's **monitor sidebar pins** under
   `pins:<sheet id>`. The value is the pinned monitors' ids in tab order separated by single spaces
   (ids of letters, digits, `.`, `_` and `-`; no node id has a colon, so the keys never meet).
@@ -1482,8 +1489,8 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   the web in IndexedDB beside its file handles
   (`src-shared/typescript/tools/bitsmixer/links/save-bindings.ts`, the hosts' `Links.cpp`,
   `save-destinations.ts`, `web-storage.ts`).
-  - **Save As** copies every entry, pins included, to the new owner. The pins and the `.env` file of a file that it
-    replaces go.
+  - **Save As** copies every entry, pins included, to the new owner. The pins, the `.env` file and the allowed
+    secrets of a file that it replaces go.
   - **Opening** prunes destinations of nodes the document lacks and, given each sheet's monitors,
     pins of sheets it lacks and pinned ids that aren't a sidebar monitor on their sheet (Save to
     file never is; an id's forms with a mode or a lock count as it). An emptied entry goes.
