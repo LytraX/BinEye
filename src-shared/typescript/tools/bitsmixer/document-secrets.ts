@@ -4,6 +4,7 @@
  * The engine makes the block and opens it; here it's an object to keep as it is.
  */
 import { SECRET_NAME } from '../../format/bitsmixer/schema';
+import { isPlainObject } from '../../utils/object';
 
 /** As the engine gave it, or a manifest has it: written again whole, with what this version doesn't know */
 export type DocumentSecretsBlock = Record<string, unknown>;
@@ -22,9 +23,6 @@ export interface DocumentSecretsRead {
 /** The version this BinEye reads and writes */
 const VERSION = 1;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 function namesOf(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
   const names = value.filter(
@@ -36,14 +34,14 @@ function namesOf(value: unknown): string[] | null {
 /** A manifest's `secrets`: null when it has none */
 export function readSecretsBlock(value: unknown): DocumentSecretsRead | null {
   if (value === undefined) return null;
-  if (!isObject(value)) return { state: 'damaged', names: [] };
+  if (!isPlainObject(value)) return { state: 'damaged', names: [] };
   const { version, key, names: listed, nonce, values } = value;
   const names = namesOf(listed);
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
     return { state: 'damaged', names: names ?? [] };
   if (version > VERSION) return { state: 'newer', names: names ?? [] };
   const isWhole =
-    names !== null && isObject(key) && typeof nonce === 'string' && typeof values === 'string';
+    names !== null && isPlainObject(key) && typeof nonce === 'string' && typeof values === 'string';
   return { state: isWhole ? 'ok' : 'damaged', names: names ?? [] };
 }
 
