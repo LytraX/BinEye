@@ -455,6 +455,8 @@ export default {
       set: '{{name}} has a value',
       none: 'no value',
       kept: 'Kept until you close the document',
+      // A button that opens the places: `device.keepHere`, `document.keepHere`
+      keep: 'Keep',
       notHex: 'This isn’t hex: use digits 0 to 9 and letters A to F, two for each byte.',
       notBase64: 'This isn’t Base64.',
       change: 'Change…',
@@ -479,6 +481,7 @@ export default {
       // Its value kept on this device, on the desktop (the rest: ui.secrets)
       device: {
         keep: 'Keep on this device',
+        keepHere: 'On this device',
         kept: 'Kept on this device',
         locked: 'Kept on this device, locked',
         unlock: 'Unlock…',
@@ -497,6 +500,7 @@ export default {
       // Its value kept in the document, with a password
       document: {
         keep: 'Keep in this document…',
+        keepHere: 'In this document…',
         kept: 'Kept in this document',
         keptOnBoth: 'Kept on this device and in this document',
         locked: 'Kept in this document, locked',
@@ -515,6 +519,11 @@ export default {
         takeText:
           'After the next Save it’s no longer in it.\nOlder copies of the file still have it.',
         takeConfirm: 'Take it out',
+        removeAll: 'Remove all secrets from this document…',
+        removeAllTitle: 'Remove all secrets from this document?',
+        removeAllText:
+          'You can’t undo this.\nAfter the next Save their values are no longer in the document.',
+        removeAllConfirm: 'Remove all',
         errors: {
           wrongPassword: 'This isn’t the document’s password.',
           damaged: 'The secrets in this document are damaged.',

@@ -3875,13 +3875,15 @@ covered by the engine (ENGINE.md, "The cover").
   value waits. Why the secrets can't be opened is one sentence on the node, whose button opens Settings. The store asks
   the host again when a Secret with a new name comes, and when the window gets the focus.
 - **Kept in the document** (every host, `features/secrets/in-document.ts`; DOCUMENT.md, "Security"): used where nothing
-  is typed, nor in the `.env` file, nor on this device. _Keep in this document…_ is the button under a typed value where
-  there is no device to keep it on, and in the menu everywhere. It asks for a new password twice, or for the document's
-  while that is locked, and for nothing while it's open. It stays open until the document is closed or the page is loaded
+  is typed, nor in the `.env` file, nor on this device. The button under a typed value is _Keep_, which opens the two
+  places, or names the only one there is; the node's menu has both. The document asks for a new password twice, or for
+  its own while it's locked, and for nothing while it's open. It stays open until it is closed or the page is loaded
   again.
   - Opening a document asks nothing: the node says that it's locked, with _Unlock…_, which opens all of them.
   - An engine that starts again has no key (HOST.md, "The secrets in a document"). The values stay, and the password is
     asked for at the next change. What the block doesn't have yet counts as typed until then.
+  - The dialog that asks for the password can remove the whole block without it, for one that is forgotten. No value
+    can be left out alone, as they are encrypted together.
   - A damaged block says so, and the next value kept takes its place under a new password. A newer one is left alone.
   - When a Save can't leave out what no Secret uses, as the document is locked, the toolbar says it once for those names.
 - **An Input made a secret** (desktop only, `features/secrets/make-secret.ts`): _Make this a secret…_ is in the menu of an

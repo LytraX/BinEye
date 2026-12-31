@@ -17,7 +17,10 @@ export function askThePassword({
   label,
   run,
   ...asked
-}: Asked & { label: string }): Promise<boolean> {
+}: Asked & {
+  label: string;
+  other?: { label: string; onChoose: () => void };
+}): Promise<boolean> {
   return askFields({
     ...asked,
     fields: [{ name: 'password', label, isSecret: true }],

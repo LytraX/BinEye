@@ -24,7 +24,7 @@ import { FlatButton } from '@ui/controls/flat-button/flat-button';
 import { closeDocument } from './close-document';
 import { docErrorText } from './document-errors';
 import { documents } from './document';
-import { unlockDocument } from '@/bitsmixer/features/secrets/in-document';
+import { lockedLeftovers, unlockDocument } from '@/bitsmixer/features/secrets/in-document';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { isWindowOf } from '@features/node-canvas/monitor-sidebar/sidebar-window-state';
 import { useCopyCommands } from '@features/node-canvas/ui/use-copy-commands';
@@ -104,7 +104,10 @@ function useLines() {
                     {
                       label: t('ui.secrets.unlock.open'),
                       onClick: run(async () => {
-                        if (await unlockDocument()) useDocStore.getState().set({ message: null });
+                        await unlockDocument();
+                        // Unlocked, or removed: a line about them is no longer true
+                        if (!lockedLeftovers().length)
+                          useDocStore.getState().set({ message: null });
                       }),
                     },
                   ]

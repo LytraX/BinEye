@@ -182,14 +182,37 @@ async function open(password: string, signal: AbortSignal): Promise<string | nul
   return null;
 }
 
-/** Asks for the password. Whether the secrets are open */
+/**
+ * For a forgotten password: without it no value can be left out alone, but the whole block can. A
+ * value that the page has already stays, as a typed one
+ */
+async function removeAll(): Promise<void> {
+  const of = held;
+  const yes = await ask({
+    title: i18n.t(`${K}.removeAllTitle`),
+    content: i18n.t(`${K}.removeAllText`),
+    icon: 'warning',
+    buttons: [{ label: i18n.t(`${K}.removeAllConfirm`), value: true, color: 'danger' }],
+    cancel: i18n.t('ui.cancel'),
+  });
+  if (!yes || held !== of) return;
+  held = nothing();
+  takeRead();
+  lock();
+  onChange(true);
+}
+
+/** Asks for the password. Whether the secrets are open: not when all are removed instead */
 export async function unlockDocument(): Promise<boolean> {
+  let isRemoving = false;
   const isOpen = await askThePassword({
     title: i18n.t(`${K}.unlockTitle`),
     label: i18n.t(`${K}.password`),
     confirm: i18n.t('ui.secrets.unlock.confirm'),
+    other: { label: i18n.t(`${K}.removeAll`), onChoose: () => (isRemoving = true) },
     run: (password, signal) => inTurn(() => open(password, signal)),
   });
+  if (isRemoving) await removeAll();
   // The next Save leaves out what no node has: the document isn't as its file any more
   if (isOpen && isBlockOld()) onChange(false);
   return isOpen;

@@ -3,10 +3,18 @@
  * the sheet doesn't have (stores/secrets.ts). Its field shows dots; a value that is set shows a
  * fixed row of them, whatever its length.
  */
-import React, { memo, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import React, {
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { LuEye, LuEyeOff } from 'react-icons/lu';
+import { LuChevronDown, LuEye, LuEyeOff } from 'react-icons/lu';
 import type { TranslationKey } from '@i18n';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { ask } from '@shared/ui/dialog-system/ask';
@@ -26,6 +34,7 @@ import { KEPT_IN } from '@ui/controls/dialog-field/kept-in';
 import { EdgeField } from '@ui/controls/edge-field/edge-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
+import { ContextMenu } from '@ui/menu';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { inputHeader } from '@/bitsmixer/features/nodes/input-header';
 import { glyphOf } from '@/bitsmixer/features/nodes/port-glyph';
@@ -169,13 +178,47 @@ function fileText(
   return t(`${E}.${note}`, values);
 }
 
-/** A line under the value, with what can be done about it */
-const KeptLine = ({ children, act }: { children: ReactNode; act?: [string, () => void] }) => (
+type Act = [label: string, run: () => void];
+
+/** A line under the value, with what can be done about it: a button, or one that opens several */
+const KeptLine = ({ children, act }: { children: ReactNode; act?: Act | ReactElement }) => (
   <div className={styles.kept}>
     <span className={styles.words}>{children}</span>
-    {act && <NodeActionButton onClick={act[1]}>{act[0]}</NodeActionButton>}
+    {Array.isArray(act) ? <NodeActionButton onClick={act[1]}>{act[0]}</NodeActionButton> : act}
   </div>
 );
+
+function KeepButton({ places }: { places: readonly Act[] }) {
+  const { t } = useTranslation();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const close = () => setAnchor(null);
+  return (
+    <>
+      <NodeActionButton
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        onClick={event => setAnchor(event.currentTarget)}
+      >
+        {t(`${K}.keep`)}
+        <LuChevronDown aria-hidden />
+      </NodeActionButton>
+      {anchor && (
+        <ContextMenu open anchorEl={anchor} triggerEl={anchor} onClose={close}>
+          {places.map(([label, run]) => (
+            <ContextMenu.Item
+              key={label}
+              label={label}
+              onAction={() => {
+                close();
+                run();
+              }}
+            />
+          ))}
+        </ContextMenu>
+      )}
+    </>
+  );
+}
 
 /** What this device has for the name, where nothing before it gives a value */
 function OnDevice({
@@ -252,10 +295,21 @@ function Kept({ name }: { name: string }) {
       </KeptLine>
     );
   if (note === 'typed') {
-    let act: [string, () => void] | undefined;
-    if (canKeepOnDevice()) act = [t(`${K}.device.keep`), () => run(() => keepTyped(name))];
-    else if (inDocument !== 'newer')
-      act = [t(`${K}.document.keep`), () => void keepInDocument(name)];
+    const onThisDevice = () => run(() => keepTyped(name));
+    const inIt = () => void keepInDocument(name);
+    const canKeepInIt = inDocument !== 'newer';
+    let act: Act | ReactElement | undefined;
+    if (canKeepOnDevice() && canKeepInIt)
+      act = (
+        <KeepButton
+          places={[
+            [t(`${K}.device.keepHere`), onThisDevice],
+            [t(`${K}.document.keepHere`), inIt],
+          ]}
+        />
+      );
+    else if (canKeepOnDevice()) act = [t(`${K}.device.keep`), onThisDevice];
+    else if (canKeepInIt) act = [t(`${K}.document.keep`), inIt];
     return <KeptLine act={act}>{t(`${K}.kept`)}</KeptLine>;
   }
   const isElsewhere = note === 'file' || note === 'reading';

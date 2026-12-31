@@ -37,19 +37,21 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 }));
 
 type Typed = Record<string, string>;
-/** What is typed in each dialog that comes, in order: null leaves it */
-const mockTyped: (Typed | null)[] = [];
+/** What is typed in each dialog that comes, in order: null leaves it, `other` is its other way out */
+const mockTyped: (Typed | null | 'other')[] = [];
 const mockAsked: { title: string; about?: string }[] = [];
 let mockProblem: { field: string; text: string } | null = null;
 jest.mock('@features/secrets/ask-fields', () => ({
   askFields: async (config: {
     title: string;
     about?: string;
+    other?: { onChoose: () => void };
     run: (typed: Typed, isOn: boolean, signal: AbortSignal) => Promise<typeof mockProblem>;
   }) => {
     mockAsked.push({ title: config.title, ...(config.about && { about: config.about }) });
     const typed = mockTyped.shift();
-    if (!typed) return false;
+    if (typed === 'other') config.other?.onChoose();
+    if (!typed || typed === 'other') return false;
     mockProblem = await config.run(typed, false, new AbortController().signal);
     return mockProblem === null;
   },
@@ -259,6 +261,46 @@ it('with the last one its password goes: the next one kept asks for a new one', 
   expect(mockAsked.at(-1)?.title).toBe('Set a password for this document');
   await save();
   expect(blockIn()?.names).toEqual(['TOKEN']);
+});
+
+it('with a forgotten password all can be removed, and the file has no part of the old block', async () => {
+  const old = blockIn()?.values ?? '';
+  await openAgain();
+  mockTyped.push('other');
+  mockYes = false;
+  expect(await unlockDocument()).toBe(false);
+  expect(mockAsked.at(-1)?.title).toBe('Remove all secrets from this document?');
+  expect(document().API_KEY).toBe('locked');
+  expect(useDocStore.getState().dirty).toBe(false);
+  mockTyped.push('other');
+  mockYes = true;
+  expect(await unlockDocument()).toBe(false);
+  expect(document()).toEqual({});
+  expect(useDocStore.getState().dirty).toBe(true);
+  // Until the Save the file has them
+  expect(blockIn()?.values).toBe(old);
+  await save();
+  expect(blockIn()).toBeUndefined();
+  expect(isAnew()).toBe(true);
+  expect(written()).not.toContain(old);
+  // The next one kept has a password of its own
+  setSecret('TOKEN', 'value-token');
+  mockTyped.push(twice('pw-new'));
+  await keep('TOKEN');
+  expect(mockAsked.at(-1)?.title).toBe('Set a password for this document');
+});
+
+it('all removed after another engine came: a value that is there stays, as a typed one', async () => {
+  secretsKey.salt = null;
+  setSecret('API_KEY', 'value-second');
+  mockTyped.push('other');
+  await keep('API_KEY');
+  mockTyped.push('other');
+  await unlockDocument();
+  expect(useSecrets.getState()).toMatchObject({
+    notes: { TOKEN: 'typed' },
+    values: { API_KEY: 'value-second', TOKEN: 'value-token' },
+  });
 });
 
 it('not taken out when the question, or the password, is left', async () => {

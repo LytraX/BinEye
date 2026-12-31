@@ -320,6 +320,21 @@ describe('with the secrets of this device', () => {
       'Keep in this document…',
       'Forget…',
     ]);
+    press('Keep');
+    const places = screen.getAllByRole('menuitem').map(({ textContent }) => textContent);
+    expect(places).toEqual(['On this device', 'In this document…']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'On this device' }));
+    await waitFor(() => expect(mockKeep).toHaveBeenCalledWith('API_KEY'));
+    expect(screen.queryByRole('menu')).toBeNull();
+    press('Keep');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'In this document…' }));
+    expect(mockInDocument).toHaveBeenCalledWith('keep', 'API_KEY');
+  });
+
+  it('has the device alone on its button where the document’s block is a newer one', async () => {
+    show();
+    act(() => takeDocumentSecrets({ state: 'newer', names: new Set(['API_KEY']) }));
+    act(() => setSecret('API_KEY', VALUE));
     press('Keep on this device');
     await waitFor(() => expect(mockKeep).toHaveBeenCalledWith('API_KEY'));
   });
