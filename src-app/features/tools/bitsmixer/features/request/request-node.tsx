@@ -13,6 +13,7 @@ import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import { portLabel } from '@shared/tools/bitsmixer/port-names';
 import type { BmPort } from '@shared/tools/bitsmixer/projection/ports';
 import { requestRemovedWires, showsOutput } from '@shared/tools/bitsmixer/projection/request';
+import { hasPart } from '@shared/tools/bitsmixer/projection/request-graph';
 import { isPlainAddress } from '@shared/tools/bitsmixer/projection/request-build';
 import {
   FILE_OUT,
@@ -42,15 +43,32 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { AddressField } from './address-field';
 import { keepCookies } from './keep-cookies';
 import { canKeepCopy, keepCopy } from './keep-copy';
+import { removeReply } from './remove-reply';
 import { holdsText, statusText } from './request-words';
 import { SendRow } from './send-row';
 import styles from './request.module.scss';
 
 const K = 'tools.bitsmixer.nodes.request';
 
+/** Why a reply that came with the document has no such part; null for one that it has */
+function notSavedText(port: string, { values, stored }: KeptReply): string | null {
+  if (!stored || hasPart(values, port)) return null;
+  const { record } = stored;
+  const steps = port === 'redirects' ? (record.redirects ?? []) : [record];
+  const isCookie = (step: (typeof steps)[number]) =>
+    'headers' in step && [...step.headers, ...(step.trailers ?? [])].some(one => one.isCovered);
+  if (port === 'replyCookies') return i18n.t(`${K}.notSaved.any`);
+  if (steps.some(step => 'isCovered' in step && step.isCovered))
+    return i18n.t(`${K}.notSaved.secret`);
+  return i18n.t(`${K}.notSaved.${steps.some(isCookie) ? 'cookies' : 'size'}`);
+}
+
 /** What an output's row says of the reply, a record as the Tree view says it; its body has a strip */
-function partText(port: string, { reply: whole, values, cookies }: KeptReply): string {
+function partText(port: string, kept: KeptReply): string {
+  const { reply: whole, values, cookies } = kept;
   const { status, headers, reply, raw, covered } = values;
+  const notSaved = notSavedText(port, kept);
+  if (notSaved !== null) return notSaved;
   const coveredWord = i18n.t('tools.bitsmixer.covered.word');
   if (port === 'status') return String(status);
   if (port === 'replyCookies')
@@ -79,7 +97,7 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
   const { id, advanced = false } = node;
   const readOnly = useShownReadOnly();
   const { wired, wiredOuts, types } = useNodePortWiring(id);
-  const { kept } = useRequestFacts(id);
+  const { kept, saved } = useRequestFacts(id);
   const values = kept?.values;
   const isJoined = kept?.reply.raw.isJoined;
   const ports = useMemo(() => portsOf(node), [node]);
@@ -126,6 +144,9 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
     ...(canKeepCopy(kept) ? [{ label: t(`${K}.keepCopy`), onAction: () => keepCopy(node) }] : []),
     ...(kept?.cookies.length
       ? [{ label: t(`${K}.keepCookies.openOnNode`), onAction: () => keepCookies(node) }]
+      : []),
+    ...(kept || saved?.unread
+      ? [{ label: t(`${K}.removeReply.open`), onAction: () => void removeReply(node) }]
       : []),
   ];
 

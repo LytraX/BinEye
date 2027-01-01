@@ -1,4 +1,4 @@
-/** A reply's body as an Input of its own, which the document saves; a reply itself it doesn't */
+/** A reply's body as an Input of its own, which the next reply doesn't take the place of */
 import { BESIDE_GAP } from '@shared/domain/placement';
 import { readsAsText } from '@shared/tools/bitsmixer/edit/input-value';
 import { FILE_OUT, type RequestNode } from '@shared/tools/bitsmixer/projection/sheet';

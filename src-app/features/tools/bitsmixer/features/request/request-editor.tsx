@@ -341,6 +341,15 @@ function Options({ node, set }: PartProps) {
       </div>
       {number('limit', 'limitUnit', LIMIT_SECONDS)}
       {number('largest', 'largestUnit', LARGEST_MIB)}
+      <div className={styles.option}>
+        <span className={styles.label}>{t(`${K}.options.save`)}</span>
+        <RowSwitch
+          on={options.save}
+          label={t(`${K}.options.save`)}
+          word=""
+          onChange={save => change({ save })}
+        />
+      </div>
     </div>
   );
 }

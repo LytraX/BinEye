@@ -11,6 +11,7 @@ import {
   type RequestRow,
 } from '@shared/tools/bitsmixer/projection/request';
 import { parametersOf } from '@shared/tools/bitsmixer/projection/request-address';
+import { hasPart } from '@shared/tools/bitsmixer/projection/request-graph';
 import type { RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { templatePortId } from '@shared/tools/bitsmixer/projection/template';
 import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
@@ -77,8 +78,11 @@ export function stopText({ stoppedAt, headers, covered }: HttpReply): string[] {
   return [i18n.t(`${K}.stops.${stoppedAt}`), ...(to ? [to] : [])];
 }
 
-/** All that is known of when and where a reply came from, a line each */
-export function replyDetails(reply: HttpReply): string {
+/**
+ * All that is known of when and where a reply came from, a line each. `isSaved`: the document has it
+ * after the next Save
+ */
+export function replyDetails(reply: HttpReply, isSaved: boolean): string {
   const { sentAt, tookMs, address, ip, covered } = reply;
   const when = new Date(sentAt).toLocaleString(i18n.language, {
     dateStyle: 'medium',
@@ -86,6 +90,7 @@ export function replyDetails(reply: HttpReply): string {
   });
   return [
     ...stopText(reply),
+    ...(isSaved ? [] : [i18n.t(`${K}.untilClose`)]),
     i18n.t(`${K}.sentAt`, { when }),
     i18n.t(`${K}.took`, { took: tookText(tookMs) }),
     ...timesText(reply),
@@ -147,7 +152,7 @@ export function lackText(node: RequestNode, lack: Lack): string {
   const { nodes, edges } = useSheetStore.getState();
   const from = edges.find(({ to }) => to.node === node.id && to.port === at)?.from;
   const source = from && nodes.find(({ id }) => id === from.node);
-  if (isRequestNode(source) && !replyOf(source.id))
+  if (isRequestNode(source) && !hasPart(replyOf(source.id), from?.port))
     return i18n.t(`${K}.off.${from?.port === 'replyCookies' ? 'cookies' : 'first'}`, {
       name: nodeTitle(source),
     });

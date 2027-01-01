@@ -10,18 +10,36 @@ import {
   type FakeReply,
   type FakeRequests,
 } from '@shared/tools/bitsmixer/requests-test-utils';
+import { readStoredReply } from '@shared/format/bitsmixer/stored-reply';
+import type { SourceDoc } from '@shared/format/bitsmixer/schema';
+import { replyOfStored, storedValues } from '@shared/tools/bitsmixer/stored-reply';
+import { BODY, KEY, reply, step, stored } from '@shared/tools/bitsmixer/stored-reply-test-utils';
 import { hexToBytes } from '@shared/utils/hex';
 import type { BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
+import { savedReply } from '@/bitsmixer/features/document/kept-replies';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { clearOwn } from '@/bitsmixer/stores/own-requests';
-import { clearReplies, factsOf } from '@/bitsmixer/stores/replies';
+import { clearReplies, factsOf, setFacts } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { RequestNode } from './request-node';
 import { holdsText, replyDetails, tookText } from './request-words';
 
+interface FrameProps {
+  children: ReactNode;
+  menuItems?: { label: string; onAction: () => void }[];
+}
 jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
-  BmNodeFrame: ({ children }: { children: ReactNode }) => children,
+  BmNodeFrame: ({ children, menuItems = [] }: FrameProps) => (
+    <>
+      {menuItems.map(({ label, onAction }) => (
+        <button key={label} onClick={onAction}>
+          {label}
+        </button>
+      ))}
+      {children}
+    </>
+  ),
 }));
 jest.mock('@/bitsmixer/features/nodes/result-strip', () => ({ ResultStrip: () => null }));
 const mockAsk = jest.fn();
@@ -200,6 +218,116 @@ describe('sending', () => {
   });
 });
 
+describe('what the document has of it', () => {
+  const UNTIL = 'Kept until you close the document';
+  const text = () => document.body.textContent;
+  const open = (source: object | undefined, rest?: Uint8Array) => {
+    const saved = savedReply({ source: 'reply-1', ref: source as SourceDoc }, ref => ({
+      ...{ ref, state: 'ready', size: null },
+      value: { entry: { doc: 'd', name: 'e' } },
+    }));
+    const read = readStoredReply(source as SourceDoc);
+    const entry = { entry: { doc: 'd', name: 'e' } };
+    const record = read && 'reply' in read ? read.reply : null;
+    const values = record && rest ? storedValues(record, entry, rest) : null;
+    act(() =>
+      setFacts(idOf(), {
+        saved,
+        ...(record &&
+          values &&
+          rest && {
+            kept: {
+              ...{ reply: replyOfStored(record), values, cookies: [], key: record.requestKey },
+              stored: { record, rest },
+            },
+          }),
+      })
+    );
+  };
+
+  test('with the switch off, or a secret in it, it’s kept until the close, and says so', async () => {
+    edit({ address: 'https://api.example.com/items' });
+    render(<Shown />);
+    await press('Send');
+    expect(said()).not.toContain(UNTIL);
+    edit({ options: { ...newRequest().options, save: false } });
+    expect(said()).toMatch(new RegExp(`^200 OK · .*ms${UNTIL}$`));
+    edit({ options: newRequest().options });
+    answer = { body: 'zq7Vk', covered: ['API_KEY'] };
+    await press('Send');
+    expect(said()).toMatch(new RegExp(`ms${UNTIL}$`));
+    edit({ method: 'PUT' });
+    expect(said()).toContain('The request changed after this reply');
+    const { kept } = factsOf(idOf());
+    expect(kept && replyDetails(kept.reply, false).split('\n')).toContain(UNTIL);
+  });
+
+  test('a part that wasn’t saved says why', () => {
+    render(<Shown />);
+    edit({ options: { ...newRequest().options, follow: true } });
+    const cookie = { name: 'Set-Cookie', value: 'sid=1', isCovered: true as const };
+    const made = stored(reply({ headers: [cookie] }), undefined, BODY, {
+      ...KEY,
+      hadCookies: true,
+    });
+    open(made.ref, made.rest);
+    expect(text()).toContain('RawNot saved, for its cookies');
+    expect(text()).toContain('CookiesNot saved');
+    const secret = stored(reply({ redirects: [step({ covered: ['API_KEY'] })] }), [
+      new Uint8Array(),
+    ]);
+    open(secret.ref, secret.rest);
+    expect(text()).toContain('RedirectsNot saved, for its secret');
+    expect(text()).toContain('CookiesNone');
+    const large = stored(reply({ redirects: [step()] }));
+    open(large.ref, large.rest);
+    expect(text()).toContain('RedirectsNot saved, too large');
+  });
+
+  test.each([
+    [undefined, 'The saved reply isn’t in the document'],
+    [{ ...stored(reply()).ref, reply: { version: 9 } }, 'The saved reply needs a newer BinEye'],
+    [{ ...stored(reply()).ref, size: 1 }, 'The saved reply is damaged'],
+  ])('one that can’t be read says why', (source, why) => {
+    edit({ address: 'https://api.example.com/items' });
+    render(<Shown />);
+    open(source);
+    expect(said()).toBe(`${why}Press Send to get the reply`);
+  });
+
+  test('Remove the reply… asks, and takes it all away', async () => {
+    edit({ address: 'https://api.example.com/items' });
+    render(<Shown />);
+    const button = () => screen.queryByRole('button', { name: 'Remove the reply…' });
+    expect(button()).toBeNull();
+    await press('Send');
+    mockAsk.mockResolvedValue(null);
+    fireEvent.click(button() as HTMLElement);
+    await settled();
+    expect(mockAsk).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: 'Remove the reply of HTTP request?',
+        content: 'You can’t undo this.',
+      })
+    );
+    expect(factsOf(idOf()).kept).toBeDefined();
+    mockAsk.mockResolvedValue(true);
+    fireEvent.click(button() as HTMLElement);
+    await settled();
+    expect(factsOf(idOf())).toEqual({});
+    open(stored(reply()).ref);
+    expect(button()).toBeNull();
+    open({ ...stored(reply()).ref, size: 1 });
+    fireEvent.click(button() as HTMLElement);
+    await settled();
+    expect(mockAsk).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        content: 'After the next Save it’s no longer in this document.\nYou can’t undo this.',
+      })
+    );
+  });
+});
+
 describe('redirects', () => {
   const SITE = 'https://example.com';
   const moved = (to: string, more: object = {}) => ({
@@ -331,7 +459,7 @@ test('how long a reply took, and where that went', () => {
     times: { name: 0.3, connect: 12.2, tls: 24.5, send: 0.1, wait: 60.4, receive: 2.5 },
     address: 'https://api.example.com/items',
   } as HttpReply;
-  const lines = (of: HttpReply) => replyDetails(of).split('\n').slice(1);
+  const lines = (of: HttpReply) => replyDetails(of, true).split('\n').slice(1);
   const own = [
     'Looking up the name: under 1 ms',
     'Connecting: 12 ms',

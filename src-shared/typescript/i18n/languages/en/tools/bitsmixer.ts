@@ -505,10 +505,13 @@ export default {
         open: 'Remove the reply…',
         title: 'Remove the reply of {{name}}?',
         text: 'After the next Save it’s no longer in this document.\nYou can’t undo this.',
+        // Of one that the document doesn't have
+        textHere: 'You can’t undo this.',
         confirm: 'Remove',
       },
       // The rows of a reply that came with the document, for what wasn't saved of it
       notSaved: {
+        any: 'Not saved',
         cookies: 'Not saved, for its cookies',
         secret: 'Not saved, for its secret',
         size: 'Not saved, too large',

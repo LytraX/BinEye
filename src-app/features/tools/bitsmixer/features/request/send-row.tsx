@@ -11,6 +11,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { ownerWindowOf } from '@ui/owner-window';
 import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button';
 import { useRunClock } from '@/bitsmixer/features/nodes/status/use-run-clock';
+import { isReplySaved } from '@/bitsmixer/features/document/kept-replies';
 import { useRequestFacts, type Sending } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
@@ -24,7 +25,7 @@ import {
 } from './request-words';
 import { RedirectsNote } from './redirects-note';
 import { useLack } from './request-wires';
-import { cancelSend, requestKey, send } from './send';
+import { cancelSend, isSameRequest, send } from './send';
 import styles from './request.module.scss';
 
 const K = 'tools.bitsmixer.nodes.request';
@@ -57,10 +58,11 @@ function Going({ state, done, total, since }: Sending) {
 export function SendRow({ node }: { node: RequestNode }) {
   const { t } = useTranslation();
   const { id } = node;
-  const { sending, kept, error } = useRequestFacts(id);
+  const { sending, kept, saved, error } = useRequestFacts(id);
   const edges = useSheetStore(s => s.edges);
   const lack = useLack(node);
   const reply = kept?.reply;
+  const isSaved = !!kept && isReplySaved(node, kept);
   const when = reply && whenText(reply.sentAt, Date.now());
   const took = reply && tookText(reply.tookMs);
 
@@ -76,18 +78,21 @@ export function SendRow({ node }: { node: RequestNode }) {
     else second = [t(`${K}.${error.wasSent ? 'noReplyCame' : 'notSent'}`)];
   } else if (reply) {
     tone = toneOf(reply);
-    const isSame = requestKey(node, edges) === kept.key;
-    const said = isSame ? stopText(reply).slice(0, 1) : [t(`${K}.changed`)];
+    const said = [
+      ...(isSameRequest(kept.key, node, edges) ? [] : [t(`${K}.changed`)]),
+      ...stopText(reply).slice(0, 1),
+      ...(isSaved ? [] : [t(`${K}.untilClose`)]),
+    ].slice(0, 1);
     first = said.length ? `${statusText(reply)} · ${took}` : statusText(reply);
     second = said.length ? said : [formatSize(reply.size), ` · ${took}`, ` · ${when}`];
-  }
+  } else if (saved?.unread) first = t(`${K}.saved.${saved.unread}`);
   const off = lack && lackText(node, lack);
   if (off && !error && !reply) second = [off];
   const isOff = !!off && !sending;
   // On each text: the redirects beside them have a list of their own
   const details = (
     <>
-      {reply && !error && <HoverHint kind="help" hint={() => replyDetails(reply)} />}
+      {reply && !error && <HoverHint kind="help" hint={() => replyDetails(reply, isSaved)} />}
       {error?.server && <HoverHint kind="help" hint={() => first} />}
     </>
   );
