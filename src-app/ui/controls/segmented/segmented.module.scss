@@ -63,3 +63,37 @@
     background-color: transparent;
   }
 }
+
+.note {
+  margin-left: 5px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75em;
+}
+
+.fills {
+  display: flex;
+  container-type: inline-size;
+
+  .segment {
+    flex: 1 1 auto;
+    height: 24px;
+  }
+}
+
+@container (max-width: 400px) {
+  .fills .segment {
+    padding: 0 3px;
+    font-size: 0.75rem;
+  }
+
+  .fills .note {
+    display: none;
+  }
+}
+
+@container (max-width: 300px) {
+  .fills .segment {
+    padding: 0 1px;
+    font-size: 0.6875rem;
+  }
+}

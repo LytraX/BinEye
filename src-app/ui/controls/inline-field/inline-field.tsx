@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { EdgeFieldProps } from '../edge-field/edge-field';
 import { useUncommitted } from '../uncommitted';
 import styles from './inline-field.module.scss';
@@ -17,6 +17,8 @@ interface InlineFieldProps {
   /** An `editRequest` selects the text: it was given, and what is typed takes its place */
   selectOnRequest?: boolean;
   check?: (value: string) => string | null;
+  /** How a line of the text is drawn while it isn't typed in (a slot coloured): the same letters */
+  view?: (line: string) => ReactNode;
   onDraft?: (problem: string | null) => void;
   onTyping?: EdgeFieldProps['onTyping'];
   onChange: (value: string) => void;
@@ -35,6 +37,7 @@ export function InlineField({
   editRequest,
   selectOnRequest = false,
   check,
+  view = line => line,
   onDraft,
   onTyping,
   onChange,
@@ -134,7 +137,7 @@ export function InlineField({
         {lines.map((line, index) => (
           <Fragment key={index}>
             {index > 0 && <span className={styles.break}>↵</span>}
-            {line}
+            {view(line)}
           </Fragment>
         ))}
       </span>

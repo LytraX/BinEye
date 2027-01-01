@@ -9,6 +9,8 @@ export interface SegmentedOption<V extends string> {
   label: string;
   /** A longer text, shown on hover (the option's full name when the label is short) */
   hint?: string;
+  /** A quiet word after the label, such as a count; it gives way where there is no room */
+  note?: string;
   /**
    * Not offered: drawn faded, not chosen by a click or the arrow keys; its hint
    * says why. Not a disabled button, so the hint still shows on hover
@@ -24,6 +26,8 @@ export interface SegmentedProps<V extends string> {
   /** The control's name, for its accessible label */
   label: string;
   disabled?: boolean;
+  /** As wide as its place, the segments with it; five or more fit a narrow one in smaller letters */
+  fills?: boolean;
   onChange: (value: V) => void;
 }
 
@@ -44,6 +48,7 @@ export function Segmented<V extends string>({
   value,
   label,
   disabled = false,
+  fills = false,
   onChange,
 }: SegmentedProps<V>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -69,7 +74,7 @@ export function Segmented<V extends string>({
       role="radiogroup"
       aria-label={label}
       aria-disabled={disabled}
-      className={cc([styles.root, disabled && styles.disabled])}
+      className={cc([styles.root, disabled && styles.disabled, fills && styles.fills])}
       onKeyDown={onKeyDown}
     >
       {options.map(o => {
@@ -91,6 +96,7 @@ export function Segmented<V extends string>({
             {...o.data}
           >
             {o.label}
+            {o.note && <span className={styles.note}>{o.note}</span>}
             {o.hint && (
               <HoverHint
                 kind="both"
