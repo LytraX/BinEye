@@ -29,6 +29,7 @@ export function DialogSystem() {
     isLoading,
     showCancel,
     cancelWhileLoading,
+    window: win,
     closeDialog,
   } = useDialogStore(state => state);
 
@@ -55,7 +56,7 @@ export function DialogSystem() {
   };
 
   return (
-    <Modal open={open} onClose={handleClose}>
+    <Modal open={open} onClose={handleClose} container={win?.document.body}>
       <ModalDialog
         aria-labelledby="dialog-title"
         aria-describedby="dialog-description"

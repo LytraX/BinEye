@@ -22,6 +22,8 @@ export interface DialogConfig {
   aside?: React.ReactNode;
   /** Cancel stays enabled while the confirm's work runs (the work stops at Cancel) */
   cancelWhileLoading?: boolean;
+  /** Where it opens; the page's own window without it */
+  window?: Window;
 }
 
 export interface DialogState extends DialogConfig {

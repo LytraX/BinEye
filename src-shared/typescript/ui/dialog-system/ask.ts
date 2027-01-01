@@ -35,6 +35,8 @@ export interface AskConfig<T> {
   running?: (signal: AbortSignal) => Promise<void> | Promise<false | undefined>;
   /** The work starts as the dialog opens, the main button showing it runs */
   runAtOnce?: boolean;
+  /** The window it was asked from, when it isn't the page's own */
+  window?: Window;
 }
 
 export function ask<T>(config: AskConfig<T>): Promise<T | null> {
@@ -87,6 +89,7 @@ export function ask<T>(config: AskConfig<T>): Promise<T | null> {
       ...(config.running ? { cancelWhileLoading: true } : {}),
       ...(config.cancel ? { cancelText: config.cancel, onCancel: () => answer(null) } : {}),
       ...(config.aside ? { aside: config.aside } : {}),
+      ...(config.window ? { window: config.window } : {}),
       // Escape, a click outside, the close button
       onClose,
     });
