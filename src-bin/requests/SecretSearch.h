@@ -11,11 +11,13 @@ namespace bineye::requests {
 
 /// A shorter one is in too much by chance
 constexpr size_t kShortestSought = 8;
+/// A cookie is often no secret at all (`theme=dark`)
+constexpr size_t kShortestCookie = 16;
 
 class SecretSearch {
 public:
     /// `value`: a secret of that name, or something made with it. Too short a one isn't sought
-    void add(const std::string& name, std::string_view value);
+    void add(const std::string& name, std::string_view value, size_t shortest = kShortestSought);
     /// The names of those that are in it, added to `found`, each once
     void in(std::string_view text, std::vector<std::string>& found) const;
 

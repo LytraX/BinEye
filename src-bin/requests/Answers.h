@@ -36,6 +36,8 @@ struct Replied {
     /// The status of each that was followed, and its address
     const std::vector<std::pair<int, std::string>>& redirects;
     const char* stop; // why the last one wasn't, or nullptr
+    /// Each `Set-Cookie` of the way and of the reply, and the address that had it
+    const std::vector<std::pair<std::string, std::string>>& cookies;
     int64_t sentAt;
     int64_t tookUs; // in microseconds
     /// The names of the secrets that came back in it
@@ -48,7 +50,7 @@ std::string textOf(const Replied& replied);
 std::string questionText(const std::string& id, const Ready& ready, const Asking& asking,
                          const std::string& ip, std::optional<NetworkPlace> place);
 std::string progressText(const std::string& id, Step step, int64_t done, int64_t total);
-std::string approvalsText(const std::vector<Approval>& approvals);
+std::string approvalsText(const Allowed& allowed);
 std::string refused(const char* why);
 
 std::optional<Target> targetOf(std::string_view json);

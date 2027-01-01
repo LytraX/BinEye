@@ -440,28 +440,48 @@ same shape without a network: `requests-test-utils.ts`.
 | `send` | answered once the reply is there, or with a question (`ask`), or an error that says whether the server may have it (`wasSent`) |
 | `cancel` | ends one at once |
 | `body` | a piece of a reply's body, or with `part: "raw"` of the whole reply as it came; `file`: all of the body as a file for the engine; `drop`: it goes |
-| `approvals`, `forget` | what the document always may, by where it goes; one of them taken back |
+| `allow` | what the user put in themselves, as the page says: it's sent without a question |
+| `approvals`, `forget` | what the document may without one, by where it goes; one of them taken back |
 
 - **The page names the values, and the host reads them** (`EngineValue`), as the last thing before the request goes. The engine refuses
   a covered value with the ids of its secrets ([ENGINE.md](ENGINE.md), "The cover"), so the host knows what each value is made with,
   whatever the page says. A secret whose name the page doesn't give is refused. A long value is read in windows: an edit
   between two of them begins it again, so it's never half of one value and half of another.
-- **Nothing goes out without the user's answer, which the host has itself.** A question is made from what the host found: the address, the
-  secrets and where each goes, the linked files, whether it leads into the user's network or to this computer, whether it's
-  unencrypted. An answer names its question, holds once, for this document, method and address, and for nothing that wasn't in the
-  question. *Always allow* keeps the scheme, host and port with the secrets by their places in
-  `<app data>/BinEye/bitsmixer/request-approvals.json`, by the same owner as [a link's approval](DOCUMENT.md): a copy of the
-  file at another path starts with none, and *Save As* takes them along. The file is read at each send, so what another window takes back counts
-  at once. **Asked each time, and never kept:** a secret in a body, and an unencrypted request to another computer.
-- **A secret is never in an address, and never goes to another computer unencrypted.** Both are refused.
+- **What the user put in themselves never asks. What came with a file or from an agent asks once,** and the host looks at each send
+  whether it's allowed:
+
+| What | What happens |
+| --- | --- |
+| The host was typed or pasted here, and so was each secret's place | sent, also to this computer, into the user's network, without encryption, and with a secret in the body |
+| The host or a secret's place came with a file, or from an agent | one question |
+| A value says which host it is, by a wire or a `{{name}}` that the user put there | sent when it has no secret and no linked file and goes out to the internet; else one question for each new server |
+| The same, and it came with a file | one question for each new server |
+| A secret in the address, or to another computer without encryption; a certificate that isn't right | refused |
+| A cookie of a reply that came without encryption, back to the host that set it | sent the same way; never one with `Secure`, nor one that was made a Secret |
+
+- **The user's own** is the page's word (`allow`), and the host believes it: the page is BinEye's own code. Whatever isn't covered is a question, whatever
+  the page thinks. What a value gives is never said as the user's: for servers from values there is one word for the document (`fromValues`).
+- **A question** is made from what the host found: the address, the secrets and where each goes, the linked files, whether it leads into the user's network
+  or to this computer. An answer names its question, holds once, for this document, method and address, and for nothing that wasn't in the question.
+- **What is allowed** is kept by the scheme, host and port, with the secrets by their places, in
+  `<app data>/BinEye/bitsmixer/request-approvals.json`: the user's own and *Always allow* alike, by the same owner as
+  [a link's approval](DOCUMENT.md): a copy of the file at another path starts with none, and *Save As* takes them along. The file is read at each send, so what
+  another window takes back counts at once. A header's place is its name. A body's is the method and the path as it's written, with `{{}}` for a value
+  (`POST /items/{{}}`), so a file that somebody changed to another path asks again. A value that gives the path may give any, also in such a file.
+- **A secret is never in an address, and never goes to another computer unencrypted.** Both are refused. The cookies in the table are told from others by what
+  the host saw come since the page's start.
 - **Where it leads** is looked at twice: by libcurl's callback before each connection, with the address it connects to, and once
   more when it's connected. So a name that is looked up again to somewhere else doesn't get past it. Everything that isn't given out for the internet
   (`src-shared/iana/`) counts as near and is asked about. `localhost` is always this computer. Behind a proxy the
   host never learns the address, and only one that is written in numbers is noticed.
-- **Redirects are the host's own**, off unless the request asks for them, and at most five. Another scheme, host or port needs an approval of its own; `Authorization`,
-  `Cookie` and each header with a secret that isn't allowed there stay behind; a secret in the body, a file without
-  approval and the step from HTTPS to HTTP stop it. The redirect is the reply then, with `stoppedAt`. 303, and 301 and 302 after a POST, go on as
+- **Redirects are the host's own**, off unless the request asks for them, and at most five. To the same host, port and scheme, and from HTTP to HTTPS of one host at their
+  usual ports, everything goes along. To another server only `Accept`, `Accept-Language`, `Accept-Encoding`, `User-Agent` and `Range` do, so it's followed without a
+  question; not so one that would take the body along (307 and 308), one whose address has a sent secret in it, one into the user's network or to this
+  computer that isn't allowed, and the step from HTTPS to HTTP. There the redirect is the reply, with `stoppedAt`. 303, and 301 and 302 after a POST, go on as
   a GET without the body.
+- **Cookies** that a reply on the way sets go along to every host they are for (RFC 6265, 5.1.3), within this one send, and `cookies` has each with the address that
+  set it. A `Domain` must cover the host that set it and have a dot in it; paths aren't looked at. The host keeps none for the next send: the page does, and a wire takes them
+  there (`cookies` in the call names the nodes whose value they are).
 - **Nothing is sent twice.** Each request has a connection of its own: libcurl sends again by itself on a kept one that turns out
   closed.
 - **Limits:** TLS 1.2 or newer, HTTP/1.1; 10 s to connect and 60 s for everything (a request can say 1 s to an hour); a reply's body to 16 MiB (to
@@ -474,6 +494,8 @@ same shape without a network: `requests-test-utils.ts`.
 - **A reply with a secret in it is covered.** Each secret that was sent, and each value made with one, is looked for in the body, the headers and the
   addresses: as it is, in hex, Base64 (also within other bytes), percent-encoded and as JSON escapes it, from 8 bytes on. Such a
   reply isn't given to the engine as a file, as that one is on the disk as it is. A server that changes a secret in another way isn't noticed.
+  `Set-Cookie` isn't searched, as it's covered anyway, and servers send the same session again with each reply. A cookie that was sent counts from 16 bytes on, each
+  value by itself.
 - **The reply as it came** (`raw`) is the last one's bytes: what libcurl's header callback gets up to the empty line, then the body. When it came in
   chunks, those bytes are kept beside the body, from libcurl's debug callback, which gets them before the chunks are taken apart: nothing here reads
   HTTP a second time. They may take twice the limit and 1 MiB; past that `raw` has the body without its chunks, and says so (`isJoined`). libcurl puts a header

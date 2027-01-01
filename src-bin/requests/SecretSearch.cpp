@@ -106,8 +106,8 @@ SecretBytes withoutJsonEscapes(std::string_view text) {
 
 } // namespace
 
-void SecretSearch::add(const std::string& name, std::string_view value) {
-    if (value.size() < kShortestSought) return;
+void SecretSearch::add(const std::string& name, std::string_view value, size_t shortest) {
+    if (value.size() < shortest) return;
     Sought one{name, {}, {}};
     one.forms.push_back(secrets::secretBytes(value));
     for (size_t before = 0; before < 3; ++before)

@@ -66,7 +66,9 @@ bool makeCertificates(const std::filesystem::path& folder) {
         !X509_sign(top.get(), signer.get(), EVP_sha256()) ||
         !write(folder / "trust.pem", top.get(), nullptr))
         return false;
-    const char* const hosts = "DNS:one.example,DNS:slow.example,DNS:localhost,IP:127.0.0.1";
+    const char* const hosts =
+        "DNS:one.example,DNS:*.one.example,DNS:two.example,"
+        "DNS:slow.example,DNS:localhost,IP:127.0.0.1";
     const Kind kinds[] = {{"good", hosts, -1, 30, false},
                           {"expired", hosts, -60, -30, false},
                           {"future", hosts, 30, 60, false},

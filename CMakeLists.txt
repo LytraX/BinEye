@@ -385,6 +385,7 @@ if(BINEYE_ENGINE)
     src-bin/requests/Answers.cpp
     src-bin/requests/Approvals.cpp
     src-bin/requests/Certificate.cpp
+    src-bin/requests/Cookies.cpp
     src-bin/requests/Going.cpp
     src-bin/requests/NetworkPlace.cpp
     src-bin/requests/Pieces.cpp

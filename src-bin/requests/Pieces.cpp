@@ -163,6 +163,18 @@ bool readPieces(std::string_view json, std::vector<Piece>& out) {
     return readAll(json, out, 0);
 }
 
+void append(Made& to, const Made& from, size_t at, size_t size) {
+    const size_t start = to.bytes.size(), end = at + size;
+    secrets::append(to.bytes, view(from.bytes).substr(at, size));
+    for (Stretch one : from.stretches) {
+        const size_t first = std::max(one.from, at), last = std::min(one.from + one.size, end);
+        if (first >= last) continue;
+        one.from = start + first - at;
+        one.size = last - first;
+        to.stretches.push_back(std::move(one));
+    }
+}
+
 Made make(const std::vector<Piece>& pieces, uint64_t most, const ReadValue& read) {
     Made out;
     const auto failed = [&out](Value::Is fault, const std::string& node) {

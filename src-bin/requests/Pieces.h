@@ -37,6 +37,8 @@ using ReadValue =
 struct Stretch {
     size_t from = 0, size = 0;
     std::vector<std::string> madeWith;
+    /// Cookies that the replies on the way set
+    bool isCookies = false;
 };
 
 struct Made {
@@ -46,6 +48,9 @@ struct Made {
     Value::Is fault = Value::Is::there;
     std::string node;
 };
+
+/// So many bytes of `from` behind `to`, with what they are made with
+void append(Made& to, const Made& from, size_t at, size_t size);
 
 Made make(const std::vector<Piece>& pieces, uint64_t most, const ReadValue& read);
 
