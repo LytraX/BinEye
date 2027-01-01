@@ -27,6 +27,9 @@
     "ssl3": {
       "description": "Enable SSL3"
     },
+    "tls": {
+      "description": "BinEye: TLS, for the app's requests on macOS and Linux"
+    },
     "tools": {
       "description": "Install openssl executable and scripts",
       "supports": "!uwp"

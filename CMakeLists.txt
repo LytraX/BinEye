@@ -31,7 +31,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "${BINEYE_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
 # app builds without BitsMixer.
 option(BINEYE_ENGINE "Build BitsMixer's engine and its desktop host (needs Node at build time)" ON)
 if(BINEYE_ENGINE)
-  list(APPEND VCPKG_MANIFEST_FEATURES engine headless)
+  list(APPEND VCPKG_MANIFEST_FEATURES engine headless requests)
   # Parse YAML's ryml needs c4core, whose port leaves out Windows on ARM64 though it builds there.
   # Only there: on every other platform an unsupported port still stops the configure
   # (vcpkg caches the options: a second configure has it already)
