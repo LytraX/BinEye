@@ -40,6 +40,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   *Make this a secret…* on an Input takes a key out of a document that has it.
   `bineye-cli run` takes them from such a file, from environment variables, or from the document with its password. The
   new example *Webhook signature* checks a message with one, and the guide *Secrets* says how it works.
+- BitsMixer: **HTTP request** sends a request from the sheet when you press *Send*, and gives the reply's body, status,
+  headers and cookies to what is wired to it. Names in double braces take values by a wire, a Secret signs in, and the cookies
+  of a login go on to the next request. BinEye asks before it sends what came with a document. The document keeps the last
+  reply, so it's there in VS Code, in the browser, for `bineye-cli` and without a network, but never cookies or a reply with one
+  of your secrets in it. The desktop app sends. The new example *HTTP request* has a reply to look at, and the guide
+  *Requests* says how it works.
 - The desktop app: a click on the document's name, beside the toolbar's buttons, shows where its file is, with
   *Copy path* and *Show in folder*.
 
@@ -48,6 +54,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: *Save the data as a file…* on an input shows how far a large save is, with a **Cancel**, and the sheet
   goes on working meanwhile. *Link to a file instead* does the same while it writes its file.
 - BitsMixer: a histogram's CSV has each value in hex too (`0x07`), as the view shows it.
+- A new node that you choose for a wire let go on the empty sheet takes it on its left side. It takes it on its top
+  edge only when you let go far below.
+- BitsMixer: *JWT decode*, *JWT sign* and *JWT verify* are magenta. HTTP request has the red they had.
 
 ### Changes for scripts
 
@@ -67,6 +76,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - Agents: the layout they make leaves enough room under a node with a wired output that is otherwise hidden, such as
   Decode image's.
 - BitsMixer: a text that isn't hex, typed in a node's bytes field and clicked again, was lost when you then chose *TEXT*.
+- BitsMixer: in a large text, a Text view's scrollbar jumped back to the start for a moment when you dragged it far, and
+  a line was sometimes broken in two where none ends.
 - BitsMixer: An Input no longer shrinks to one line and grows again when you switch to its sheet.
 - BitsMixer: Compare images shows the whole of *Where* on its node, as in *67 × 84 at 244, 112*. It was cut before.
 - BitsMixer: a sheet with about a thousand nodes in one row, each wired to the next, could stop with an error, and
