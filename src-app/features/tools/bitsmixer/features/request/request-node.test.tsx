@@ -3,23 +3,26 @@ import '@i18n';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { newRequest, type RequestFields } from '@shared/tools/bitsmixer/projection/request';
+import type { HttpReply } from '@shared/format/bitsmixer/request';
 import type { RequestNode as RequestModel } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   fakeRequests,
   type FakeReply,
   type FakeRequests,
 } from '@shared/tools/bitsmixer/requests-test-utils';
+import { hexToBytes } from '@shared/utils/hex';
 import type { BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
 import { clearReplies, factsOf } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { RequestNode } from './request-node';
-import { holdsText } from './request-words';
+import { holdsText, replyDetails, tookText } from './request-words';
 
 jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
   BmNodeFrame: ({ children }: { children: ReactNode }) => children,
 }));
 jest.mock('@/bitsmixer/features/nodes/result-strip', () => ({ ResultStrip: () => null }));
+jest.mock('./trial-host', () => ({ trialHost: () => globalThis }));
 const mockAsk = jest.fn();
 jest.mock('@shared/ui/dialog-system/ask', () => ({ ask: (...a: unknown[]) => mockAsk(...a) }));
 
@@ -85,7 +88,21 @@ describe('sending', () => {
       method: 'POST',
       address: 'https://api.example.com/items',
     });
-    expect(said()).toMatch(/^200 .*11 B · Today/);
+    expect(said()).toMatch(/^200 .*11 B · .*ms · Today/);
+  });
+
+  test('the whole reply as it came is a value of its own', async () => {
+    answer = { body: 'hi', headers: { 'X-Case': 'As It Is', 'Set-Cookie': 'a=1' } };
+    edit({ address: 'https://api.example.com/items' });
+    render(<Shown />);
+    await press('Send');
+    const values = factsOf(idOf()).kept?.values;
+    const hex = values && 'hex' in values.raw ? (values.raw.hex ?? '') : '';
+    expect(new TextDecoder().decode(hexToBytes(hex))).toBe(
+      'HTTP/1.1 200 OK\r\nX-Case: As It Is\r\nSet-Cookie: a=1\r\n\r\nhi'
+    );
+    expect(JSON.parse(values?.headers ?? '')).toEqual({ 'X-Case': 'As It Is' });
+    expect(JSON.parse(values?.reply ?? '')).toHaveProperty('times.connect', 0);
   });
 
   test('a question that is cancelled leaves all as it was', async () => {
@@ -105,7 +122,7 @@ describe('sending', () => {
     answer = { until: new Promise(() => undefined) };
     await press('Send');
     await press('Cancel');
-    expect(said()).toMatch(/^Cancelled.*from before: Today/);
+    expect(said()).toMatch(/^CancelledEarlier reply: .*ms · Today/);
     expect(factsOf(idOf()).kept?.reply.status).toBe(200);
   });
 
@@ -114,7 +131,7 @@ describe('sending', () => {
     render(<Shown />);
     await press('Send');
     edit({ method: 'DELETE' });
-    expect(said()).toBe('200 OKThe request changed after this reply');
+    expect(said()).toMatch(/^200 OK · .*msThe request changed after this reply$/);
     edit({ method: 'GET' });
     expect(said()).toMatch(/Today/);
   });
@@ -143,4 +160,40 @@ test('what goes with the address, in a few words', () => {
   expect(holdsText(fields, port => port === 'body')).toBe(
     '3 parameters · Bearer · 1 header · Body from a wire'
   );
+});
+
+test('how long a reply took, and where that went', () => {
+  expect([0.4, 1, 212.3, 999.6, 1420, 59_994, 59_996, 72_000].map(tookText)).toEqual([
+    'under 1 ms',
+    '1 ms',
+    '212 ms',
+    '1.00 s',
+    '1.42 s',
+    '59.99 s',
+    '1 min 0 s',
+    '1 min 12 s',
+  ]);
+  const reply = {
+    sentAt: 0,
+    tookMs: 300,
+    times: { name: 0.3, connect: 12.2, tls: 24.5, send: 0.1, wait: 60.4, receive: 2.5 },
+    address: 'https://api.example.com/items',
+  } as HttpReply;
+  const lines = (of: HttpReply) => replyDetails(of).split('\n').slice(1);
+  const own = [
+    'Looking up the name: under 1 ms',
+    'Connecting: 12 ms',
+    'Encryption: 25 ms',
+    'Sending: under 1 ms',
+    'Waiting for the first byte: 60 ms',
+    'Receiving: 3 ms',
+    'https://api.example.com/items',
+  ];
+  expect(lines(reply)).toEqual(['Answered in 300 ms', ...own]);
+  const redirects = [{ status: 302, address: 'https://example.com/' }];
+  expect(lines({ ...reply, redirects })).toEqual([
+    'Answered in 300 ms',
+    'Redirects: 200 ms',
+    ...own,
+  ]);
 });

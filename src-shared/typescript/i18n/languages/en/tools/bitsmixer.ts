@@ -455,7 +455,15 @@ export default {
         fields: 'Form fields',
         body: 'Body',
       },
-      outputs: { out: 'Body', status: 'Status', replyHeaders: 'Headers', reply: 'Reply' },
+      outputs: {
+        out: 'Body',
+        status: 'Status',
+        replyHeaders: 'Headers',
+        reply: 'Reply',
+        raw: 'Raw',
+      },
+      // After the port's hover
+      rawJoined: 'The body came in chunks, and is here in one piece.',
       address: 'Address',
       addressPlaceholder: 'https://example.com/items',
       addressWired: 'The address comes from the wire',
@@ -494,6 +502,18 @@ export default {
       // The reply's hover
       sentAt: 'Sent {{when}}',
       took: 'Answered in {{took}}',
+      underMillisecond: 'under 1 ms',
+      // Where that time went, a line each
+      times: {
+        redirects: 'Redirects: {{took}}',
+        proxy: 'Finding the proxy: {{took}}',
+        name: 'Looking up the name: {{took}}',
+        connect: 'Connecting: {{took}}',
+        tls: 'Encryption: {{took}}',
+        send: 'Sending: {{took}}',
+        wait: 'Waiting for the first byte: {{took}}',
+        receive: 'Receiving: {{took}}',
+      },
       notSent: 'Nothing was sent',
       mayHave: 'The server may have received it',
       noReplyCame: 'No reply came back',

@@ -10,7 +10,6 @@ import type { ReplyValues } from '@shared/tools/bitsmixer/projection/request-gra
 import type { BmEdge, RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   BODY_PIECE,
-  hasRequests,
   isRequestRefused,
   requests,
   sendRequest,
@@ -54,11 +53,13 @@ function headerRecord(headers: readonly ReplyHeader[]): Record<string, string | 
 }
 
 /** The reply's parts, as its ports give them */
-function valuesOf(reply: HttpReply, body: Uint8Array): ReplyValues {
-  const { status, reason, http, size, sentAt, tookMs, address, ip, redirects, request } = reply;
+function valuesOf(reply: HttpReply, body: Uint8Array, raw: Uint8Array): ReplyValues {
+  const { status, reason, http, size, sentAt, tookMs, times } = reply;
+  const { address, ip, redirects, request } = reply;
   const headers = headerRecord(reply.headers);
   return {
     body: { hex: bytesToHex(body) },
+    raw: { hex: bytesToHex(raw) },
     status,
     headers: JSON.stringify(headers),
     reply: JSON.stringify({
@@ -69,6 +70,7 @@ function valuesOf(reply: HttpReply, body: Uint8Array): ReplyValues {
       ...(ip && { ip }),
       sentAt: new Date(sentAt).toISOString(),
       tookMs,
+      times,
       size,
       headers,
       ...(redirects && { redirects }),
@@ -77,16 +79,21 @@ function valuesOf(reply: HttpReply, body: Uint8Array): ReplyValues {
   };
 }
 
-async function readBody(id: string, size: number, win: unknown): Promise<Uint8Array | null> {
-  const body = new Uint8Array(size);
+/** Its body, or all of it as it came */
+async function readBytes(
+  { id, part }: { id: string; part?: 'raw' },
+  size: number,
+  win: unknown
+): Promise<Uint8Array | null> {
+  const all = new Uint8Array(size);
   for (let offset = 0; offset < size; offset += BODY_PIECE) {
     const length = Math.min(BODY_PIECE, size - offset);
-    const piece = await requests({ op: 'body', id, offset, length }, win);
+    const piece = await requests({ op: 'body', id, part, offset, length }, win);
     const bytes = piece && !isRequestRefused(piece) ? base64ToBytes(piece.base64) : null;
     if (!bytes) return null;
-    body.set(bytes, offset);
+    all.set(bytes, offset);
   }
-  return body;
+  return all;
 }
 
 const FAILED: RequestError = { code: 'failed', wasSent: false };
@@ -122,7 +129,7 @@ export async function send(node: string, from: Window): Promise<void> {
   };
   setFacts(node, { ...before, sending });
   try {
-    const win = hasRequests() ? globalThis : trialHost(node);
+    const win = trialHost(node);
     const { docId: doc, path } = useDocStore.getState();
     const key = requestKey(typed, useSheetStore.getState().edges);
     const call: Omit<SendRequest, 'op'> = {
@@ -146,10 +153,12 @@ export async function send(node: string, from: Window): Promise<void> {
       if ('error' in result) return settle({ kept: before.kept, error: result.error });
       if ('reply' in result) {
         const { reply } = result;
-        const body = await readBody(id, reply.size, win);
+        const body = await readBytes({ id }, reply.size, win);
+        const raw = await readBytes({ id, part: 'raw' }, reply.raw.size, win);
         void requests({ op: 'drop', id }, win);
-        if (!body) return settle({ kept: before.kept, error: { ...FAILED, wasSent: true } });
-        return settle({ kept: { reply, values: valuesOf(reply, body), key } });
+        if (!body || !raw)
+          return settle({ kept: before.kept, error: { ...FAILED, wasSent: true } });
+        return settle({ kept: { reply, values: valuesOf(reply, body, raw), key } });
       }
       settle({ ...before, sending: { ...sending, state: 'asking' } });
       const allow = await askToSend(result.ask, from);

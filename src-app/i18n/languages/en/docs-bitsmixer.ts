@@ -192,6 +192,7 @@ const texts: BitsmixerDocsTexts = {
         { id: 'status', name: 'Status', text: 'The status, such as 200.' },
         { id: 'replyHeaders', name: 'Headers', text: 'The reply’s headers.' },
         { id: 'reply', name: 'Reply', text: 'All that is known of the reply, as a record.' },
+        { id: 'raw', name: 'Raw', text: 'The whole reply in bytes, with its status and headers.' },
       ],
       controls: {
         method: 'What the server is asked to do, such as GET or POST.',

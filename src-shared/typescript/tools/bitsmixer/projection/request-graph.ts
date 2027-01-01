@@ -20,6 +20,8 @@ export interface ReplyValues {
   /** As JSON texts: the engine makes records of them */
   headers: string;
   reply: string;
+  /** All of it as it came, from the status line on */
+  raw: BmInputValue;
 }
 
 type Nodes = Record<string, BmNode>;
@@ -34,10 +36,11 @@ export function addReply(
   nodes: Nodes,
   wires: BmWire[],
   request: string,
-  { body, status, headers, reply }: ReplyValues,
+  { body, status, headers, reply, raw }: ReplyValues,
   specOf: OpLookup
 ): void {
   nodes[request] = { type: 'input', value: body };
+  nodes[replyPartId(request, 'raw')] = { type: 'input', value: raw };
   nodes[replyPartId(request, 'status')] = {
     type: 'input',
     value: { text: String(status), valueType: 'number' },

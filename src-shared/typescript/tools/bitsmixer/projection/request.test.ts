@@ -178,7 +178,13 @@ describe('a reply on the sheet', () => {
     { from: { node: 'r', port: 'out' }, to: { node: 'j', port: 'in' } },
     { from: { node: 'r', port: 'status' }, to: { node: 'v', port: 'in' } },
   ];
-  const reply = { body: { hex: '7b7d' }, status: 200, headers: '{}', reply: '{}' };
+  const reply = {
+    body: { hex: '7b7d' },
+    status: 200,
+    headers: '{}',
+    reply: '{}',
+    raw: { hex: '48' },
+  };
 
   it('is the value of its ports, and there is none before', () => {
     const project = (has: boolean) =>
@@ -192,6 +198,7 @@ describe('a reply on the sheet', () => {
       type: 'input',
       value: { text: '200', valueType: 'number' },
     });
+    expect(after.nodes['r~reply~raw']).toEqual({ type: 'input', value: { hex: '48' } });
     // What goes in the place of a slot is there to be read, a reply or none
     for (const graph of [before, after]) expect(graph.nodes['r~sent~slot~id']).toBeDefined();
   });

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { LuPictureInPicture2 } from 'react-icons/lu';
 import { REQUEST_WIDTH } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
+import { firstLine } from '@shared/tools/bitsmixer/byte-text';
 import { portLabel } from '@shared/tools/bitsmixer/port-names';
 import type { BmPort } from '@shared/tools/bitsmixer/projection/ports';
 import { requestRemovedWires } from '@shared/tools/bitsmixer/projection/request';
@@ -19,6 +20,8 @@ import {
   type RequestNode as RequestModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { templateSlotOf } from '@shared/tools/bitsmixer/projection/template';
+import { formatSize } from '@shared/utils/format-size';
+import { hexToBytes } from '@shared/utils/hex';
 import { hasSidebarWindow } from '@features/node-canvas/monitor-sidebar/sidebar-window';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { inputHeader } from '@/bitsmixer/features/nodes/input-header';
@@ -46,9 +49,17 @@ import styles from './request.module.scss';
 
 const K = 'tools.bitsmixer.nodes.request';
 
+/** As much of a reply as its first line can be seen of, in hex digits */
+const FIRST_LINE = 160;
+
 /** What an output's row says of the reply, a record as the Tree view says it; its body has a strip */
-function partText(port: string, { status, headers, reply }: ReplyValues): string {
+function partText(port: string, { status, headers, reply, raw }: ReplyValues): string {
   if (port === 'status') return String(status);
+  if (port === 'raw') {
+    const hex = ('hex' in raw && raw.hex) || '';
+    const { text } = firstLine(hexToBytes(hex.slice(0, FIRST_LINE)), null);
+    return `${formatSize(hex.length / 2)} · ${text}`;
+  }
   const record: object = JSON.parse(port === 'replyHeaders' ? headers : reply);
   const count = Object.keys(record).length;
   return `{ ${i18n.t('tools.bitsmixer.nodes.tree.members', { count })} }`;

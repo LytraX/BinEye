@@ -57,7 +57,7 @@ export const TREE_NODE_DEFAULT_SIZE = { width: 540, height: 300 };
 export const TREE_NODE_MIN_SIZE = CHECK_MONITOR_MIN_SIZE;
 /** A Request with nothing wired into it, its address on one line; each `{{name}}` has a row */
 export const REQUEST_WIDTH = 380;
-const REQUEST_HEIGHT = 293;
+const REQUEST_HEIGHT = 317;
 export const REQUEST_ROW = 26;
 /**
  * The Input node: its width, and its field's greatest height. 600 px holds a row of

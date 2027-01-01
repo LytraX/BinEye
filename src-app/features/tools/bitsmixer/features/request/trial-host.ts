@@ -2,7 +2,7 @@
  * The host of this trial: it stands where none that sends is there yet, answers by the address it
  * is given, and sends nothing. It goes as the real one comes.
  */
-import type { SentRequest } from '@shared/format/bitsmixer/request';
+import type { HttpReply, SentRequest } from '@shared/format/bitsmixer/request';
 import type { RequestPiece, RequestsHost } from '@shared/tools/bitsmixer/requests';
 import {
   fakeRequests,
@@ -86,6 +86,24 @@ const values = new Map<string, FakeValue>();
 const keyOf = (node: string, port: string) => `${node} ${port}`;
 const fake = fakeRequests({ answer, nodeValue: (node, port) => values.get(keyOf(node, port)) });
 
+/** As a near server's: all that isn't the reply's wait takes no longer than this */
+function withTimes(reply: HttpReply): HttpReply {
+  const { protocol, pathname } = new URL(reply.address);
+  const times = {
+    name: 4.218,
+    connect: 11.904,
+    ...(protocol === 'https:' && { tls: 24.377 }),
+    send: 0.246,
+    receive: 1.512,
+  };
+  const wait = Object.values(times).reduce((left, ms) => left - ms, reply.tookMs);
+  return {
+    ...reply,
+    times: { ...times, wait },
+    raw: { ...reply.raw, ...(pathname === '/chunks' && { isJoined: true }) },
+  };
+}
+
 /** It reads what is wired in before it asks or sends: the page's own engine has no other way */
 export function trialHost(request: string): RequestsHost {
   const host: RequestsHost = {
@@ -103,7 +121,8 @@ export function trialHost(request: string): RequestsHost {
           values.set(keyOf(node, port), { value, madeWith: secrets });
         }
       }
-      return fake.bmRequests(call);
+      const result = await fake.bmRequests(call);
+      return 'reply' in result ? { ...result, reply: withTimes(result.reply) } : result;
     },
   };
   return host;

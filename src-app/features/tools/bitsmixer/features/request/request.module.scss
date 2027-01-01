@@ -409,11 +409,6 @@
   padding-block: 4px 5px;
 }
 
-// A box at rest too, as the address is
-.option [data-bm-request-number]:not(:hover, :focus-within) {
-  border-color: var(--joy-palette-neutral-outlinedBorder);
-}
-
 .unit {
   color: var(--joy-palette-text-tertiary);
   font-size: 0.75rem;

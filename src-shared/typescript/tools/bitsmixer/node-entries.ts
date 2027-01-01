@@ -141,6 +141,7 @@ export const NODE_ENTRIES: Record<EntryKind, NodeEntry> = {
         nameKey: 'tools.bitsmixer.nodes.request.outputs.replyHeaders',
       },
       { id: 'reply', type: 'record', nameKey: 'tools.bitsmixer.nodes.request.outputs.reply' },
+      { id: 'raw', type: 'bytes', nameKey: 'tools.bitsmixer.nodes.request.outputs.raw' },
     ],
     // What it sends and when is the user's, at the sheet
     only: 'sheet',

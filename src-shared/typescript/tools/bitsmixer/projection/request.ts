@@ -88,7 +88,7 @@ export const newRequest = (): RequestFields => ({
 export const REQUEST_INPUTS = ['address', 'parameters', 'headers', 'fields', 'body'] as const;
 export type RequestInput = (typeof REQUEST_INPUTS)[number];
 /** The reply's parts that are ports of their own, beside its body (`FILE_OUT`) */
-export const REPLY_PARTS = ['status', 'replyHeaders', 'reply'] as const;
+export const REPLY_PARTS = ['status', 'replyHeaders', 'reply', 'raw'] as const;
 export type ReplyPart = (typeof REPLY_PARTS)[number];
 const isReplyPart = (port: string): port is ReplyPart =>
   (REPLY_PARTS as readonly string[]).includes(port);

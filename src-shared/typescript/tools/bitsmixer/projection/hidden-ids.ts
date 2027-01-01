@@ -132,7 +132,7 @@ export function isImagePixelsNode(id: string): boolean {
   return id.includes('~pixels~');
 }
 
-/** A part of a Request's reply beside its body: its status, its headers, or all it says */
+/** A part of a Request's reply beside its body: its status, its headers, all it says, or its bytes */
 export function replyPartId(request: string, part: string): string {
   return `${request}~reply~${part}`;
 }

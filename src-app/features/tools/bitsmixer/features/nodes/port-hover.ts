@@ -29,6 +29,7 @@ import { MONITOR_IN, type BmSheet, type BmUiNode } from '@shared/tools/bitsmixer
 import { listed, portSentence, portSide, portWires } from '@features/node-canvas/nodes/port-hover';
 import type { NodeEntryPort } from '@shared/tools/bitsmixer/node-entries';
 import { wireIsEmpty } from '@/bitsmixer/stores/ports';
+import { factsOf } from '@/bitsmixer/stores/replies';
 import { nodeTitle } from './node-look';
 
 const K = 'tools.bitsmixer.ports';
@@ -208,7 +209,12 @@ export function nodePortHover(
   }
   const to = out.map(e => nodeTitle(sheet.nodes.find(n => n.id === e.to.node)));
   if (stateOnly) return out.length ? portStateSentence(words, { to }) : undefined;
-  return `${portTypeSentence(words)} ${portStateSentence(words, out.length ? { to } : null)}`;
+  const isJoined = portId === 'raw' && factsOf(nodeId).kept?.reply.raw.isJoined;
+  return [
+    portTypeSentence(words),
+    portStateSentence(words, out.length ? { to } : null),
+    ...(isJoined ? [i18n.t('tools.bitsmixer.nodes.request.rawJoined')] : []),
+  ].join(' ');
 }
 
 // ---- the picker's signatures (bitsmixer-ports.md 5) ---------------------------------------------

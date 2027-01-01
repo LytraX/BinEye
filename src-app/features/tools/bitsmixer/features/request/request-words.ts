@@ -1,6 +1,6 @@
 /** What a Request's node and its editor say: the reply, what went wrong, and why it isn't sent */
 import i18n from 'i18next';
-import type { HttpReply } from '@shared/format/bitsmixer/request';
+import type { HttpReply, ReplyTimes } from '@shared/format/bitsmixer/request';
 import { portLabel } from '@shared/tools/bitsmixer/port-names';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import {
@@ -31,6 +31,7 @@ export function whenText(at: number, now: number): string {
 
 /** "212 ms", "1.42 s", "1 min 12 s" */
 export function tookText(ms: number): string {
+  if (ms < 1) return i18n.t(`${K}.underMillisecond`);
   const whole = Math.round(ms);
   if (whole < 1000) return i18n.t(`${K}.milliseconds`, { ms: whole });
   if (whole < 59_995) return i18n.t(`${K}.seconds`, { seconds: (whole / 1000).toFixed(2) });
@@ -42,8 +43,27 @@ export function tookText(ms: number): string {
 export const statusText = ({ status, reason }: HttpReply): string =>
   `${status} ${reason}`.trimEnd();
 
+const TIMES = ['proxy', 'name', 'connect', 'tls', 'send', 'wait', 'receive'] as const;
+
+/** Where the time of a reply went, in the order it went there */
+function timesText({ tookMs, times, redirects }: HttpReply): string[] {
+  const line = (of: keyof ReplyTimes | 'redirects', ms: number) =>
+    i18n.t(`${K}.times.${of}`, { took: tookText(ms) });
+  const known = TIMES.flatMap(of => {
+    const ms = times[of];
+    return ms === undefined ? [] : [{ of, ms }];
+  });
+  // The times are the last request's alone
+  const before = known.reduce((left, { ms }) => left - ms, tookMs);
+  return [
+    ...(redirects?.length ? [line('redirects', before)] : []),
+    ...known.map(({ of, ms }) => line(of, ms)),
+  ];
+}
+
 /** All that is known of when and where a reply came from, a line each */
-export function replyDetails({ sentAt, tookMs, address, ip }: HttpReply): string {
+export function replyDetails(reply: HttpReply): string {
+  const { sentAt, tookMs, address, ip } = reply;
   const when = new Date(sentAt).toLocaleString(i18n.language, {
     dateStyle: 'medium',
     timeStyle: 'medium',
@@ -51,6 +71,7 @@ export function replyDetails({ sentAt, tookMs, address, ip }: HttpReply): string
   return [
     i18n.t(`${K}.sentAt`, { when }),
     i18n.t(`${K}.took`, { took: tookText(tookMs) }),
+    ...timesText(reply),
     address,
     ...(ip ? [ip] : []),
   ].join('\n');

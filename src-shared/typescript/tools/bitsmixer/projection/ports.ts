@@ -133,6 +133,7 @@ export function portRules(specOf: OpLookup) {
           { id: 'status', direction: 'out', type: 'number' },
           { id: 'replyHeaders', direction: 'out', type: 'record' },
           { id: 'reply', direction: 'out', type: 'record' },
+          { id: 'raw', direction: 'out', type: 'bytes' },
         ];
       }
       // The Reroute: a wire's dot — its input in, any number of wires out
