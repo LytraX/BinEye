@@ -58,8 +58,8 @@ AddressFault take(CURLU* parts, std::string_view text, Address& out) {
         return AddressFault::address;
     out.target.host = isV6 ? host.substr(1, host.size() - 2) : host;
     const std::string port = part(parts, CURLUPART_PORT, CURLU_DEFAULT_PORT);
-    std::from_chars(port.data(), port.data() + port.size(),
-                    out.target.port); // an integer (floats.h)
+    const char* const end = port.data() + port.size();
+    std::from_chars(port.data(), end, out.target.port); // an integer (floats.h)
     if (out.target.port <= 0) return AddressFault::address;
     out.text = part(parts, CURLUPART_URL);
     const std::string written = part(parts, CURLUPART_PORT);
