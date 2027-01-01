@@ -161,6 +161,27 @@ describe.each([
     expect(textOf()).toMatch(/^\{/);
   });
 
+  it('asks nothing when Save is pressed again before it has ended', async () => {
+    edited(isRestarted);
+    const first = saveWordsAsUser();
+    // Something more to save, and an agent's own save beside it
+    useViewStateStore.setState({ isUnsaved: true });
+    const others = [saveWordsAsUser(), saveWordsAsUser()];
+    if (isCppBackend) expect(await saveWordsDocument()).toBeNull();
+    expect(await Promise.all([first, ...others])).toEqual([true, true, true]);
+    expect(asked.times).toBe(0);
+  });
+
+  it('asks once when Save is pressed several times, and Cancel ends them all', async () => {
+    edited(isRestarted);
+    put('theirs');
+    asked.answer = 'Cancel';
+    const saves = [saveWordsAsUser(), saveWordsAsUser(), saveWordsAsUser()];
+    expect(await Promise.all(saves)).toEqual([false, false, false]);
+    expect(asked.times).toBe(1);
+    expect(textOf()).toBe('theirs');
+  });
+
   it('asks about what comes as the file is written, and again after the answer', async () => {
     edited(isRestarted);
     let others = 0;

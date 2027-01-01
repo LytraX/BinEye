@@ -113,7 +113,9 @@ before it writes:
 - The contents are read only where the time or the size says that there is something to compare. A change that
   keeps the size and is outside the three parts of a BitsMixer document isn't seen.
 - While a save runs no mark is kept: a BinEye that ended in the middle would take its own file for another
-  program's. Without one nothing is asked, which is also so for what a BinEye from before marks kept.
+  program's. Without one nothing is asked, which is also so for what a BinEye from before marks kept. Only VS
+  Code asks about such a backup when the file has another time.
+- One Save at a time: pressed again meanwhile, it waits for the one before, and asks nothing twice.
 - macOS and Linux let another program write into the file that is open here, over the entries the sheet reads.
   After *Replace* the document is written anew from what BinEye has; an embedded value whose bytes are gone is
   left out, and the message says which. If the file can't be replaced, the save fails: what was written there

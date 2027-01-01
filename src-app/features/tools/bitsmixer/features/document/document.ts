@@ -477,6 +477,8 @@ export class Documents {
   private unread = false;
   /** The last Save or Save As, its dialog included; never rejects */
   private saving: Promise<void> = Promise.resolve();
+  /** The user's Save under way: pressed again meanwhile, it asks nothing twice */
+  private userSave: Promise<void> | null = null;
   /** The user's file's dead space after the last Save, and whether the next writes it anew */
   private deadSpace: { dead: number; size: number; due: boolean } | null = null;
 
@@ -2915,6 +2917,10 @@ export class Documents {
   }
 
   save(): Promise<void> {
+    return (this.userSave ??= this.saveAsked().finally(() => (this.userSave = null)));
+  }
+
+  private saveAsked(): Promise<void> {
     return this.runUserSave(async () => {
       // VS Code saves through its own commands (answerVscode)
       if (this.reopenSession || this.retired || this.host === 'vscode') return;

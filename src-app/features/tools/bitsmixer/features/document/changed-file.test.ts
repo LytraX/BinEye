@@ -103,6 +103,20 @@ async function goesOn(nodes: number): Promise<void> {
 }
 
 const same = () => disk.files.get(FILE) ?? '';
+
+it('Save pressed several times asks once', async () => {
+  changeOutside(FILE, content(2));
+  const theirs = same();
+  asked.answer = 'Cancel';
+  await Promise.all([doc.save(), doc.save(), doc.save()]);
+  expect(asked.times).toBe(1);
+  expect(same()).toBe(theirs);
+  asked.answer = 'Replace';
+  await Promise.all([doc.save(), doc.save()]);
+  expect(asked.times).toBe(2);
+  await goesOn(3);
+});
+
 const later = (ms: number) => disk.times.set(FILE, (disk.times.get(FILE) ?? 0) + ms);
 
 describe.each([
