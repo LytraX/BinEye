@@ -1177,6 +1177,24 @@ static void cancelling() {
               std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(took).count()) +
                   " ms");
     }
+    // The app waits for this as it closes
+    for (const std::string& address :
+         {at("a", "/stall"), at("good", "/stall", "one.example", "https"), at("a", "/drip"),
+          at("silent", "/", "one.example", "https")}) {
+        Session session;
+        std::atomic<bool> isOnWay{false};
+        session.onProgress = [&](const std::string&) { isOnWay = true; };
+        std::thread sending([&] { session.send(get(address)); });
+        while (!isOnWay) std::this_thread::sleep_for(5ms);
+        std::this_thread::sleep_for(150ms);
+        const auto begun = std::chrono::steady_clock::now();
+        session.service.end();
+        const auto took = std::chrono::steady_clock::now() - begun;
+        sending.join();
+        check("the end doesn't wait for " + address, took < 100ms,
+              std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(took).count()) +
+                  " ms");
+    }
     // A page that starts has nothing of the one before it
     Session session;
     session.send(get(at("a", "/ok")), "once", "old");
