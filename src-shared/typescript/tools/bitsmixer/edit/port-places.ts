@@ -1,6 +1,7 @@
 /** How far down its node each port is, before the node is drawn */
 import type { NodeSize } from '@shared/docs/drawing-layout';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { showsOutput } from '@shared/tools/bitsmixer/projection/request';
 import type { Wired } from '@shared/tools/bitsmixer/param-rows';
 import { NODE_HEADER } from './node-rows';
 import { REQUEST_ROW, rowsOf } from './node-sizes';
@@ -40,7 +41,12 @@ export const VIEWS: ReadonlySet<BmUiNode['kind']> = new Set([
 
 /** How far down a node of `height`, with these ports `wired`, its port is */
 export function portHeight(node: BmUiNode, height: number, wired?: Wired): NodeSize['portY'] {
-  const ports = portsOf(node);
+  const isWired = (port: string) => !!wired?.has(port);
+  const all = portsOf(node);
+  const ports =
+    node.kind === 'request.http'
+      ? all.filter(({ id, direction }) => direction === 'in' || showsOutput(id, node, isWired))
+      : all;
   const rowOf = (port: string, side: 'in' | 'out') => {
     const row = ports.filter(p => p.direction === side).findIndex(p => p.id === port);
     return row < 0 ? 0 : row;

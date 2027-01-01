@@ -1,6 +1,6 @@
 /** What a Request's node and its editor say: the reply, what went wrong, and why it isn't sent */
 import i18n from 'i18next';
-import type { HttpReply, ReplyTimes } from '@shared/format/bitsmixer/request';
+import type { HttpReply, ReplyStep, ReplyTimes } from '@shared/format/bitsmixer/request';
 import { portLabel } from '@shared/tools/bitsmixer/port-names';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import {
@@ -45,37 +45,41 @@ export function tookText(ms: number): string {
 }
 
 /** "200 OK"; some servers say no word after it */
-export const statusText = ({ status, reason }: HttpReply): string =>
+export const statusText = ({ status, reason }: ReplyStep): string =>
   `${status} ${reason}`.trimEnd();
 
 const TIMES = ['proxy', 'name', 'connect', 'tls', 'send', 'wait', 'receive'] as const;
 
+/** How long its own request took: `tookMs` is of the whole way, `times` of the last request alone */
+export const lastTook = ({ times }: HttpReply): number =>
+  TIMES.reduce((sum, of) => sum + (times[of] ?? 0), 0);
+
 /** Where the time of a reply went, in the order it went there */
-function timesText({ tookMs, times, redirects }: HttpReply): string[] {
+function timesText(reply: HttpReply): string[] {
+  const { tookMs, times, redirects } = reply;
   const line = (of: keyof ReplyTimes | 'redirects', ms: number) =>
     i18n.t(`${K}.times.${of}`, { took: tookText(ms) });
   const known = TIMES.flatMap(of => {
     const ms = times[of];
     return ms === undefined ? [] : [{ of, ms }];
   });
-  // The times are the last request's alone
-  const before = known.reduce((left, { ms }) => left - ms, tookMs);
   return [
-    ...(redirects?.length ? [line('redirects', before)] : []),
+    ...(redirects?.length ? [line('redirects', tookMs - lastTook(reply))] : []),
     ...known.map(({ of, ms }) => line(of, ms)),
   ];
 }
 
-/** The redirect that is the reply, and where it leads */
-export function stopText({ stoppedAt, headers }: HttpReply): string[] {
+/** The redirect that is the reply, and where it leads, which can have a secret that came back */
+export function stopText({ stoppedAt, headers, covered }: HttpReply): string[] {
   if (!stoppedAt) return [];
-  const to = headers.find(({ name }) => name.toLowerCase() === 'location')?.value;
+  const to =
+    covered === undefined && headers.find(({ name }) => name.toLowerCase() === 'location')?.value;
   return [i18n.t(`${K}.stops.${stoppedAt}`), ...(to ? [to] : [])];
 }
 
 /** All that is known of when and where a reply came from, a line each */
 export function replyDetails(reply: HttpReply): string {
-  const { sentAt, tookMs, address, ip } = reply;
+  const { sentAt, tookMs, address, ip, covered } = reply;
   const when = new Date(sentAt).toLocaleString(i18n.language, {
     dateStyle: 'medium',
     timeStyle: 'medium',
@@ -85,7 +89,7 @@ export function replyDetails(reply: HttpReply): string {
     i18n.t(`${K}.sentAt`, { when }),
     i18n.t(`${K}.took`, { took: tookText(tookMs) }),
     ...timesText(reply),
-    address,
+    ...(covered === undefined ? [address] : []),
     ...(ip ? [ip] : []),
   ].join('\n');
 }

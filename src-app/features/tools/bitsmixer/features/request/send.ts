@@ -5,7 +5,7 @@
 import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import { base64ToBytes } from '@shared/utils/base64';
 import { bytesToHex } from '@shared/utils/hex';
-import type { HttpReply, ReplyHeader } from '@shared/format/bitsmixer/request';
+import type { HttpReply, ReplyStep } from '@shared/format/bitsmixer/request';
 import { builtRequest, type RequestWires } from '@shared/tools/bitsmixer/projection/request-build';
 import { requestGoal } from '@shared/tools/bitsmixer/projection/request-own';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
@@ -18,6 +18,7 @@ import {
   isRequestRefused,
   requests,
   sendRequest,
+  type ReplyPart,
   type RequestProgress,
   type SendRequest,
 } from '@shared/tools/bitsmixer/requests';
@@ -35,6 +36,7 @@ import { factsOf, setFacts, useReplies, type RequestFacts } from '@/bitsmixer/st
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { allSheets, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { askToSend } from './ask-to-send';
+import { headerRecord, replyRecord } from './reply-record';
 import { lackOf, readWires } from './request-wires';
 import { linkedFiles, openDocument, tellOwn } from './tell-own';
 
@@ -54,16 +56,6 @@ function requestNode(id: string): RequestNode | undefined {
   return isRequestNode(node) ? node : undefined;
 }
 
-/** A name that came twice is a list */
-function headerRecord(headers: readonly ReplyHeader[]): Record<string, string | string[]> {
-  const all = new Map<string, string[]>();
-  for (const { name, value, isCovered } of headers)
-    if (!isCovered) all.set(name, [...(all.get(name) ?? []), value]);
-  return Object.fromEntries(
-    [...all].map(([name, [first, ...more]]) => [name, more.length ? [first, ...more] : first])
-  );
-}
-
 /** From this size on a part is a file for the engine, and no text in its graph */
 const FILE_FROM = 64 << 10;
 /**
@@ -74,84 +66,92 @@ const TEXT_MOST = 2 << 20;
 
 const ALL = ['body', 'headers', 'reply', 'cookies', 'raw'] as const;
 
+/** It has a secret that came back, or cookies. Without a name it's a cookie that a redirect set */
+const isCoveredStep = ({ covered, raw }: ReplyStep): boolean =>
+  covered !== undefined || !!raw.covered?.length;
+
 function coveredOf(reply: HttpReply, cookies: readonly KeptCookie[]): ReplyValues['covered'] {
-  // Also without a name: then it's a cookie that a redirect set
-  if (reply.covered !== undefined) return ALL;
-  return ALL.filter(
-    part => (part === 'cookies' && cookies.length) || (part === 'raw' && reply.raw.covered?.length)
+  const own = ALL.filter(
+    part =>
+      reply.covered !== undefined ||
+      (part === 'cookies' && cookies.length) ||
+      (part === 'raw' && reply.raw.covered?.length)
   );
+  return reply.redirects?.some(isCoveredStep) ? [...own, 'redirects'] : own;
 }
 
 /** The reply's parts, as its ports give them */
-function valuesOf(reply: HttpReply, parts: Parts, cookies: readonly KeptCookie[]): ReplyValues {
-  const { status, reason, http, size, sentAt, tookMs, times } = reply;
-  const { address, ip, redirects, request } = reply;
-  const headers = headerRecord(reply.headers);
-  return {
-    ...parts,
-    cookies: { hex: bytesToHex(cookieBytes(cookies)), valueType: 'text' },
-    covered: coveredOf(reply, cookies),
-    status,
-    headers: JSON.stringify(headers),
-    reply: JSON.stringify({
-      status,
-      reason,
-      http,
-      address,
-      ...(ip && { ip }),
-      sentAt: new Date(sentAt).toISOString(),
-      tookMs,
-      times,
-      size,
-      headers,
-      ...(redirects && {
-        redirects: redirects.map(one => ({
-          status: one.status,
-          ...(one.covered === undefined && { address: one.address }),
-        })),
-      }),
-      request: { method: request.method, address: request.address },
-    }),
-  };
+const valuesOf = (reply: HttpReply, parts: Parts, cookies: readonly KeptCookie[]): ReplyValues => ({
+  ...parts,
+  cookies: { hex: bytesToHex(cookieBytes(cookies)), valueType: 'text' },
+  covered: coveredOf(reply, cookies),
+  status: reply.status,
+  headers: JSON.stringify(headerRecord(reply.headers)),
+  reply: JSON.stringify(replyRecord(reply)),
+});
+
+interface OfReply {
+  id: string;
+  part?: ReplyPart;
+}
+
+function gone({ part }: OfReply, answer: object | null | undefined): Error {
+  const why = answer && isRequestRefused(answer) ? answer.refused : 'no host';
+  return new Error(`the reply's ${JSON.stringify(part ?? 'body')}: ${why}`);
+}
+
+/** All the bytes of a part */
+async function readPieces(of: OfReply, size: number): Promise<Uint8Array> {
+  const all = new Uint8Array(size);
+  for (let offset = 0; offset < size; offset += BODY_PIECE) {
+    const length = Math.min(BODY_PIECE, size - offset);
+    const piece = await requests({ op: 'body', ...of, offset, length });
+    const bytes = piece && !isRequestRefused(piece) ? base64ToBytes(piece.base64) : null;
+    if (!bytes) throw gone(of, piece);
+    all.set(bytes, offset);
+  }
+  return all;
 }
 
 /** Its body, or all of it as it came; undefined: it's covered, and too large for that */
 async function readPart(
-  { id, part }: { id: string; part?: 'raw' },
+  of: OfReply,
   size: number,
   isCovered: boolean
 ): Promise<BmInputValue | undefined> {
-  const gone = (why: string) => new Error(`the reply's ${part ?? 'body'}: ${why}`);
   if (isCovered && size > TEXT_MOST) return undefined;
   if (!isCovered && size >= FILE_FROM) {
-    const opened = await requests({ op: 'file', id, part });
-    if (!opened || isRequestRefused(opened)) throw gone(opened?.refused ?? 'no host');
+    const opened = await requests({ op: 'file', ...of });
+    if (!opened || isRequestRefused(opened)) throw gone(of, opened);
     return { file: opened.file };
   }
-  const all = new Uint8Array(size);
-  for (let offset = 0; offset < size; offset += BODY_PIECE) {
-    const length = Math.min(BODY_PIECE, size - offset);
-    const piece = await requests({ op: 'body', id, part, offset, length });
-    const bytes = piece && !isRequestRefused(piece) ? base64ToBytes(piece.base64) : null;
-    if (!bytes) throw gone(piece && 'refused' in piece ? piece.refused : 'no host');
-    all.set(bytes, offset);
-  }
-  return { hex: bytesToHex(all) };
+  return { hex: bytesToHex(await readPieces(of, size)) };
 }
 
-type Parts = Pick<ReplyValues, 'body' | 'raw'>;
+/** Each redirect as it came, or nothing when they are too large together: none of it is a file */
+async function readRedirects(
+  id: string,
+  redirects: readonly ReplyStep[] = []
+): Promise<string | undefined> {
+  if (redirects.reduce((size, { raw }) => size + raw.size, 0) > TEXT_MOST) return undefined;
+  const lines: string[] = [];
+  for (const [redirect, { raw }] of redirects.entries())
+    lines.push(bytesToHex(await readPieces({ id, part: { redirect } }, raw.size)));
+  return lines.join('\n');
+}
+
+type Parts = Pick<ReplyValues, 'body' | 'raw' | 'redirects'>;
 
 function closeFiles({ body, raw }: Parts = {}): void {
   for (const value of [body, raw]) if (value && 'file' in value) void closeUnread(value.file);
 }
 
 async function readParts(id: string, reply: HttpReply): Promise<Parts> {
-  const isCovered = reply.covered !== undefined;
-  const hasCookies = !!reply.raw.covered?.length;
-  const body = await readPart({ id }, reply.size, isCovered);
+  const redirects = await readRedirects(id, reply.redirects);
+  const body = await readPart({ id }, reply.size, reply.covered !== undefined);
   try {
-    const raw = await readPart({ id, part: 'raw' }, reply.raw.size, isCovered || hasCookies);
-    return { ...(body && { body }), ...(raw && { raw }) };
+    const raw = await readPart({ id, part: 'raw' }, reply.raw.size, isCoveredStep(reply));
+    return { ...(body && { body }), ...(raw && { raw }), redirects };
   } catch (error) {
     closeFiles({ body });
     throw error;

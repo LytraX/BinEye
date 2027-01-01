@@ -2,7 +2,7 @@
  * What a node's strip notes read by themselves (a record's facts, a parser's errors, an op's
  * internal outputs): a read an edit made stale is asked again, as no new result may come for it
  */
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react';
 import '@i18n';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
@@ -91,7 +91,7 @@ it('a parser’s errors, while their list is open', async () => {
   const facts = { text: 0, items: 0, htmlErrors: 1 } as unknown as RecordFacts;
   const { container } = render(<HtmlErrorsNote nodeId="n1" facts={facts} />);
   fireEvent.pointerEnter(container.querySelector('[data-bm-html-errors]') as Element);
-  await waitFor(() => expect(screen.getByRole('button')).toBeTruthy());
+  await waitFor(() => expect(document.querySelector('[data-bm-html-error]')).toBeTruthy());
   expect(mockRequest).toHaveBeenCalledTimes(2);
 });
 

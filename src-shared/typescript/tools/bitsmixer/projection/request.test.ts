@@ -10,6 +10,7 @@ import {
   type RequestWires,
 } from './request-build';
 import { changedRequest, newRequest, requestNames, type RequestFields } from './request';
+import type { ReplyValues } from './request-graph';
 import { specOf } from '../ops';
 import type { BmEdge, BmUiNode, RequestNode } from './sheet';
 
@@ -281,6 +282,27 @@ describe('a reply on the sheet', () => {
       { replyOf: () => reply }
     );
     expect(wires?.filter(({ to }) => to.startsWith('r.'))).toEqual([]);
+  });
+
+  it('has the redirects as a list where a wire reads them', () => {
+    const project = (covered: ReplyValues['covered'], more: BmEdge[] = []) =>
+      projectGraph({ nodes, edges: [...edges, ...more] }, () => null, {
+        replyOf: () => ({ ...reply, redirects: '48\n49', covered }),
+      });
+    const id = 'r~reply~redirects';
+    expect(project([]).nodes[id]).toBeUndefined();
+    const toList: BmEdge = {
+      from: { node: 'r', port: 'redirects' },
+      to: { node: 'v', port: 'in' },
+    };
+    const { nodes: sent, wires } = project(['redirects'], [toList]);
+    expect(sent[id]).toMatchObject({ op: 'list.make.lines', params: { itemType: 'bytes' } });
+    expect(sent[`${id}~text`]).toEqual({
+      type: 'input',
+      value: { text: '48\n49', valueType: 'text' },
+      secret: true,
+    });
+    expect(wires).toContainEqual({ from: `${id}~text.out`, to: `${id}.in` });
   });
 
   it('has no Body when that is too large for it, and its other parts', () => {

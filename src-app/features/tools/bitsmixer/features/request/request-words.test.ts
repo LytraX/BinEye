@@ -83,4 +83,5 @@ test.each(entries(STOPS))('a redirect that is the reply: %s', (stoppedAt, text) 
   const headers = [{ name: 'location', value: 'http://a.example/' }];
   const reply = { stoppedAt, headers } as unknown as HttpReply;
   expect(stopText(reply)).toEqual([text, 'http://a.example/']);
+  expect(stopText({ ...reply, covered: ['API_KEY'] })).toEqual([text]);
 });

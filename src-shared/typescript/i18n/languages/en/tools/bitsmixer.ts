@@ -464,12 +464,18 @@ export default {
         replyCookies: 'Cookies',
         reply: 'Reply',
         raw: 'Raw',
+        redirects: 'Redirects',
       },
       // What the row of Cookies says, never the cookies themselves
       cookies_one: '{{count}} cookie',
       cookies_other: '{{count}} cookies',
       noCookies: 'None',
       tooLarge: 'Covered, and too large for this output',
+      redirectsTooLarge: 'Too large for this output',
+      // Beside the status, and over the list that it opens
+      redirects_one: '{{count}} redirect',
+      redirects_other: '{{count}} redirects',
+      redirectsTitle: 'Each step, in order',
       // The port's hover, after what it gives
       rawJoined: 'The body came in chunks, and is here in one piece.',
       address: 'Address',

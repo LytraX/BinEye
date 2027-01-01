@@ -235,6 +235,58 @@
   white-space: nowrap;
 }
 
+.first {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  line-height: 18px;
+
+  .line {
+    position: relative;
+  }
+}
+
+.redirects {
+  flex: none;
+  color: var(--joy-palette-text-secondary);
+  font-size: 0.75rem;
+  white-space: pre;
+  cursor: default;
+
+  &::before {
+    color: var(--joy-palette-text-tertiary);
+    content: ' · ';
+  }
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--joy-palette-text-primary);
+  }
+}
+
+.steps {
+  max-width: 440px;
+  overflow-x: hidden;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 16px;
+  padding: 4px 8px;
+  line-height: 1.4;
+}
+
+.stepTook,
+.stepAddress {
+  color: var(--joy-palette-text-tertiary);
+}
+
+.stepAddress {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
 // What has no room is on a second row, which isn't seen: the last part first, and whole
 .parts {
   display: flex;

@@ -136,6 +136,7 @@ export function portRules(specOf: OpLookup) {
           { id: 'replyCookies', direction: 'out', type: 'text' },
           { id: 'reply', direction: 'out', type: 'record' },
           { id: 'raw', direction: 'out', type: 'bytes' },
+          { id: 'redirects', direction: 'out', type: 'list<bytes>' },
         ];
       }
       // The Reroute: a wire's dot — its input in, any number of wires out

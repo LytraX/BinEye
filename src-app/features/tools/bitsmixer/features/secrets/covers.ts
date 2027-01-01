@@ -2,6 +2,7 @@
  * What the engine covers (ENGINE.md, "The cover") as the page says it: which outputs are made with
  * which secrets, their names, and the views that the user chose to show.
  */
+import type { ReplyStep } from '@shared/format/bitsmixer/request';
 import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import { useMemo } from 'react';
 import { create } from 'zustand';
@@ -93,6 +94,12 @@ function replyNames(id: string): string[] {
   const request = requestOf(id);
   if (!request) return [];
   const { reply } = factsOf(request.id).kept ?? {};
+  if (id.startsWith(replyPartId(request.id, 'redirects'))) {
+    const steps = reply?.redirects ?? [];
+    const names = steps.flatMap(({ covered = [] }) => covered);
+    const isCookie = ({ covered, raw }: ReplyStep) => !!raw.covered || covered?.length === 0;
+    return steps.some(isCookie) ? [...names, cookiesName(request)] : names;
+  }
   const back = id === replyPartId(request.id, 'replyCookies') ? [] : (reply?.covered ?? []);
   const hasCookies = id === replyPartId(request.id, 'raw') && reply?.cookies?.length;
   return back.length && !hasCookies ? [...back] : [...back, cookiesName(request)];

@@ -1,6 +1,7 @@
 /** What the engine's graph has of a Request: the reply it got, and the texts that it would send */
 import type { BmInputValue, BmNode, BmWire } from '../client/types';
 import { OTHER_COOKIES, replyPartId, requestTextId } from './hidden-ids';
+import { LIST_LINES_OP } from './list-producer';
 import type { OpLookup } from './ports';
 import { typedCookies } from './request';
 import { FILE_OUT, type BmEdge, type RequestNode } from './sheet';
@@ -26,8 +27,10 @@ export interface ReplyValues {
   cookies: BmInputValue;
   /** All of it as it came, from the status line on. Absent when it's too large for that */
   raw?: BmInputValue;
+  /** Each redirect as it came, in hex, a line for each. Absent when they are too large for that */
+  redirects?: string;
   /** Those of it that are covered as a Secret's value is: all of it when a secret came back */
-  covered: readonly ('body' | 'headers' | 'reply' | 'cookies' | 'raw')[];
+  covered: readonly ('body' | 'headers' | 'reply' | 'cookies' | 'raw' | 'redirects')[];
 }
 
 type Nodes = Record<string, BmNode>;
@@ -42,7 +45,7 @@ export function addReply(
   nodes: Nodes,
   wires: BmWire[],
   request: string,
-  { body, status, headers, reply, cookies, raw, covered }: ReplyValues,
+  { body, status, headers, reply, cookies, raw, redirects, covered }: ReplyValues,
   specOf: OpLookup
 ): void {
   const input = (value: BmInputValue, part: ReplyValues['covered'][number]): BmNode => ({
@@ -57,6 +60,12 @@ export function addReply(
     type: 'input',
     value: { text: String(status), valueType: 'number' },
   };
+  if (redirects !== undefined) {
+    const id = replyPartId(request, 'redirects');
+    nodes[`${id}~text`] = input({ text: redirects, valueType: 'text' }, 'redirects');
+    nodes[id] = op(LIST_LINES_OP, { itemType: 'bytes' }, specOf);
+    wires.push({ from: `${id}~text.${FILE_OUT}`, to: `${id}.in` });
+  }
   for (const [part, text, of] of [
     ['replyHeaders', headers, 'headers'],
     ['reply', reply, 'reply'],

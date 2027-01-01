@@ -204,6 +204,11 @@ const texts: BitsmixerDocsTexts = {
         },
         { id: 'reply', name: 'Reply', text: 'All that is known of the reply, as a record.' },
         { id: 'raw', name: 'Raw', text: 'The whole reply in bytes, with its status and headers.' },
+        {
+          id: 'redirects',
+          name: 'Redirects',
+          text: 'The redirects that were followed, each as the whole reply it was.',
+        },
       ],
       controls: {
         method: 'What the server is asked to do, such as GET or POST.',

@@ -22,6 +22,7 @@ import {
   tookText,
   whenText,
 } from './request-words';
+import { RedirectsNote } from './redirects-note';
 import { useLack } from './request-wires';
 import { cancelSend, requestKey, send } from './send';
 import styles from './request.module.scss';
@@ -83,6 +84,13 @@ export function SendRow({ node }: { node: RequestNode }) {
   const off = lack && lackText(node, lack);
   if (off && !error && !reply) second = [off];
   const isOff = !!off && !sending;
+  // On each text: the redirects beside them have a list of their own
+  const details = (
+    <>
+      {reply && !error && <HoverHint kind="help" hint={() => replyDetails(reply)} />}
+      {error?.server && <HoverHint kind="help" hint={() => first} />}
+    </>
+  );
 
   return (
     <div className={styles.sendRow} data-bm-request-state={sending ? 'sending' : tone}>
@@ -104,16 +112,19 @@ export function SendRow({ node }: { node: RequestNode }) {
           <Going {...sending} />
         ) : (
           <>
-            <span className={cc([styles.line, tone === 'bad' && error && styles.bad])}>
-              {first}
+            <span className={styles.first}>
+              <span className={cc([styles.line, tone === 'bad' && error && styles.bad])}>
+                {first}
+                {details}
+              </span>
+              {reply && !error && <RedirectsNote reply={reply} />}
             </span>
             <span className={cc([styles.line, styles.quiet, second.length > 1 && styles.parts])}>
               {second.length > 1 ? second.map(part => <span key={part}>{part}</span>) : second}
+              {details}
             </span>
           </>
         )}
-        {!sending && reply && !error && <HoverHint kind="help" hint={() => replyDetails(reply)} />}
-        {!sending && error?.server && <HoverHint kind="help" hint={() => first} />}
       </div>
     </div>
   );

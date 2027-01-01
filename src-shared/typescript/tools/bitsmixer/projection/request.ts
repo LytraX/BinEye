@@ -96,14 +96,22 @@ export const REQUEST_INPUTS = [
 ] as const;
 export type RequestInput = (typeof REQUEST_INPUTS)[number];
 /** The reply's parts that are ports of their own, beside its body (`FILE_OUT`) */
-export const REPLY_PARTS = ['status', 'replyHeaders', 'replyCookies', 'reply', 'raw'] as const;
+export const REPLY_PARTS = [
+  'status',
+  'replyHeaders',
+  'replyCookies',
+  'reply',
+  'raw',
+  'redirects',
+] as const;
 export type ReplyPart = (typeof REPLY_PARTS)[number];
 /** Whether it sends something, by whatever protocol */
 export const isRequestNode = (node: { kind: string } | undefined): node is RequestNode =>
   node?.kind === 'request.http';
 
 /** The outputs that bring a reply's cookies, which are secrets too */
-export const hasCookies = (port: string): boolean => port === 'replyCookies' || port === 'raw';
+export const hasCookies = (port: string): boolean =>
+  port === 'replyCookies' || port === 'raw' || port === 'redirects';
 const isReplyPart = (port: string): port is ReplyPart =>
   (REPLY_PARTS as readonly string[]).includes(port);
 
@@ -114,6 +122,13 @@ export const signInFields = {
   basic: ['user', 'password'],
   key: ['header', 'key'],
 } as const satisfies Record<SignInKind, readonly Exclude<keyof SignIn, 'kind'>[]>;
+
+/** Whether the node has a row for an output: for the redirects where there can be some, or a wire */
+export const showsOutput = (
+  port: string,
+  { options }: Pick<RequestFields, 'options'>,
+  isWired: (port: string) => boolean
+): boolean => port !== 'redirects' || options.follow || isWired(port);
 
 /** Where an output's value is in the engine: the body's on the node itself, as a file's is */
 export const replyEnd = (node: string, port: string): { node: string; port: string } => ({

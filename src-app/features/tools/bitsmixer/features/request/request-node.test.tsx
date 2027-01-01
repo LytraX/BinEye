@@ -197,6 +197,102 @@ describe('sending', () => {
   });
 });
 
+describe('redirects', () => {
+  const SITE = 'https://example.com';
+  const moved = (to: string, more: object = {}) => ({
+    status: 301,
+    reason: 'Moved Permanently',
+    headers: { Location: to, ...more },
+  });
+  const values = () => factsOf(idOf()).kept?.values;
+  const sendOver = async (redirects: FakeReply['redirects'], follow = true) => {
+    answer = { ...answer, redirects };
+    edit({ address: 'http://example.com/a', options: { ...newRequest().options, follow } });
+    render(<Shown />);
+    await press('Send');
+  };
+  const row = () =>
+    document.querySelector('[data-bm-result-port="redirects"]')?.lastElementChild?.textContent;
+
+  test('each is a row of the note beside the status, and the reply the last', async () => {
+    await sendOver([moved(`${SITE}/a`), { ...moved(`${SITE}/b`), covered: ['API_KEY'] }]);
+    expect(said()).toMatch(/^200 OK2 redirects/);
+    fireEvent.click(screen.getByRole('button', { name: '2 redirects' }));
+    const steps = screen.getByRole('dialog', { name: 'Each step, in order' });
+    const texts = [...steps.children].slice(1).map(({ textContent }) => textContent);
+    expect(texts).toEqual([
+      expect.stringMatching(/^301 Moved Permanently.* msNot encrypted · http:\/\/example.com\/a$/),
+      // A secret came back in it, and could be in its address
+      expect.stringMatching(/^301 Moved Permanently.* msCovered$/),
+      expect.stringMatching(/^200 OK.* mshttps:\/\/example.com\/b$/),
+    ]);
+  });
+
+  test('the record has each whole, without what is covered', async () => {
+    const isSet = { 'Set-Cookie': 'sid=1' };
+    await sendOver([moved(`${SITE}/a`, isSet), { ...moved(`${SITE}/b`), covered: ['API_KEY'] }]);
+    const { redirects, request } = JSON.parse(values()?.reply ?? '') as Record<string, object[]>;
+    expect(request).toMatchObject({ method: 'GET', address: `${SITE}/b` });
+    expect(redirects[0]).toMatchObject({
+      status: 301,
+      reason: 'Moved Permanently',
+      address: 'http://example.com/a',
+      headers: { Location: `${SITE}/a` },
+      request: { method: 'GET', address: 'http://example.com/a', headers: {} },
+    });
+    expect(Object.keys(redirects[1])).toEqual([
+      ...['status', 'http', 'sentAt', 'tookMs', 'times', 'size'],
+    ]);
+    expect(JSON.stringify(redirects)).not.toContain('sid=1');
+  });
+
+  test('the output has a line of hex for each, as it came', async () => {
+    await sendOver([moved(`${SITE}/a`), moved(`${SITE}/b`)]);
+    const lines = values()?.redirects?.split('\n') ?? [];
+    expect(lines.map(line => new TextDecoder().decode(hexToBytes(line)))).toEqual([
+      `HTTP/1.1 301 Moved Permanently\r\nLocation: ${SITE}/a\r\n\r\n`,
+      `HTTP/1.1 301 Moved Permanently\r\nLocation: ${SITE}/b\r\n\r\n`,
+    ]);
+    expect(values()?.covered).toEqual([]);
+    expect(row()).toBe('[ 2 items ]');
+  });
+
+  test.each([
+    ['cookies', { ...moved(SITE), headers: { Location: SITE, 'Set-Cookie': 'sid=1' } }],
+    ['a secret', { ...moved(SITE), covered: ['API_KEY'] }],
+  ])('it is covered when one of them has %s, and the others with it', async (_, one) => {
+    await sendOver([moved(`${SITE}/a`), one]);
+    expect(values()?.covered).toContain('redirects');
+    expect(values()?.covered).not.toContain('raw');
+    expect(row()).toBe('[ 2 items ] · Covered');
+  });
+
+  test('it is there while redirects are followed, or with a wire on it', async () => {
+    await sendOver(undefined);
+    expect(row()).toBe('[ 0 items ]');
+    expect(screen.queryByRole('button', { name: /redirect/ })).toBeNull();
+    edit({ options: newRequest().options });
+    expect(row()).toBeUndefined();
+    act(() => {
+      const store = useSheetStore.getState();
+      const op = { kind: 'op', op: 'list.shape.count' } as const;
+      const node = store.addNode(op, { x: 500, y: 0 });
+      store.connect({ node: idOf(), port: 'redirects' }, { node, port: 'in' });
+    });
+    expect(row()).toBe('[ 0 items ]');
+  });
+
+  test('they are not in the output when they are too large together', async () => {
+    const body = 'x'.repeat(1 << 20);
+    await sendOver([
+      { ...moved(`${SITE}/a`), body },
+      { ...moved(`${SITE}/b`), body },
+    ]);
+    expect(values()).toMatchObject({ redirects: undefined });
+    expect(row()).toBe('Too large for this output');
+  });
+});
+
 test('what goes with the address, in a few words', () => {
   const fields: RequestFields = {
     ...newRequest(),
@@ -243,6 +339,11 @@ test('how long a reply took, and where that went', () => {
     'https://api.example.com/items',
   ];
   expect(lines(reply)).toEqual(['Answered in 300 ms', ...own]);
+  // A secret that came back can be in the address
+  expect(lines({ ...reply, covered: ['API_KEY'] })).toEqual([
+    'Answered in 300 ms',
+    ...own.slice(0, -1),
+  ]);
   expect(lines({ ...reply, redirects: [reply] })).toEqual([
     'Answered in 300 ms',
     'Redirects: 200 ms',

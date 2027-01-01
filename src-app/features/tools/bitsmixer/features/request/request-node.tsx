@@ -12,7 +12,7 @@ import { REQUEST_WIDTH } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import { portLabel } from '@shared/tools/bitsmixer/port-names';
 import type { BmPort } from '@shared/tools/bitsmixer/projection/ports';
-import { requestRemovedWires } from '@shared/tools/bitsmixer/projection/request';
+import { requestRemovedWires, showsOutput } from '@shared/tools/bitsmixer/projection/request';
 import { isPlainAddress } from '@shared/tools/bitsmixer/projection/request-build';
 import {
   FILE_OUT,
@@ -63,6 +63,12 @@ function partText(port: string, { reply: whole, values, cookies }: KeptReply): s
     if (covered.includes('raw')) return `${size} · ${coveredWord}`;
     return `${size} · HTTP/${whole.http} ${statusText(whole)}`;
   }
+  if (port === 'redirects') {
+    const count = whole.redirects?.length ?? 0;
+    if (values.redirects === undefined) return i18n.t(`${K}.redirectsTooLarge`);
+    const items = `[ ${i18n.t('tools.bitsmixer.nodes.tree.items', { count })} ]`;
+    return covered.includes('redirects') ? `${items} · ${coveredWord}` : items;
+  }
   const record: object = JSON.parse(port === 'replyHeaders' ? headers : reply);
   const count = Object.keys(record).length;
   return `{ ${i18n.t('tools.bitsmixer.nodes.tree.members', { count })} }`;
@@ -72,7 +78,7 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
   const { t } = useTranslation();
   const { id, advanced = false } = node;
   const readOnly = useShownReadOnly();
-  const { wired, types } = useNodePortWiring(id);
+  const { wired, wiredOuts, types } = useNodePortWiring(id);
   const { kept } = useRequestFacts(id);
   const values = kept?.values;
   const isJoined = kept?.reply.raw.isJoined;
@@ -82,7 +88,9 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
   const named = inputs.filter(({ id: port }) => templateSlotOf(port) !== null || isWired(port));
   const more = inputs.filter(port => !named.includes(port));
   const rows = advanced ? [...named, ...more] : named;
-  const outputs = ports.filter(p => p.direction === 'out');
+  const outputs = ports.filter(
+    p => p.direction === 'out' && showsOutput(p.id, node, port => wiredOuts.has(port))
+  );
 
   const shownKey = [
     ...['address', ...rows.map(port => port.id)].map(port => `in ${port}`),

@@ -67,7 +67,7 @@ const values = {
   reply: (request: string, port?: string) => {
     const reply = replyOf(request);
     if (!reply) return false;
-    if (port === 'raw') return reply.raw !== undefined;
+    if (port === 'raw' || port === 'redirects') return reply[port] !== undefined;
     return (port !== undefined && port !== FILE_OUT) || reply.body !== undefined;
   },
 };

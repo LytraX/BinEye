@@ -202,10 +202,15 @@ export function graphProjection(specOf: OpLookup) {
   }
 
   /** All of a reply is as large as it, and each change of the graph goes through all that it holds */
-  const withoutUnused = ({ edges }: BmSheet, request: string, reply: ReplyValues): ReplyValues =>
-    edges.some(({ from }) => from.node === request && from.port === 'raw')
-      ? reply
-      : { ...reply, raw: undefined };
+  const withoutUnused = ({ edges }: BmSheet, request: string, reply: ReplyValues): ReplyValues => {
+    const isRead = (port: string) =>
+      edges.some(({ from }) => from.node === request && from.port === port);
+    return {
+      ...reply,
+      ...(!isRead('raw') && { raw: undefined }),
+      ...(!isRead('redirects') && { redirects: undefined }),
+    };
+  };
 
   /**
    * `typed` is the sheet with the wires that the engine's graph has: a list that never comes makes

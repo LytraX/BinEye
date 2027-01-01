@@ -201,6 +201,18 @@ describe('a reply that the cookies came back in', () => {
   });
 });
 
+it.each([
+  [{ headers: { 'Set-Cookie': `sid=${SID}` } }, 'Cookies of Login'],
+  [{ covered: ['API_KEY'] }, 'API_KEY'],
+  [{ covered: [] }, 'Cookies of Login'],
+])('the redirects say what they are covered for: %j', async (one, name) => {
+  open([request('login', 'Login')], []);
+  answers['/login'] = { redirects: [{ ...one, status: 302 }] };
+  await press('login');
+  const id = `${replyPartId('login', 'redirects')}~text`;
+  expect(coveredText([id])).toBe(`Covered: made with ${name}`);
+});
+
 it('kept as a secret they are a Secret’s value, and what they were wired to has it', async () => {
   const edges = [cookieWire('login', 'me'), cookieWire('login', 'end')];
   open([request('login', 'Login'), request('me', 'Me'), request('end', 'End')], edges);
