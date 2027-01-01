@@ -48,6 +48,7 @@ it('large parts are files, until another reply or the document’s close', async
   expect(parts()).toMatchObject({ body: { hex: expect.any(String) }, raw: { file: 'f3' } });
   expect(closed()).toEqual(['f1', 'f2']);
   clearReplies();
+  await new Promise(done => setTimeout(done));
   expect(closed()).toEqual(['f1', 'f2', 'f3']);
 });
 

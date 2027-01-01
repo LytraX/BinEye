@@ -5,6 +5,7 @@
 import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import { base64ToBytes } from '@shared/utils/base64';
 import { bytesToHex } from '@shared/utils/hex';
+import { sha256 } from '@shared/format/bitsmixer/sha256';
 import type { HttpReply, ReplyStep } from '@shared/format/bitsmixer/request';
 import { builtRequest, type RequestWires } from '@shared/tools/bitsmixer/projection/request-build';
 import { requestGoal } from '@shared/tools/bitsmixer/projection/request-own';
@@ -22,6 +23,7 @@ import {
   type RequestProgress,
   type SendRequest,
 } from '@shared/tools/bitsmixer/requests';
+import { replyToStore } from '@shared/tools/bitsmixer/stored-reply';
 import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { closeUnread } from '@/bitsmixer/engine/close-unread';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -32,7 +34,14 @@ import {
   namesText,
   secretNames,
 } from '@/bitsmixer/features/secrets/covers';
-import { factsOf, setFacts, useReplies, type RequestFacts } from '@/bitsmixer/stores/replies';
+import {
+  factsOf,
+  setFacts,
+  useReplies,
+  whenWritten,
+  type KeptReply,
+  type RequestFacts,
+} from '@/bitsmixer/stores/replies';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { allSheets, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { askToSend } from './ask-to-send';
@@ -40,8 +49,24 @@ import { headerRecord, replyRecord } from '@shared/tools/bitsmixer/reply-record'
 import { lackOf, readWires } from './request-wires';
 import { linkedFiles, openDocument, tellOwn } from './tell-own';
 
+/** How `requestKey` is made: one of another way compares with none */
+const KEY_VERSION = '1:';
+const keys = new WeakMap<RequestNode, { edges: readonly BmEdge[]; key: string }>();
+
 /** What a reply is a reply to: another one means that the request changed since */
 export function requestKey(node: RequestNode, edges: readonly BmEdge[]): string {
+  const known = keys.get(node);
+  if (known?.edges === edges) return known.key;
+  const key = `${KEY_VERSION}${sha256(new TextEncoder().encode(sentText(node, edges)))}`;
+  keys.set(node, { edges, key });
+  return key;
+}
+
+/** Whether the Request would send what this is the key of. A key that can't be compared says nothing */
+export const isSameRequest = (key: string, node: RequestNode, edges: readonly BmEdge[]): boolean =>
+  !key.startsWith(KEY_VERSION) || key === requestKey(node, edges);
+
+function sentText(node: RequestNode, edges: readonly BmEdge[]): string {
   const into = edges.filter(({ to }) => to.node === node.id);
   const isWired = (port: string) => into.some(({ to }) => to.port === port);
   const body = into.find(({ to }) => to.port === 'body')?.from ?? null;
@@ -132,28 +157,43 @@ async function readPart(
 async function readRedirects(
   id: string,
   redirects: readonly ReplyStep[] = []
-): Promise<string | undefined> {
+): Promise<Uint8Array[] | undefined> {
   if (redirects.reduce((size, { raw }) => size + raw.size, 0) > TEXT_MOST) return undefined;
-  const lines: string[] = [];
+  const all: Uint8Array[] = [];
   for (const [redirect, { raw }] of redirects.entries())
-    lines.push(bytesToHex(await readPieces({ id, part: { redirect } }, raw.size)));
-  return lines.join('\n');
+    all.push(await readPieces({ id, part: { redirect } }, raw.size));
+  return all;
 }
 
 type Parts = Pick<ReplyValues, 'body' | 'raw' | 'redirects'>;
 
-function closeFiles({ body, raw }: Parts = {}): void {
-  for (const value of [body, raw]) if (value && 'file' in value) void closeUnread(value.file);
+async function closeFiles({ body, raw }: Parts = {}): Promise<void> {
+  const files = [body, raw].flatMap(value => (value && 'file' in value ? value.file : []));
+  if (!files.length) return;
+  await whenWritten();
+  for (const file of files) void closeUnread(file);
 }
 
-async function readParts(id: string, reply: HttpReply): Promise<Parts> {
+interface ReadParts {
+  parts: Parts;
+  /** For the document: what was before the body, and the redirects */
+  around: Parameters<typeof replyToStore>[1];
+}
+
+async function readParts(id: string, reply: HttpReply): Promise<ReadParts> {
   const redirects = await readRedirects(id, reply.redirects);
+  const isCovered = isCoveredStep(reply);
+  const head = await readPieces({ id, part: 'raw' }, isCovered ? 0 : reply.raw.head);
   const body = await readPart({ id }, reply.size, reply.covered !== undefined);
   try {
-    const raw = await readPart({ id, part: 'raw' }, reply.raw.size, isCoveredStep(reply));
-    return { ...(body && { body }), ...(raw && { raw }), redirects };
+    const raw = await readPart({ id, part: 'raw' }, reply.raw.size, isCovered);
+    const lines = redirects?.map(bytesToHex).join('\n');
+    return {
+      parts: { ...(body && { body }), ...(raw && { raw }), redirects: lines },
+      around: { head, redirects },
+    };
   } catch (error) {
-    closeFiles({ body });
+    void closeFiles({ body });
     throw error;
   }
 }
@@ -161,7 +201,7 @@ async function readParts(id: string, reply: HttpReply): Promise<Parts> {
 useReplies.subscribe(({ byNode }, { byNode: before }) => {
   if (byNode === before) return;
   for (const [node, { kept }] of Object.entries(before))
-    if (kept !== byNode[node]?.kept) closeFiles(kept?.values);
+    if (kept?.values.body !== byNode[node]?.kept?.values.body) void closeFiles(kept?.values);
 });
 
 /** A Request that is on no sheet any more sends nothing. Its reply stays, for an undo */
@@ -206,8 +246,7 @@ const firstHost = ({ redirects, address }: HttpReply): string =>
 export async function send(node: string, from: Window): Promise<void> {
   flushInputs();
   const typed = requestNode(node);
-  const before = factsOf(node);
-  if (!typed || before.sending || lackOf(typed)) return;
+  if (!typed || factsOf(node).sending || lackOf(typed)) return;
   const id = crypto.randomUUID();
   const control = new AbortController();
   const since = performance.now();
@@ -219,10 +258,13 @@ export async function send(node: string, from: Window): Promise<void> {
     cancel: () => control.abort(),
   } as const;
   const isOurs = () => factsOf(node).sending?.id === id;
-  const settle = (facts: RequestFacts) => {
-    if (isOurs()) setFacts(node, facts);
+  // What the document has of the reply before can be read from elsewhere by now
+  const settle = (change: RequestFacts = {}) => {
+    const { sending: _sending, ...now } = factsOf(node);
+    void _sending;
+    if (isOurs()) setFacts(node, { ...now, ...change });
   };
-  setFacts(node, { ...before, sending });
+  setFacts(node, { ...factsOf(node), sending });
   let hasReply = false;
   try {
     const key = requestKey(typed, useSheetStore.getState().edges);
@@ -239,37 +281,39 @@ export async function send(node: string, from: Window): Promise<void> {
     };
     await tellOwn();
     const onProgress = ({ state, done, total }: RequestProgress) =>
-      settle({ ...before, sending: { ...sending, state, done, total } });
+      settle({ sending: { ...sending, state, done, total } });
     let answer: SendRequest['answer'];
     for (;;) {
       const result = await sendRequest(
         { ...call, ...(answer && { answer }) },
         { onProgress, signal: control.signal }
       );
-      if (!result || !isOurs()) return settle(before);
-      if ('error' in result) return settle({ kept: before.kept, error: result.error });
+      if (!result || !isOurs()) return settle();
+      if ('error' in result) return settle({ error: result.error });
       if ('reply' in result) {
         const { reply } = result;
         hasReply = true;
-        const parts = await readParts(id, reply);
-        if (!isOurs()) return closeFiles(parts);
+        const { parts, around } = await readParts(id, reply);
+        if (!isOurs()) return await closeFiles(parts);
         const host = firstHost(reply);
         const came = wires.cookies.map(one => (one.host ? one : { ...one, host }));
         const cookies = cookiesAfter(came, reply.cookies);
         const values = valuesOf(reply, parts, cookies);
-        return settle({ kept: { reply, values, cookies, key } });
+        const toStore = replyToStore(reply, around, { key, hadCookies: cookies.length > 0 });
+        const kept: KeptReply = { reply, values, cookies, key, ...(toStore && { toStore }) };
+        return settle({ kept, saved: undefined, error: undefined });
       }
-      settle({ ...before, sending: { ...sending, state: 'asking' } });
+      settle({ sending: { ...sending, state: 'asking' } });
       const allow = await askToSend(result.ask, cookiesFrom, from);
       // Not sent: all is as it was before the press
-      if (!allow) return settle(before);
+      if (!allow) return settle();
       answer = { question: result.ask.id, allow };
     }
   } catch (error) {
     const isCancelled = control.signal.aborted;
     if (!isCancelled) console.warn(error);
     const code = isCancelled ? 'cancelled' : 'failed';
-    settle({ kept: before.kept, error: { code, wasSent: hasReply } });
+    settle({ error: { code, wasSent: hasReply } });
   } finally {
     void requests({ op: 'drop', id });
   }

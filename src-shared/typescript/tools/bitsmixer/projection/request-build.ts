@@ -3,12 +3,15 @@
  * and the host reads it from the engine; each is written as its place wants it: percent-encoded in
  * the address, escaped in a string of JSON.
  */
+import { clamp } from '../../../domain/twin-places';
 import type { PortRef } from '../../../format/words';
 import type { HttpRequest, RequestHeader, RequestPiece } from '../requests';
 import { OTHER_COOKIES, requestTextId } from './hidden-ids';
 import {
   BODY_TEXTS,
   REQUEST_INPUTS,
+  LARGEST_MIB,
+  LIMIT_SECONDS,
   sentNames,
   typedCookies,
   type BodyText,
@@ -215,8 +218,8 @@ export function builtRequest(node: RequestNode, wires: RequestWires): HttpReques
     ...(body && { body }),
     options: {
       isFollowing: options.follow,
-      timeoutMs: options.limit * 1000,
-      replyLimit: options.largest * 1024 * 1024,
+      timeoutMs: clamp(options.limit, LIMIT_SECONDS.min, LIMIT_SECONDS.max) * 1000,
+      replyLimit: clamp(options.largest, LARGEST_MIB.min, LARGEST_MIB.max) * 1024 * 1024,
     },
   };
 }

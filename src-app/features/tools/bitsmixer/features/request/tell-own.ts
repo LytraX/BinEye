@@ -41,7 +41,7 @@ function goesThere(sheet: Sheet, { id }: PlacedSecret, server: string): boolean 
   if (!owner) return true;
   const { hostname } = new URL(server);
   const { kept } = factsOf(owner);
-  if (kept) return areFor(kept.cookies, hostname);
+  if (kept?.values.cookies) return areFor(kept.cookies, hostname);
   const from = sheet.nodes.find(node => node.id === owner);
   const its = isRequestNode(from) ? requestGoal(sheet, from) : null;
   return !!its?.server && !its.isFromValue && new URL(its.server).hostname === hostname;

@@ -39,6 +39,7 @@ import {
   type SheetTab,
 } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
+import { isReplySource, takeReplies } from './kept-replies';
 
 /** How many references of a source are kept as they were given out */
 const GIVEN_MOST = 4;
@@ -272,8 +273,15 @@ export function putAgentContent(
   const parsed = parseManifest(text);
   const wrong = () => i18n.t('tools.bitsmixer.document.errors.invalidStructure');
   if (!parsed.success) return wrong();
-  const read = fromManifest(parsed.manifest satisfies ManifestDoc);
-  const sources = sourcesIn(read.sources, document.runtimeOf);
+  const whole = fromManifest(parsed.manifest satisfies ManifestDoc);
+  // What came back is the page's own, whatever the copy has of it: another can have come since
+  const { sheets, sources: refs } = takeReplies(whole);
+  const read = { ...whole, sheets };
+  const now = useSourceStore.getState().sources;
+  const sources = sourcesIn(
+    refs.filter(ref => now[ref.id] || !isReplySource(ref)),
+    document.runtimeOf
+  );
   if (!sources) return wrong();
   const { levels } = useOpenChain.getState();
   const gone = removedChains(read.chains);

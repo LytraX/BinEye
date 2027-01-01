@@ -8,6 +8,7 @@ import { isEmbedded, type SourceDoc } from '@shared/format/bitsmixer/schema';
 import { patchOfRef } from '@shared/tools/bitsmixer/edit/input-value';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { useRequestFacts } from './replies';
 import { useSourceStore, type SourceRuntime } from './source-store';
 
 interface DamagedValuesState {
@@ -30,11 +31,13 @@ export function isDamaged(
   return entry !== null && damaged.has(entry);
 }
 
-/** Whether a node keeps a damaged value: its own, or a picture of its text */
+/** Whether a node keeps a damaged value: its own, a picture of its text, or what came back for it */
 export function useHasDamagedValue(node: BmUiNode | undefined): boolean {
   const damaged = useDamagedValues(state => state.entries);
-  return useSourceStore(
+  const { saved } = useRequestFacts(node?.id ?? '');
+  const isInSources = useSourceStore(
     ({ sources }) =>
       damaged.size > 0 && !!node && nodeSources(node).some(id => isDamaged(sources[id], damaged))
   );
+  return isInSources || isDamaged(saved?.runtime, damaged);
 }
