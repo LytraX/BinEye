@@ -1189,7 +1189,8 @@ undo:** 4.4.0 would lose the bytes when the node is deleted, the document saved,
 - **`requestKey`** is a hash of the request as the node had it, with its wires, and with the secrets by name. When the node's isn't the
   same any more, it says that the request changed after this reply. `1:` is how it's made; another prefix is compared with nothing.
 - **Sizes:** the record has at most 1 MiB as JSON, and what follows the body at most 1 MiB. Over that, the redirects' bytes stay out
-  first; then nothing of the reply is saved, and the node says so. Two redirects take some 2.5 KB, and a certificate about 2 KB.
+  first; then nothing of the reply is saved, and the node says so. Two redirects take some 2.5 KB, and the three
+  certificates of a usual site some 3.5 KB.
 - **`reply.version`** rises when a reader of the one before would misread it. A newer record, and one that doesn't fit its
   bytes, never fails the document: the node says what is wrong with it, and it's kept as it is.
 - **A Request has one source, and a source one Request.** A copy of the node has no reply, and a chain has no Request. When two nodes of a
