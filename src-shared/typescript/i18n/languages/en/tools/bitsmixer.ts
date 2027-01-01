@@ -469,12 +469,13 @@ export default {
         fields_one: 'Form, {{count}} field',
         fields_other: 'Form, {{count}} fields',
         text: '{{kind}}, {{size}}',
-        bytes: 'Body from a wire',
+        wired: '{{name}} from a wire',
       },
       // The two lines beside Send
       none: 'Not sent yet',
       noneNote: 'Press Send to get the reply',
       noReply: 'No reply yet',
+      keepCopy: 'Keep a copy of the reply',
       states: {
         asking: 'Waiting for your answer',
         connecting: 'Connecting…',

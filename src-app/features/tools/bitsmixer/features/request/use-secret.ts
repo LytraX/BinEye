@@ -6,11 +6,12 @@ import { secretNameFrom } from '@shared/tools/bitsmixer/projection/secret';
 import type { SecretNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { FILE_OUT } from '@shared/tools/bitsmixer/projection/sheet';
 import { templatePortId } from '@shared/tools/bitsmixer/projection/template';
-import { BESIDE_GAP, findFreeNear } from '@shared/domain/placement';
+import { BESIDE_GAP } from '@shared/domain/placement';
 import { flushHistory } from '@/bitsmixer/stores/history';
 import { setSecret } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { nodesOfOtherSheets } from '@/bitsmixer/stores/sheets-store';
+import { freePlaceAt } from './free-place';
 import { slotText } from './request-words';
 
 const SECRET = { kind: 'secret' } as const;
@@ -26,11 +27,10 @@ function newSecret(request: string, meant: string): SecretNode | undefined {
   const isTaken = (name: string) =>
     newSecretRefusal(name, '', store.nodes, nodesOfOtherSheets()) !== null;
   const size = sheetNodeSize({ ...SECRET, id: '', x: 0, y: 0, name: '', form: 'text' });
-  const rects = store.nodes.map(n => ({ x: n.x, y: n.y, ...sheetNodeSize(n) }));
   const at = { x: beside.x - size.width - BESIDE_GAP, y: beside.y };
   const id = store.addNode(
     { ...SECRET, name: secretNameFrom(meant, isTaken) },
-    findFreeNear(size, rects, at, { direction: 'down' })
+    freePlaceAt(size, at)
   );
   return secretsHere().find(n => n.id === id);
 }

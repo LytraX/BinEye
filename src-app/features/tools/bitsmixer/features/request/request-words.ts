@@ -5,6 +5,7 @@ import { portLabel } from '@shared/tools/bitsmixer/port-names';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import {
   requestNames,
+  type RequestInput,
   type RequestFields,
   type RequestRow,
 } from '@shared/tools/bitsmixer/projection/request';
@@ -79,18 +80,22 @@ export function lackText(node: RequestNode, lack: RequestLack): string {
 const utf8 = new TextEncoder();
 
 /** What goes with the address, in a few words: "3 parameters · Bearer · JSON, 2.1 KiB" */
-export function holdsText(fields: RequestFields, isBodyWired: boolean): string {
+export function holdsText(fields: RequestFields, isWired: (port: RequestInput) => boolean): string {
   const { signIn, headers, body } = fields;
   const on = (rows: readonly RequestRow[]) => rows.filter(({ name, off }) => !off && name).length;
-  const counted = (key: 'parameters' | 'headers', count: number) =>
-    count ? [i18n.t(`${K}.holds.${key}`, { count })] : [];
+  const fromWire = (port: RequestInput) =>
+    isWired(port) ? [i18n.t(`${K}.holds.wired`, { name: i18n.t(`${K}.inputs.${port}`) })] : [];
+  const counted = (key: 'parameters' | 'headers', count: number) => [
+    ...(count ? [i18n.t(`${K}.holds.${key}`, { count })] : []),
+    ...fromWire(key),
+  ];
   const parameters = parametersOf(fields).filter(({ name, off }) => !off && name);
   const parts = [
     ...counted('parameters', parameters.length),
     ...(signIn.kind === 'none' ? [] : [i18n.t(`${K}.signIns.${signIn.kind}`)]),
     ...counted('headers', on(headers)),
   ];
-  if (isBodyWired) parts.push(i18n.t(`${K}.holds.bytes`));
+  if (isWired('body')) parts.push(...fromWire('body'));
   else if (body.kind === 'text')
     parts.push(
       i18n.t(`${K}.holds.text`, {
@@ -99,5 +104,6 @@ export function holdsText(fields: RequestFields, isBodyWired: boolean): string {
       })
     );
   else if (body.kind === 'form') parts.push(i18n.t(`${K}.holds.fields`, { count: on(body.form) }));
+  if (!isWired('body')) parts.push(...fromWire('fields'));
   return parts.length ? parts.join(' · ') : i18n.t(`${K}.holds.nothing`);
 }

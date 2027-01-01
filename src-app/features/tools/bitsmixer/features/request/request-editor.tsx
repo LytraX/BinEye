@@ -74,7 +74,9 @@ function Parameters({ node, isWired, set }: PartProps) {
   const { t } = useTranslation();
   return (
     <>
-      {isWired('address') && <Words>{t(`${K}.rows.addressWired`)}</Words>}
+      {isWired('address') && parametersOf(node).length > 0 && (
+        <Words>{t(`${K}.rows.addressWired`)}</Words>
+      )}
       <RowsTable
         kind="newParameter"
         rows={parametersOf(node)}

@@ -37,6 +37,7 @@ import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useRequestFacts } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { AddressField } from './address-field';
+import { keepCopy, replyHex } from './keep-copy';
 import { holdsText } from './request-words';
 import { SendRow } from './send-row';
 import styles from './request.module.scss';
@@ -93,6 +94,10 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
     [portIds, ports, types, node]
   );
   const removed = requestRemovedWires.get(node);
+  const menuItems =
+    replyHex(values) && !readOnly
+      ? [{ label: t(`${K}.keepCopy`), onAction: () => void keepCopy(node) }]
+      : undefined;
 
   const inputRow = (port: BmPort) => (
     <div
@@ -122,6 +127,7 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
       node={node}
       {...inputHeader(node)}
       width={REQUEST_WIDTH}
+      menuItems={menuItems}
       connectionDefinitions={definitions}
       anchorRefs={anchors}
     >
@@ -135,7 +141,7 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
             methodRef={anchors.get('address')}
           />
           <div className={styles.holds}>
-            <span className={styles.holdsText}>{holdsText(node, isWired('body'))}</span>
+            <span className={styles.holdsText}>{holdsText(node, isWired)}</span>
             {!readOnly && (
               <NodeActionButton data-bm-request-edit={id} onClick={() => editInSidebar(id)}>
                 {t('tools.bitsmixer.sidebar.edit')}

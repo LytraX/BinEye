@@ -135,13 +135,22 @@ async function addText(
   if (shownReadOnly()) return refuse();
   const bytes = hex ?? new TextEncoder().encode(text.replace(/\r\n?/g, '\n'));
   const mode = hex ? 'hex' : 'text';
+  await addInput(bytes, mode, size => placed(cornerFor(size, place)));
+}
+
+/** A new Input that holds the bytes, or what is in the way of it said */
+export async function addInput(
+  bytes: Uint8Array,
+  mode: 'hex' | 'text',
+  cornerAt: (size: { width: number; height: number }) => Point
+): Promise<void> {
   if (isOpen() && bytes.length > CHAIN_CONSTANT_MAX_BYTES)
     return refuse({
       key: 'tools.bitsmixer.chainEdit.refused.constant',
       values: { label: NEW_INPUT_NAME, bytes: bytes.length },
     });
   const node: NewNode = { kind: 'input', mode };
-  const at = placed(cornerOf(node, place));
+  const at = cornerAt(estimatedSize(node));
   if (bytes.length <= MEMORY_EDIT_MAX) {
     const fill = (id: string) => {
       const added = useSheetStore.getState().nodes.find(n => n.id === id);
@@ -163,7 +172,7 @@ async function addText(
     if (!(await isStillShown(loads, [taken]))) return;
     const { id: source, source: value } = taken;
     const fill = (id: string) => {
-      const ref = hex ? withLook(value.ref, { ...lookOf(value.ref), mode }) : value.ref;
+      const ref = mode === 'hex' ? withLook(value.ref, { ...lookOf(value.ref), mode }) : value.ref;
       useSourceStore.getState().put(source, { ...value, ref });
       useSheetStore.getState().setSource(id, source);
     };

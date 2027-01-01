@@ -14,6 +14,7 @@ import { unreadSourceLine } from '@shared/tools/bitsmixer/links/unread-source';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { TEMPLATE_OP, templateRules } from '@shared/tools/bitsmixer/projection/template';
+import { requestNames } from '@shared/tools/bitsmixer/projection/request';
 import { formatSize } from '@shared/utils/format-size';
 import type { Wired } from '@shared/tools/bitsmixer/param-rows';
 import { textWidth, wrappedLines } from '@shared/utils/text-width';
@@ -54,13 +55,16 @@ export const CHECK_MONITOR_DEFAULT_SIZE = { width: 560, height: 380 };
 export const CHECK_MONITOR_MIN_SIZE = { width: 400, height: 200 };
 export const TREE_NODE_DEFAULT_SIZE = { width: 540, height: 300 };
 export const TREE_NODE_MIN_SIZE = CHECK_MONITOR_MIN_SIZE;
+/** A Request with nothing wired into it, its address on one line; each `{{name}}` has a row */
+export const REQUEST_WIDTH = 380;
+const REQUEST_HEIGHT = 293;
+export const REQUEST_ROW = 26;
 /**
  * The Input node: its width, and its field's greatest height. 600 px holds a row of
  * 16 bytes; under it a row holds 8. The field's height is a maximum: a short value takes less,
  * unless the node's height is exact. The least is one row, so a drag of a one-line field starts
  * where it is
  */
-export const REQUEST_WIDTH = 380;
 export const INPUT_DEFAULT_SIZE = { width: 600, height: 240 };
 export const INPUT_MIN_SIZE = { width: 360, height: FIELD_LEAST };
 /** The least a `height` that is only a limit counts for, whatever the document says */
@@ -310,7 +314,10 @@ export function estimatedSize(
     case 'secret':
       return { width: 300, height: 167 };
     case 'request':
-      return { width: REQUEST_WIDTH, height: 330 };
+      return {
+        width: REQUEST_WIDTH,
+        height: REQUEST_HEIGHT + ('address' in node ? requestNames(node).length * REQUEST_ROW : 0),
+      };
     case 'input.list': {
       const text = listText(source);
       const lines =
