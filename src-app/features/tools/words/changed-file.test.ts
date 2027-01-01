@@ -104,7 +104,10 @@ afterEach(() => {
 });
 
 const same = () => put(textOf() ?? '');
-const timed = (ms: number) => () => void ((disk.get(FILE.path) as Held).time += ms);
+const timed = (ms: number) => () => {
+  const held = disk.get(FILE.path);
+  if (held) held.time += ms;
+};
 
 describe.each([
   ['the desktop', true, false],
