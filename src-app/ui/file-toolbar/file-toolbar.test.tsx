@@ -133,6 +133,24 @@ it('says that there are unsaved changes, and keeps the name as it is', () => {
   expect(name()).toHaveTextContent(/^a\.bineye$/);
 });
 
+it('the popover of the name has what the document says there, also without a file', async () => {
+  const about = jest.fn().mockResolvedValue(null);
+  const name = () => button('a.bineye');
+  const press = () =>
+    act(() => {
+      fireEvent.click(name(), { detail: 1 });
+      return Promise.resolve();
+    });
+  render(<FileToolbar {...props} path={null} nameAbout={about} />);
+  await press();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  about.mockResolvedValue(<p>More</p>);
+  await press();
+  expect(screen.getByRole('dialog')).toHaveTextContent(/^a\.bineyeMore$/);
+  await press();
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
 describe('the menu of the name', () => {
   const path = 'C:\\docs\\a.bineye';
   const items = () => screen.getAllByRole('menuitem').map(e => e.textContent);

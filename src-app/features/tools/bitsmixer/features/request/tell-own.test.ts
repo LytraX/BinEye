@@ -2,6 +2,7 @@
 import '@i18n';
 import { newRequest, type RequestFields } from '@shared/tools/bitsmixer/projection/request';
 import { builtRequest } from '@shared/tools/bitsmixer/projection/request-build';
+import { requestGoal } from '@shared/tools/bitsmixer/projection/request-own';
 import { requestTextId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import {
   sendRequest,
@@ -12,6 +13,7 @@ import { fakeRequests, type FakeRequests } from '@shared/tools/bitsmixer/request
 import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
 import { putAgentContent } from '@/bitsmixer/features/document/agent-content';
 import {
+  HEX,
   openInStores,
   savedFromStores,
   sheetWith,
@@ -23,7 +25,8 @@ import { addCopies } from '@/bitsmixer/features/sheets/bitsmixer-sheet/paste-nod
 import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
 import { clearOwn } from '@/bitsmixer/stores/own-requests';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { tellOwn } from './tell-own';
+import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
+import { forgetAllowed, linkedFiles, tellOwn } from './tell-own';
 
 const SITE = 'https://api.example.com/items';
 const KEY = { name: 'X-API-Key', value: '{{API_KEY}}' };
@@ -54,7 +57,8 @@ async function send(answer?: RequestAnswer, id = 'req'): Promise<RequestQuestion
   await tellOwn();
   const isWired = (port: string) => edges.some(({ to }) => to.node === id && to.port === port);
   const call = {
-    ...{ id: 'call', doc: '', docPath: '', files: [] },
+    ...{ id: 'call', doc: '', docPath: '' },
+    files: linkedFiles(requestGoal(store(), node).sources),
     request: builtRequest(node, { has: isWired, isWired, body: null, rows: {} }),
     secrets: Object.fromEntries(nodes.flatMap(n => (n.kind === 'secret' ? [[n.id, n.name]] : []))),
   };
@@ -204,6 +208,77 @@ describe('what came with the file asks once', () => {
     expect(pasted).toMatchObject({ address: 'https://theirs.example.net/' });
     expect(await send(undefined, pasted?.id)).not.toBeNull();
     expect(await send()).toBeNull();
+  });
+});
+
+describe('a linked file', () => {
+  const fileNode = { id: 'file', type: 'source', ...xy, source: 's1' };
+  const link = (id: string) => {
+    const fingerprint = { size: 1, mtime: null, quick: null, content: null };
+    const ref = {
+      id,
+      kind: 'file',
+      kindVersion: 1,
+      mode: 'linked',
+      name: 'a.bin',
+      path: {},
+      fingerprint,
+    };
+    const linked = { ref, state: 'ready', value: { file: `f-${id}` }, size: 1, file: `f-${id}` };
+    useSourceStore.getState().put(id, linked as unknown as SourceRuntime);
+  };
+
+  it('that they wired goes, also through an op, and the next one they choose there', async () => {
+    open([request(), fileNode, { ...xy, id: 'op', type: 'op', op: HEX, opVersion: 1, params: {} }]);
+    link('s1');
+    values.op = '00';
+    edit({ address: SITE, method: 'POST' });
+    store().connect({ node: 'file', port: 'out' }, { node: 'op', port: 'in' });
+    connect('op', 'body');
+    expect(await send()).toBeNull();
+    link('s2');
+    store().setSource('file', 's2');
+    expect(await send()).toBeNull();
+    expect([...host.approvals.values()][0][0].files).toEqual(['f-s1', 'f-s2']);
+  });
+
+  it('that came with the document asks, by its name', async () => {
+    open([request(), fileNode], [wire('file', 'req', 'body')]);
+    link('s1');
+    edit({ address: SITE, method: 'POST' });
+    expect((await send('always'))?.asks).toEqual({ files: ['f-s1'] });
+    expect(await send()).toBeNull();
+  });
+});
+
+describe('what the user takes back', () => {
+  it('asks again, until they put it in again', async () => {
+    open([request(), secret()]);
+    edit({ address: SITE, headers: [KEY] });
+    connect('key', 'slot:API_KEY');
+    expect(await send()).toBeNull();
+    const target = { scheme: 'https', host: 'api.example.com', port: 443 } as const;
+    expect(await forgetAllowed(target)).toEqual({ approvals: [] });
+    edit({ address: `${SITE}?page=2` });
+    expect((await send())?.asks).toEqual({ isNewHost: true, secrets: [expect.anything()] });
+    edit({ address: '', headers: [] });
+    edit({ address: SITE, headers: [KEY] });
+    connect('key', 'slot:API_KEY');
+    expect(await send()).toBeNull();
+  });
+
+  it('is the one server, and those of values by themselves', async () => {
+    open([request(), request({}, 'two')]);
+    edit({ address: SITE });
+    connect('hex', 'address');
+    store().editRequest('two', { address: 'http://localhost:8080/' });
+    values.hex = 'https://any.example.net/';
+    expect(await send()).toBeNull();
+    const left = await forgetAllowed('fromValues');
+    expect(left.approvals.map(({ target }) => target.port)).toEqual([8080]);
+    expect(left.fromValues).toBeUndefined();
+    expect((await send())?.asks).toEqual({ isNewHost: true });
+    expect(await send(undefined, 'two')).toBeNull();
   });
 });
 
