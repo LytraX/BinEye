@@ -53,13 +53,14 @@ import {
   type SecretsFile,
 } from '@/bitsmixer/stores/secrets';
 import { documents } from '@/bitsmixer/features/document/document';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { goToSettings } from '@features/agents/agent-navigation';
 import { unlockDevice } from '@features/secrets/device-dialogs';
 import { stopWaiting, useDeviceSecrets } from '@features/secrets/device-store';
-import { canKeepOnDevice, keepTyped, leaveOnDocument, allowOnDocument } from './device';
+import { allowOnDocument, keepTyped, leaveOnDocument, useCanKeepOnDevice } from './device';
 import { changeDocumentPassword, keepInDocument, takeOut, unlockDocument } from './in-document';
-import { chooseSecretsFile, leaveSecretsFile } from './secrets-file';
+import { chooseSecretsFile, leaveSecretsFile, permitSecretsFile } from './secrets-file';
 import styles from './secret-node.module.scss';
 
 const K = 'tools.bitsmixer.nodes.secret';
@@ -172,7 +173,7 @@ function fileText(
   const values = { name, file: file.name };
   if (file.problem) return t(`${E}.problem.${file.problem}`, values);
   if (typeof note !== 'string') return t(`${E}.${note.why}`, { ...values, line: note.line });
-  if (note === 'file') return t(`${E}.from`, values);
+  if (note === 'file') return t(`${E}.${file.isOnlyHeld ? 'fromHeld' : 'from'}`, values);
   if (note === 'notInFile' && file.unreadLine)
     return t(`${E}.notInFileUnread`, { ...values, line: file.unreadLine });
   return t(`${E}.${note}`, values);
@@ -248,7 +249,14 @@ function OnDevice({
       );
     default:
       return (
-        <KeptLine act={[t(`${D}.settings`), () => goToSettings('secrets')]}>
+        <KeptLine
+          // Only the desktop's Settings have them
+          act={
+            documents.host === 'desktop'
+              ? [t(`${D}.settings`), () => goToSettings('secrets')]
+              : undefined
+          }
+        >
           {t(`${D}.${note === 'failed' ? 'failed' : 'closed'}`)}
         </KeptLine>
       );
@@ -282,6 +290,8 @@ function Kept({ name }: { name: string }) {
   const onDevice = useSecrets(s => s.device[name]);
   const inDocument = useSecrets(s => s.document[name]);
   const isWaiting = useDeviceSecrets(s => s.isWaiting);
+  const canKeepHere = useCanKeepOnDevice();
+  const isTrusted = useDocStore(s => s.isTrusted);
   const [isAsked, setAsked] = useState(false);
   const run = (work: () => Promise<unknown>) => {
     setAsked(true);
@@ -299,7 +309,7 @@ function Kept({ name }: { name: string }) {
     const inIt = () => void keepInDocument(name);
     const canKeepInIt = inDocument !== 'newer';
     let act: Act | ReactElement | undefined;
-    if (canKeepOnDevice() && canKeepInIt)
+    if (canKeepHere && canKeepInIt)
       act = (
         <KeepButton
           places={[
@@ -308,7 +318,7 @@ function Kept({ name }: { name: string }) {
           ]}
         />
       );
-    else if (canKeepOnDevice()) act = [t(`${K}.device.keep`), onThisDevice];
+    else if (canKeepHere) act = [t(`${K}.device.keep`), onThisDevice];
     else if (canKeepInIt) act = [t(`${K}.document.keep`), inIt];
     return <KeptLine act={act}>{t(`${K}.kept`)}</KeptLine>;
   }
@@ -323,13 +333,20 @@ function Kept({ name }: { name: string }) {
         <div className={styles.kept} data-bm-secret-file>
           <span className={styles.file}>
             {fileText(t, name, file, note)}
-            <HoverHint kind="state" hint={() => file.path} />
+            {file.path && <HoverHint kind="state" hint={() => file.path ?? null} />}
           </span>
+          {file.problem === 'permission' && (
+            <NodeActionButton onClick={() => void permitSecretsFile()}>
+              {t('tools.bitsmixer.sources.actions.grant')}
+            </NodeActionButton>
+          )}
         </div>
       )}
       {onDevice && !isElsewhere && !isOffered && <OnDevice name={name} note={onDevice} run={run} />}
       {inDocument && (hasIt || !isElsewhere) && <InDocument note={inDocument} />}
-      {!onDevice && !inDocument && !(file && note) && <KeptLine>{t(`${K}.kept`)}</KeptLine>}
+      {!onDevice && !inDocument && !(file && note) && (
+        <KeptLine>{t(isTrusted ? `${K}.kept` : `${K}.restricted`)}</KeptLine>
+      )}
     </>
   );
 }
@@ -354,6 +371,8 @@ function SecretNodeComponent(props: BmNodeProps<SecretNodeModel>) {
   const onDevice = useSecrets(s => s.device[name]);
   const inDocument = useSecrets(s => s.document[name]);
   const isTyped = note === 'typed';
+  const canKeepHere = useCanKeepOnDevice();
+  const isTrusted = useDocStore(s => s.isTrusted);
   const hasFile = useSecrets(s => s.file !== null);
   // The name whose value is being changed: another name, or another document's, is another value
   const secret = `${loads}/${name}`;
@@ -383,7 +402,7 @@ function SecretNodeComponent(props: BmNodeProps<SecretNodeModel>) {
   const isKept = inDocument === 'open' || inDocument === 'other' || inDocument === 'locked';
   const menuItems = [
     ...(isSet ? [{ label: t(`${K}.${isTyped ? 'change' : 'another'}`), onAction: change }] : []),
-    ...(isTyped && canKeepOnDevice()
+    ...(isTyped && canKeepHere
       ? [{ label: t(`${K}.device.keep`), onAction: () => void keepTyped(name) }]
       : []),
     ...(canKeep
@@ -400,7 +419,7 @@ function SecretNodeComponent(props: BmNodeProps<SecretNodeModel>) {
           },
         ]
       : []),
-    ...(documents.host === 'desktop'
+    ...(isTrusted
       ? [
           {
             label: t(`${K}.env.${hasFile ? 'changeFile' : 'take'}`),

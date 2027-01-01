@@ -5,6 +5,7 @@ import { clearSecrets, secretOf, useSecrets } from '@/bitsmixer/stores/secrets';
 import { nameNode } from '@/bitsmixer/stores/node-name';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { onDesktop } from './secrets-file-hosts';
 import {
   checkSecretsFile,
   chooseSecretsFile,
@@ -72,7 +73,7 @@ const open = async (...names: string[]) => {
   clearSecrets();
   useSheetsStore.getState().loadAll([EMPTY], EMPTY.id);
   names.forEach(add);
-  openSecretsFile('doc-1', DOC, names.length > 0);
+  openSecretsFile(onDesktop('doc-1', DOC), names.length > 0);
   await settled();
 };
 
@@ -211,7 +212,7 @@ it('goes on with the document’s new file after Save As', async () => {
   disk.set(ENV, 'A=one');
   await open('A');
   chosen.set('C:\\work\\b.bitsmixer.bineye', ENV);
-  moveSecretsFile('C:\\work\\b.bitsmixer.bineye');
+  moveSecretsFile(onDesktop('doc-1', 'C:\\work\\b.bitsmixer.bineye'));
   await checkSecretsFile();
   expect(asked.at(-1)?.docPath).toBe('C:\\work\\b.bitsmixer.bineye');
   expect(secretOf('A')).toBe('one');

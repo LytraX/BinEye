@@ -63,7 +63,6 @@ jest.mock('./links', () => ({
   linkedRuntime: jest.fn(),
   relink: jest.fn(),
   resolveAll: jest.fn(() => Promise.resolve()),
-  setTrusted: jest.fn(),
 }));
 jest.mock('@features/examples', () => ({ readExampleDocument: jest.fn() }));
 jest.mock('./vscode-host', () => ({

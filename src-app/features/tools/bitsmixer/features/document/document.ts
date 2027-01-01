@@ -111,7 +111,14 @@ import {
   secretsBlock,
   showDocumentSecrets,
 } from '@/bitsmixer/features/secrets/in-document';
-import { clearSecrets } from '@/bitsmixer/stores/secrets';
+import {
+  inVscode,
+  onDesktop,
+  onWeb,
+  type SecretsFileHost,
+} from '@/bitsmixer/features/secrets/secrets-file-hosts';
+import { askExtensionForDevice } from '@/bitsmixer/features/secrets/vscode-device';
+import { clearSecrets, secretNamesInUse } from '@/bitsmixer/stores/secrets';
 import { allSheets, onBeforeSwitch, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { type DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { captureSource, useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
@@ -189,7 +196,6 @@ import {
   relink,
   resolveAll,
   SaveFailed,
-  setTrusted,
 } from './links';
 import {
   checkLinkedDocuments,
@@ -468,6 +474,8 @@ export class Documents {
   /** VS Code: the working copy's generation (one per working copy) and size: what a backup mirrors */
   private vsWorkGen = '';
   private vsWorkSize = 0;
+  /** VS Code: working copies that others took the place of, until no backup can be reading them */
+  private readonly vsOldWork: string[] = [];
   /** VS Code: a save is between its two asks (`save`, then `saved`) */
   private vsSavedWait: ((a: Extract<BmAsk, { op: 'saved' }>) => void) | null = null;
   /** VS Code: names of files in the editor's folder are numbered */
@@ -659,7 +667,7 @@ export class Documents {
     installFocusChecks(async () => {
       await Promise.all([checkLinkedDocuments(), checkSecretsFile(), checkDeviceSecrets()]);
     });
-    onDocumentSecrets(isOldGone => this.secretsChanged(isOldGone));
+    onDocumentSecrets(isOldGone => this.changedForGood(isOldGone));
     if (this.host === 'desktop') watchWordsLinks(() => this.loading > 0 || this.retired);
     if (this.host === 'vscode') {
       let tokens: string[] = [];
@@ -812,10 +820,10 @@ export class Documents {
   }
 
   /**
-   * What the document keeps of its secrets is another one now, which no step undoes. `isOldGone`:
-   * something in the block before it must not stay in the file
+   * The document changed in a way that no step undoes: what it keeps of its secrets is another one
+   * now, or an Input became a secret. `isOldGone`: something that it had before must not stay in it
    */
-  private secretsChanged(isOldGone: boolean): void {
+  changedForGood(isOldGone: boolean): void {
     if (this.retired || this.waits || this.hostOff) return;
     markHistorySaved(undefined);
     this.changed();
@@ -1030,6 +1038,7 @@ export class Documents {
     const nodes = saveNodeIds(manifest);
     const pins = pinnableMonitors(manifest);
     const secrets = secretNamesOf(manifest);
+    const kept = secrets.length ? [...nodes, SECRETS_KEY] : nodes;
     const doc = manifest.id;
     try {
       if (this.host === 'desktop') {
@@ -1037,19 +1046,31 @@ export class Documents {
           op: 'savePrune',
           doc,
           docPath: this.docPathNow(),
-          nodes: secrets.length ? [...nodes, SECRETS_KEY] : nodes,
+          nodes: kept,
           pins,
           secrets,
         });
       } else if (this.host === 'vscode') {
-        await vs.request({ op: 'saveNodePrune', doc, nodes, pins });
+        await vs.request({ op: 'saveNodePrune', doc, nodes, pins, secrets });
       } else if (this.fileHandle && (await web.hasWebSaveDestinations(doc))) {
         const owner = await web.saveDestinationOwner(doc, this.webSlot(), this.fileHandle);
-        await web.pruneWebSaveDestinations(doc, owner, nodes, pins);
+        await web.pruneWebSaveDestinations(doc, owner, kept, pins);
       }
     } catch (error) {
       console.warn('bitsmixer: the save destinations could not be pruned', error);
     }
+  }
+
+  private secretsFileHost(): SecretsFileHost {
+    if (this.host === 'desktop') return onDesktop(this.docId, this.docPathNow());
+    if (this.host === 'vscode') return inVscode(this.docId);
+    return onWeb(() => this.saveNodeScope());
+  }
+
+  /** The document shown takes its secrets from where this host has them for it */
+  private openSecrets(hasSecrets: boolean): void {
+    openSecretsFile(this.secretsFileHost(), hasSecrets);
+    openDeviceSecrets(this.docId, this.docPathNow(), hasSecrets);
   }
 
   /** Shows the sheet and its sources. Only the displayed manifest needs to open links. */
@@ -1088,10 +1109,8 @@ export class Documents {
       useSourceStore.getState().replaceAll(sources);
       useChainsStore.getState().loadRead(read.chains);
       useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
-      if (this.host === 'desktop' && !this.keepHistory) {
-        const hasSecrets = secretNamesOf(shown).length > 0;
-        openSecretsFile(m.id, this.docPathNow(), hasSecrets);
-        openDeviceSecrets(m.id, this.docPathNow(), hasSecrets);
+      if (!this.keepHistory) {
+        this.openSecrets(secretNamesOf(shown).length > 0);
       }
       if (shown !== m) useDocStore.getState().set({ viewChanged: true });
       if (useDocStore.getState().dirty) markHistorySaved(undefined);
@@ -1249,6 +1268,7 @@ export class Documents {
       }
       this.vsWorkName = '';
       this.vsWorkSize = 0;
+      await this.vsDropOldWork();
     } else {
       // The slot's working copy only; its handle stays, so its file's next Open takes this slot.
       // Marked first: one that can't be removed holds nothing to be shown again
@@ -1608,26 +1628,13 @@ export class Documents {
       }
     }
     const t0 = performance.now();
-    // VS Code: the working copy is the backup, so it names the file its other entries are in
-    // (VSCODE.md, "Backups"); the field never reaches the user's file (`current()` drops it)
-    const written =
-      this.host === 'vscode'
-        ? ({ ...manifest, vscodeBase: this.vsBase } as ManifestDoc)
-        : this.workManifest(manifest);
-    const r = await client.docSave(this.work.doc, { manifest: serializeManifest(written), add });
+    const written = serializeManifest(this.workManifest(manifest));
+    const r = await client.docSave(this.work.doc, { manifest: written, add });
     this.manifest = manifest;
     this.dropSessionView();
     for (const a of add) this.homes.set(a.name, this.work.doc);
     this.noteMarks(r.entries, this.work.doc);
-    if (this.host === 'vscode') {
-      this.vsWorkSize = r.fileSize;
-      const name = this.vsWorkName;
-      vs.serve(name, async () => {
-        const h = await web.editorHandle(name, false);
-        if (!h) throw new Error(`${name} is gone`);
-        return h.getFile();
-      });
-    }
+    if (this.host === 'vscode') this.vsServeWork(r.fileSize);
     this.applyWritten(add, r.entries);
     useDocStore.getState().set({
       lastWrite: {
@@ -1648,6 +1655,9 @@ export class Documents {
   }
 
   private workManifest(manifest: ManifestDoc): ManifestDoc {
+    // VS Code: the working copy is the backup, so it names the file its other entries are in
+    // (VSCODE.md, "Backups"); the field never reaches the user's file (`current()` drops it)
+    if (this.host === 'vscode') return { ...manifest, vscodeBase: this.vsBase } as ManifestDoc;
     const work: WorkManifest = this.saveAnew ? { ...manifest, saveAnew: true } : manifest;
     return work;
   }
@@ -1668,15 +1678,16 @@ export class Documents {
    */
   leaveNothingOld(): Promise<void> {
     return this.run(async () => {
-      // VS Code's files are written whole, and its working copy goes with each Save
-      if (this.host === 'vscode' || this.waits || this.retired) return;
-      this.saveAnew = true;
+      if (this.waits || this.retired) return;
+      // VS Code's files are written whole at each Save
+      this.saveAnew = this.host !== 'vscode';
       if (this.timer) clearTimeout(this.timer);
       this.timer = null;
       await this.persist();
       if (this.host === 'web') return;
       await this.releaseHistoryArchive();
-      await this.workAnew().catch((error: unknown) =>
+      const anew = this.host === 'vscode' ? this.vsWorkAnew() : this.workAnew();
+      await anew.catch((error: unknown) =>
         console.warn('bitsmixer: the working copy goes with the next Save only', error)
       );
     }).catch((error: unknown) => this.fail(error));
@@ -1706,6 +1717,56 @@ export class Documents {
     this.homed(entries, doc);
     this.revalue();
     await this.closeContainer(work);
+  }
+
+  /** A backup reads the working copy as it's there, which has `size` bytes now */
+  private vsServeWork(size: number): void {
+    this.vsWorkSize = size;
+    const name = this.vsWorkName;
+    vs.serve(name, async () => {
+      const h = await web.editorHandle(name, false);
+      if (!h) throw new Error(`${name} is gone`);
+      return h.getFile();
+    });
+  }
+
+  /**
+   * VS Code: another working copy in the place of this one, without what nothing uses any more. The
+   * next backup is of another generation, so it starts a file of its own, and the one before goes
+   */
+  private async vsWorkAnew(): Promise<void> {
+    const { work, vsWorkName: name, vsWorkGen: gen } = this;
+    if (!work) return;
+    const client = await this.client();
+    const names = (await client.docInfo(work.doc)).entries.map(entry => entry.name);
+    const into: Container = { doc: this.nextId('work'), file: '', writable: true };
+    try {
+      into.file = (await this.workFile(true)) ?? '';
+      const { entries, fileSize } = await client.docCompact(work.doc, into.doc, into.file, {
+        manifest: serializeManifest(this.workManifest(this.manifest)),
+        drop: unreferencedEntries(names, this.manifest),
+      });
+      this.work = into;
+      this.homed(entries, into.doc);
+      this.revalue();
+      this.vsServeWork(fileSize);
+    } catch (error) {
+      const made = this.vsWorkName;
+      Object.assign(this, { vsWorkName: name, vsWorkGen: gen });
+      if (into.file) await client.closeFile(into.file).catch(() => undefined);
+      if (made !== name) await web.removeEditorEntry(made);
+      throw error;
+    }
+    await this.closeContainer(work);
+    // One that is on its way to a backup is read to its end
+    this.vsOldWork.push(name);
+  }
+
+  private async vsDropOldWork(): Promise<void> {
+    for (const name of this.vsOldWork.splice(0)) {
+      vs.unserve(name);
+      await web.removeEditorEntry(name);
+    }
   }
 
   /**
@@ -3043,7 +3104,7 @@ export class Documents {
         }).catch(error =>
           useDocStore.getState().set({ message: { kind: 'error', text: docErrorText(error) } })
         );
-      moveSecretsFile(path);
+      moveSecretsFile(this.secretsFileHost());
       moveDeviceSecrets(path);
       // The working copy this session wrote goes (the old file's name, or the id's for a document
       // with no file yet); the note follows the new file (noteWork). The old file's
@@ -3470,10 +3531,9 @@ export class Documents {
     try {
       const init = await vs.connect();
       const { name, path, trusted } = init;
-      useDocStore.getState().set({ name, path });
+      useDocStore.getState().set({ name, path, isTrusted: trusted });
       if (!this.vsInit) this.listenVscode();
       this.vsInit = init;
-      setTrusted(trusted);
       // Leftovers of editors that closed or crashed (VSCODE.md, "OPFS")
       await web.sweepEditors().catch(error => console.warn('bitsmixer: the sweep', error));
       if (init.backup && !withoutKept) await this.vsRestore(init);
@@ -3487,13 +3547,19 @@ export class Documents {
   }
 
   private listenVscode(): void {
+    askExtensionForDevice();
     vs.onAsk(a => this.answerVscode(a));
     vs.onEvent(e => {
       if (e.event === 'trust') {
-        // Trusting the folder lifts Restricted Mode at once: the links are resolved again
-        setTrusted(e.trusted);
+        // Trusting the folder lifts Restricted Mode at once: links and secrets are read again
+        useDocStore.getState().set({ isTrusted: e.trusted });
         void resolveAll({ again: true });
-      } else if (e.event === 'focus') void focusCheck();
+        this.openSecrets(secretNamesInUse().size > 0);
+      } else if (e.event === 'focus') {
+        void focusCheck();
+        void checkSecretsFile();
+        void checkDeviceSecrets();
+      } else if (e.event === 'secrets') void checkDeviceSecrets();
       else if (e.event === 'command') runPageCommand(e.command);
       else if (e.event === 'sweep') {
         // Another editor closed: its folder once its page and worker are gone
@@ -3697,11 +3763,7 @@ export class Documents {
       fileContent = historySnapshot();
     }
     this.show(manifest);
-    vs.serve(this.vsWorkName, async () => {
-      const h = await web.editorHandle(this.vsWorkName, false);
-      if (!h) throw new Error('the working copy is gone');
-      return h.getFile();
-    });
+    this.vsServeWork(this.vsWorkSize);
     await this.vsOpened({ op: 'opened', from: 'backup', over: vscodeBase ?? null });
     if (fileContent) recordRestoreStep(fileContent);
     else void vs.request({ op: 'unsaved' }).catch(error => this.fail(error));
@@ -3911,6 +3973,8 @@ export class Documents {
     have: { gen: string; size: number } | null
   ): Promise<Record<string, unknown>> {
     this.vsNeedsOpen();
+    // The extension asks for one backup at a time
+    await this.vsDropOldWork();
     await this.persistNow();
     if (!this.work) await this.persist();
     const size = this.vsWorkSize;

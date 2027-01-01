@@ -455,6 +455,9 @@ export default {
       set: '{{name}} has a value',
       none: 'no value',
       kept: 'Kept until you close the document',
+      // VS Code's Restricted Mode (VSCODE.md, "Trust")
+      restricted:
+        'Restricted Mode: values from this device or a .env file are used once you trust this folder',
       // A button that opens the places: `device.keepHere`, `document.keepHere`
       keep: 'Keep',
       notHex: 'This isn’t hex: use digits 0 to 9 and letters A to F, two for each byte.',
@@ -465,7 +468,7 @@ export default {
       forgetText: 'What needs it waits until you type it again.',
       forgetConfirm: 'Forget',
       another: 'Type another value…',
-      // An Input made one, on the desktop
+      // An Input made one
       make: {
         open: 'Make this a secret…',
         title: 'Make this a secret',
@@ -478,7 +481,7 @@ export default {
         onlyKept:
           'The value is kept on this device as {{name}}. The document changed meanwhile, so the Input isn’t a secret yet.',
       },
-      // Its value kept on this device, on the desktop (the rest: ui.secrets)
+      // Its value kept on this device, on the desktop and in VS Code (the rest: ui.secrets)
       device: {
         keep: 'Keep on this device',
         keepHere: 'On this device',
@@ -533,7 +536,7 @@ export default {
           failed: 'The document’s secrets can’t be used right now.',
         },
       },
-      // Its value from a file of the user's own, on the desktop
+      // Its value from a file of the user's own
       env: {
         take: 'Take it from a .env file…',
         changeFile: 'Change the .env file…',
@@ -541,6 +544,7 @@ export default {
         failed: 'The .env file can’t be used right now.',
         forgetText: 'Then the value in {{file}} is used.',
         from: 'From {{file}}',
+        fromHeld: 'From {{file}}, until you close the document',
         reading: 'Reading {{file}}…',
         notInFile: '{{name}} isn’t in {{file}}',
         notInFileUnread: '{{name}} isn’t in {{file}}, and line {{line}} can’t be read',
@@ -556,6 +560,8 @@ export default {
             'A snap can’t read hidden files straight in your home folder: move {{file}} into a project’s folder',
           tooLarge: '{{file}} is larger than 1 MB',
           notUtf8: '{{file}} isn’t UTF-8 text',
+          permission: 'The browser needs your permission to read {{file}} again',
+          changed: '{{file}} has changed: choose it again',
         },
       },
     },

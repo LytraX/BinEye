@@ -400,7 +400,16 @@ export async function chooseWebSaveDestination(
     if (error instanceof DOMException && error.name === 'AbortError') return;
     throw error;
   }
-  await changeDestinations(doc, map => bindDestination(map, owner, node, handle));
+  await keepWebSaveDestination(doc, owner, node, handle);
+}
+
+export function keepWebSaveDestination(
+  doc: string,
+  owner: string,
+  node: string,
+  handle: FileSystemFileHandle
+) {
+  return changeDestinations(doc, map => bindDestination(map, owner, node, handle));
 }
 
 export function adoptWebSaveDestination(doc: string, owner: string, node: string) {

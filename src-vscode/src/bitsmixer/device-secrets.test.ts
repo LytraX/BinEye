@@ -178,7 +178,7 @@ describe.each([
     expect(await secrets.list()).toEqual({
       state: 'none',
       secrets: [],
-      system: { available: false, why: 'noService' },
+      system: { available: false, why: 'noService', isOnlyWay: true },
     });
     expect(await secrets.answer({ op: 'keep', name: 'A', value: '1' }, document())).toEqual({
       error: 'noSystem',

@@ -1,7 +1,8 @@
 /**
- * The secrets kept on this device, as the desktop's host keeps them
- * (docs/en/architecture/bitsmixer/HOST.md, "Secrets on this device"): one encrypted file for all
- * documents, and beside it which document may use which secret.
+ * The secrets kept on this device, as the page asks its host for them
+ * (docs/en/architecture/bitsmixer/HOST.md, "Secrets on this device"): one store for all documents,
+ * and beside it which document may use which secret. The desktop's is an encrypted file; VS Code's
+ * is its own store for secrets (VSCODE.md, "Secrets"), which has no master password.
  */
 import { SECRET_NAME } from '../../format/bitsmixer/schema';
 
@@ -44,6 +45,8 @@ export type NoSystemWhy =
 export interface DeviceSystem {
   available: boolean;
   why?: NoSystemWhy;
+  /** No master password can take its place: without the system nothing is kept */
+  isOnlyWay?: boolean;
 }
 
 /** A document, by its id and its file as the host knows it; "" while it has none */
@@ -134,7 +137,7 @@ export type DeviceSecretsReply<Op extends DeviceSecretsRequest['op']> = Op exten
   ? Replies[Op]
   : Now;
 
-/** What the desktop host puts on window, beside BmHostWindow. It never rejects */
+/** What a host that keeps secrets puts on window, beside BmHostWindow. It never rejects */
 export interface DeviceSecretsHost {
   bmDeviceSecrets(request: DeviceSecretsRequest): Promise<Now | DeviceSecretsRefusal>;
 }
@@ -142,7 +145,7 @@ export interface DeviceSecretsHost {
 /** The host refuses a longer value (UTF-8 bytes), and an empty one */
 export const DEVICE_SECRET_MAX = 1 << 20;
 
-/** Whether the page runs in a host that keeps secrets: only the desktop's */
+/** Whether the page runs in a host that keeps secrets */
 export function hasDeviceSecrets(win: unknown = globalThis): win is DeviceSecretsHost {
   return typeof (win as Partial<DeviceSecretsHost>).bmDeviceSecrets === 'function';
 }

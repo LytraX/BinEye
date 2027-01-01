@@ -7,9 +7,13 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { setSecret, useSecrets } from '@/bitsmixer/stores/secrets';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { setTyped } from '@/bitsmixer/features/input-editor/set-typed';
 import { keepInDocument, takeOut } from '@/bitsmixer/features/secrets/in-document';
+import { makeSecret } from '@/bitsmixer/features/secrets/make-secret';
 import type * as Containers from './container-test-utils';
 import { containerOf } from './container-test-utils';
+import type * as DocumentModule from './document';
+import * as documentModule from './document';
 import { Documents } from './document';
 import * as host from './vscode-host';
 
@@ -29,6 +33,11 @@ jest.mock('@/bitsmixer/engine/runtime', () => {
   const all = { ...client, openFile, closeFile: () => Promise.resolve() };
   return { runtime: { ensureClient: () => Promise.resolve(all) } };
 });
+// What *Make this a secret…* works on is each test's own
+jest.mock('./document', () => ({
+  __esModule: true,
+  ...jest.requireActual<typeof DocumentModule>('./document'),
+}));
 jest.mock('./vscode-host', () => ({
   connect: jest.fn(),
   request: jest.fn(() => Promise.resolve({})),
@@ -44,12 +53,13 @@ jest.mock('./web-storage', () => ({
 }));
 
 jest.mock('@shared/ui/dialog-system/ask', () => ({ ask: () => Promise.resolve(true) }));
+let mockIsKept = false;
 jest.mock('@features/secrets/ask-fields', () => ({
   askFields: async (config: {
     run: (typed: Record<string, string>, isOn: boolean, signal: AbortSignal) => Promise<unknown>;
   }) => {
-    const typed = { password: 'pw-lamp', again: 'pw-lamp' };
-    return (await config.run(typed, false, new AbortController().signal)) === null;
+    const typed = { name: 'SECRET', password: 'pw-lamp', again: 'pw-lamp' };
+    return (await config.run(typed, mockIsKept, new AbortController().signal)) === null;
   },
 }));
 
@@ -147,5 +157,69 @@ it('the secrets that the document keeps are in the saved file and in the backup,
   expect(await save()).toEqual(['TOKEN']);
   expect(useSecrets.getState().notes).toEqual({ API_KEY: 'typed', TOKEN: 'document' });
   expect([...mockFolder.values()].join('\n')).not.toMatch(/value-|pw-/);
+  doc.retire();
+});
+
+it.each([
+  ['typed alone', false],
+  ['kept in the document', true],
+])('an Input that became a secret is in no backup from then on: %s', async (_, isKept) => {
+  mockIsKept = isKept;
+  mockFolder.clear();
+  jest.mocked(host.connect).mockResolvedValue({
+    name: 'Untitled-3.bitsmixer.bineye',
+    path: '/sheets/Untitled-3.bitsmixer.bineye',
+    untitled: true,
+    trusted: true,
+    platform: 'posix',
+    file: null,
+    backup: null,
+  });
+  const doc = new Documents();
+  Object.assign(documentModule, { documents: doc });
+  doc.start();
+  await waitFor(() => expect(host.onAsk).toHaveBeenCalled());
+  await doc.flush();
+  const [[ask]] = jest.mocked(host.onAsk).mock.calls;
+  const value = 'zq#7Vk-blue-kettle'.repeat(400);
+  const hex = Buffer.from(value).toString('hex');
+  const withValue = () =>
+    [...mockFolder].flatMap(([name, content]) =>
+      content.includes(value) || content.includes(hex) ? [name] : []
+    );
+  const save = async () => {
+    const { src } = await ask({ op: 'save', saveAs: false });
+    await ask({ op: 'saved', src: String(src), saveAs: false, ok: true, size: 1 });
+    await doc.flush();
+  };
+  const id = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+  const input = () => {
+    const node = useSheetStore.getState().nodes.find(n => n.id === id);
+    if (node?.kind !== 'input') throw new Error('no Input');
+    return node;
+  };
+  setTyped(input().source, hex, 'text');
+  flushHistory();
+  await save();
+  setTyped(input().source, `${hex}21`, 'text');
+  flushHistory();
+  const before = await ask({ op: 'backup', have: null });
+  // The control: it's in the document's file and in the backup's
+  expect(withValue()).toHaveLength(2);
+
+  await makeSecret(input());
+  await doc.flush();
+  expect(jest.mocked(host.request)).toHaveBeenCalledWith({ op: 'unsaved' });
+  const have = { gen: String(before.gen), size: Number(before.size) };
+  const after = await ask({ op: 'backup', have });
+  // A file of its own, which the extension puts in the place of the one before
+  expect(after.from).toBe(0);
+  expect(after.gen).not.toBe(before.gen);
+  expect(withValue()).toHaveLength(1);
+  expect(mockFolder.has(String(before.src))).toBe(false);
+  expect(useSecrets.getState().notes).toEqual({ SECRET: isKept ? 'document' : 'typed' });
+  await save();
+  expect(withValue()).toEqual([]);
+  expect(useDocStore.getState().message).toBeNull();
   doc.retire();
 });

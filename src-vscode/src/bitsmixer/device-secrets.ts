@@ -150,7 +150,9 @@ export class DeviceSecrets {
     return {
       ...(secrets.length ? { state: 'ready', by: 'system' } : { state: 'none' }),
       secrets: secrets.map(({ id, name, changed }) => ({ id, name, changed })),
-      system: isInMemory ? { available: false, why: 'noService' } : { available: true },
+      system: isInMemory
+        ? { available: false, why: 'noService', isOnlyWay: true }
+        : { available: true },
     };
   }
 

@@ -10,9 +10,11 @@
  *   them, under the same rules. A pin's entry says more of its tab in the id's own letters
  *   (`pinEntry`, domain/pin-entry.ts), so every host keeps it as it keeps an id: a Report's mode, and the lock on the
  *   view shown.
- * - **The document's `.env` file:** keyed `secrets:file`, on the desktop alone.
+ * - **The document's `.env` file:** keyed `secrets:file`, on the desktop and on the web.
  * - **The secrets on this device that it may use:** keyed `secrets:device`, on the desktop alone;
  *   their ids as the pins' are.
+ *
+ * VS Code has the last two in a file of its own (`secret-choices.ts` there).
  * Save As copies every entry to the new owner, whose own pins, `.env` file and secrets go first; an
  * open prunes the entries of nodes, sheets and monitors the document doesn't have.
  */
@@ -22,7 +24,7 @@ const FOLDER = 'folder:';
 export const folderKey = (node: string) => FOLDER + node;
 export const isFolderKey = (key: string) => key.startsWith(FOLDER);
 
-/** The desktop's key of the `.env` file, as its host has it (`kSecretsKey`, Links.h) */
+/** The key of the `.env` file, as the desktop's host has it too (`kSecretsKey`, Links.h) */
 export const SECRETS_KEY = 'secrets:file';
 
 export type SaveBindings<T> = Map<string, Map<string, T>>;
@@ -84,9 +86,9 @@ export function unbindDestination<T>(map: SaveBindings<T>, owner: string, node: 
 
 export function copyDestinations<T>(map: SaveBindings<T>, from: string, to: string) {
   if (from === to) return;
-  // The file saved over may have pins of its own, also on sheets that have none now
+  // The file saved over may have pins of its own, also on sheets that have none now, and a .env file
   for (const key of [...(map.get(to)?.keys() ?? [])])
-    if (isPinsKey(key)) unbindDestination(map, to, key);
+    if (isPinsKey(key) || key === SECRETS_KEY) unbindDestination(map, to, key);
   for (const [node, file] of map.get(from) ?? []) bindDestination(map, to, node, file);
 }
 

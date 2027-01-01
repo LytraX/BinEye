@@ -2,7 +2,8 @@
  * *Make this a secret…* on an Input: its value is a secret's from then on, and what BinEye keeps of
  * the document has it nowhere any more (`leaveNothingOld`): no sheet, no step, no working copy,
  * and no part of the file after the next Save. To be kept on this device it's kept there first: the
- * Input stays as it was unless that is done, as the page alone has the value afterwards.
+ * Input stays as it was unless that is done, as the page alone has the value afterwards. Where the
+ * host keeps none, the document can, with a password.
  */
 import i18n from 'i18next';
 import { newSecretRefusal } from '@shared/tools/bitsmixer/edit/node-name';
@@ -21,23 +22,19 @@ import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { readValue } from '@/bitsmixer/features/document/read-value';
 import { dropCopyOf } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-nodes';
 import { editInNode } from '@/bitsmixer/features/sidebar/edit-input';
-import {
-  flushHistory,
-  historySnapshot,
-  markHistorySaved,
-  resetHistory,
-} from '@/bitsmixer/stores/history';
+import { flushHistory, historySnapshot, resetHistory } from '@/bitsmixer/stores/history';
 import { setSecret } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { makeInputsSecret, nodesOfOtherSheets } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { canKeepOnDevice, checkDeviceSecrets, keepOnDevice, untypeKept } from './device';
+import { keepInDocument } from './in-document';
 
 const K = 'tools.bitsmixer.nodes.secret.make';
 
 /** Whether an Input's value can be a secret's: one that is there, and no longer than one may be */
 export function canBeSecret(source: SourceRuntime | undefined): boolean {
-  if (documents.host !== 'desktop' || !source?.value || !source.size) return false;
+  if (!source?.value || !source.size) return false;
   const typed = lookOf(source.ref).mode === 'text' ? source.size : source.size * 2;
   return typed <= DEVICE_SECRET_MAX;
 }
@@ -92,9 +89,7 @@ function become(node: InputNode, name: string, { form, value }: TypedValue): voi
   resetHistory();
   // The history keeps the last one it gave, which a save took
   historySnapshot();
-  markHistorySaved(undefined);
-  documents.changed();
-  void documents.leaveNothingOld();
+  documents.changedForGood(true);
 }
 
 async function keepAndBecome(node: InputNode, name: string, typed: TypedValue): Promise<void> {
@@ -110,6 +105,10 @@ async function keepAndBecome(node: InputNode, name: string, typed: TypedValue): 
 
 export async function makeSecret(node: InputNode): Promise<void> {
   let toKeep: { name: string; typed: TypedValue } | undefined;
+  let inDocument: string | undefined;
+  const canBeHere = canKeepOnDevice();
+  // Without either it stays until the document is closed
+  const keepLabel = canBeHere ? `${K}.keep` : 'tools.bitsmixer.nodes.secret.document.keep';
   await askFields<'name'>({
     title: i18n.t(`${K}.title`),
     fields: [
@@ -119,7 +118,7 @@ export async function makeSecret(node: InputNode): Promise<void> {
         text: secretNameFrom(node.name ?? '', name => refusalOf(name, node.id) !== null),
       },
     ],
-    ...(canKeepOnDevice() && { choice: { label: i18n.t(`${K}.keep`), isOn: true } }),
+    choice: { label: i18n.t(keepLabel), isOn: true },
     note: i18n.t(`${K}.note`),
     confirm: i18n.t(`${K}.confirm`),
     run: async (typed, isKept, signal) => {
@@ -131,11 +130,15 @@ export async function makeSecret(node: InputNode): Promise<void> {
       if (signal.aborted) return null;
       if (!value) return problem(i18n.t(`${K}.unread`));
       if (isTooLong(value.value)) return problem(i18n.t(`${K}.tooLong`));
-      // The device's questions take the place of this dialog
-      if (isKept) toKeep = { name, typed: value };
-      else become(node, name, value);
+      // What is asked to keep it takes the place of this dialog
+      if (isKept && canBeHere) toKeep = { name, typed: value };
+      else {
+        become(node, name, value);
+        if (isKept) inDocument = name;
+      }
       return null;
     },
   });
   if (toKeep) await keepAndBecome(node, toKeep.name, toKeep.typed);
+  if (inDocument !== undefined) await keepInDocument(inDocument);
 }

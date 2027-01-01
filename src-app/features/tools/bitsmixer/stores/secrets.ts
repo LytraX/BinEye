@@ -39,7 +39,10 @@ type RefusedLine = Pick<DotenvRefusal, 'line' | 'why'>;
 /** The document's `.env` file on this device */
 export interface SecretsFile {
   name: string;
-  path: string;
+  /** Where the host knows it: a browser gives none */
+  path?: string;
+  /** The page alone has it: nothing finds it again once the document is closed */
+  isOnlyHeld?: boolean;
   /** Why it can't be read */
   problem?: SecretsFileProblem;
   /** Its first line that can't be read and names nothing */
@@ -53,7 +56,11 @@ export type SecretsFileProblem =
   | 'notFile'
   | 'snapHidden'
   | 'tooLarge'
-  | 'notUtf8';
+  | 'notUtf8'
+  /** The browser lets the page read it only once the user says so again */
+  | 'permission'
+  /** A file the page alone has, which can't be read since it changed */
+  | 'changed';
 
 /** Why the secrets of this device can't be opened */
 export type DeviceProblem = 'noSystem' | 'keyLost' | 'damaged' | 'newer' | 'failed';
