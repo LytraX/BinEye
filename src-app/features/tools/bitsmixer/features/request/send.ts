@@ -6,6 +6,7 @@ import { base64ToBytes } from '@shared/utils/base64';
 import { bytesToHex } from '@shared/utils/hex';
 import type { HttpReply, ReplyHeader } from '@shared/format/bitsmixer/request';
 import { builtRequest, type RequestWires } from '@shared/tools/bitsmixer/projection/request-build';
+import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { replyOwner, replyPartId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { cookieBytes, cookiesAfter, type KeptCookie } from '@shared/tools/bitsmixer/reply-cookies';
@@ -64,9 +65,12 @@ function headerRecord(headers: readonly ReplyHeader[]): Record<string, string | 
 }
 
 /** From this size on a body is a file for the engine, and no text in its graph */
-export const FILE_FROM = 1 << 20;
-/** All of a reply has its cookies in it, which are never on the disk: it's only ever that text */
-export const RAW_MOST = 64 << 20;
+const FILE_FROM = 1 << 20;
+/**
+ * All of a reply has its cookies in it, which are never on the disk: it's only ever that text. The
+ * engine in WebAssembly has no memory for one of 48 MiB
+ */
+const rawMost = (): number => (hasDesktopHost() ? 64 : 32) << 20;
 
 const ALL = ['body', 'headers', 'reply', 'cookies', 'raw'] as const;
 
@@ -227,7 +231,7 @@ export async function send(node: string, from: Window): Promise<void> {
       if ('reply' in result) {
         const { reply } = result;
         const body = await readBody(id, reply, win);
-        const isRaw = reply.raw.size <= RAW_MOST;
+        const isRaw = reply.raw.size <= rawMost();
         const raw = isRaw && (await readBytes({ id, part: 'raw' }, reply.raw.size, win));
         void requests({ op: 'drop', id }, win);
         if (!body || raw === null)

@@ -226,6 +226,11 @@ export interface RequestError {
   ms?: number;
   isConnecting?: boolean;
   limit?: number;
+  /**
+   * `https://host` or `https://host:port`: the server it was about, when the request had been
+   * redirected before it failed
+   */
+  server?: string;
 }
 
 export type SendResult =

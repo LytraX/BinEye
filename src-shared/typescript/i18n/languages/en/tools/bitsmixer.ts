@@ -497,7 +497,7 @@ export default {
         open: 'Keep as a secret…',
         openOnNode: 'Keep the cookies as a secret…',
         title: 'Keep the cookies as a secret',
-        note: 'What is wired to Cookies gets the secret from then on.\nA later login doesn’t change it.',
+        note: 'The wires from Cookies go to the new Secret.\nA later login doesn’t change it.',
         confirm: 'Keep as a secret',
         gone: 'The cookies changed meanwhile. Try again.',
         onlyKept:
@@ -573,6 +573,16 @@ export default {
         replyTooLarge: 'The reply is over {{size}}',
         cancelled: 'Cancelled',
         failed: 'The request failed',
+      },
+      // The same after a redirect: the server isn't the one in the address
+      errorsOf: {
+        unknownHost: 'There is no server {{server}}',
+        noConnection: '{{server}} can’t be reached',
+        timeout: 'No answer from {{server}} in {{seconds}} seconds',
+        tls: 'No secure connection with {{server}}',
+        certificate: 'The certificate of {{server}} isn’t right',
+        brokenOff: 'The connection to {{server}} broke off',
+        badReply: 'The reply from {{server}} can’t be read',
       },
       // Before something is sent that came with the file
       ask: {

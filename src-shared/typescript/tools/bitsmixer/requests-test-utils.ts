@@ -2,6 +2,7 @@
  * A stand-in for the host that sends requests: the same questions, refusals and answers, and
  * replies that a test or a trial makes up. Nothing leaves the page
  */
+import { bytesToBase64 } from '../../utils/base64';
 import {
   HTTP_REPLY_VERSION,
   SENT_REQUEST_VERSION,
@@ -68,12 +69,6 @@ export interface FakeRequests extends RequestsHost {
 }
 
 const utf8 = new TextEncoder();
-
-const toBase64 = (bytes: Uint8Array): string => {
-  let text = '';
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  return btoa(text);
-};
 
 const fromBase64 = (text: string): Uint8Array =>
   Uint8Array.from(atob(text), char => char.charCodeAt(0));
@@ -181,7 +176,7 @@ function readPieces(
     const inner = readPieces(piece.of, place, nodeValue).parts;
     const text = inner.map(part => part.text).join('');
     const written = {
-      base64: () => toBase64(utf8.encode(text)),
+      base64: () => bytesToBase64(utf8.encode(text)),
       percent: () => encodeURIComponent(text),
       form: () => new URLSearchParams([['', text]]).toString().slice(1),
       json: () => JSON.stringify(text).slice(1, -1),
@@ -412,7 +407,7 @@ export function fakeRequests({
         if (!body) return refuse('notThere');
         const { offset, length, part } = call;
         const from = part === 'raw' ? body.raw : body.bytes;
-        return { base64: toBase64(from.subarray(offset, offset + length)) };
+        return { base64: bytesToBase64(from.subarray(offset, offset + length)) };
       }
       case 'file': {
         const body = bodies.get(call.id);

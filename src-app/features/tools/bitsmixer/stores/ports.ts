@@ -60,7 +60,10 @@ export function setInstanceFacts(facts: InstanceFacts): void {
 const values = {
   source: (id: string | null) => sourceValue(id) !== null,
   number: (node: NumberInputNode) => shownNumber(node) !== null,
-  reply: (request: string) => replyOf(request) !== undefined,
+  reply: (request: string, port?: string) => {
+    const reply = replyOf(request);
+    return reply !== undefined && (port !== 'raw' || reply.raw !== undefined);
+  },
 };
 
 const pageFacts = (): ValueFacts => ({

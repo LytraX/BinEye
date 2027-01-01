@@ -129,6 +129,17 @@ describe('sending', () => {
     expect(factsOf(idOf()).kept?.reply.status).toBe(200);
   });
 
+  test('an error after a redirect names the server it is of', async () => {
+    edit({ address: 'https://api.example.com/items' });
+    render(<Shown />);
+    answer = { error: { code: 'noConnection' } };
+    await press('Send');
+    expect(said()).toMatch(/^The server can’t be reached/);
+    answer = { error: { code: 'noConnection', server: 'https://login.example.com' } };
+    await press('Send');
+    expect(said()).toMatch(/^https:\/\/login\.example\.com can’t be reached/);
+  });
+
   test('a request that changed after its reply says so, until it is as it was', async () => {
     edit({ address: 'https://api.example.com/items' });
     render(<Shown />);

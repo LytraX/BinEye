@@ -90,8 +90,22 @@ function subjectOf(node: RequestNode | undefined, error: RequestError): string {
   return error.code === 'badMethod' ? (node?.method ?? '') : i18n.t(`${K}.inputs.body`);
 }
 
+/** Those that say which server it was, after a redirect */
+const NAME_SERVER = [
+  'unknownHost',
+  'noConnection',
+  'timeout',
+  'tls',
+  'certificate',
+  'brokenOff',
+  'badReply',
+] as const;
+
 export function errorText(node: RequestNode | undefined, error: RequestError): string {
-  return i18n.t(`${K}.errors.${error.code}`, {
+  const { code, server } = error;
+  const named = server !== undefined && NAME_SERVER.find(one => one === code);
+  return i18n.t(named ? `${K}.errorsOf.${named}` : `${K}.errors.${code}`, {
+    server,
     name: subjectOf(node, error),
     seconds: Math.round((error.ms ?? 0) / 1000),
     size: formatSize(error.limit ?? 0),

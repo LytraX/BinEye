@@ -112,6 +112,7 @@ export function SendRow({ node }: { node: RequestNode }) {
           </>
         )}
         {!sending && reply && !error && <HoverHint kind="help" hint={() => replyDetails(reply)} />}
+        {!sending && error?.server && <HoverHint kind="help" hint={() => first} />}
       </div>
     </div>
   );

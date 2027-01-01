@@ -201,6 +201,12 @@ export function graphProjection(specOf: OpLookup) {
     }
   }
 
+  /** All of a reply is as large as it, and each change of the graph goes through all that it holds */
+  const withoutUnused = ({ edges }: BmSheet, request: string, reply: ReplyValues): ReplyValues =>
+    edges.some(({ from }) => from.node === request && from.port === 'raw')
+      ? reply
+      : { ...reply, raw: undefined };
+
   /**
    * `typed` is the sheet with the wires that the engine's graph has: a list that never comes makes
    * what it feeds give single values there, where the sheet still has lists. The engine refuses the
@@ -269,7 +275,7 @@ export function graphProjection(specOf: OpLookup) {
         nodes[n.id] = secretInput(n, secretOf(n.name));
       } else if (n.kind === 'request') {
         const reply = replyOf(n.id);
-        if (reply) addReply(nodes, wires, n.id, reply, specOf);
+        if (reply) addReply(nodes, wires, n.id, withoutUnused(sheet, n.id, reply), specOf);
       } else if (n.kind === 'monitor.report') {
         nodes[n.id] = { type: 'input', value: { pending: 'report', valueType: 'text' } };
       } else if (n.kind === 'tree') {

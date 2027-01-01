@@ -84,8 +84,8 @@ export interface ValueFacts {
   source?: (id: string | null) => boolean;
   /** Whether a Number has one: a linked one may not */
   number?: (node: NumberInputNode) => boolean;
-  /** Whether a Request has a reply */
-  reply?: (request: string) => boolean;
+  /** Whether a Request has a reply, and with `port` whether that is in it */
+  reply?: (request: string, port?: string) => boolean;
   /** Whether a Tree view's pin found its value */
   pin?: (tree: string, pin: string) => boolean;
   /** A Chain input's value inside an instance (its port's wire, else its default) */
@@ -632,6 +632,7 @@ export function portRules(specOf: OpLookup) {
     // A Tree monitor's pin with no value (not in this data, no data, a wrong kind, several
     // matches): its wire stays and gives what an unwired input gives
     if (from?.kind === 'monitor.tree') return facts.pin?.(from.id, edge.from.port) === false;
+    if (from?.kind === 'request') return facts.reply?.(from.id, edge.from.port) === false;
     if (from?.kind !== 'chain' || pair) return false;
     const chain = sheet.chains?.graph[from.definition.hash];
     return !!chain && emptyOutputs(sheet, chain, [], !!from.repeat).has(edge.from.port);

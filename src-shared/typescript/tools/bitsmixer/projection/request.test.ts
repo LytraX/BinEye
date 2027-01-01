@@ -243,10 +243,13 @@ describe('a reply on the sheet', () => {
     { from: { node: 'r', port: 'out' }, to: { node: 'j', port: 'in' } },
     { from: { node: 'r', port: 'status' }, to: { node: 'v', port: 'in' } },
   ];
+  const toRaw: BmEdge = { from: { node: 'r', port: 'raw' }, to: { node: 'v', port: 'in' } };
 
   it('is the value of its ports, and there is none before', () => {
-    const project = (has: boolean) =>
-      projectGraph({ nodes, edges }, () => null, { replyOf: () => (has ? reply : undefined) });
+    const project = (has: boolean, more: BmEdge[] = []) =>
+      projectGraph({ nodes, edges: [...edges, ...more] }, () => null, {
+        replyOf: () => (has ? reply : undefined),
+      });
     const before = project(false);
     expect(before.nodes.r).toBeUndefined();
     const after = project(true);
@@ -257,11 +260,13 @@ describe('a reply on the sheet', () => {
       value: { text: '200', valueType: 'number' },
     });
     // What has cookies in it is covered as a Secret's value is
-    expect(after.nodes['r~reply~raw']).toEqual({
+    expect(project(true, [toRaw]).nodes['r~reply~raw']).toEqual({
       type: 'input',
       value: { hex: '48' },
       secret: true,
     });
+    // It's large, and nothing reads it
+    expect(after.nodes['r~reply~raw']).toBeUndefined();
     expect(after.nodes['r~reply~replyCookies']).toMatchObject({ secret: true });
     // What goes in the place of a slot is there to be read, a reply or none
     for (const graph of [before, after]) expect(graph.nodes['r~sent~slot~id']).toBeDefined();

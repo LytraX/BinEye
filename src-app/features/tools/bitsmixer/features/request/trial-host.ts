@@ -129,6 +129,10 @@ function answer(request: SentRequest): FakeReply {
 function replyTo(request: SentRequest): FakeReply {
   const { hostname, pathname, searchParams } = new URL(request.address);
   if (hostname.startsWith('gone.')) return { error: { code: 'noConnection', wasSent: false } };
+  if (hostname.startsWith('moved.'))
+    return {
+      error: { code: 'noConnection', wasSent: true, server: 'https://login.example.com' },
+    };
   if (hostname.startsWith('slow.'))
     return { ...json(ITEMS), until: new Promise(resolve => setTimeout(resolve, SLOW_MS)) };
   if (pathname === '/missing')
