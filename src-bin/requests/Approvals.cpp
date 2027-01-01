@@ -223,8 +223,13 @@ bool Approvals::forgetFromValues(const std::string& owner) {
 }
 
 bool Approvals::copy(const std::string& from, const std::string& to) {
-    const Allowed old = of(from);
-    if (old.servers.empty() && !old.fromValues) return true;
+    if (from == to) return true;
+    const auto hasNone = [this](const std::string& owner) {
+        const Allowed its = of(owner);
+        return its.servers.empty() && !its.fromValues;
+    };
+    // What the replaced file was allowed isn't the new one's, so none is copied too
+    if (hasNone(from) && hasNone(to)) return true;
     return change([&](All& all) { all[to] = all[from]; });
 }
 

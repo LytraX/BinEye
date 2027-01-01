@@ -465,7 +465,7 @@ same shape without a network: `requests-test-utils.ts`.
   or to this computer. An answer names its question, holds once, for this document, method and address, and for nothing that wasn't in the question.
 - **What is allowed** is kept by the scheme, host and port, with the secrets by their places, in
   `<app data>/BinEye/bitsmixer/request-approvals.json`: the user's own and *Always allow* alike, by the same owner as
-  [a link's approval](DOCUMENT.md): a copy of the file at another path starts with none, and *Save As* takes them along. The file is read at each send, so what
+  [a link's approval](DOCUMENT.md): a copy of the file at another path starts with none, and *Save As* takes them along, also none: those of a file that is replaced don't stay. The file is read at each send, so what
   another window takes back counts at once. A header's place is its name. A body's is the method and the path as it's written, with `{{}}` for a value
   (`POST /items/{{}}`), so a file that somebody changed to another path asks again. A value that gives the path may give any, also in such a file.
 - **A secret is never in an address, and never goes to another computer unencrypted.** Both are refused. The cookies in the table are told from others by what

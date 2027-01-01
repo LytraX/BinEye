@@ -287,6 +287,13 @@ static void approvals(const fs::path& folder) {
           one.of("doc").fromValues && two.forgetFromValues("doc") && !one.of("doc").fromValues);
     check("not for its copy",
           one.of("its copy").servers.size() == 1 && one.of("its copy").fromValues);
+    one.copy("nothing", "its copy");
+    check("a copy of one that may nothing may nothing",
+          two.of("its copy").servers.empty() && !two.of("its copy").fromValues);
+    const auto before = fs::last_write_time(file);
+    std::this_thread::sleep_for(20ms);
+    check("nothing over nothing isn't written",
+          one.copy("nothing", "its copy") && fs::last_write_time(file) == before);
     std::ofstream(file, std::ios::binary | std::ios::trunc) << R"({"version": 2, "documents": {}})";
     check("a newer file is left as it is",
           !one.add("doc", {{given}}) && one.of("its copy").servers.empty());
