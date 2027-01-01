@@ -10,7 +10,13 @@ import {
   type PlacedSecret,
   type RequestGoal,
 } from '@shared/tools/bitsmixer/projection/request-own';
-import { requests, type OwnRequest, type RequestCall } from '@shared/tools/bitsmixer/requests';
+import {
+  isRequestRefused,
+  requests,
+  type OwnRequest,
+  type RequestCall,
+  type RequestTarget,
+} from '@shared/tools/bitsmixer/requests';
 import { replyOwner } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import type { BmEdge, BmUiNode, RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { areFor } from '@shared/tools/bitsmixer/reply-cookies';
@@ -44,11 +50,34 @@ function nameOf(sheet: Sheet, { id, name }: PlacedSecret): string {
   return from ? cookiesName(from) : name;
 }
 
+function openDocument(): { doc: string; docPath: string } {
+  const { docId: doc, path } = useDocStore.getState();
+  return { doc, docPath: path ?? '' };
+}
+
 type AllowCall = Extract<RequestCall, { op: 'allow' }>;
+
+const DEFAULT_PORTS: Record<string, number> = { 'http:': 80, 'https:': 443 };
+
+/** The servers that may be sent to already, for a secret the user puts into a request to one */
+type Allowed = readonly RequestTarget[];
+
+function isAllowed(allowed: Allowed, { server, isFromValue }: RequestGoal): boolean {
+  if (!server || isFromValue) return false;
+  const { protocol, hostname, port } = new URL(server);
+  const host = hostname.replace(/^\[|\]$/g, '');
+  return allowed.some(
+    target =>
+      `${target.scheme}:` === protocol &&
+      target.host === host &&
+      target.port === (Number(port) || DEFAULT_PORTS[protocol])
+  );
+}
 
 /** What of the document's Requests goes by these marks; null for nothing */
 export function ownCall(
-  marksOf: (node: RequestNode, goal: RequestGoal) => OwnMarks
+  marksOf: (node: RequestNode, goal: RequestGoal) => OwnMarks,
+  allowed: Allowed = []
 ): AllowCall | null {
   const own: OwnRequest[] = [];
   let fromValues = false;
@@ -57,7 +86,7 @@ export function ownCall(
       if (!isRequestNode(node)) continue;
       const goal = requestGoal(sheet, node);
       const { isServerOwn, secrets } = ownOf(marksOf(node, goal), goal);
-      if (!isServerOwn) continue;
+      if (!isServerOwn && !(secrets.length && isAllowed(allowed, goal))) continue;
       if (goal.isFromValue) fromValues = true;
       else
         own.push({
@@ -70,11 +99,16 @@ export function ownCall(
         });
     }
   if (!own.length && !fromValues) return null;
-  const { docId: doc, path } = useDocStore.getState();
-  return { op: 'allow', doc, docPath: path ?? '', own, ...(fromValues && { fromValues }) };
+  return { op: 'allow', ...openDocument(), own, ...(fromValues && { fromValues }) };
 }
 
 export async function tellOwn(): Promise<void> {
-  const call = ownCall(({ id }) => ownMarks(id));
-  if (call) await requests(call, trialHost());
+  const marksOf = ({ id }: RequestNode) => ownMarks(id);
+  if (!allSheets().some(({ nodes }) => nodes.some(n => isRequestNode(n) && marksOf(n).size)))
+    return;
+  const host = trialHost();
+  const list = await requests({ op: 'approvals', ...openDocument() }, host);
+  const allowed = list && !isRequestRefused(list) ? list.approvals.map(({ target }) => target) : [];
+  const call = ownCall(marksOf, allowed);
+  if (call) await requests(call, host);
 }

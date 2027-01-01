@@ -129,6 +129,18 @@ describe('the user’s own never asks', () => {
     expect(await send()).toBeNull();
   });
 
+  it('a secret that they put into a request to a server that is allowed already', async () => {
+    open([request({ address: SITE }), secret()]);
+    edit({ headers: [KEY] });
+    connect('key', 'slot:API_KEY');
+    expect((await send('once'))?.secrets).toHaveLength(1);
+    edit({ headers: [] });
+    expect(await send('always')).not.toBeNull();
+    edit({ headers: [KEY] });
+    connect('key', 'slot:API_KEY');
+    expect(await send()).toBeNull();
+  });
+
   it('a server from a value they wired, when it’s public and no secret goes along', async () => {
     open([request(), secret()]);
     connect('hex', 'address');
