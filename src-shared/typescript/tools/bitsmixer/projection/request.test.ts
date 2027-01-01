@@ -1,6 +1,12 @@
 import { portRules } from './ports';
 import { graphProjection } from './graph';
-import { builtRequest, requestLack, withScheme, type RequestWires } from './request-build';
+import {
+  builtRequest,
+  isPlainAddress,
+  requestLack,
+  withScheme,
+  type RequestWires,
+} from './request-build';
 import { changedRequest, newRequest, requestNames, type RequestFields } from './request';
 import { specOf } from '../ops';
 import type { BmEdge, BmUiNode, RequestNode } from './sheet';
@@ -202,4 +208,17 @@ describe('a reply on the sheet', () => {
     // What goes in the place of a slot is there to be read, a reply or none
     for (const graph of [before, after]) expect(graph.nodes['r~sent~slot~id']).toBeDefined();
   });
+});
+
+it.each([
+  ['http://api.example.com/items', true],
+  ['HTTP://{{server}}/items', true],
+  ['https://api.example.com/', false],
+  ['api.example.com', false],
+  ['localhost:8080/items', false],
+  ['http://127.0.0.1/', false],
+  ['http://[::1]:80/', false],
+  ['', false],
+])('%s goes to another computer without encryption: %s', (address, isPlain) => {
+  expect(isPlainAddress(address)).toBe(isPlain);
 });

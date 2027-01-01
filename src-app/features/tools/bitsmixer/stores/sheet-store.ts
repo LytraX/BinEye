@@ -1,5 +1,6 @@
 import { opText } from '@shared/tools/bitsmixer/ops';
 import { nameHistoryEdit } from './history-hint';
+import { byUser } from './own-requests';
 /**
  * BitsMixer's sheet and its canvas state: the sheet shown (the active one of the
  * document's sheets, the others are held in sheets-store.ts). One store for the
@@ -1113,6 +1114,21 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   },
 });
 
+/** What the user types, wires or names here is theirs in the Requests it goes into */
+const withOwnRequests =
+  (make: StateCreator<SheetState>): StateCreator<SheetState> =>
+  (set, get, api) => {
+    const made = make(set, get, api);
+    const own = <R>(edit: () => R) => byUser(get, edit);
+    return {
+      ...made,
+      editRequest: (id, change) => own(() => made.editRequest(id, change)),
+      connect: (from, to, sockets) => own(() => made.connect(from, to, sockets)),
+      editTree: (id, edit, wire) => own(() => made.editTree(id, edit, wire)),
+      setNodeName: (id, name) => own(() => made.setNodeName(id, name)),
+    };
+  };
+
 const selectionEvent = createSelectionEvent(() => useSheetStore.getState().selected);
 
 /** The user's selections, for what follows them; the returned function stops it */
@@ -1121,7 +1137,7 @@ export const onNodeSelect = selectionEvent.onSelect;
 /** The selection is made: a click's at once, a box's at its release */
 export const selectionSettled = selectionEvent.settled;
 
-export const useSheetStore = create<SheetState>()(withTreeWires(createSheet));
+export const useSheetStore = create<SheetState>()(withOwnRequests(withTreeWires(createSheet)));
 
 /**
  * A wire's converter goes when its types stop differing (converters.ts), whatever changed

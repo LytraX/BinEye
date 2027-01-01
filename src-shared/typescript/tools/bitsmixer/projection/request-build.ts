@@ -192,6 +192,12 @@ export function builtRequest(node: RequestNode, wires: RequestWires): HttpReques
   };
 }
 
+/** Whether what is typed goes to another computer without encryption */
+export function isPlainAddress(address: string): boolean {
+  const [, host] = /^http:\/\/(\[[^\]]*\]|[^/?#:]*)/i.exec(withScheme(address)) ?? [];
+  return !!host && !/^(localhost|127(\.\d+){3}|\[::1\]|.*\.localhost)$/i.test(host);
+}
+
 /** `example.com/items`, typed without a scheme, as a browser reads it; any other text as it is */
 export function withScheme(address: string): string {
   const text = address.trim();

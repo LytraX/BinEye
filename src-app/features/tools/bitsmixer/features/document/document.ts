@@ -118,6 +118,7 @@ import {
   type SecretsFileHost,
 } from '@/bitsmixer/features/secrets/secrets-file-hosts';
 import { askExtensionForDevice } from '@/bitsmixer/features/secrets/vscode-device';
+import { clearOwn } from '@/bitsmixer/stores/own-requests';
 import { clearReplies } from '@/bitsmixer/stores/replies';
 import { clearSecrets, secretNamesInUse } from '@/bitsmixer/stores/secrets';
 import { allSheets, onBeforeSwitch, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
@@ -184,6 +185,7 @@ import {
   type InUseFile,
 } from './reopen-reason';
 import { folderOf } from '@utils/dialog-folders';
+import { tellOwn } from '@/bitsmixer/features/request/tell-own';
 import { noteRecent } from '@features/recent/recent-documents';
 import { loadMarked, markLoad, markToolPainted } from '@utils/load-marks';
 import { reportStartFailure, useStartStore } from '@ui/start-loader/start-status';
@@ -1127,6 +1129,7 @@ export class Documents {
       if (!this.keepHistory) {
         clearSecrets();
         clearReplies();
+        clearOwn();
         coverAllViews();
         void this.releaseHistoryArchive().catch(error => console.warn(error));
       }
@@ -2527,6 +2530,8 @@ export class Documents {
     } else if (this.work && this.viewTimer !== null && !this.sessionViewFile()) {
       await this.persistView();
     }
+    // A Save As takes what the host has of the document along
+    await tellOwn().catch(error => console.warn(error));
   }
 
   /**

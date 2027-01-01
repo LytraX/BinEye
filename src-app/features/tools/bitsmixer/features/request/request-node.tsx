@@ -14,6 +14,7 @@ import { firstLine } from '@shared/tools/bitsmixer/byte-text';
 import { portLabel } from '@shared/tools/bitsmixer/port-names';
 import type { BmPort } from '@shared/tools/bitsmixer/projection/ports';
 import { requestRemovedWires } from '@shared/tools/bitsmixer/projection/request';
+import { isPlainAddress } from '@shared/tools/bitsmixer/projection/request-build';
 import type { ReplyValues } from '@shared/tools/bitsmixer/projection/request-graph';
 import {
   FILE_OUT,
@@ -158,7 +159,15 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
             methodRef={anchors.get('address')}
           />
           <div className={styles.holds}>
-            <span className={styles.holdsText}>{holdsText(node, isWired)}</span>
+            <span className={styles.holdsText}>
+              {!isWired('address') && isPlainAddress(node.address) && (
+                <>
+                  <span className={styles.plain}>{t(`${K}.holds.plain`)}</span>
+                  {' · '}
+                </>
+              )}
+              {holdsText(node, isWired)}
+            </span>
             {!readOnly && (
               <span className={styles.edits}>
                 <NodeActionButton data-bm-request-edit={id} onClick={() => editInSidebar(id)}>

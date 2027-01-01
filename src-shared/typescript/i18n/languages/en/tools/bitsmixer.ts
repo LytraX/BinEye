@@ -469,6 +469,7 @@ export default {
       addressWired: 'The address comes from the wire',
       // The line under the address: what goes with it
       holds: {
+        plain: 'Not encrypted',
         nothing: 'No parameters, headers or body',
         parameters_one: '{{count}} parameter',
         parameters_other: '{{count}} parameters',
@@ -552,18 +553,17 @@ export default {
         cancelled: 'Cancelled',
         failed: 'The request failed',
       },
-      // Before something is sent for the first time
+      // Before something is sent that came with the file
       ask: {
         titles: {
           host: 'Send to {{host}}?',
           computer: 'Send to a program on this computer?',
           network: 'Send to {{host}} in your network?',
-          plain: 'Send without encryption?',
         },
         size: 'It sends {{size}}.',
         secret: 'It sends the secret {{name}} in {{place}}.',
-        places: { header: 'a header', body: 'the body', address: 'the address' },
-        plain: 'Others on the way can read it.',
+        places: { header: 'the header {{name}}', body: 'the body', address: 'the address' },
+        file: 'It sends the file {{name}}.',
         once: 'Send once',
         always: 'Always allow in this document',
       },

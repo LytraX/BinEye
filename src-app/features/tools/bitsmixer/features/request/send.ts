@@ -24,6 +24,7 @@ import { factsOf, setFacts, type RequestFacts } from '@/bitsmixer/stores/replies
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { askToSend } from './ask-to-send';
 import { lackOf, readWires } from './request-wires';
+import { tellOwn } from './tell-own';
 import { trialHost } from './trial-host';
 
 /** What a reply is a reply to: another one means that the request changed since */
@@ -140,6 +141,7 @@ export async function send(node: string, from: Window): Promise<void> {
       secrets: secretsOf(node),
       files: [],
     };
+    await tellOwn();
     const onProgress = ({ state, done, total }: RequestProgress) =>
       settle({ ...before, sending: { ...sending, state, done, total } });
     let answer: SendRequest['answer'];

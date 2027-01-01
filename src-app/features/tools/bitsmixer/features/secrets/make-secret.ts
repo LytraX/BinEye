@@ -23,6 +23,7 @@ import { readValue } from '@/bitsmixer/features/document/read-value';
 import { dropCopyOf } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-nodes';
 import { editInNode } from '@/bitsmixer/features/sidebar/edit-input';
 import { flushHistory, historySnapshot, resetHistory } from '@/bitsmixer/stores/history';
+import { byUser } from '@/bitsmixer/stores/own-requests';
 import { setSecret } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { makeInputsSecret, nodesOfOtherSheets } from '@/bitsmixer/stores/sheets-store';
@@ -84,7 +85,10 @@ function become(node: InputNode, name: string, { form, value }: TypedValue): voi
   editInNode(node.id);
   dropCopyOf(node.source);
   documents.forget(node.source);
-  makeInputsSecret(node.source, name, form);
+  byUser(
+    () => useSheetStore.getState(),
+    () => makeInputsSecret(node.source, name, form)
+  );
   setSecret(name, value);
   resetHistory();
   // The history keeps the last one it gave, which a save took

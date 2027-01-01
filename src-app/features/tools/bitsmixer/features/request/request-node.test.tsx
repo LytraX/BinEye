@@ -13,6 +13,7 @@ import {
 import { hexToBytes } from '@shared/utils/hex';
 import type { BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
+import { clearOwn } from '@/bitsmixer/stores/own-requests';
 import { clearReplies, factsOf } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { RequestNode } from './request-node';
@@ -107,6 +108,8 @@ describe('sending', () => {
 
   test('a question that is cancelled leaves all as it was', async () => {
     edit({ address: 'https://api.example.com/items' });
+    // As if it came with the file
+    clearOwn();
     mockAsk.mockResolvedValue(null);
     render(<Shown />);
     await press('Send');

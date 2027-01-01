@@ -3,14 +3,25 @@
  * is given, and sends nothing. It goes as the real one comes.
  */
 import type { HttpReply, SentRequest } from '@shared/format/bitsmixer/request';
-import type { RequestPiece, RequestsHost } from '@shared/tools/bitsmixer/requests';
+import { allOf } from '@shared/tools/bitsmixer/projection/request-own';
+import {
+  isRequestRefused,
+  requests,
+  type RequestPiece,
+  type RequestsHost,
+} from '@shared/tools/bitsmixer/requests';
 import {
   fakeRequests,
   type FakeReply,
   type FakeValue,
 } from '@shared/tools/bitsmixer/requests-test-utils';
+import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { coversInto } from '@/bitsmixer/features/secrets/covers';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { allSheets, onDocumentLoaded } from '@/bitsmixer/stores/sheets-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { readOutput } from './read-output';
+import { ownCall } from './tell-own';
 
 const SLOW_MS = 20_000;
 
@@ -104,10 +115,52 @@ function withTimes(reply: HttpReply): HttpReply {
   };
 }
 
+/** The trial's switch: an Input of this name with "yes" in it */
+const SWITCH = 'From somebody else';
+
+function isForeign(): boolean {
+  flushInputs();
+  const { sources } = useSourceStore.getState();
+  return allSheets()
+    .flatMap(({ nodes }) => nodes)
+    .some(node => {
+      if (node.kind !== 'input' || node.name !== SWITCH) return false;
+      const value = sources[node.source]?.value;
+      return !!value && 'text' in value && value.text.trim().toLowerCase() === 'yes';
+    });
+}
+
+/** The document the switch was last read for, and what it said */
+let read = '';
+
+/**
+ * A document is the user's own, as if they had typed all it was opened with on this computer, unless
+ * the switch is on: then nothing of it is allowed yet
+ */
+async function readSwitch(): Promise<void> {
+  const { docId: doc, path } = useDocStore.getState();
+  const owner = { doc, docPath: path ?? '' };
+  const isSomebodys = isForeign();
+  const now = JSON.stringify([owner, isSomebodys]);
+  if (now === read) return;
+  read = now;
+  if (isSomebodys) {
+    const said = await requests({ op: 'approvals', ...owner }, fake);
+    const approvals = said && !isRequestRefused(said) ? said.approvals : [];
+    const targets = [...approvals.map(({ target }) => target), 'fromValues' as const];
+    for (const target of targets) await fake.bmRequests({ op: 'forget', target, ...owner });
+  } else {
+    const all = ownCall((_, goal) => allOf(goal));
+    if (all) await fake.bmRequests(all);
+  }
+}
+onDocumentLoaded(() => void readSwitch());
+
 /** It reads what is wired in before it asks or sends: the page's own engine has no other way */
-export function trialHost(request: string): RequestsHost {
+export function trialHost(request = ''): RequestsHost {
   const host: RequestsHost = {
     bmRequests: async call => {
+      await readSwitch();
       fake.onBmRequestProgress = progress => host.onBmRequestProgress?.(progress);
       if (call.op === 'send') {
         const { address, headers, body = [] } = call.request;
