@@ -61,11 +61,13 @@ export interface RequestOptions {
   follow: boolean;
   /** For all of it, in seconds */
   limit: number;
-  /** The largest reply that is kept, in MiB */
-  keep: number;
+  /** The largest reply that is taken, in MiB */
+  largest: number;
+  /** Whether the document keeps the reply */
+  save: boolean;
 }
 export const LIMIT_SECONDS = { min: 1, max: 3600 } as const;
-export const KEEP_MIB = { min: 1, max: 256 } as const;
+export const LARGEST_MIB = { min: 1, max: 256 } as const;
 
 export interface RequestFields extends AddressParts {
   method: string;
@@ -82,7 +84,7 @@ export const newRequest = (): RequestFields => ({
   signIn: { kind: 'none', token: '', user: '', password: '', header: 'X-API-Key', key: '' },
   headers: [],
   body: { kind: 'none', text: '', textAs: 'json', form: [] },
-  options: { follow: false, limit: 60, keep: 16 },
+  options: { follow: false, limit: 60, largest: 16, save: true },
 });
 
 /** The ports that take the whole of something, beside one for each `{{name}}` */

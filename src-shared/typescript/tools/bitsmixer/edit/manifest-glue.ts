@@ -164,17 +164,17 @@ function fieldsToDoc(n: BmUiNode): NodeDoc {
     case 'secret':
       return { id: n.id, type: 'secret', x: n.x, y: n.y, name: n.name, form: n.form, ...n.extra };
     case 'request.http': {
-      const { id, kind: _kind, x, y, name: _name, advanced, extra, ...request } = n;
+      const { id, kind: _kind, x, y, name: _name, advanced, source, extra, ...request } = n;
       void [_kind, _name];
-      // Version 0 until the format has it: a released build keeps the node whole, as one it
-      // doesn't know
       return {
         ...extra,
         id,
         type: 'request.http',
-        kindVersion: 0,
+        kindVersion: 1,
         x,
         y,
+        // Switched off, what came back goes from the document with its next write
+        ...(source !== undefined && n.options.save ? { source } : {}),
         request,
         ...(advanced !== undefined ? { advanced } : {}),
       };

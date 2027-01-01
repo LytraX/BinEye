@@ -105,7 +105,10 @@ describe('sending', () => {
     expect(new TextDecoder().decode(hexToBytes(hex))).toBe(
       'HTTP/1.1 200 OK\r\nX-Case: As It Is\r\nSet-Cookie: a=1\r\n\r\nhi'
     );
-    expect(JSON.parse(values?.headers ?? '')).toEqual({ 'X-Case': 'As It Is' });
+    expect(JSON.parse(values?.headers ?? '')).toEqual({
+      'X-Case': 'As It Is',
+      'Set-Cookie': '(covered)',
+    });
     expect(JSON.parse(values?.reply ?? '')).toHaveProperty('times.connect', 0);
   });
 

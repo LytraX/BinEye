@@ -216,7 +216,7 @@ export function builtRequest(node: RequestNode, wires: RequestWires): HttpReques
     options: {
       isFollowing: options.follow,
       timeoutMs: options.limit * 1000,
-      replyLimit: options.keep * 1024 * 1024,
+      replyLimit: options.largest * 1024 * 1024,
     },
   };
 }

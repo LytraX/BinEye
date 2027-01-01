@@ -157,7 +157,10 @@ function rawOf(
   const bytes = new Uint8Array(start.length + body.length);
   bytes.set(start);
   bytes.set(body, start.length);
-  return { bytes, raw: { size: bytes.length, ...(covered.length && { covered }) } };
+  return {
+    bytes,
+    raw: { size: bytes.length, head: start.length, ...(covered.length && { covered }) },
+  };
 }
 
 interface FakeStep {

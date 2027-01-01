@@ -23,14 +23,22 @@ export interface ReplyValues {
   /** As JSON texts: the engine makes records of them */
   headers: string;
   reply: string;
-  /** As the `Cookie` header has them, for the next request */
-  cookies: BmInputValue;
+  /** As the `Cookie` header has them, for the next request. Absent where a document doesn't keep them */
+  cookies?: BmInputValue;
   /** All of it as it came, from the status line on. Absent when it's too large for that */
   raw?: BmInputValue;
   /** Each redirect as it came, in hex, a line for each. Absent when they are too large for that */
   redirects?: string;
   /** Those of it that are covered as a Secret's value is: all of it when a secret came back */
   covered: readonly ('body' | 'headers' | 'reply' | 'cookies' | 'raw' | 'redirects')[];
+}
+
+/** Whether a reply has a value for an output of its Request; by no port, for its body's */
+export function hasPart(reply: ReplyValues | undefined, port: string = FILE_OUT): boolean {
+  if (!reply) return false;
+  if (port === FILE_OUT) return reply.body !== undefined;
+  if (port === 'raw' || port === 'redirects') return reply[port] !== undefined;
+  return port !== 'replyCookies' || reply.cookies !== undefined;
 }
 
 type Nodes = Record<string, BmNode>;
@@ -54,7 +62,7 @@ export function addReply(
     ...(covered.includes(part) && { secret: true }),
   });
   if (body) nodes[request] = input(body, 'body');
-  nodes[replyPartId(request, 'replyCookies')] = input(cookies, 'cookies');
+  if (cookies) nodes[replyPartId(request, 'replyCookies')] = input(cookies, 'cookies');
   if (raw) nodes[replyPartId(request, 'raw')] = input(raw, 'raw');
   nodes[replyPartId(request, 'status')] = {
     type: 'input',

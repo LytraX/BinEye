@@ -204,12 +204,16 @@ export interface SecretNode extends NamedNode {
   extra?: Record<string, unknown>;
 }
 
-/** A Request (UI.md "The Request node"): what it would send. What came back is the reply store's */
+/**
+ * A Request (UI.md "The Request node"): what it would send. What came back is the source it names,
+ * which the page's sheets leave out: a reply is no step of undo (stores/replies.ts)
+ */
 export interface RequestNode extends NamedNode, RequestFields {
   id: string;
   x: number;
   y: number;
   kind: 'request.http';
+  source?: string;
   /** The rows of the inputs that nothing is wired into are shown */
   advanced?: boolean;
   extra?: Record<string, unknown>;

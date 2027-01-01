@@ -13,17 +13,19 @@ export async function readWhole(
   client: Pick<BmClient, 'readInputBytes'>,
   value: BmInputValue,
   size: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /** What is before them in the value isn't read */
+  from = 0
 ): Promise<Uint8Array | null> {
   if ('hex' in value) {
-    const bytes = hexToBytes(value.hex);
+    const bytes = hexToBytes(value.hex.slice(2 * from));
     return bytes.length === size ? bytes : null;
   }
   if (!('file' in value || 'entry' in value)) return null;
   const bytes = new Uint8Array(size);
   for (let at = 0; at < size; ) {
     signal?.throwIfAborted();
-    const part = await client.readInputBytes(value, at, Math.min(PIECE, size - at));
+    const part = await client.readInputBytes(value, from + at, Math.min(PIECE, size - at));
     if (!part.length || part.length > size - at) return null;
     bytes.set(part, at);
     at += part.length;

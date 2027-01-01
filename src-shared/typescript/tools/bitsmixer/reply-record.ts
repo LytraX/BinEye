@@ -5,10 +5,13 @@ import type {
   ReplyStep,
   SentPart,
   SentRequest,
-} from '@shared/format/bitsmixer/request';
-import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
+} from '../../format/bitsmixer/request';
+import { slotWord } from './projection/text-slots';
 
 type Headers = Record<string, string | string[]>;
+
+/** In the place of a value that signs somebody in, also in a document */
+export const COVERED_VALUE = '(covered)';
 
 /** A name that came twice is a list */
 export function headerRecord(
@@ -16,7 +19,7 @@ export function headerRecord(
 ): Headers {
   const all = new Map<string, string[]>();
   for (const { name, value, isCovered } of headers)
-    if (!isCovered) all.set(name, [...(all.get(name) ?? []), value]);
+    all.set(name, [...(all.get(name) ?? []), isCovered ? COVERED_VALUE : value]);
   return Object.fromEntries(
     [...all].map(([name, [first, ...more]]) => [name, more.length ? [first, ...more] : first])
   );

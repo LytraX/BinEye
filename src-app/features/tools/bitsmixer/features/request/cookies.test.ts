@@ -48,7 +48,7 @@ const SITE = 'https://api.example.com';
 const COOKIES = replyPartId('login', 'replyCookies');
 
 const request = (id: string, name: string, fields: Partial<RequestFields> = {}): Fields => ({
-  ...{ id, type: 'request.http', kindVersion: 0, ...xy, name },
+  ...{ id, type: 'request.http', kindVersion: 1, ...xy, name },
   request: { ...newRequest(), address: `${SITE}/${id}`, ...fields },
 });
 const cookieWire = (from: string, to: string) => ({

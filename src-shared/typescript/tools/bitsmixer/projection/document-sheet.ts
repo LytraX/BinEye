@@ -17,7 +17,6 @@ import { isHeldInteger } from './number-input';
 import { readRepeat } from './repeat-form';
 import { ALL_CHANNELS, isChannelSet } from '../../../domain/channels';
 import { isPlainObject } from '../../../utils/object';
-import { newRequest } from './request';
 import { extraOf } from '../../../format/common/extra-fields';
 import { lettersUsed, type CheckRow } from './check';
 import {
@@ -65,7 +64,7 @@ const KNOWN: Record<string, string[]> = {
     'height',
   ],
   secret: ['id', 'type', 'x', 'y', 'name', 'form'],
-  request: ['id', 'type', 'kindVersion', 'x', 'y', 'request', 'advanced'],
+  request: ['id', 'type', 'kindVersion', 'x', 'y', 'request', 'source', 'advanced'],
   monitor: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height'],
   monitorText: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height', 'encoding'],
   monitorTree: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'width', 'height', 'pins'],
@@ -223,19 +222,6 @@ function fieldsFromDoc(n: NodeDoc, chains?: ChainRead, definition = false): BmUi
       ...(entry ? { chainOutputs: opaqueOutputTypes(entry.raw) } : {}),
     };
   }
-  if (n.type === 'request.http' && raw.kindVersion === 0 && isPlainObject(raw.request)) {
-    const extra = extraOf(raw, KNOWN.request);
-    return {
-      ...newRequest(),
-      ...raw.request,
-      id: n.id,
-      x: n.x,
-      y: n.y,
-      kind: 'request.http',
-      ...(typeof raw.advanced === 'boolean' ? { advanced: raw.advanced } : {}),
-      ...(extra ? { extra } : {}),
-    };
-  }
   if (!isKnownNodeDoc(n)) {
     return { id: n.id, x: n.x, y: n.y, kind: 'opaque', raw: n };
   }
@@ -331,6 +317,17 @@ function fieldsFromDoc(n: NodeDoc, chains?: ChainRead, definition = false): BmUi
       const { id, x, y, name, form } = n;
       const extra = extraOf(raw, KNOWN.secret);
       return { id, x, y, kind: 'secret', name, form, ...(extra ? { extra } : {}) };
+    }
+    case 'request.http': {
+      const { id, x, y, request, source, advanced } = n;
+      const extra = extraOf(raw, KNOWN.request);
+      return {
+        ...request,
+        ...{ id, x, y, kind: 'request.http' },
+        ...(source !== undefined ? { source } : {}),
+        ...(advanced !== undefined ? { advanced } : {}),
+        ...(extra ? { extra } : {}),
+      };
     }
     case 'reroute': {
       const extra = extraOf(raw, KNOWN.reroute);

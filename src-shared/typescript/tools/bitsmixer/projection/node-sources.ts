@@ -20,6 +20,14 @@ export function nodeSources(node: BmUiNode): string[] {
   return sourceReferences(node).map(ref => ref.source);
 }
 
+/** A Request without what came back for it: that is the one's that sent it, and no copy's */
+export function withoutReply(node: BmUiNode): BmUiNode {
+  if (node.kind !== 'request.http' || node.source === undefined) return node;
+  const { source: _source, ...own } = node;
+  void _source;
+  return own;
+}
+
 export function mapNodeSources(node: BmUiNode, map: (id: string) => string): BmUiNode {
   if (node.kind === 'opaque') {
     if (opaqueSources(node.raw).every(id => map(id) === id)) return node;

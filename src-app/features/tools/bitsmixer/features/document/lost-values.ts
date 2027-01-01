@@ -14,12 +14,13 @@ import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { readSources, type ChainRead } from '@shared/format/bitsmixer/chains';
 import { sourceReferences } from '@shared/tools/bitsmixer/projection/node-sources';
+import type { SourceNodeKind } from '@shared/format/bitsmixer/source-references';
 
 /** A node that reads a source, and the source it names */
 export interface LostValue {
   sheet: string;
   node: string;
-  kind: 'input' | 'file' | 'input.list' | 'monitor.report';
+  kind: SourceNodeKind;
   source: string;
 }
 

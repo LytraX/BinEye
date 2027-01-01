@@ -7,6 +7,7 @@ import {
   writeCopiedNodes,
 } from '@shared/format/bitsmixer/copied-nodes';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
+import { newRequest } from '@shared/tools/bitsmixer/projection/request';
 import {
   copiedDocument,
   copiedSheet,
@@ -477,4 +478,22 @@ describe('the clipboard’s text', () => {
     expect(readCopiedNodes('{')).toMatchObject({ error: { code: 'invalidJson' } });
     expect(readCopiedNodes('['.repeat(5000))).toMatchObject({ error: { code: 'tooDeep' } });
   });
+});
+
+it('a copied Request has nothing of what came back for the one it is a copy of', () => {
+  const node = {
+    ...{ id: 'request-1', type: 'request.http', kindVersion: 1, x: 0, y: 0, source: 'reply-1' },
+    request: { ...newRequest(), address: 'https://api.example.com' },
+  };
+  const source = {
+    ...{ id: 'reply-1', kind: 'data', kindVersion: 1, mode: 'embedded', size: 4 },
+    ...{ entry: 'sources/reply-1/1.bin', masking: null, reply: { version: 1 } },
+  };
+  const document = documentOf({ nodes: [node] }, { sources: [source] });
+  const copied = copyOf(document, ['request-1']);
+  expect(JSON.stringify(copied)).not.toContain('reply-1');
+  // One that another program put on the clipboard
+  const [put] = placed(document).nodes;
+  expect(put).toMatchObject({ kind: 'request.http', address: 'https://api.example.com' });
+  expect(nodeSources(put)).toEqual([]);
 });

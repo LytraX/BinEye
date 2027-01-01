@@ -1,4 +1,4 @@
-export type SourceNodeKind = 'file' | 'input' | 'input.list' | 'monitor.report';
+export type SourceNodeKind = 'file' | 'input' | 'input.list' | 'monitor.report' | 'request.http';
 export const REPORT_IMAGE_MAX = 10 * 1024 ** 2;
 
 /** Source fields shared by canvas nodes and the manifest's corresponding kinds. */
@@ -24,7 +24,10 @@ export function sourceReferences(node: {
         ? [{ kind, source: image.source }]
         : []
     );
-  return (kind === 'file' || kind === 'input' || kind === 'input.list') &&
+  return (kind === 'file' ||
+    kind === 'input' ||
+    kind === 'input.list' ||
+    kind === 'request.http') &&
     typeof node.source === 'string' &&
     node.source
     ? [{ kind, source: node.source }]

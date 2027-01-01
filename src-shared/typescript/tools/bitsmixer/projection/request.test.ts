@@ -328,20 +328,26 @@ it.each([
   expect(isPlainAddress(address)).toBe(isPlain);
 });
 
-it('a Request in a document opens, and is written back as it was', () => {
+it.each([
+  ['names the reply it keeps', { source: 'reply-1' }, true, { source: 'reply-1' }],
+  ['names none that it was told not to keep', { source: 'reply-1' }, false, {}],
+])('a Request in a document opens, is written back as it was, and %s', (_, own, save, kept) => {
   const { method, address, parked, signIn: key, headers, body: sent, options } = newRequest();
   const node = {
-    ...{ id: 'r', type: 'request.http', kindVersion: 0, x: 1, y: 2 },
-    request: { method, address, parked, signIn: key, headers, body: sent, options },
+    ...{ id: 'r', type: 'request.http', kindVersion: 1, x: 1, y: 2 },
+    request: {
+      ...{ method, address, parked, signIn: key, headers, body: sent, later: 2 },
+      options: { ...options, save },
+    },
     later: { a: 1 },
   };
   const document = JSON.parse(serializeManifest(createManifest('doc-a'))) as {
     sheets: { nodes: unknown[] }[];
   };
-  document.sheets[0].nodes = [node];
+  document.sheets[0].nodes = [{ ...node, ...own }];
   const parsed = parseManifest(JSON.stringify(document));
   if (!parsed.success) throw new Error('refused');
   const sheet = sheetFromDoc(parsed.manifest.sheets[0]);
   expect(sheet.nodes[0]).toMatchObject({ kind: 'request.http', method, address });
-  expect(sheetToDoc(sheet, parsed.manifest.sheets[0]).nodes).toEqual([node]);
+  expect(sheetToDoc(sheet, parsed.manifest.sheets[0]).nodes).toEqual([{ ...node, ...kept }]);
 });

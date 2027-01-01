@@ -36,7 +36,7 @@ import { factsOf, setFacts, useReplies, type RequestFacts } from '@/bitsmixer/st
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { allSheets, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { askToSend } from './ask-to-send';
-import { headerRecord, replyRecord } from './reply-record';
+import { headerRecord, replyRecord } from '@shared/tools/bitsmixer/reply-record';
 import { lackOf, readWires } from './request-wires';
 import { linkedFiles, openDocument, tellOwn } from './tell-own';
 

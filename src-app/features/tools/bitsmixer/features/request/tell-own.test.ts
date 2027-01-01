@@ -32,7 +32,7 @@ const SITE = 'https://api.example.com/items';
 const KEY = { name: 'X-API-Key', value: '{{API_KEY}}' };
 
 const request = (fields: Partial<RequestFields> = {}, id = 'req'): Fields => ({
-  ...{ id, type: 'request.http', kindVersion: 0, ...xy },
+  ...{ id, type: 'request.http', kindVersion: 1, ...xy },
   request: { ...newRequest(), ...fields },
 });
 const secret = (name = 'API_KEY', id = 'key'): Fields => ({

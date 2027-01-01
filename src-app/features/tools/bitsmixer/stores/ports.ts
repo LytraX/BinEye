@@ -4,11 +4,8 @@
  */
 import type { PortRef } from '@shared/domain/edges';
 import type { BmPort, ValueFacts } from '@shared/tools/bitsmixer/projection/ports';
-import {
-  FILE_OUT,
-  type BmSheet,
-  type NumberInputNode,
-} from '@shared/tools/bitsmixer/projection/sheet';
+import { hasPart } from '@shared/tools/bitsmixer/projection/request-graph';
+import type { BmSheet, NumberInputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import {
   allWait,
@@ -64,12 +61,7 @@ export function setInstanceFacts(facts: InstanceFacts): void {
 const values = {
   source: (id: string | null) => sourceValue(id) !== null,
   number: (node: NumberInputNode) => shownNumber(node) !== null,
-  reply: (request: string, port?: string) => {
-    const reply = replyOf(request);
-    if (!reply) return false;
-    if (port === 'raw' || port === 'redirects') return reply[port] !== undefined;
-    return (port !== undefined && port !== FILE_OUT) || reply.body !== undefined;
-  },
+  reply: (request: string, port?: string) => hasPart(replyOf(request), port),
 };
 
 const pageFacts = (): ValueFacts => ({

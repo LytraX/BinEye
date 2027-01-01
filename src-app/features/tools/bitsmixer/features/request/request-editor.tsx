@@ -8,7 +8,7 @@ import {
   BODY_KINDS,
   BODY_TEXTS,
   editRows,
-  KEEP_MIB,
+  LARGEST_MIB,
   LIMIT_SECONDS,
   SIGN_INS,
   signInFields,
@@ -310,8 +310,8 @@ function Options({ node, set }: PartProps) {
     flushHistory();
   };
   const number = (
-    key: 'limit' | 'keep',
-    unit: 'limitUnit' | 'keepUnit',
+    key: 'limit' | 'largest',
+    unit: 'limitUnit' | 'largestUnit',
     { min, max }: { min: number; max: number }
   ) => (
     <div className={styles.option}>
@@ -340,7 +340,7 @@ function Options({ node, set }: PartProps) {
         <span className={styles.unit}>{!options.follow && t(`${K}.options.followNote`)}</span>
       </div>
       {number('limit', 'limitUnit', LIMIT_SECONDS)}
-      {number('keep', 'keepUnit', KEEP_MIB)}
+      {number('largest', 'largestUnit', LARGEST_MIB)}
     </div>
   );
 }

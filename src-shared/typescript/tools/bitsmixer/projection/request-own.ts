@@ -133,9 +133,10 @@ export function requestGoal(sheet: Sheet, node: RequestNode): RequestGoal {
       uses.set(key, { ...secret, place, key, mark: `${server} ${key}${path}` });
     }
   const sources = new Map<string, RequestGoal['sources'][number]>();
+  // Another Request's reply is no file of the user's
   for (const { to } of into)
     for (const { node: from } of behind(sheet, to))
-      for (const source of nodeSources(from)) {
+      for (const source of from.kind === 'request.http' ? [] : nodeSources(from)) {
         const mark = `${server} file ${from.id} ${source}`;
         sources.set(mark, { source, key: `file ${from.id}`, mark });
       }

@@ -499,6 +499,28 @@ export default {
       noneNote: 'Press Send to get the reply',
       noReply: 'No reply yet',
       keepCopy: 'Keep a copy of the reply',
+      // Under the status of a reply that the document doesn't have
+      untilClose: 'Kept until you close the document',
+      removeReply: {
+        open: 'Remove the reply…',
+        title: 'Remove the reply of {{name}}?',
+        text: 'After the next Save it’s no longer in this document.\nYou can’t undo this.',
+        confirm: 'Remove',
+      },
+      // The rows of a reply that came with the document, for what wasn't saved of it
+      notSaved: {
+        cookies: 'Not saved, for its cookies',
+        secret: 'Not saved, for its secret',
+        size: 'Not saved, too large',
+      },
+      // Where a saved reply gives nothing
+      saved: {
+        none: 'This document has no reply of it',
+        part: 'This part of the reply wasn’t saved',
+        missing: 'The saved reply isn’t in the document',
+        newer: 'The saved reply needs a newer BinEye',
+        damaged: 'The saved reply is damaged',
+      },
       // Its cookies as a Secret's value
       keepCookies: {
         open: 'Keep as a secret…',
@@ -697,8 +719,9 @@ export default {
         followNote: 'Off: a redirect is the reply.',
         limit: 'Time limit',
         limitUnit: 'seconds',
-        keep: 'Largest reply',
-        keepUnit: 'MiB',
+        largest: 'Largest reply',
+        largestUnit: 'MiB',
+        save: 'Keep the reply in the document',
       },
     },
     secret: {
@@ -2846,7 +2869,13 @@ export default {
       outside: 'Its definition was changed outside BinEye.',
     },
     lost: {
-      node: { input: 'Input', file: 'File', 'input.list': 'List', 'monitor.report': 'Report' },
+      node: {
+        input: 'Input',
+        file: 'File',
+        'input.list': 'List',
+        'monitor.report': 'Report',
+        'request.http': 'HTTP request',
+      },
       save: '{{node}} on sheet “{{sheet}}” has lost its value: not saved, so the last file stays as it was',
       saveMore:
         '{{node}} on sheet “{{sheet}}” and {{count}} more have lost their values: not saved, so the last file stays as it was',
