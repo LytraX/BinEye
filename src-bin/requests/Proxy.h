@@ -15,6 +15,8 @@ struct FoundProxy {
     enum class Is { found, cancelled, timeout } is = Is::found;
     /// As libcurl takes it (`http://proxy.example:8080`, `socks5h://…`); empty: none
     std::string address;
+    /// Not for this computer
+    bool wasAsked = false;
 };
 
 /// None for this computer. The system is asked on a thread of its own, as a script can keep it

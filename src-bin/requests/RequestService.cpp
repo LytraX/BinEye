@@ -129,6 +129,8 @@ struct RequestService::Work {
 
     struct Kept {
         std::shared_ptr<const std::string> body;
+        /// What is before it as it came, and in its place when it came in chunks
+        std::shared_ptr<const std::string> head, chunks;
         bool isCovered = false;
     };
     std::mutex mutex;
@@ -229,9 +231,10 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
     const int64_t sentAt = std::chrono::duration_cast<std::chrono::milliseconds>(
                                std::chrono::system_clock::now().time_since_epoch())
                                .count();
-    const auto msSince = [&] {
-        return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - begun).count();
+    const auto usSince = [&] {
+        return std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - begun).count();
     };
+    const auto msSince = [&] { return usSince() / 1000; };
     std::optional<Step> lastStep;
     Clock::time_point lastTold{};
     int64_t lastDone = -1;
@@ -252,6 +255,7 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
     std::vector<std::pair<int, std::string>> redirects;
     const char* stop = nullptr;
     bool wasSent = false;
+    int64_t tookUs = 0;
     std::vector<NetworkPlace> nearby = kept ? kept->nearby : std::vector<NetworkPlace>{};
     if (given)
         nearby.insert(nearby.end(), given->allows.nearby.begin(), given->allows.nearby.end());
@@ -284,12 +288,14 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         tell(Step::connecting, 0, -1);
         const int64_t left = ready.timeoutMs - msSince();
         FoundProxy proxy;
+        const int64_t askedAt = usSince();
         if (around.proxyOf)
-            proxy.address = around.proxyOf(going.address);
+            proxy = {FoundProxy::Is::found, around.proxyOf(going.address), true};
         else if (left > 0)
             proxy = findProxy(going.address, std::min(left, kConnectMs), cancel);
         hop.proxy = proxy.address;
-        hop.timeoutMs = ready.timeoutMs - msSince();
+        const int64_t calledAt = usSince();
+        hop.timeoutMs = ready.timeoutMs - calledAt / 1000;
 
         HopReply next;
         if (proxy.is == FoundProxy::Is::cancelled) {
@@ -317,6 +323,9 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
             return textOf(problem);
         }
         reply = std::move(next);
+        if (proxy.wasAsked) reply.times.proxy = calledAt - askedAt;
+        // Nothing of what is done with it from here on is in it, nor a redirect that isn't followed
+        tookUs = calledAt + reply.times.all;
 
         if (!ready.isFollowing) break;
         Redirected redirected = redirectOf(
@@ -330,23 +339,24 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         going = std::move(redirected.to);
     }
 
-    const int64_t tookMs = msSince();
     std::vector<std::string> covered;
-    search.in(reply.body, covered);
-    search.in(reply.reason, covered);
-    for (const auto* headers : {&reply.headers, &reply.trailers})
-        for (const auto& header : *headers) {
-            search.in(header.name, covered);
-            search.in(header.value, covered);
-        }
+    for (const auto* bytes : {&reply.body, &reply.head, &reply.chunks}) search.in(*bytes, covered);
+    for (const auto& trailer : reply.trailers) {
+        search.in(trailer.name, covered);
+        search.in(trailer.value, covered);
+    }
     search.in(going.address.text, covered);
     for (const auto& redirect : redirects) search.in(redirect.second, covered);
 
     const std::string out =
-        textOf(Replied{reply, going, ready, redirects, stop, sentAt, tookMs, covered});
+        textOf(Replied{reply, going, ready, redirects, stop, sentAt, tookUs, covered});
     const std::lock_guard lock(mutex);
     if (itsPage != page || hasEnded) return textOf(Problem{"cancelled", wasSent});
-    bodies[id] = {std::make_shared<const std::string>(std::move(reply.body)), !covered.empty()};
+    const auto share = [](std::string& bytes) {
+        return std::make_shared<const std::string>(std::move(bytes));
+    };
+    bodies[id] = {share(reply.body), share(reply.head),
+                  reply.chunks.empty() ? nullptr : share(reply.chunks), !covered.empty()};
     return out;
 }
 
@@ -380,17 +390,25 @@ std::string RequestService::Work::body(const std::vector<json::Member>& call) {
     const auto offset = json::number(json::get(call, "offset"));
     const auto length = json::number(json::get(call, "length"));
     if (!offset || !length || *length > kBodyPiece) return refused("badRequest");
-    std::shared_ptr<const std::string> bytes;
+    const std::string part = json::getText(call, "part");
+    if (!part.empty() && part != "raw") return refused("badRequest");
+    Kept kept;
     {
         const std::lock_guard lock(mutex);
         const auto found = bodies.find(json::getText(call, "id"));
         if (found == bodies.end()) return refused("notThere");
-        bytes = found->second.body;
+        kept = found->second;
     }
-    const auto from = static_cast<size_t>(std::min<uint64_t>(*offset, bytes->size()));
-    return "{\"base64\":\"" +
-           secrets::toBase64(std::string_view(*bytes).substr(from, static_cast<size_t>(*length))) +
-           "\"}";
+    std::string piece;
+    uint64_t skipped = *offset;
+    const auto take = [&](const std::string& bytes) {
+        const auto from = static_cast<size_t>(std::min<uint64_t>(skipped, bytes.size()));
+        skipped -= from;
+        piece.append(bytes, from, static_cast<size_t>(*length) - piece.size());
+    };
+    if (!part.empty()) take(*kept.head);
+    take(!part.empty() && kept.chunks ? *kept.chunks : *kept.body);
+    return "{\"base64\":\"" + secrets::toBase64(piece) + "\"}";
 }
 
 std::string RequestService::Work::other(const std::string& op,
