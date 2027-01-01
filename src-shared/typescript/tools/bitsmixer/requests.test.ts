@@ -1,5 +1,5 @@
 import { sendRequest, requests, type SendRequest, type SendResult } from './requests';
-import { fakeRequests, simpleRequest, type FakeValue } from './requests-test-utils';
+import { fakeRequests, simpleRequest, type FakeReply, type FakeValue } from './requests-test-utils';
 
 const values: Record<string, FakeValue> = {
   token: { value: 's3cret-token', madeWith: ['token'] },
@@ -271,6 +271,41 @@ describe('requests', () => {
     const login = await files('https://example.com/login');
     expect(login.raw).toEqual({ refused: 'isCovered' });
     expect(login.body).toEqual({ file: expect.any(String), size: 2 });
+  });
+
+  it('tells and keeps each redirect as the reply it was', async () => {
+    const answer = (): FakeReply => ({
+      body: 'in',
+      redirects: [
+        { status: 301, headers: { Location: 'https://example.com/login' }, body: 'moved' },
+        { headers: { Location: '/home', 'Set-Cookie': 'a=1' } },
+        { headers: { Location: '/in' }, body: 'hunter2', covered: ['API_TOKEN'] },
+      ],
+    });
+    const host = fakeRequests({ answer });
+    const request = simpleRequest('http://example.com/');
+    const ask = asked(await sendRequest(call(request), {}, host));
+    const once = { question: ask.id, allow: 'once' } as const;
+    const result = await sendRequest(call(request, { answer: once }), {}, host);
+    if (!result || !('reply' in result)) throw new Error('no reply');
+    const { redirects = [], ...reply } = result.reply;
+    expect(reply).toMatchObject({ status: 200, address: 'https://example.com/in', size: 2 });
+    expect(reply.covered).toBeUndefined();
+    expect(reply.cookies).toEqual([{ value: 'a=1', address: 'https://example.com/login' }]);
+    expect(redirects.map(one => [one.status, one.address, one.request.address])).toEqual([
+      [301, 'http://example.com/', 'http://example.com/'],
+      [302, 'https://example.com/login', 'https://example.com/login'],
+      [302, 'https://example.com/home', 'https://example.com/home'],
+    ]);
+    const file = (redirect: number) => requests({ op: 'file', id: 'r1', part: { redirect } }, host);
+    expect(await file(0)).toEqual({ file: expect.any(String), size: redirects[0].raw.size });
+    expect(await file(1)).toEqual({ refused: 'isCovered' });
+    expect(await file(2)).toEqual({ refused: 'isCovered' });
+    expect(await file(3)).toEqual({ refused: 'notThere' });
+    const part = { redirect: 0 };
+    const got = await requests({ op: 'body', id: 'r1', part, offset: 0, length: 999 }, host);
+    const text = 'HTTP/1.1 301 Found\r\nLocation: https://example.com/login\r\n\r\nmoved';
+    expect(got).toEqual({ base64: btoa(text) });
   });
 
   it('is nothing where no host sends', async () => {

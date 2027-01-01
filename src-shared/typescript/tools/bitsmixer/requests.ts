@@ -270,21 +270,27 @@ export interface SendRequest extends OfDocument {
   answer?: { question: string; allow: RequestAnswer };
 }
 
+/**
+ * All of a reply as it came (`HttpReply.raw`), or of the redirect before it that is at this place in
+ * `redirects`, from 0 on. Without one it's the reply's body
+ */
+export type ReplyPart = 'raw' | { redirect: number };
+
 export type RequestCall =
   | SendRequest
   /** Answered at once; the `send` ends with `cancelled` */
   | { op: 'cancel'; id: string }
   /**
-   * A piece of a reply's body, or of all of it as it came (`raw`), at most `BODY_PIECE` bytes. The
-   * host keeps both until `drop`
+   * A piece of a reply's body, or of one as it came, at most `BODY_PIECE` bytes. The host keeps them
+   * all until `drop`
    */
-  | { op: 'body'; id: string; part?: 'raw'; offset: number; length: number }
+  | { op: 'body'; id: string; part?: ReplyPart; offset: number; length: number }
   /**
-   * The whole body, or all of the reply as it came (`raw`), as a file for the engine, as a dropped
-   * one is. Refused (`isCovered`) for a reply that is covered, and `raw` also for one with cookies
-   * (`RawReply.covered`): this one is on the disk as it is
+   * The whole body, or one as it came, as a file for the engine, as a dropped one is. Refused
+   * (`isCovered`) for a reply or a redirect that is covered, and as it came also for one with
+   * cookies (`RawReply.covered`): this one is on the disk as it is
    */
-  | { op: 'file'; id: string; part?: 'raw' }
+  | { op: 'file'; id: string; part?: ReplyPart }
   | { op: 'drop'; id: string }
   | ({ op: 'approvals' } & OfDocument)
   /**

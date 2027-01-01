@@ -104,7 +104,12 @@ function valuesOf(reply: HttpReply, parts: Parts, cookies: readonly KeptCookie[]
       times,
       size,
       headers,
-      ...(redirects && { redirects }),
+      ...(redirects && {
+        redirects: redirects.map(one => ({
+          status: one.status,
+          ...(one.covered === undefined && { address: one.address }),
+        })),
+      }),
       request: { method: request.method, address: request.address },
     }),
   };

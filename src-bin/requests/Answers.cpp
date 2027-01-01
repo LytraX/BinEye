@@ -178,7 +178,21 @@ void putParts(std::string& to, const char* name, const Made& made) {
     });
 }
 
-void putSent(std::string& to, const Going& going, const Ready& ready) {
+// The same for each request that has it
+std::string sentBody(const Ready& ready) {
+    std::string out = "{";
+    if (ready.bodySecrets.empty()) {
+        put(out, "size", static_cast<int64_t>(ready.body->bytes.size()));
+        put(out, "sha256", sha256(view(ready.body->bytes)));
+    }
+    size_t open = 0;
+    for (const auto& one : ready.body->stretches)
+        if (one.madeWith.empty()) open += one.size;
+    if (open <= kSentBodyMax) putParts(out, "parts", *ready.body);
+    return out + "}";
+}
+
+void putSent(std::string& to, const Going& going, const Ready& ready, const std::string& body) {
     putName(to, "request");
     to += "{\"version\":1";
     put(to, "method", going.method);
@@ -200,16 +214,7 @@ void putSent(std::string& to, const Going& going, const Ready& ready) {
     });
     if (going.hasBody) {
         putName(to, "body");
-        to += "{";
-        if (!hasSecret) {
-            put(to, "size", static_cast<int64_t>(ready.body->bytes.size()));
-            put(to, "sha256", sha256(view(ready.body->bytes)));
-        }
-        size_t open = 0;
-        for (const auto& one : ready.body->stretches)
-            if (one.madeWith.empty()) open += one.size;
-        if (open <= kSentBodyMax) putParts(to, "parts", *ready.body);
-        to += "}";
+        to += body;
     }
     to += "}";
 }
@@ -253,6 +258,33 @@ void putTimes(std::string& to, const Times& times) {
     putMs(to, "wait", times.wait);
     putMs(to, "receive", times.receive);
     to += "}";
+}
+
+void putExchange(std::string& to, const Exchange& one, const Ready& ready,
+                 const std::string& body) {
+    const HopReply& reply = one.reply;
+    put(to, "http", reply.http);
+    put(to, "status", reply.status);
+    std::string reason;
+    readText(reply.reason, reason);
+    put(to, "reason", reason);
+    putHeaders(to, "headers", reply.headers);
+    if (!reply.trailers.empty()) putHeaders(to, "trailers", reply.trailers);
+    put(to, "size", static_cast<int64_t>(reply.body.size()));
+    putRaw(to, reply);
+    put(to, "sentAt", one.sentAt);
+    put(to, "tookMs", (one.tookUs + 500) / 1000);
+    putTimes(to, reply.times);
+    put(to, "address", one.sent.address.text);
+    if (!reply.ip.empty()) put(to, "ip", reply.ip);
+    if (reply.isProxied) putTrue(to, "isProxied");
+    if (!reply.certificates.empty())
+        putAll(to, "certificates", reply.certificates,
+               [&](const std::string& its) { json::putText(to, secrets::toBase64(its)); });
+    putSent(to, one.sent, ready, body);
+    if (one.isCovered)
+        putAll(to, "covered", one.covered,
+               [&](const std::string& name) { json::putText(to, name); });
 }
 
 } // namespace
@@ -338,27 +370,13 @@ std::string progressText(const std::string& id, Step step, int64_t done, int64_t
 }
 
 std::string textOf(const Replied& replied) {
+    const std::string body = replied.ready.body ? sentBody(replied.ready) : "";
     std::string out = "{\"reply\":{\"version\":1";
-    put(out, "http", replied.reply.http);
-    put(out, "status", replied.reply.status);
-    std::string reason;
-    readText(replied.reply.reason, reason);
-    put(out, "reason", reason);
-    putHeaders(out, "headers", replied.reply.headers);
-    if (!replied.reply.trailers.empty()) putHeaders(out, "trailers", replied.reply.trailers);
-    put(out, "size", static_cast<int64_t>(replied.reply.body.size()));
-    putRaw(out, replied.reply);
-    put(out, "sentAt", replied.sentAt);
-    put(out, "tookMs", (replied.tookUs + 500) / 1000);
-    putTimes(out, replied.reply.times);
-    put(out, "address", replied.last.address.text);
-    if (!replied.reply.ip.empty()) put(out, "ip", replied.reply.ip);
-    if (replied.reply.isProxied) putTrue(out, "isProxied");
+    putExchange(out, replied.last, replied.ready, body);
     if (!replied.redirects.empty())
-        putAll(out, "redirects", replied.redirects, [&](const auto& one) {
+        putAll(out, "redirects", replied.redirects, [&](const Exchange& one) {
             out += "{";
-            put(out, "status", one.first);
-            put(out, "address", one.second);
+            putExchange(out, one, replied.ready, body);
             out += "}";
         });
     if (!replied.cookies.empty())
@@ -372,13 +390,6 @@ std::string textOf(const Replied& replied) {
             out += "}";
         });
     if (replied.stop) put(out, "stoppedAt", replied.stop);
-    if (!replied.reply.certificates.empty())
-        putAll(out, "certificates", replied.reply.certificates,
-               [&](const std::string& one) { json::putText(out, secrets::toBase64(one)); });
-    putSent(out, replied.last, replied.ready);
-    if (replied.isCovered)
-        putAll(out, "covered", replied.covered,
-               [&](const std::string& one) { json::putText(out, one); });
     return out + "}}";
 }
 
