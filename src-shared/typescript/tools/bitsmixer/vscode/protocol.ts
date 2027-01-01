@@ -27,9 +27,9 @@ import { isPlainObject } from '../../../utils/object';
 /**
  * Raised on any change to these messages or their fields. 4: a step is reported when it opens, with
  * whether the document differs from its file; a history request is answered with what it did. 5: the
- * page says that it `opened` the document
+ * page says that it `opened` the document. 6: the secrets
  */
-export const BM_VSCODE_PROTOCOL = 5;
+export const BM_VSCODE_PROTOCOL = 6;
 
 /** The largest piece of a file one message carries (as the web's copy into OPFS) */
 export const BM_PIECE = 4 << 20;
@@ -122,7 +122,14 @@ export type BmRequest =
     }
   | { op: 'saveFolderChoose' | 'saveFolderEntries'; doc: string; node: string }
   | { op: 'saveNodeChoose'; doc: string; node: string; suggestedName: string }
-  | { op: 'saveNodePrune'; doc: string; nodes: string[]; pins?: Record<string, string[]> }
+  /** `secrets`: the names of the document's Secrets */
+  | {
+      op: 'saveNodePrune';
+      doc: string;
+      nodes: string[];
+      pins?: Record<string, string[]>;
+      secrets?: string[];
+    }
   /** A sheet's sidebar pins in the per-device map (the destinations' map, the same owner) */
   | { op: 'saveNodePins'; doc: string; sheet: string }
   | { op: 'saveNodeSetPins'; doc: string; sheet: string; pins: string[] }
@@ -160,7 +167,19 @@ export type BmRequest =
    * there. The reply is `{ reply }`, that operation's own reply (`changed` is an answer, not a
    * refusal)
    */
-  | { op: 'library'; call: Record<string, unknown> };
+  | { op: 'library'; call: Record<string, unknown> }
+  /**
+   * The secrets kept on this device: `call` is one of the page's own requests for them
+   * (`../device-secrets`), checked there. The reply is `{ reply }`, that request's own answer.
+   * Refused in Restricted Mode (`restricted`), as the four that follow are
+   */
+  | { op: 'deviceSecrets'; call: Record<string, unknown> }
+  /**
+   * The document's `.env` file: its name and path; its bytes, as the desktop's `secretsRead` gives
+   * them; another one by VS Code's dialog, or `cancelled`; none any more
+   */
+  | { op: 'secretsFile' | 'secretsForget' | 'secretsChoose'; doc: string }
+  | { op: 'secretsRead'; doc: string; known?: string };
 
 export type BmRequestMessage = { type: 'bm'; id: number } & BmRequest;
 
@@ -220,7 +239,9 @@ export type BmEventMessage =
   /** Another BitsMixer editor closed: its private files are a leftover now (VSCODE.md, "OPFS") */
   | { type: 'bmEvent'; event: 'sweep' }
   /** The chain library changed (an editor of this window wrote it): read it again */
-  | { type: 'bmEvent'; event: 'library' };
+  | { type: 'bmEvent'; event: 'library' }
+  /** The secrets on this device changed, in this window or another one: read them again */
+  | { type: 'bmEvent'; event: 'secrets' };
 
 // ---- guards ------------------------------------------------------------------------------------
 
@@ -369,7 +390,9 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
           isBmDocId(v.doc) &&
           Array.isArray(v.nodes) &&
           v.nodes.every(isBmDocId) &&
-          (v.pins === undefined || isPinsBySheet(v.pins))
+          (v.pins === undefined || isPinsBySheet(v.pins)) &&
+          (v.secrets === undefined ||
+            (Array.isArray(v.secrets) && v.secrets.every(name => typeof name === 'string')))
         );
       case 'saveNodePins':
         return isBmDocId(v.doc) && isBmDocId(v.sheet);
@@ -424,6 +447,14 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
         );
       case 'library':
         return isPlainObject(v.call) && typeof v.call.action === 'string';
+      case 'deviceSecrets':
+        return isPlainObject(v.call) && typeof v.call.op === 'string';
+      case 'secretsFile':
+      case 'secretsForget':
+      case 'secretsChoose':
+        return isBmDocId(v.doc);
+      case 'secretsRead':
+        return isBmDocId(v.doc) && (v.known === undefined || typeof v.known === 'string');
       default:
         return false;
     }
@@ -497,5 +528,5 @@ export function isBmEvent(v: unknown): v is BmEventMessage {
   if (!isPlainObject(v) || v.type !== 'bmEvent') return false;
   if (v.event === 'trust') return typeof v.trusted === 'boolean';
   if (v.event === 'command') return PAGE_COMMANDS.some(command => command === v.command);
-  return v.event === 'focus' || v.event === 'sweep' || v.event === 'library';
+  return ['focus', 'sweep', 'library', 'secrets'].some(event => event === v.event);
 }

@@ -190,6 +190,42 @@ const DEVICE_SECRETS: Record<string, string> = {
   giveUp: NOW,
 };
 
+/** What the page asks VS Code's extension for; what comes back is none of the page's own values */
+const IN_VSCODE: Record<string, string> = {
+  deviceSecrets: 'the requests of the table above, to VS Code’s own store',
+  secretsRead: 'the bytes of the .env file that the user chose, for the page to put in its graph',
+  secretsFile: 'the file’s name and path',
+  secretsChoose: 'whether a file was chosen',
+  secretsForget: 'gives nothing',
+  ready: 'the document’s name, place and times',
+  open: DOCUMENT,
+  read: DOCUMENT,
+  close: DOCUMENT,
+  opened: 'gives nothing',
+  edit: 'takes a step’s name, gives nothing',
+  unsaved: 'gives nothing',
+  pick: DOCUMENT,
+  pickSave: 'the place that was chosen',
+  writeFile: 'writes the bytes that come with it',
+  saveNodeStatus: 'a destination’s place',
+  saveNodeAdopt: 'gives nothing',
+  saveNodeForget: 'gives nothing',
+  saveFolderChoose: 'gives nothing',
+  saveFolderEntries: 'the names in a folder',
+  saveNodeChoose: 'gives nothing',
+  saveNodePrune: 'takes the Secrets’ names, gives nothing',
+  saveNodePins: 'the ids of monitors',
+  saveNodeSetPins: 'gives nothing',
+  saveNodeWrite: 'writes the bytes that come with it',
+  liveSources: 'gives nothing',
+  resolve: DOCUMENT,
+  allow: 'gives nothing',
+  linkCreated: 'gives nothing',
+  stat: DOCUMENT,
+  reveal: 'gives nothing',
+  library: 'the chains of the library, which hold no Secret’s value',
+};
+
 const ENGINE = 'src-shared/cpp/bitsmixer';
 
 test('every command of the engine is known', () => {
@@ -236,6 +272,22 @@ test('every request to the secrets on this device is known', () => {
   // An agent's server and the command line have no way to it
   const programs = ['src-shared/cpp/headless/script_host.cpp', 'src-bin/agents/McpMain.cpp'];
   for (const file of programs) expect(read(file)).not.toMatch(/DeviceSecrets/);
+});
+
+test('every request to VS Code’s extension is known', () => {
+  const protocol = read('src-shared/typescript/tools/bitsmixer/vscode/protocol.ts');
+  const requests = /function parseBmRequest([^]*?)\n}\n/.exec(protocol)?.[1] ?? '';
+  expect(found(requests, /case '(\w+)'/g)).toEqual(Object.keys(IN_VSCODE).sort());
+  const store = read('src-vscode/src/bitsmixer/device-secrets.ts');
+  const own = found(store.slice(store.indexOf('async run(')), /case '(\w+)'/g);
+  expect(own).toEqual(['allow', 'delete', 'keep', 'leave', 'list', 'read', 'unlock']);
+  expect(own.filter(op => !(op in DEVICE_SECRETS))).toEqual([]);
+  // The one place where a value goes into an answer
+  expect([...store.matchAll(/values: Object\.fromEntries/g)]).toHaveLength(1);
+  // What is logged of them: the request's name, and never the error, which could have a value in it
+  const host = read('src-vscode/src/bitsmixer/secrets-host.ts');
+  expect(host).not.toMatch(/catch \((\w+)\)|catch\(\(?\w+\)? =>/);
+  expect(`${host}${store}`).not.toMatch(/console\./);
 });
 
 test('a server for an agent shows no secret and reads no variable', () => {
