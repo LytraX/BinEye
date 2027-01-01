@@ -212,6 +212,8 @@ describe('requests', () => {
     const piece = { op: 'body', id: 'r1', offset: 1, length: 3 } as const;
     expect(await requests(piece, host)).toEqual({ base64: btoa('ell') });
     expect(await requests({ op: 'file', id: 'r1' }, host)).toEqual({ refused: 'isCovered' });
+    const raw = { op: 'file', id: 'r1', part: 'raw' } as const;
+    expect(await requests(raw, host)).toEqual({ refused: 'isCovered' });
     await requests({ op: 'drop', id: 'r1' }, host);
     expect(await requests(piece, host)).toEqual({ refused: 'notThere' });
   });
@@ -243,6 +245,32 @@ describe('requests', () => {
       { value: 'a=1', address },
       { value: 'b=2; Path=/', address },
     ]);
+  });
+
+  it('gives the reply as it came as a file, unless it has cookies', async () => {
+    const host = fakeRequests({
+      answer: ({ address }) => ({
+        body: 'hi',
+        ...(address.endsWith('/login') && { headers: { 'Set-Cookie': 'a=1' } }),
+      }),
+    });
+    const files = async (address: string) => {
+      const request = simpleRequest(address);
+      const first = await sendRequest(call(request), {}, host);
+      const answer = first &&
+        'ask' in first && { question: first.ask.id, allow: 'always' as const };
+      const result = answer ? await sendRequest(call(request, { answer }), {}, host) : first;
+      if (!result || !('reply' in result)) throw new Error('no reply');
+      const body = await requests({ op: 'file', id: 'r1' }, host);
+      const raw = await requests({ op: 'file', id: 'r1', part: 'raw' }, host);
+      return { body, raw, size: result.reply.raw.size };
+    };
+    const plain = await files('https://example.com/');
+    expect(plain.raw).toEqual({ file: expect.any(String), size: plain.size });
+    expect(plain.body).toEqual({ file: expect.any(String), size: 2 });
+    const login = await files('https://example.com/login');
+    expect(login.raw).toEqual({ refused: 'isCovered' });
+    expect(login.body).toEqual({ file: expect.any(String), size: 2 });
   });
 
   it('is nothing where no host sends', async () => {

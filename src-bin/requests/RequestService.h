@@ -28,8 +28,9 @@ struct Surroundings {
     /// The path of a file that was opened for a document: "" for one that came without (dropped),
     /// nothing for one it doesn't know
     std::function<std::optional<std::string>(const std::string& file)> pathOf;
-    /// A body as a file for the engine: `{ "file", "size" }`, empty when it can't be
-    std::function<std::string(std::string_view bytes)> giveFile;
+    /// Bytes as a file for the engine, `more` behind the first: `{ "file", "size" }`, empty when it
+    /// can't be
+    std::function<std::string(std::string_view bytes, std::string_view more)> giveFile;
     /// A line of JSON for the page; on a thread of a request's
     std::function<void(const std::string& json)> onProgress;
     /// The proxy for an address, for a test; absent: the system's

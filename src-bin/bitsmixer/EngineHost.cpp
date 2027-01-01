@@ -2578,7 +2578,7 @@ std::string EngineHost::takeBytes(const std::string& id, const std::string& base
     return d->giveTaken(path, made);
 }
 
-std::string EngineHost::giveBytes(std::string_view bytes) {
+std::string EngineHost::giveBytes(std::string_view bytes, std::string_view more) {
     auto* d = impl_.get();
     std::error_code ec;
     AtomicFile::StagingFile temp;
@@ -2594,6 +2594,7 @@ std::string EngineHost::giveBytes(std::string_view bytes) {
     {
         std::ofstream out(temp.path, std::ios::binary | std::ios::trunc);
         out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        out.write(more.data(), static_cast<std::streamsize>(more.size()));
         out.flush();
         if (!out) {
             out.close();

@@ -48,6 +48,8 @@ struct Replied {
 };
 
 std::string textOf(const Problem& problem);
+/// The stretches of a reply as it came that are never saved: its cookies
+Stretches coveredInRaw(const HopReply& reply);
 std::string textOf(const Replied& replied);
 /// A question; `ip` and `place`: where it leads, when that is asked about
 std::string questionText(const std::string& id, const Ready& ready, const Asking& asking,

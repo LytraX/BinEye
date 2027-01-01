@@ -66,8 +66,8 @@ RequestService& service() {
             return bineye::bitsmixer::host::engineValue(host, node, port, most, cancel);
         };
         around.pathOf = [&host](const std::string& file) { return host.pathOf(file); };
-        around.giveFile = [&host](std::string_view bytes) {
-            const std::string given = host.giveBytes(bytes);
+        around.giveFile = [&host](std::string_view bytes, std::string_view more) {
+            const std::string given = host.giveBytes(bytes, more);
             const auto reply = json::members(given);
             return reply && json::get(*reply, "ok") == "true" ? given : std::string();
         };

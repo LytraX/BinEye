@@ -209,7 +209,10 @@ export function fakeRequests({
   const questions: RequestQuestion[] = [];
   const approvals = new Map<string, RequestApproval[]>();
   const fromValues = new Set<string>();
-  const bodies = new Map<string, { bytes: Uint8Array; raw: Uint8Array; isCovered: boolean }>();
+  const bodies = new Map<
+    string,
+    { bytes: Uint8Array; raw: Uint8Array; isCovered: boolean; isRawCovered: boolean }
+  >();
   const cancels = new Map<string, () => void>();
   /** Those with no answer yet, and what was answered for the same request before */
   const open = new Map<string, { owner: string; allowed: RequestApproval }>();
@@ -370,7 +373,12 @@ export function fakeRequests({
       const all = [...cookies, ...set];
       const body = bytes ?? new Uint8Array(0);
       const { bytes: whole, raw } = rawOf(`HTTP/1.1 ${status} ${reason}`, headers, body);
-      bodies.set(call.id, { bytes: body, raw: whole, isCovered });
+      bodies.set(call.id, {
+        bytes: body,
+        raw: whole,
+        isCovered,
+        isRawCovered: isCovered || raw.covered !== undefined,
+      });
       const tookMs = now() - sentAt;
       const reply: HttpReply = {
         version: HTTP_REPLY_VERSION,
@@ -417,8 +425,9 @@ export function fakeRequests({
       case 'file': {
         const body = bodies.get(call.id);
         if (!body) return refuse('notThere');
-        if (body.isCovered) return refuse('isCovered');
-        return { file: `f${++serial}`, size: body.bytes.length };
+        const isRaw = call.part === 'raw';
+        if (isRaw ? body.isRawCovered : body.isCovered) return refuse('isCovered');
+        return { file: `f${++serial}`, size: (isRaw ? body.raw : body.bytes).length };
       }
       case 'drop':
         bodies.delete(call.id);

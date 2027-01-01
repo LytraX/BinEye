@@ -305,7 +305,7 @@ int main(int argc, char** argv) {
     r = take("\"data\":\"\",\"last\":true}");
     check(ok(r) && left() == 0, "an empty file is a file: " + r);
     check(ok(docFile("{\"op\":\"close\",\"file\":\"" + file + "\"}")), "it closes as any other");
-    r = host.giveBytes(std::string_view("a\0b", 3));
+    r = host.giveBytes(std::string_view("a\0", 2), "b");
     const std::string given =
         command("{\"cmd\":\"fileQuick\",\"file\":\"" + field(r, "file") + "\"}");
     check(ok(r) && left() == 0 && ok(given) && given.find("\"size\":3") != std::string::npos,

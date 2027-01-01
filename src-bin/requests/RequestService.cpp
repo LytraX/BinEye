@@ -187,6 +187,8 @@ struct RequestService::Work {
         /// What is before it as it came, and in its place when it came in chunks
         std::shared_ptr<const std::string> head, chunks;
         bool isCovered = false;
+        /// Also by cookies, which the body alone hasn't
+        bool isRawCovered = false;
     };
     std::mutex mutex;
     std::condition_variable isIdle;
@@ -442,11 +444,12 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
     const std::lock_guard lock(mutex);
     // Also when it came during the search, which then hasn't looked at all of it
     if (itsPage != page || hasEnded || isOver()) return textOf(Problem{"cancelled", wasSent});
+    const bool isRawCovered = isCovered || !coveredInRaw(reply).empty();
     const auto share = [](std::string& bytes) {
         return std::make_shared<const std::string>(std::move(bytes));
     };
     bodies[id] = {share(reply.body), share(reply.head),
-                  reply.chunks.empty() ? nullptr : share(reply.chunks), isCovered};
+                  reply.chunks.empty() ? nullptr : share(reply.chunks), isCovered, isRawCovered};
     return out;
 }
 
@@ -517,6 +520,9 @@ std::string RequestService::Work::other(const std::string& op,
         return kDone;
     }
     if (op == "file") {
+        const std::string part = json::getText(call, "part");
+        if (!part.empty() && part != "raw") return refused("badRequest");
+        const bool isRaw = !part.empty();
         Kept kept;
         {
             const std::lock_guard lock(mutex);
@@ -524,8 +530,10 @@ std::string RequestService::Work::other(const std::string& op,
             if (found == bodies.end()) return refused("notThere");
             kept = found->second;
         }
-        if (kept.isCovered) return refused("isCovered");
-        const std::string given = around.giveFile(*kept.body);
+        if (isRaw ? kept.isRawCovered : kept.isCovered) return refused("isCovered");
+        const std::string given =
+            isRaw ? around.giveFile(*kept.head, kept.chunks ? *kept.chunks : *kept.body)
+                  : around.giveFile(*kept.body, {});
         return given.empty() ? refused("failed") : given;
     }
     if (op != "approvals" && op != "forget" && op != "allow") return refused("badRequest");

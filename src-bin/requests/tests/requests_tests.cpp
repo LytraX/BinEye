@@ -350,6 +350,7 @@ struct Session {
     std::vector<std::string> progress;
     std::mutex mutex;
     int given = 0;
+    std::string givenFile; // the last one
     std::atomic<int> serial{0};
     std::function<void(const std::string&)> onProgress;
     const fs::path file;
@@ -388,9 +389,10 @@ struct Session {
             const auto found = files.find(id);
             return found == files.end() ? std::nullopt : std::optional(found->second);
         };
-        out.giveFile = [this](std::string_view bytes) {
+        out.giveFile = [this](std::string_view bytes, std::string_view more) {
             ++given;
-            return "{\"file\":\"e1\",\"size\":" + std::to_string(bytes.size()) + "}";
+            givenFile = std::string(bytes) + std::string(more);
+            return "{\"file\":\"e1\",\"size\":" + std::to_string(givenFile.size()) + "}";
         };
         out.onProgress = [this](const std::string& line) {
             {
@@ -530,6 +532,8 @@ static void once() {
              "\r\nUser-Agent: BinEye/test\r\n" + "Authorization: Bearer " + kToken +
              "\r\nX-Note: a & b\r\n\r\n");
     same("a covered one is no file", session.service.answer(R"({"op":"file","id":"echo"})"),
+         R"({"refused":"isCovered"})");
+    same("nor as it came", session.service.answer(R"({"op":"file","id":"echo","part":"raw"})"),
          R"({"refused":"isCovered"})");
     same("one of each", counts(), "1/1");
     same("an answer is good once", codeOf(session.ask(request, Session::answerTo(question))),
@@ -961,7 +965,21 @@ static void asItCame() {
         return out;
     };
 
+    const auto asFile = [&](const std::string& part) {
+        session.givenFile.clear();
+        return session.service.answer(R"({"op":"file","id":"w")" + part + "}");
+    };
+    const auto isFile = [&](const std::string& what, const std::string& bytes) {
+        same(what + ", as a file", asFile(kRaw),
+             "{\"file\":\"e1\",\"size\":" + std::to_string(bytes.size()) + "}");
+        check("the same bytes", session.givenFile == bytes, session.givenFile.substr(0, 300));
+    };
+    const std::string kCovered = R"({"refused":"isCovered"})";
+
     const std::string odd = raw(at("a", "/headers"));
+    same("no file with cookies in it", asFile(kRaw), kCovered);
+    same("one of the body alone", asFile("") + session.givenFile, R"({"file":"e1","size":2}ok)");
+    same("no file of another part", asFile(R"(,"part":"head")"), R"({"refused":"badRequest"})");
     same("headers as they came, without the 103", odd,
          "HTTP/1.1 200 Fine By Me\r\nX-Zebra: 1\r\nset-cookie: a=1\r\nX-Apple:    spaces before\r\n"
          "Set-Cookie: b=2\r\nX-Empty:\r\nX-Latin: caf\xe9\r\nContent-Length: 2\r\nX-Last: "
@@ -988,18 +1006,22 @@ static void asItCame() {
     const std::string came = raw(at("a", "/chunks"));
     check("chunks as they came", came == chunks, came.substr(0, 300));
     check("the body without them", session.body("w") == joined);
+    same("no file with cookies behind the chunks", asFile(kRaw), kCovered);
     const std::string end = "late=1\r\nX-Sum: late=1\r\nSet-Cookie:  late=1\r\n\r\n";
     same("the cookies behind it", told,
          "{\"size\":" + std::to_string(chunks.size()) + ",\"covered\":[[" +
              std::to_string(chunks.size() - end.size()) + ",6],[" +
              std::to_string(chunks.size() - 10) + ",6]]}");
+    isFile("chunks", raw(at("a", "/trailers")));
     const std::string head = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
     same("too much between the chunks",
          raw(at("a", "/crumbs"), {}, R"(,"options":{"replyLimit":1000})"),
          head + std::string(300, 'x'));
     check("is said", has(told, "\"isJoined\":true"), told);
+    isFile("without the chunks", session.body("w", kRaw));
     same("a body to the connection's end", raw(at("a", "/until-close")),
          "HTTP/1.1 200 OK\r\n\r\n0123456789");
+    isFile("a plain one", session.body("w", kRaw));
     same("a folded header, and line ends", raw(at("a", "/folded")),
          "HTTP/1.1 200 OK\nX-A: one two\r\nX-B:\t3 \nContent-Length: 2\r\n\r\nok");
     same("a HEAD", raw(at("a", "/ok"), {}, {}, "HEAD").substr(0, 15), "HTTP/1.1 200 OK");
