@@ -46,6 +46,14 @@ std::vector<CookiePart> cookieParts(std::string_view text) {
     return out;
 }
 
+std::string_view soughtValue(std::string_view text) {
+    const std::string_view pair = text.substr(0, text.find(';'));
+    std::string_view value = trimmed(pair.substr(pair.find('=') + 1)); // all of it without one
+    while (!value.empty() && value.front() == '"') value.remove_prefix(1);
+    while (!value.empty() && value.back() == '"') value.remove_suffix(1);
+    return value;
+}
+
 std::optional<Cookie> readCookie(std::string_view text, const std::string& host) {
     const size_t end = std::min(text.find(';'), text.size());
     const std::string_view pair = text.substr(0, end);

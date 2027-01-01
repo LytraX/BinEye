@@ -137,6 +137,9 @@ void SecretSearch::add(const std::string& name, std::string_view value, size_t s
 }
 
 void SecretSearch::addOne(const std::string& name, std::string_view value) {
+    // Servers set the same session again with each reply
+    for (const Sought& one : all_)
+        if (one.name == name && view(one.forms.front()) == value) return;
     Sought one{name, {}, {}};
     one.forms.push_back(secrets::secretBytes(value));
     for (size_t before = 0; before < 3; ++before)

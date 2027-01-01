@@ -91,7 +91,10 @@ const TEXT_MOST = 2 << 20;
 
 const ALL = ['body', 'headers', 'reply', 'cookies', 'raw'] as const;
 
-/** It has a secret that came back, or cookies. Without a name it's a cookie that a redirect set */
+/**
+ * It has a secret that came back, or cookies. Without a name it's a cookie that the reply or a
+ * redirect set
+ */
 const isCoveredStep = ({ covered, raw }: ReplyStep): boolean =>
   covered !== undefined || !!raw.covered?.length;
 

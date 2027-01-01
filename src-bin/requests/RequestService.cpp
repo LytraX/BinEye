@@ -180,6 +180,13 @@ void searchBeside(const SecretSearch& search, std::string_view bytes, const Stre
     search.in(bytes.substr(at), found, isOver);
 }
 
+// The cookies that a reply sets: the text of a login often says its session too
+void addCookies(const HopReply& reply, SecretSearch& search) {
+    for (const auto* headers : {&reply.headers, &reply.trailers})
+        for (const auto& header : *headers)
+            if (isCookie(header)) search.add("", soughtValue(header.value), kShortestCookie);
+}
+
 // Each that came is covered by itself. A cookie of the way is sought in those before it too
 void cover(Exchange& one, const SecretSearch& search, const std::function<bool()>& isOver) {
     const HopReply& reply = one.reply;
@@ -379,8 +386,8 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         for (const auto& header : sent.headers)
             for (const Stretch& one : header.value.stretches) {
                 if (!one.isCookies) continue;
-                const auto cookie = view(header.value.bytes).substr(one.from, one.size);
-                search.add("", cookie.substr(cookie.find('=') + 1), kShortestCookie);
+                search.add("", soughtValue(view(header.value.bytes).substr(one.from, one.size)),
+                           kShortestCookie);
             }
         Hop hop;
         hop.method = going.method;
@@ -470,6 +477,9 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
     }
 
     const auto isOver = [&cancel] { return cancel.isCancelled(); };
+    // Not before: a server may give its own session to another one in a redirect's address
+    for (const Exchange& redirect : redirects) addCookies(redirect.reply, search);
+    addCookies(last.reply, search);
     for (Exchange& redirect : redirects) cover(redirect, search, isOver);
     cover(last, search, isOver);
     last.sentAt = sentAt;

@@ -28,6 +28,10 @@ struct CookiePart {
 };
 std::vector<CookiePart> cookieParts(std::string_view text);
 
+/// What is sought of a `name=value`, or of a whole `Set-Cookie`, also one that no browser takes:
+/// the value, without its quotes
+std::string_view soughtValue(std::string_view text);
+
 class Cookies {
 public:
     /// Those that `reply` of this host sets or ends

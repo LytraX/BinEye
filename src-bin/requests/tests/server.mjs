@@ -127,6 +127,33 @@ const ANSWERS = {
       );
     },
   ],
+  '/tells': [
+    'a reply that sets ?set= and says ?say= where ?in= wants it, with ?to= a redirect; backwards',
+    (s, { url }) => {
+      const written = name => url.searchParams.getAll(name).map(one => [...one].reverse().join(''));
+      const to = url.searchParams.get('to');
+      const where = url.searchParams.get('in') ?? 'body';
+      const [text] = written('say');
+      const at = (place, line) => (where === place ? [line] : []);
+      const sets = written('set').map(one => `Set-Cookie: ${one}`);
+      s.write(
+        raw(
+          to ? 'HTTP/1.1 302 In' : 'HTTP/1.1 200 OK',
+          ...(to ? [`Location: ${to}`] : []),
+          'Transfer-Encoding: chunked',
+          ...(where === 'late' ? [] : sets),
+          ...at('header', `X-Session: ${text}`),
+          '',
+          ...(where === 'body' || where === 'late' ? [text.length.toString(16), text] : ['2', 'ok']),
+          '0',
+          ...(where === 'late' ? sets : []),
+          ...at('trailer', `X-Session: ${text}`),
+          '',
+          ''
+        )
+      );
+    },
+  ],
   '/early': ['the status of ?code=417, before the body is read', () => undefined],
   '/decoded': [
     'the Cookie, or the Authorization, as JSON and decoded',

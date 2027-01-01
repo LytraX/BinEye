@@ -4,7 +4,6 @@
 #include "Transfer.h"
 
 #include <algorithm>
-#include <cstring>
 #include <set>
 
 namespace bineye::requests {
@@ -97,12 +96,8 @@ std::optional<Problem> readReady(const std::vector<json::Member>& call, const Re
     };
     // Each of them by itself: the whole text would be found wherever one that is no secret is
     const auto seekCookies = [&](const std::string& name, std::string_view text) {
-        for (const CookiePart& part : cookieParts(text)) {
-            std::string_view its = part.text.substr(part.text.find('=') + 1);
-            while (!its.empty() && std::strchr(" \t\"", its.front())) its.remove_prefix(1);
-            while (!its.empty() && its.back() == '"') its.remove_suffix(1);
-            search.add(name, its, kShortestCookie);
-        }
+        for (const CookiePart& part : cookieParts(text))
+            search.add(name, soughtValue(part.text), kShortestCookie);
     };
     std::vector<SecretBytes> cookieTexts;
     // What is made of some pieces, and the names of the secrets in it

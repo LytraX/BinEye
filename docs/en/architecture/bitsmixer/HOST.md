@@ -502,7 +502,8 @@ same shape without a network: `requests-test-utils.ts`.
   reply isn't given to the engine as a file, as that one is on the disk as it is. A server that changes a secret in another way isn't noticed.
   A compressed reply (to a request with an `Accept-Encoding` of the user's) isn't searched inside, so a secret in it isn't noticed.
   `Set-Cookie` isn't searched, as it's covered anyway, and servers send the same session again with each reply. A cookie that was sent counts from 16 bytes on, each
-  value by itself. One that a redirect had set covers the reply too, without a name (`covered` is empty then).
+  value by itself. So does each that this reply or one of its redirects sets: a login often says in its text, too, the session that its `Set-Cookie` sets. Cookies
+  that no wire brought cover without a name (`covered` is empty then).
 - **The reply as it came** (`raw`) is the last one's bytes: what libcurl's header callback gets up to the empty line, then the body. When it came in
   chunks, those bytes are kept beside the body, from libcurl's debug callback, which gets them before the chunks are taken apart: nothing here reads
   HTTP a second time. They may take twice the limit and 1 MiB; past that `raw` has the body without its chunks, and says so (`isJoined`). libcurl puts a header

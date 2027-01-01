@@ -1675,6 +1675,59 @@ static void cookiesOfTheWay() {
     same("back at the first one only its own", cookieAt(session.body("x")), "o=1");
 }
 
+/// A reply that says the session that it sets itself
+static void ownCookies() {
+    Session session;
+    // The address must not have it in any form that is sought
+    const auto hidden = [](const std::string& text) {
+        return coded(std::string(text.rbegin(), text.rend()));
+    };
+    const auto told = [&](const std::vector<std::string>& sets, const std::string& says,
+                          const std::string& more = {}) {
+        std::string path = "/tells?say=" + hidden(says) + more;
+        for (const auto& one : sets) path += "&set=" + hidden(one);
+        return session.send(
+            get(at("good", path, "one.example", "https"), {}, R"(,"options":{"isFollowing":true})"),
+            "once", "x");
+    };
+    const auto covered = [&](const std::vector<std::string>& sets, const std::string& says,
+                             const std::string& more = {}) {
+        const std::string got = told(sets, says, more);
+        check("it came", has(got, "\"reply\""), got);
+        return inReply(got, "covered");
+    };
+    const std::string sid = "sid=" + kSession + "; HttpOnly; Path=/";
+    same("in the body", covered({sid}, R"({"session":")" + kSession + "\"}"), "[]");
+    same("and no file", session.service.answer(R"({"op":"file","id":"x"})"),
+         R"({"refused":"isCovered"})");
+    same("in Base64 within it",
+         covered({sid}, "{\"t\":\"" + bineye::secrets::toBase64("me:" + kSession) + "\"}"), "[]");
+    same("decoded", covered({sid}, "s:ab12cd34ef56gh78.ij90"), "[]");
+    same("one in quotes, said without", covered({"sid=\"" + kSession + "\""}, kSession), "[]");
+    same("the second of two", covered({"theme=dark", sid}, kSession), "[]");
+    same("in another header", covered({sid}, kSession, "&in=header"), "[]");
+    same("behind the body", covered({sid}, kSession, "&in=trailer"), "[]");
+    same("set behind the body", covered({sid}, kSession, "&in=late"), "[]");
+    same("one for another host too", covered({sid + "; Domain=two.example"}, kSession), "[]");
+    same("nowhere but in its header", covered({sid}, "ok"), "");
+    same("a short one", covered({"theme=dark"}, "theme=dark"), "");
+    same("what is beside it", covered({sid}, "HttpOnly; Path=/"), "");
+
+    // A redirect to a server that doesn't get it
+    const std::string to = "&to=" + at("good", "/ok", "two.example", "https");
+    const auto redirect = [](const std::string& got) {
+        const auto all = redirectsIn(got);
+        return all.size() == 1 ? inReply("{\"reply\":" + all[0] + "}", "covered") : got;
+    };
+    const std::string got = told({sid}, kSession, to);
+    same("a redirect that says it", redirect(got), "[]");
+    same("not the reply after it", inReply(got, "covered"), "");
+    same("a redirect that only sets it", redirect(told({sid}, "ok", to)), "");
+    // Single sign-on: its own session in an address to another server isn't one that was sent
+    const std::string over = told({sid}, "ok", to + "?ticket=" + kSession);
+    check("it may give it away itself", has(over, "\"status\":200"), over);
+}
+
 /// The cookies of another reply by a wire
 static void wiredCookies() {
     Session session;
@@ -1999,6 +2052,7 @@ static int withServer() {
     redirects();
     redirectsWhole();
     cookiesOfTheWay();
+    ownCookies();
     wiredCookies();
     onlyOnce();
     cancelledLate();
