@@ -61,6 +61,10 @@ export function newDocumentWaits(): boolean {
   return pending !== null && ('new' in pending || 'example' in pending);
 }
 
+/** The file of the command line, while it waits for the tool to start */
+export const startFileWaits = (): string | null =>
+  pending !== null && 'path' in pending && pending.atStartup ? pending.path : null;
+
 /**
  * The tool takes requests from now on, hidden or not. Resolves once the one that waited, if any, is
  * opened

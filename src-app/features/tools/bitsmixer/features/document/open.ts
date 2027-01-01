@@ -241,7 +241,8 @@ export async function openRequest(r: OpenRequest): Promise<void> {
   if ('new' in r) return documents.newDocument(r.sheet);
   if ('example' in r) return documents.openExample(r.example, r.document);
   if ('path' in r) {
-    if ((await kindOfPath(r.path)) === 'words') return refuseWords();
+    // The command line's was looked at already, and the tool waits for it to open or fail
+    if (!r.atStartup && (await kindOfPath(r.path)) === 'words') return refuseWords();
     return unlessUnread(r, withoutKept =>
       documents.openPath(r.path, r.asked, {
         atStartup: r.atStartup,

@@ -18,7 +18,7 @@ import {
 import { hostStorage } from '@utils/store/host-storage';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { PlaceTaken } from '@features/tools/bitsmixer/open-request';
+import { PlaceTaken, startFileWaits } from '@features/tools/bitsmixer/open-request';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
@@ -47,6 +47,10 @@ jest.mock('./vscode-host', () => ({
   onAsk: jest.fn(),
 }));
 jest.mock('./web-storage', () => ({ getHandle: jest.fn() }));
+jest.mock('@features/tools/bitsmixer/open-request', () => ({
+  ...jest.requireActual('@features/tools/bitsmixer/open-request'),
+  startFileWaits: jest.fn(() => null),
+}));
 
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: jest.requireActual<typeof DesktopHost>('./desktop-host-test-utils').runtime,
@@ -980,6 +984,79 @@ describe('unsaved changes of a newer format version are never replaced', () => {
       expect(work('')).toBe(newer);
       bmPlace.takeLeft();
     }
+  });
+});
+
+describe('a window started with a file', () => {
+  const OTHER_ID = DOC_ID.replace('0', '1');
+  /** As the tool starts with a file on the command line */
+  const startedWith = async (path: string) => {
+    jest.mocked(startFileWaits).mockReturnValueOnce(path);
+    const d = new Documents();
+    d.start();
+    const failure = await userOpens(d, path, false, { atStartup: true }).then(
+      () => null,
+      (error: unknown) => docErrorText(error)
+    );
+    d.retire();
+    return failure;
+  };
+  const record = () => hostStorage.getItem(BM_SESSION_KEY);
+  /** The ops that reach for A, the session's document */
+  const ofA = () =>
+    ops.filter(({ op, docPath, path }) => op !== 'page' && [docPath, path].includes(A));
+
+  beforeEach(() => {
+    aWithUnsavedWork();
+    disk.files.set(C, withInput('C saved').replace(DOC_ID, OTHER_ID));
+  });
+
+  it('opens it and leaves the last document alone, which another window may be opening', async () => {
+    session(A, true);
+    ops.length = 0;
+    expect(await startedWith(C)).toBeNull();
+    expect(shown()).toBe('C saved');
+    expect(useDocStore.getState()).toMatchObject({ path: C, dirty: false, message: null });
+    expect(ofA()).toEqual([]);
+    expect(work(A)).toBe(withInput('A unsaved work'));
+    expect(JSON.parse(record() ?? '')).toMatchObject({ docId: OTHER_ID, path: C });
+  });
+
+  it('shows the last document with its changes when it is that one', async () => {
+    session(A, true);
+    expect(await startedWith(A)).toBeNull();
+    expect(shown()).toBe('A unsaved work');
+    expect(useDocStore.getState()).toMatchObject({ path: A, dirty: true });
+  });
+
+  it('shows the last document when the file can’t be opened, and says why', async () => {
+    session(A, true);
+    disk.files.set(C, 'not a document');
+    expect(await startedWith(C)).not.toBeNull();
+    expect(shown()).toBe('A unsaved work');
+    expect(useDocStore.getState()).toMatchObject({ path: A, dirty: true });
+    expect(JSON.parse(record() ?? '')).toMatchObject({ docId: DOC_ID, path: A });
+  });
+
+  it('writes no empty session while the file opens', async () => {
+    const set = jest.spyOn(hostStorage, 'setItem');
+    expect(await startedWith(C)).toBeNull();
+    const written = set.mock.calls.flatMap(([key, value]) =>
+      key === BM_SESSION_KEY ? [value] : []
+    );
+    set.mockRestore();
+    expect(written.map(value => (JSON.parse(value) as { path: string }).path)).toEqual([C]);
+  });
+
+  it('keeps an untitled document’s unsaved work, and says so', async () => {
+    disk.work.set(DOC_ID, withInput('untitled work'));
+    session(null, true);
+    expect(await startedWith(C)).toBeNull();
+    expect(shown()).toBe('C saved');
+    expect(useDocStore.getState().message?.waiting).toBe(DOC_ID);
+    bmPlace.takeLeft();
+    await started();
+    expect(shown()).toBe('untitled work');
   });
 });
 

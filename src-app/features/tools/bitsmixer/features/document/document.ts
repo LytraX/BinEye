@@ -218,7 +218,11 @@ import {
 } from './document-limits';
 import { EntryChecks, isEntryLost } from './entry-checks';
 import { foldDue } from './patch-fold';
-import { newDocumentWaits, PlaceTaken } from '@features/tools/bitsmixer/open-request';
+import {
+  newDocumentWaits,
+  PlaceTaken,
+  startFileWaits,
+} from '@features/tools/bitsmixer/open-request';
 import { copiedEntries } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-nodes';
 import { flushInputs, onInputFlush } from './input-flush';
 import type { EntryPlace } from '@shared/mcp/app/messages';
@@ -715,6 +719,7 @@ export class Documents {
     }
     // Asked now: the tool takes what waits before the restore runs
     const replaced = newDocumentWaits();
+    const startFile = startFileWaits();
     void this.run(async () => {
       // A desktop host whose bindings aren't this page's (a debug build and a newer or older dev
       // server's page): its document files aren't used at all, and the sheet says why
@@ -731,7 +736,9 @@ export class Documents {
       }
       markLoad('doc-restore');
       try {
-        await this.restore(replaced);
+        if (startFile === null || startFile === this.readSession()?.path)
+          await this.restore(replaced);
+        else await this.waitForFile(startFile);
       } catch (error) {
         this.unread = true;
         // The engine didn't start: the start's loader says so, with Retry, before the start ends
@@ -1908,6 +1915,20 @@ export class Documents {
 
   // ---- restore, new, open ------------------------------------------------------------------------
 
+  /**
+   * The command line's file comes next. The session's document isn't opened for it: another window
+   * may be opening that one at this moment, and only one of them gets it. Nothing is written until
+   * the file is there
+   */
+  private async waitForFile(path: string): Promise<void> {
+    const session = this.readSession();
+    useStartStore.getState().setDocumentName(baseName(path));
+    await this.reset(createManifest(), false);
+    this.reopenSession = session;
+    // One that doesn't start is the start's failure, with its Retry
+    await this.client();
+  }
+
   /** `replaced`: a new document or an example takes the place of what this opens at once */
   private async restore(replaced = false): Promise<void> {
     const session = this.readSession();
@@ -2623,6 +2644,10 @@ export class Documents {
             },
           });
         noteRecent('bitsmixer', path);
+      } catch (error) {
+        // `waitForFile`: with no file to show, the last document after all
+        if (atStartup && this.reopenSession && !useDocStore.getState().reopen) await this.restore();
+        throw error;
       } finally {
         useDocStore.getState().set({ busy: null });
       }
