@@ -7,9 +7,9 @@ This policy is for BinEye everywhere it runs: the desktop app on Windows, macOS 
 IN SHORT
 ========
 
-• BinEye works on your device. THE FILES YOU OPEN AND THE DOCUMENTS YOU MAKE STAY THERE. What goes out is what you put into an HTTP request yourself, when you press Send.
+• BinEye works on your device. THE FILES YOU OPEN AND THE DOCUMENTS YOU MAKE ARE NEVER SENT ANYWHERE.
 • There are no accounts, no analytics, no telemetry and no crash reports.
-• BinEye makes the few requests listed here, and no others.
+• By itself, BinEye makes only the requests listed here.
 
 WHAT BINEYE REQUESTS
 ====================
@@ -25,12 +25,6 @@ WHAT BINEYE REQUESTS
   Where to: bineye.lytrax.io
   What it contains: What your browser sends for any page, like its name and language. Nothing about you or your documents
   How to turn it off: It can't be turned off: it is how a web app gets to you. The desktop app has its files with it
-
-• What: AN HTTP REQUEST ON A BITSMIXER SHEET, in the desktop app
-  When: When you press Send on it. When the request came with a document or from an agent, BinEye asks first where it may go
-  Where to: The server in its address. With Follow redirects on, also the servers that one leads to
-  What it contains: What you put into it: its address, headers and body, and the version of BinEye you have. The reply comes to your device alone
-  How to turn it off: Don't press Send. Nothing else sends it
 
 • What: A PICTURE FROM THE WEB IN A BITSMIXER REPORT
   When: When you press Embed on that picture
@@ -63,9 +57,8 @@ WHAT STAYS ON YOUR DEVICE
 • The desktop app keeps a small file in its own folder while it runs, so that BinEye's other programs on your device don't write over a document you have open. It names no document.
 • An AI agent can use the BinEye app only after you turn that on in Settings → Agents. Once you let it in, it can read and change the documents open in BinEye, also those you haven't saved, and take pictures of their sheets or export them to files in the folders it may write to. It can also see the names of the documents in the list above and when you last used them, and open one, also outside those folders. It learns where such a document is only when it saves it.
 • BinEye's servers for agents run on your device and talk only to the agent's program there. Of your other files an agent reads only those in the folders you choose in Settings → Agents. The separate command-line program, bineye-cli, goes by the same folders whether that switch is on or off, and by any folders you give it when you start it. BinEye keeps those folders, and the names of the agents you always allow, with your settings. What an agent reads, it may send to the service it runs on: that is the agent's doing, by its own policy.
-• The desktop app keeps a list of the servers that each document may send requests to without a question, with the names of the secrets that may go along. It stays on your device. The document's name in the app opens it, and there you can remove each.
 
-A document holds what you put in it, keys and passwords included, and the last reply of each request unless you turn that off, so look it over before you share it.
+A document holds what you put in it, keys and passwords included, so look it over before you share it.
 
 CHANGES TO THIS POLICY
 ======================
@@ -79,4 +72,4 @@ If you have a question about this policy, contact us through our website: https:
 
 ============================================================
 
-SUMMARY: YOUR FILES AND DOCUMENTS STAY ON YOUR DEVICE. BINEYE SENDS THE HTTP REQUESTS YOU MAKE, WHEN YOU PRESS SEND, TO THE SERVERS IN THEM. IT ASKS FOR UPDATES ONLY IF YOU SAY YES, AND THAT SAYS WHICH VERSION YOU HAVE.
+SUMMARY: YOUR FILES AND DOCUMENTS NEVER LEAVE YOUR DEVICE. BINEYE ASKS FOR UPDATES ONLY IF YOU SAY YES, AND THE REQUEST SAYS WHICH VERSION YOU HAVE.

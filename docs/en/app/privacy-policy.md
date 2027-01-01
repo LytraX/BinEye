@@ -6,9 +6,9 @@ This policy is for BinEye everywhere it runs: the desktop app on Windows, macOS 
 
 ## In short
 
-- BinEye works on your device. **The files you open and the documents you make stay there.** What goes out is what you put into an HTTP request yourself, when you press *Send*.
+- BinEye works on your device. **The files you open and the documents you make are never sent anywhere.**
 - There are no accounts, no analytics, no telemetry and no crash reports.
-- BinEye makes the few requests listed here, and no others.
+- By itself, BinEye makes only the requests listed here.
 
 ## What BinEye requests
 
@@ -16,7 +16,6 @@ This policy is for BinEye everywhere it runs: the desktop app on Windows, macOS 
 | --- | --- | --- | --- | --- |
 | **The check for updates**, in the Windows installer and portable versions, the macOS app and the AppImage | At most once a day, and only after you answered yes. Also when you press *Check now* | bineye.lytrax.io | The version of BinEye you have | Settings → General → Updates. It is off until you say yes |
 | **The web app's own files** | When you open the web app, and while it is open, to look for a new version | bineye.lytrax.io | What your browser sends for any page, like its name and language. Nothing about you or your documents | It can't be turned off: it is how a web app gets to you. The desktop app has its files with it |
-| **An HTTP request on a BitsMixer sheet**, in the desktop app | When you press *Send* on it. When the request came with a document or from an agent, BinEye asks first where it may go | The server in its address. With *Follow redirects* on, also the servers that one leads to | What you put into it: its address, headers and body, and the version of BinEye you have. The reply comes to your device alone | Don't press *Send*. Nothing else sends it |
 | **A picture from the web in a BitsMixer report** | When you press *Embed* on that picture | The picture's address, which is in the report | What a browser sends for any picture, without cookies and without saying where it was asked from | Don't press *Embed*. Until then the picture isn't loaded |
 
 A link opens in your browser when you click it, and from there it is a visit like any other. The download links go through our site to GitHub, so that the links in older versions of BinEye keep working. GitHub sees the download as it sees any visit.
@@ -43,9 +42,7 @@ The site is served through a content delivery network, which passes the requests
 - An AI agent can use the BinEye app only after you turn that on in Settings → Agents. Once you let it in, it can read and change the documents open in BinEye, also those you haven't saved, and take pictures of their sheets or export them to files in the folders it may write to. It can also see the names of the documents in the list above and when you last used them, and open one, also outside those folders. It learns where such a document is only when it saves it.
 - BinEye's servers for agents run on your device and talk only to the agent's program there. Of your other files an agent reads only those in the folders you choose in Settings → Agents. The separate command-line program, `bineye-cli`, goes by the same folders whether that switch is on or off, and by any folders you give it when you start it. BinEye keeps those folders, and the names of the agents you always allow, with your settings. What an agent reads, it may send to the service it runs on: that is the agent's doing, by its own policy.
 
-- The desktop app keeps a list of the servers that each document may send requests to without a question, with the names of the secrets that may go along. It stays on your device. The document's name in the app opens it, and there you can remove each.
-
-A document holds what you put in it, keys and passwords included, and the last reply of each request unless you turn that off, so look it over before you share it.
+A document holds what you put in it, keys and passwords included, so look it over before you share it.
 
 ## Changes to this policy
 
@@ -57,4 +54,4 @@ If you have a question about this policy, contact us through our website: https:
 
 ---
 
-**Summary: your files and documents stay on your device. BinEye sends the HTTP requests you make, when you press Send, to the servers in them. It asks for updates only if you say yes, and that says which version you have.**
+**Summary: your files and documents never leave your device. BinEye asks for updates only if you say yes, and the request says which version you have.**

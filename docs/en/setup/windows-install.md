@@ -56,7 +56,7 @@ The printed hash must equal the line of that file in `SHA256SUMS`.
 
 ## After installing
 
-BinEye opens `*.bineye` documents and works with no network; your documents stay on your device. It asks for its newest version if you say yes, and it sends the HTTP requests you make, when you press Send: [Privacy Policy](https://bineye.lytrax.io/docs/en/app/privacy-policy.html).
+BinEye opens `*.bineye` documents and works with no network; your documents are never sent anywhere. The one thing it asks for, if you say yes, is its newest version: [Privacy Policy](https://bineye.lytrax.io/docs/en/app/privacy-policy.html).
 
 ## Updating while an AI agent uses BinEye
 
