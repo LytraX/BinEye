@@ -229,15 +229,11 @@ void putHeaders(std::string& to, const char* name, const std::vector<RawHeader>&
 }
 
 void putRaw(std::string& to, const HopReply& reply) {
-    const size_t head = reply.head.size();
     const size_t rest = reply.chunks.empty() ? reply.body.size() : reply.chunks.size();
-    Stretches covered = cookiesIn(reply.headers);
-    if (!reply.chunks.empty())
-        for (const auto& [from, size] : cookiesIn(reply.trailers))
-            covered.emplace_back(head + from, std::min(size, rest));
+    const Stretches covered = coveredInRaw(reply);
     putName(to, "raw");
     to += "{";
-    put(to, "size", static_cast<int64_t>(head + rest));
+    put(to, "size", static_cast<int64_t>(reply.head.size() + rest));
     if (!covered.empty())
         putAll(to, "covered", covered, [&](const auto& one) {
             to += "[" + std::to_string(one.first) + "," + std::to_string(one.second) + "]";
@@ -271,6 +267,15 @@ std::optional<Target> targetOf(std::string_view text) {
     if (!port || *port > 65535) return std::nullopt;
     return Target{json::getText(*object, "scheme"), json::getText(*object, "host"),
                   static_cast<int>(*port)};
+}
+
+Stretches coveredInRaw(const HopReply& reply) {
+    Stretches covered = cookiesIn(reply.headers);
+    // Without the chunks the trailers aren't in it
+    if (!reply.chunks.empty())
+        for (const auto& [from, size] : cookiesIn(reply.trailers))
+            covered.emplace_back(reply.head.size() + from, std::min(size, reply.chunks.size()));
+    return covered;
 }
 
 std::string textOf(const Problem& problem) {

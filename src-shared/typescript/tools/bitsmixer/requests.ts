@@ -280,10 +280,11 @@ export type RequestCall =
    */
   | { op: 'body'; id: string; part?: 'raw'; offset: number; length: number }
   /**
-   * The whole body as a file for the engine, as a dropped one is. Refused (`isCovered`) for a reply
-   * that is covered: this one is on the disk as it is
+   * The whole body, or all of the reply as it came (`raw`), as a file for the engine, as a dropped
+   * one is. Refused (`isCovered`) for a reply that is covered, and `raw` also for one with cookies
+   * (`RawReply.covered`): this one is on the disk as it is
    */
-  | { op: 'file'; id: string }
+  | { op: 'file'; id: string; part?: 'raw' }
   | { op: 'drop'; id: string }
   | ({ op: 'approvals' } & OfDocument)
   /**

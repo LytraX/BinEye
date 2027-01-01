@@ -439,7 +439,7 @@ same shape without a network: `requests-test-utils.ts`.
 | --- | --- |
 | `send` | answered once the reply is there, or with a question (`ask`), or an error that says whether the server may have it (`wasSent`) |
 | `cancel` | ends one at once |
-| `body` | a piece of a reply's body, or with `part: "raw"` of the whole reply as it came; `file`: all of the body as a file for the engine; `drop`: it goes |
+| `body` | a piece of a reply's body, or with `part: "raw"` of the whole reply as it came; `file`: all of the body, or with the same `part` of the whole reply, as a file for the engine; `drop`: it goes |
 | `allow` | what the user put in themselves, as the page says: it's sent without a question |
 | `approvals`, `forget` | what the document may without one, by where it goes; one of them taken back |
 
@@ -505,6 +505,7 @@ same shape without a network: `requests-test-utils.ts`.
   chunks, those bytes are kept beside the body, from libcurl's debug callback, which gets them before the chunks are taken apart: nothing here reads
   HTTP a second time. They may take twice the limit and 1 MiB; past that `raw` has the body without its chunks, and says so (`isJoined`). libcurl puts a header
   that is folded over several lines on one. `covered` names the stretches with the values of `Set-Cookie`, for who saves it.
+  With one of these, or a secret in the reply, it isn't given to the engine as a file; the body alone is, when only the cookies are covered.
 - **The time** (`tookMs`) goes from the send to the reply's last byte, with the redirects; what is done with the reply afterwards isn't in it. `times` has its parts for
   the last request, from libcurl's clock. The search for the proxy is ours. libcurl counts the way through a proxy's tunnel as TLS; here it's part of the
   connection, by the moment the proxy's answer comes. With a SOCKS proxy nothing tells that moment.

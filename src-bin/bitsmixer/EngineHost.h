@@ -122,9 +122,9 @@ public:
     // The path of a file the host has open for the engine, by its id there: "" for one that came
     // without (dropped, pasted), nothing for an id it doesn't know
     std::optional<std::string> pathOf(const std::string& file) const;
-    // Bytes of the host's own as a file for the engine, as `take` makes one of the page's: { ok,
-    // file, size } or an error
-    std::string giveBytes(std::string_view bytes);
+    // Bytes of the host's own, `more` behind the first, as a file for the engine, as `take` makes
+    // one of the page's: { ok, file, size } or an error
+    std::string giveBytes(std::string_view bytes, std::string_view more = {});
     // Under which key this device keeps what the user allowed a document (Links.h, ownerKey); empty
     // for a document the user didn't choose. Any thread
     std::string documentOwner(const std::string& doc, const std::string& docPath);
