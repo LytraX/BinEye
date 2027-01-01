@@ -113,6 +113,11 @@ struct HopReply {
     std::vector<std::string> certificates;
 };
 
+bool isCookie(const RawHeader& header);
+/// Where the values of its cookies are, `[from, size]` in their order
+using Stretches = std::vector<std::pair<size_t, size_t>>;
+Stretches cookiesIn(const std::vector<RawHeader>& headers);
+
 /// What libcurl and its TLS set up once, done by the first `send` otherwise. They end themselves at
 /// the program's exit, before what was registered with atexit ahead of this
 bool setUp();

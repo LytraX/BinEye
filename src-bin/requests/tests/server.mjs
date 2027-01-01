@@ -49,6 +49,8 @@ const ODD = [
   'ok',
 ];
 
+const cookies = url => url.searchParams.getAll('set').map(one => `Set-Cookie: ${one}`);
+
 /** What each address does: `[what it's for, what it sends]`; true keeps the connection */
 const ANSWERS = {
   '/ok': ['a short text', s => s.write(reply(200, 'OK', ['Content-Type: text/plain'], 'ok'))],
@@ -81,16 +83,55 @@ const ANSWERS = {
     },
   ],
   '/to': [
-    'a redirect to ?at=<address>, ?code=302',
-    (s, { url }) =>
+    'a redirect to ?at=<address>, ?code=302, each ?set= as a cookie, with=the Authorization',
+    (s, { url, headers }) => {
+      const at = Buffer.from(url.searchParams.get('at') ?? '/ok').toString('latin1'); // as UTF-8
+      const more = url.searchParams.has('with') ? `?${headers.get('authorization')?.slice(7)}` : '';
+      const code = url.searchParams.get('code') ?? '302';
+      s.write(reply(code, 'Elsewhere', [`Location: ${at}${more}`, ...cookies(url)], 'moved'));
+    },
+  ],
+  '/login': [
+    'a redirect to ?at=<address> with a session',
+    (s, { url }) => {
+      const at = `Location: ${url.searchParams.get('at') ?? '/ok'}`;
       s.write(
-        reply(
-          url.searchParams.get('code') ?? '302',
-          'Elsewhere',
-          [`Location: ${url.searchParams.get('at') ?? '/ok'}`],
-          'moved'
+        reply(302, 'In', [at, 'Set-Cookie: sid=s%3Aab12cd34ef56gh78.ij90; HttpOnly; Path=/'])
+      );
+    },
+  ],
+  '/early': ['the status of ?code=417, before the body is read', () => undefined],
+  '/decoded': [
+    'the Cookie, or the Authorization, as JSON and decoded',
+    (s, { headers }) => {
+      const came = headers.get('cookie') ?? headers.get('authorization') ?? '';
+      s.write(reply(200, 'OK', [], JSON.stringify({ came: decodeURIComponent(came) })));
+    },
+  ],
+  '/set': ['each ?set= as a cookie', (s, { url }) => s.write(reply(200, 'OK', cookies(url), 'ok'))],
+  '/again-late': [
+    'the cookies that came, again, behind the body',
+    (s, { headers }) =>
+      s.write(
+        raw(
+          'HTTP/1.1 200 OK',
+          'Transfer-Encoding: chunked',
+          '',
+          '2',
+          'ok',
+          '0',
+          `Set-Cookie: ${headers.get('cookie')}`,
+          '',
+          ''
         )
       ),
+  ],
+  '/again': [
+    'the cookies that came, again, ?say= in the text',
+    (s, { url, headers }) => {
+      const came = (headers.get('cookie') ?? '').split('; ').map(one => `Set-Cookie: ${one}`);
+      s.write(reply(200, 'OK', came, url.searchParams.get('say') ?? 'ok'));
+    },
   ],
   '/round': [
     'a redirect to itself, ?left=3 times',
@@ -322,6 +363,10 @@ function serve(socket, note) {
       const arrived = { first, head: head.toString('latin1'), size: 0 };
       note(arrived);
       if (url.pathname === '/no-read') return void socket.pause();
+      if (url.pathname === '/early') {
+        const code = url.searchParams.get('code') ?? '417';
+        socket.write(reply(code, '', [], `no ${code}`));
+      }
       const pause = Number(url.searchParams.get('read') ?? 0);
       if (pause) {
         socket.pause();

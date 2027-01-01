@@ -6,6 +6,7 @@
 //   requests-tests --get <address>  one GET with the system's own word on certificates and proxies,
 //                                   by hand: no automatic test leaves the computer
 #include "../../../src-shared/cpp/bineye/secrets/json_text.h"
+#include "../Cookies.h"
 #include "../Proxy.h"
 #include "../RequestService.h"
 #include "../SecretSearch.h"
@@ -84,6 +85,29 @@ static void addresses() {
     same("a relative Location", to.text, "https://one.example/d?e");
     readLocation(from, "//two.example", to);
     same("a Location without a scheme", to.text, "https://two.example/");
+    const std::pair<const char*, const char*> written[] = {
+        {"/a b?c d#e f", "https://one.example/a%20b?c%20d"},
+        {"/\xc3\xbc?\xe2\x82\xac=\"<>", "https://one.example/%C3%BC?%E2%82%AC=%22%3C%3E"},
+        {"d \xc3\xbc", "https://one.example/a/d%20%C3%BC"},
+        {"/a%20b%2F%C3%BC 1", "https://one.example/a%20b%2F%C3%BC%201"},
+        {"/100% x", "https://one.example/100%%20x"},
+        {"/\xfc", "https://one.example/%FC"},
+        {"?to=https://two.example/a b", "https://one.example/a/b?to=https://two.example/a%20b"},
+        {"https://two.example?a b", "https://two.example/?a%20b"},
+        {"//two.example/a b", "https://two.example/a%20b"},
+        {"HTTPS://two.example/a b", "https://two.example/a%20b"}};
+    for (const auto& [location, wanted] : written) {
+        const bool is = readLocation(from, location, to) == AddressFault::none;
+        same(std::string("the Location ") + location, is ? to.text : "none", wanted);
+    }
+    for (const char* location :
+         {"https://two example/", "https://tw\xc3\xb6.example/a", "//two .example/a", "/a\tb",
+          "/a\x01", "/a\x7f", "https://two.example /a", "https://u ser@two.example/a"})
+        check(std::string("no Location: ") + location,
+              readLocation(from, location, to) == AddressFault::address, to.text);
+    check("a typed address is none with them",
+          readAddress("https://one.example/a b", to) == AddressFault::address &&
+              readAddress("https://one.example/\xc3\xbc", to) == AddressFault::address);
     check("a Location that is none",
           readLocation(from, "https://u:p@two.example/", to) == AddressFault::address);
 }
@@ -223,6 +247,40 @@ static void searching() {
             for (char& c : coded) c = c == '+' ? '-' : c == '/' ? '_' : c;
             check("Base64 for addresses", in(coded));
         }
+    SecretSearch spaced;
+    spaced.add("PADDED", " \tblue-kettle-42 \r\n");
+    spaced.add("SHORT", " 1234567 ");
+    const auto inSpaced = [&](const std::string& text) {
+        std::vector<std::string> its;
+        spaced.in(text, its);
+        return its;
+    };
+    check("without the spaces at its ends",
+          inSpaced("x blue-kettle-42.") == std::vector<std::string>{"PADDED"} &&
+              inSpaced("626c75652d6b6574746c652d3432") == std::vector<std::string>{"PADDED"});
+    check("these don't make one longer", inSpaced(" 1234567 ").empty());
+    SecretSearch coded;
+    coded.add("CODED", "s%3Ablue%2Fkettle");
+    coded.add("TORN", "abc%zz%41defgh");
+    coded.add("LITTLE", "%31%32%33%34%35");
+    const auto inCoded = [&](const std::string& text) {
+        std::vector<std::string> its;
+        coded.in(text, its);
+        return its;
+    };
+    for (const char* text : {"{\"sid\":\"s:blue/kettle\"}", "s%3ablue%2fkettle",
+                             "\"s:blue\\/kettle\"", "czpibHVlL2tldHRsZQ=="})
+        check(std::string("one that was decoded: ") + text,
+              inCoded(text) == std::vector<std::string>{"CODED"});
+    check("not one whose escapes aren't whole, nor a short one",
+          inCoded("abc%zzAdefgh 12345").empty());
+    // Over the pieces that a long text is taken in
+    for (const size_t before : {(4u << 20) - 30u, (4u << 20) - 5u, (8u << 20) - 9u}) {
+        std::string text(before, '.');
+        text += "x s\\u003ablue\\/kettle y";
+        text.resize(9 << 20, '.');
+        check("at a piece's end", inCoded(text) == std::vector<std::string>{"CODED"});
+    }
     SecretSearch odd;
     odd.add("BYTES", std::string("\0\xff\xfe\x01\x02\x03\x04\x05\x06", 9));
     std::vector<std::string> found;
@@ -235,25 +293,44 @@ static void approvals(const fs::path& folder) {
     Approvals one(file), two(file);
     const Target api{"https", "api.example.com", 443}, other{"https", "api.example.com", 8443};
     Approval given{api, {{"KEY", "header x-key"}}, {"D:\\a \"b\".txt"}, {NetworkPlace::network}};
-    check("nothing is allowed without a file", one.of("doc").empty());
-    check("one is added", one.add("doc", given));
-    check("another window has it", two.of("doc", api) &&
-                                       two.of("doc", api)->has(given.secrets[0]) &&
-                                       two.of("doc", api)->hasFile(given.files[0]) &&
-                                       two.of("doc", api)->has(NetworkPlace::network));
+    check("nothing is allowed without a file", one.of("doc").servers.empty());
+    check("one is added", one.add("doc", {{given}}));
+    const auto at = [](const Approvals& its, const Target& target) {
+        return its.of("doc").at(target);
+    };
+    check("another window has it", at(two, api) && at(two, api)->has(given.secrets[0]) &&
+                                       at(two, api)->hasFile(given.files[0]) &&
+                                       at(two, api)->has(NetworkPlace::network));
     check("not for another port, document or place",
-          !two.of("doc", other) && two.of("another").empty() &&
-              !two.of("doc", api)->has(SecretUse{"KEY", "header x-other"}) &&
-              !two.of("doc", api)->has(NetworkPlace::computer));
-    two.add("doc", {api, {{"KEY", "header x-key"}, {"B", "header x-b"}}, {}, {}});
+          !at(two, other) && two.of("another").servers.empty() &&
+              !at(two, api)->has(SecretUse{"KEY", "header x-other"}) &&
+              !at(two, api)->has(NetworkPlace::computer));
+    two.add("doc", {{{api, {{"KEY", "header x-key"}, {"B", "header x-b"}}, {}, {}}}});
     check("more for the same host goes to the one there is",
-          one.of("doc").size() == 1 && one.of("doc")[0].secrets.size() == 2 &&
-              one.of("doc")[0].files.size() == 1);
+          one.of("doc").servers.size() == 1 && one.of("doc").servers[0].secrets.size() == 2 &&
+              one.of("doc").servers[0].files.size() == 1);
+    const auto written = fs::last_write_time(file);
+    std::this_thread::sleep_for(20ms);
+    check("what is there already isn't written again",
+          one.add("doc", {{given}}) && fs::last_write_time(file) == written);
+    check("servers from values", !one.of("doc").fromValues && one.add("doc", {{}, true}) &&
+                                     two.of("doc").fromValues && at(two, api));
     one.copy("doc", "its copy");
-    check("taken back in another window", two.forget("doc", api) && one.of("doc").empty());
-    check("not for its copy", one.of("its copy").size() == 1);
+    check("taken back in another window", two.forget("doc", api) && !at(one, api));
+    check("that alone",
+          one.of("doc").fromValues && two.forgetFromValues("doc") && !one.of("doc").fromValues);
+    check("not for its copy",
+          one.of("its copy").servers.size() == 1 && one.of("its copy").fromValues);
+    one.copy("nothing", "its copy");
+    check("a copy of one that may nothing may nothing",
+          two.of("its copy").servers.empty() && !two.of("its copy").fromValues);
+    const auto before = fs::last_write_time(file);
+    std::this_thread::sleep_for(20ms);
+    check("nothing over nothing isn't written",
+          one.copy("nothing", "its copy") && fs::last_write_time(file) == before);
     std::ofstream(file, std::ios::binary | std::ios::trunc) << R"({"version": 2, "documents": {}})";
-    check("a newer file is left as it is", !one.add("doc", given) && one.of("its copy").empty());
+    check("a newer file is left as it is",
+          !one.add("doc", {{given}}) && one.of("its copy").servers.empty());
 }
 
 // ---- with the server ----------------------------------------------------------------------------
@@ -382,6 +459,16 @@ static std::string get(const std::string& address, const std::string& headers = 
 static const std::string kWithToken =
     R"({"name":"Authorization","value":[{"text":"Bearer "},{"node":"token","port":""}]})";
 
+static std::string coded(const std::string& text) {
+    std::string out;
+    for (const unsigned char c : text) {
+        char two[4];
+        std::snprintf(two, sizeof two, "%%%02X", c);
+        out += two;
+    }
+    return out;
+}
+
 /// What the server got since the last time
 static std::string arrived() {
     std::this_thread::sleep_for(30ms);
@@ -426,7 +513,7 @@ static void once() {
     check(
         "it asks first",
         has(asked,
-            R"("asks":{"isNewHost":true,"secrets":[{"secret":"API_TOKEN","place":{"in":"header","name":"Authorization"}}]},"canAlways":true)"),
+            R"("asks":{"isNewHost":true,"secrets":[{"secret":"API_TOKEN","place":{"in":"header","name":"Authorization"}}]}})"),
         asked);
     same("nothing went out", counts(), "0/0");
     const std::string question = Session::questionIn(asked);
@@ -498,13 +585,11 @@ static void always() {
     const std::string body =
         get(address, kWithToken, R"(,"body":[{"node":"token","port":""}])", "POST");
     const std::string inBody = session.ask(body);
-    check(
-        "and in a body",
-        has(inBody,
-            R"("asks":{"secrets":[{"secret":"API_TOKEN","place":{"in":"body"}}]},"canAlways":false)"),
-        inBody);
-    check("each time", has(session.send(body, "always"), "\"reply\"") &&
-                           !Session::questionIn(session.ask(body)).empty());
+    check("and in a body",
+          has(inBody, R"("asks":{"secrets":[{"secret":"API_TOKEN","place":{"in":"body"}}]}})"),
+          inBody);
+    check("always there too",
+          has(session.send(body, "always"), "\"reply\"") && has(session.ask(body), "\"reply\""));
     const std::string file = session.ask(get(address), R"(,"files":["f1","dropped"])");
     check("a linked file is asked about by its name",
           has(file, R"("asks":{"files":["notes.txt"]})"), file);
@@ -517,22 +602,197 @@ static void always() {
     check(
         "the list",
         has(list,
-            R"("secrets":[{"secret":"API_TOKEN","place":{"in":"header","name":"authorization"}}],"files":["/home/me/notes.txt"],"near":[])"),
+            R"("secrets":[{"secret":"API_TOKEN","place":{"in":"header","name":"authorization"}},{"secret":"API_TOKEN","place":{"in":"body","for":{"method":"POST","path":"/ok"}}}],"files":["/home/me/notes.txt"],"near":[])"),
         list);
-    // Written into the file by somebody
-    Approval edited;
-    Address parsed;
-    readAddress(address, parsed);
-    edited.target = parsed.target;
-    edited.secrets = {{"API_TOKEN", "body"}};
-    Approvals(session.file).add("d|/a", edited);
-    check("a body whatever the file says", !Session::questionIn(session.ask(body)).empty());
     check("another document asks",
           has(session.service.answer(R"({"op":"approvals","doc":"d","docPath":"/b"})"), "[]"));
     session.service.answer(
         R"({"op":"forget","doc":"d","docPath":"/a","target":{"scheme":"https","host":"one.example","port":)" +
         ports["good"] + "}}");
     check("taken back, it asks again", has(session.ask(get(address)), "\"isNewHost\":true"));
+}
+
+/// What the user put in themselves never asks, what came with a file or from an agent asks once,
+/// and what a value gives for each new server
+static void whoseItIs() {
+    Session session;
+    session.files["f1"] = "/home/me/notes.txt";
+    session.values["path"] = session.values["host"] = session.values["far"] =
+        session.values["note"];
+    const std::string port = ":" + ports["good"];
+    session.values["host"].bytes = secretBytes("one.example" + port);
+    session.values["far"].bytes = secretBytes("two.example" + port);
+    session.values["near"] = session.values["host"];
+    session.values["near"].bytes = secretBytes("127.0.0.1" + port);
+    session.values["path"].bytes = secretBytes("7");
+    const auto piecesOf = [](const std::string& before, const char* node = nullptr,
+                             const std::string& after = {}) {
+        std::string out = "[";
+        if (!before.empty()) out += R"({"text":")" + before + "\"}";
+        if (node)
+            out += (before.empty() ? "" : ",") +
+                   (R"({"node":")" + std::string(node) + R"(","port":""})");
+        if (!after.empty()) out += R"(,{"text":")" + after + "\"}";
+        return out + "]";
+    };
+    const auto request = [](const std::string& pieces, const std::string& headers = {},
+                            const std::string& more = {}, const char* method = "GET") {
+        return R"({"version":1,"method":")" + std::string(method) + R"(","address":)" + pieces +
+               ",\"headers\":[" + headers + "]" + more + "}";
+    };
+    const auto own = [](const std::string& pieces, const std::string& secrets = {},
+                        const char* method = "GET", const char* files = "") {
+        return R"({"method":")" + std::string(method) + R"(","address":)" + pieces +
+               ",\"secrets\":[" + secrets + "],\"files\":[" + files + "]}";
+    };
+    const auto allow = [&](Session& in, const std::string& all, const char* more = "",
+                           const char* path = "/a") {
+        return in.service.answer(R"({"op":"allow","doc":"d","docPath":")" + std::string(path) +
+                                 R"(","own":[)" + all + "]" + more + "}");
+    };
+    const auto forget = [&](const std::string& target) {
+        return session.service.answer(R"({"op":"forget","doc":"d","docPath":"/a","target":)" +
+                                      target + "}");
+    };
+    const auto asks = [&](const std::string& its) {
+        const std::string got = session.ask(its);
+        const auto whole = json::members(got);
+        const auto asked = whole ? json::members(json::get(*whole, "ask")) : std::nullopt;
+        return asked                     ? std::string(json::get(*asked, "asks"))
+               : has(got, "\"status\":") ? "sent"
+                                         : codeOf(got);
+    };
+    const std::string
+        kHeader = R"({"secret":"API_TOKEN","place":{"in":"header","name":"AUTHORIZATION"}})",
+        kBody = R"({"secret":"API_TOKEN","place":{"in":"body"}})",
+        here = "https://one.example" + port,
+        target = R"({"scheme":"https","host":"one.example","port":)" + ports["good"] + "}";
+    const std::string
+        secret =
+            R"({"isNewHost":true,"secrets":[{"secret":"API_TOKEN","place":{"in":"header","name":"Authorization"}}]})",
+        isNew = R"({"isNewHost":true})";
+
+    // From a file, with a yes for this once
+    const std::string wanted = request(piecesOf(here + "/ok"), kWithToken);
+    same("in the file", asks(wanted), secret);
+    // The user's own
+    same("their word", allow(session, own(piecesOf(here + "/ok"), kHeader)), R"({"ok":true})");
+    same("typed here", asks(wanted), "sent");
+    same("with another path", asks(request(piecesOf(here + "/json"), kWithToken)), "sent");
+    same("an agent's other place for it",
+         asks(request(piecesOf(here + "/ok"),
+                      R"({"name":"X-Key","value":[{"node":"token","port":""}]})")),
+         R"({"secrets":[{"secret":"API_TOKEN","place":{"in":"header","name":"X-Key"}}]})");
+    same("an agent's other host",
+         asks(request(piecesOf("https://two.example" + port + "/ok"), kWithToken)), secret);
+    same(
+        "another document of theirs asks",
+        codeOf(
+            session.service.answer(
+                R"({"op":"send","id":"o","doc":"d","docPath":"/b","secrets":{"token":"API_TOKEN"},"files":[],"request":)" +
+                wanted + "}"))
+            .substr(0, 7),
+        R"({"ask":)");
+    {
+        // The file as it was a week later: everything is started again
+        Session later(session.file);
+        check("a week later", has(later.ask(wanted), "\"reply\""));
+    }
+    session.service.copyApprovals("d|/a", "d|/c");
+    check("under its new file too",
+          has(session.service.answer(R"({"op":"approvals","doc":"d","docPath":"/c"})"),
+              "one.example"));
+    forget(target);
+    same("taken back", asks(wanted), secret);
+
+    // This computer, the network, plain HTTP, a file
+    const std::string plain = request(piecesOf(at("a", "/ok")));
+    nowhere = NetworkPlace::network;
+    same("in the file, in the network", asks(plain), isNew);
+    allow(session, own(piecesOf(at("a", "/"))));
+    same("typed, in the network and not encrypted", asks(plain), "sent");
+    nowhere = NetworkPlace::computer;
+    same("on this computer", asks(plain), "sent");
+    allow(session, own(piecesOf("http://localhost:" + ports["a"]), kHeader));
+    same("a secret to it",
+         asks(request(piecesOf("http://localhost:" + ports["a"] + "/ok"), kWithToken)), "sent");
+    nowhere = NetworkPlace::internet;
+    same("a secret without encryption", asks(request(piecesOf(at("a", "/ok")), kWithToken)),
+         "secretOverHttp, not sent");
+    allow(session, own(piecesOf(at("a", "/")), {}, "GET", "\"f1\",\"dropped\""));
+    check("only that one is listed",
+          has(session.service.answer(R"({"op":"approvals","doc":"d","docPath":"/a"})"),
+              R"("files":["/home/me/notes.txt"])"));
+    check("a file they linked",
+          has(session.ask(plain, R"(,"files":["f1","dropped"])"), "\"reply\""));
+
+    // A secret in the body: by the method and the path, with a mark for a value
+    const std::string inBody = R"(,"body":[{"node":"token","port":""}])",
+                      items = here + "/set?set=";
+    allow(session, own(piecesOf(here + "/", "path", "/x"), kBody, "POST"));
+    const auto bodyTo = [&](const std::string& pieces, const char* method = "POST") {
+        return asks(request(pieces, {}, inBody, method));
+    };
+    const std::string again = R"({"secrets":[{"secret":"API_TOKEN","place":{"in":"body"}}]})";
+    same("in the body", bodyTo(piecesOf(here + "/", "path", "/x?a=1")), "sent");
+    session.values["path"].bytes = secretBytes("8");
+    same("with another value in the path", bodyTo(piecesOf(here + "/", "path", "/x")), "sent");
+    same("another path", bodyTo(piecesOf(here + "/", "path", "/y")), again);
+    same("the value written out", bodyTo(piecesOf(here + "/8/x")), again);
+    same("another method", bodyTo(piecesOf(here + "/", "path", "/x"), "PUT"), again);
+    check("the mark is listed",
+          has(session.service.answer(R"({"op":"approvals","doc":"d","docPath":"/a"})"),
+              R"("place":{"in":"body","for":{"method":"POST","path":"/{{}}/x"}})"));
+    forget(target);
+
+    // A value says which server
+    const std::string wired = request(piecesOf("https://", "host", "/ok")),
+                      far = request(piecesOf("https://", "far", "/ok")),
+                      whole = request(piecesOf("", "address"));
+    session.values["address"] = session.values["path"];
+    session.values["address"].bytes = secretBytes(here + "/ok");
+    same("a wire in the file", asks(wired), isNew);
+    session.send(wired, "always");
+    same("once for each", asks(wired) + asks(far), "sent" + isNew);
+    forget(target);
+    for (const auto& pieces :
+         {piecesOf("https://", "host", "/ok"), piecesOf("", "address"),
+          piecesOf("https://", "path", "one.example" + port + "/ok"),
+          piecesOf("https://one.exam", "path"), piecesOf("https://one.example:57", "path"),
+          piecesOf("https://one.exam"), piecesOf("")})
+        same("nothing of it is wrong", allow(session, own(pieces)), R"({"ok":true})");
+    same("their server isn't said by a value's place", asks(wired), isNew);
+    allow(session, "", ",\"fromValues\":true");
+    same("a wire they drew", asks(wired) + asks(far) + asks(whole), "sentsentsent");
+    same("a secret along", asks(request(piecesOf("https://", "host", "/ok"), kWithToken)), secret);
+    session.send(request(piecesOf("https://", "host", "/ok"), kWithToken), "always");
+    same("once", asks(request(piecesOf("https://", "host", "/ok"), kWithToken)), "sent");
+    same("for each new one", asks(request(piecesOf("https://", "far", "/ok"), kWithToken)), secret);
+    same("a file along", session.ask(far, R"(,"files":["f1"])").substr(0, 7), R"({"ask":)");
+    nowhere = NetworkPlace::computer;
+    same("to this computer", asks(request(piecesOf("https://", "near", "/ok"))),
+         R"({"isNewHost":true,"near":{"ip":"127.0.0.1","place":"computer"}})");
+    nowhere = NetworkPlace::network;
+    same("into the network", asks(far),
+         R"({"isNewHost":true,"near":{"ip":"127.0.0.1","place":"network"}})");
+    session.send(far, "always");
+    same("once", asks(far), "sent");
+    nowhere = NetworkPlace::internet;
+    same("one written in the file is none of these",
+         asks(request(piecesOf(at("good", "/ok", "app.one.example", "https")))), isNew);
+    check("listed", has(session.service.answer(R"({"op":"approvals","doc":"d","docPath":"/a"})"),
+                        "\"fromValues\":true"));
+    forget("\"fromValues\"");
+    session.values["host"].bytes = secretBytes("localhost" + port);
+    same("taken back", asks(wired), R"({"isNewHost":true})");
+
+    for (const char* bad :
+         {"{}", R"({"method":"GET","address":[],"secrets":[]})",
+          R"({"method":"GET","address":[{"text":"http://a/"}],"secrets":[],"files":["f9"]})"})
+        same(std::string("no word of theirs: ") + bad, allow(session, bad),
+             R"({"refused":"badRequest"})");
+    same("no document", session.service.answer(R"({"op":"allow","doc":"","docPath":"","own":[]})"),
+         R"({"refused":"notApproved"})");
 }
 
 static void refusals() {
@@ -763,7 +1023,8 @@ static void times() {
                    .count();
         ms.clear();
         double sum = 0;
-        const auto all = json::members(inReply(got, "times"));
+        const std::string text = inReply(got, "times"); // `all` looks into it
+        const auto all = json::members(text);
         check(what, all.has_value(), got);
         if (!all) return;
         for (const auto& [name, value] : *all)
@@ -916,7 +1177,7 @@ static void nearby() {
     nowhere = NetworkPlace::computer;
     const std::string asked = session.ask(here);
     check("this computer is asked about, a secret may go there without TLS",
-          has(asked, R"("near":{"ip":"127.0.0.1","place":"computer"}},"canAlways":true)"), asked);
+          has(asked, R"("near":{"ip":"127.0.0.1","place":"computer"}}})"), asked);
     check("and it's sent",
           has(session.send(here, "always"), "\"reply\"") && has(session.ask(here), "\"reply\""));
     arrived();
@@ -929,8 +1190,7 @@ static void nearby() {
     nowhere = NetworkPlace::network;
     const std::string moved = session.ask(name);
     check("that now leads into the network is asked about",
-          has(moved, R"("asks":{"near":{"ip":"127.0.0.1","place":"network"}},"canAlways":true)"),
-          moved);
+          has(moved, R"("asks":{"near":{"ip":"127.0.0.1","place":"network"}}})"), moved);
     same("and not connected to", counts(), "0/0");
     check("then it's sent",
           has(session.ask(name, Session::answerTo(Session::questionIn(moved), "always")),
@@ -985,6 +1245,10 @@ static void redirects() {
         check(std::string(code) + " keeps it",
               has(session.body("x"), "POST /echo") && has(session.body("x"), "\r\n\r\nhi"));
     }
+    sent(get(at("a", "/to?at=" + coded("/\xc3\xbc 1?a b=\xe2\x82\xac%20\"")), {}, on));
+    const std::string came = arrived();
+    check("an address with what it should have encoded",
+          has(came, "GET /%C3%BC%201?a%20b=%E2%82%AC%20%22 HTTP/1.1"), came);
     check("an address that is none",
           has(sent(get(at("a", "/to?at=ftp://x/"), {}, on)), "\"stoppedAt\":\"badAddress\""));
     arrived();
@@ -995,33 +1259,430 @@ static void redirects() {
     const std::string
         away = at("good", "/echo", "127.0.0.1", "https"),
         typed =
-            R"(,{"name":"X-Plain","value":[{"text":"p"}]},{"name":"Cookie","value":[{"text":"c=1"}]},{"name":"X-Key","value":[{"node":"signed","port":""}]})";
+            R"(,{"name":"ACCEPT","value":[{"text":"a/b"}]},{"name":"Range","value":[{"text":"bytes=0-"}]},{"name":"X-Plain","value":[{"text":"p"}]},{"name":"Cookie","value":[{"text":"c=1"}]},{"name":"X-Key","value":[{"node":"signed","port":""}]})";
     const std::string request = get(tls + away, kWithToken + typed, on);
-    const std::string stopped = sent(request);
-    check("another host needs a yes of its own",
-          has(stopped, "\"stoppedAt\":\"notAllowed\"") && has(stopped, "\"status\":302") &&
-              !has(stopped, "\"redirects\""),
-          stopped);
-    same("and gets nothing", counts(), "2/2");
     session.send(get(away, R"({"name":"X-Key","value":[{"node":"token","port":""}]})"), "always");
-    check("with one it's followed", has(sent(request), "\"status\":200"));
-    const std::string echo = session.body("x");
-    check("with the secret that may go there",
-          has(echo, "X-Key: signature-of-it") && has(echo, "X-Plain: p") &&
-              has(echo, "Host: 127.0.0.1:"),
-          echo);
-    check("and without what signs in elsewhere",
-          !has(echo, "Authorization") && !has(echo, "Cookie"), echo);
-    sent(get(
-        tls + away,
-        R"({"name":"Authorization","value":[{"text":"Basic eDp5"}]},{"name":"X-Plain","value":[{"text":"p"}]})",
-        on));
-    check("nor one that is no secret of ours",
-          has(session.body("x"), "X-Plain: p") && !has(session.body("x"), "Authorization"));
-    const std::string body = sent(
-        get(tls + away + "&code=307", {}, on + R"(,"body":[{"node":"token","port":""}])", "POST"));
-    check("a secret in a body isn't taken along", has(body, "\"stoppedAt\":\"notAllowed\""), body);
-    session.send(get(at("good", "/ok", "two.example", "https")), "always");
+    check("another server is followed", has(sent(request), "\"status\":200"));
+    same("and gets nothing that is anybody's, allowed there or not", session.body("x"),
+         "GET /echo HTTP/1.1\r\nHost: 127.0.0.1:" + ports["good"] +
+             "\r\nUser-Agent: BinEye/test\r\nACCEPT: a/b\r\nRange: bytes=0-\r\n\r\n");
+    arrived();
+    for (const char* body : {R"(,"body":[{"node":"token","port":""}])", R"(,"body":[])"}) {
+        const std::string stopped = sent(get(tls + away + "&code=307", {}, on + body, "POST"));
+        check("with a body it's the reply",
+              has(stopped, "\"stoppedAt\":\"notAllowed\"") && has(stopped, "\"status\":307") &&
+                  !has(stopped, "\"redirects\""),
+              stopped);
+    }
+    same("and the other one hears nothing", counts(), "2/2");
+    sent(get(tls + away, {}, on + R"(,"body":[{"text":"hi"}])", "POST"));
+    check("without one it goes on", has(session.body("x"), "GET /echo"));
+    const std::string told =
+        sent(get(at("good", "/to?with=1&at=" + away, "one.example", "https"), kWithToken, on));
+    check("a secret in its address", has(told, "\"stoppedAt\":\"notAllowed\""), told);
+    const auto typedHere = [&](const char* host) {
+        return session.service.answer(
+            R"({"op":"allow","doc":"d","docPath":"/a","own":[{"method":"GET","address":[{"text":")" +
+            at("good", "/", host, "https") + R"("}],"secrets":[],"files":[]}]})");
+    };
+    typedHere("one.example"); // may be in the network, which says nothing of another
+    const std::string inside =
+        sent(get(tls + at("good", "/ok", "inside.example", "https"), kWithToken, on));
+    check("a name that leads into the network",
+          has(inside, "\"stoppedAt\":\"notAllowed\"") && has(inside, "\"status\":302"), inside);
+    check("what was sent is the first one's",
+          has(inReply(inside, "request"), "one.example") &&
+              has(inReply(inside, "request"), "API_TOKEN"),
+          inside);
+    typedHere("inside.example");
+    // Nobody is there, which not every system says at once
+    const std::string tried =
+        codeOf(sent(get(tls + at("good", "/ok", "inside.example", "https"), {},
+                        R"(,"options":{"isFollowing":true,"timeoutMs":1000})")));
+    check("one that's allowed there is tried",
+          tried == "noConnection, sent" || tried == "timeout, sent", tried);
+    const std::string file =
+        session.send(get(tls + away, {}, on), "once", "x", R"(,"files":["f1"])");
+    check("a linked file doesn't hold it up", has(file, "\"status\":200"), file);
+}
+
+/// What a redirect makes of a request, where no server of a test can listen
+static void sameServer() {
+    Going from;
+    from.method = "POST";
+    from.hasBody = true;
+    for (const char* name : {"Host", "Authorization", "X-A", "Cookie"})
+        from.headers.push_back({name, madeOf("v"), {"KEY"}});
+    from.headers.push_back({"Accept", madeOf("v"), {"KEY"}});
+    from.headers.push_back({"Range", madeOf("v"), {}});
+    const auto to = [&](const char* address, const char* location, int status = 307) {
+        readAddress(address, from.address);
+        HopReply reply;
+        reply.status = status;
+        reply.headers = {{"Location", location}};
+        const Redirected out =
+            redirectOf(from, reply, {}, [](const Target&) { return std::nullopt; });
+        std::string got = out.stop ? std::string(out.stop) + ":" : out.to.method + ":";
+        if (!out.stop)
+            for (const auto& header : out.to.headers) got += " " + header.name;
+        return got + (out.to.hasBody && !out.stop ? " body" : "");
+    };
+    const std::string all = "POST: Host Authorization X-A Cookie Accept Range body";
+    same("http to https of one host", to("http://a.example/", "https://a.example/b"), all);
+    same("the usual ports written", to("http://a.example:80/", "https://a.example:443/"), all);
+    same("a path", to("https://a.example/", "/b"), all);
+    same("its body not for a 303", to("http://a.example/", "https://a.example/b", 303),
+         "GET: Host Authorization X-A Cookie Accept Range");
+    for (const auto& [address, location] :
+         {std::pair{"http://a.example/", "https://a.example:8443/"},
+          {"http://a.example:8080/", "https://a.example/"},
+          {"http://a.example/", "https://b.a.example/"},
+          {"https://a.example/", "https://a.example:444/"},
+          {"http://a.example/", "http://a.example:8080/"}}) {
+        same(std::string("another server: ") + location, to(address, location), "notAllowed:");
+        same("without a body it's followed", to(address, location, 302), "GET: Host Range");
+    }
+    same("https to http", to("https://a.example/", "http://a.example/"), "plain:");
+}
+
+static void cookieRules() {
+    const auto read = [](const char* text, const char* host = "www.a.example") {
+        const auto one = readCookie(text, host);
+        if (!one) return std::string("none");
+        return one->name + "=" + one->value + " " + one->host + (one->isDomain ? " all" : "") +
+               (one->isSecure ? " secure" : "") + (one->isOver ? " over" : "");
+    };
+    const std::pair<const char*, const char*> known[] = {
+        {"sid=a=b==", "sid=a=b== www.a.example"},
+        {" sid = \"a b\" ; HttpOnly", "sid=\"a b\" www.a.example"},
+        {"sid=; secure", "sid= www.a.example secure"},
+        {"sid", "none"},
+        {"=a", "none"},
+        {"s\x01id=a", "none"},
+        {"s=1; Domain=a.example", "s=1 a.example all"},
+        {"s=1; domain=.A.Example; Path=/x", "s=1 a.example all"},
+        {"s=1; Domain=www.a.example", "s=1 www.a.example all"},
+        {"s=1; Domain=", "s=1 www.a.example"},
+        {"s=1; Domain=b.a.example", "none"},
+        {"s=1; Domain=ww.a.example", "none"},
+        {"s=1; Domain=w.a.example", "none"},
+        {"s=1; Domain=example", "none"},
+        {"s=1; Domain=b.example", "none"},
+        {"s=1; Max-Age=0", "s=1 www.a.example over"},
+        {"s=1; Max-Age=-5", "s=1 www.a.example over"},
+        {"s=1; Max-Age=60; Expires=Thu, 01 Jan 1970 00:00:00 GMT", "s=1 www.a.example"},
+        {"s=1; Max-Age=x; Expires=Thu, 01 Jan 1970 00:00:00 GMT", "s=1 www.a.example over"},
+        {"s=1; Expires=Fri, 31 Dec 9999 23:59:59 GMT", "s=1 www.a.example"},
+        {"s=1; Expires=soon", "s=1 www.a.example"}};
+    for (const auto& [text, wanted] : known)
+        same(std::string("the cookie ") + text, read(text), wanted);
+    same("a Domain below the host", read("s=1; Domain=b.a.example", "a.example"), "none");
+    same("a host without a dot", read("s=1; Domain=localhost", "localhost"), "s=1 localhost");
+    same("an address in numbers", read("s=1; Domain=0.0.1", "127.0.0.1"), "none");
+    same("its own", read("s=1; Domain=127.0.0.1", "127.0.0.1"), "s=1 127.0.0.1");
+
+    // One that goes by a redirect from http to https, and what it takes the place of
+    Cookies cookies;
+    HopReply reply;
+    reply.headers = {{"Set-Cookie", "s=new"},
+                     {"set-cookie", "safe=1; Secure"},
+                     {"Set-Cookie", "old=; Max-Age=0"},
+                     {"Set-Cookie", "s=newer; Path=/b"}};
+    cookies.take(reply, "a.example");
+    const auto at = [&](const char* address) {
+        Going going;
+        readAddress(address, going.address);
+        going.headers.push_back({"Cookie", madeOf("s=typed; old=2;x = 3"), {}});
+        going.headers.push_back({"X-A", madeOf("1"), {}});
+        going.headers.push_back({"cookie", madeOf("y=4"), {}});
+        std::string out;
+        for (const auto& header : cookies.with(going).headers)
+            out +=
+                header.name + ": " + std::string(bineye::secrets::view(header.value.bytes)) + "|";
+        return out;
+    };
+    same("to https", at("https://a.example/"), "Cookie: x = 3; y=4; safe=1; s=newer|X-A: 1|");
+    same("Secure not to http", at("http://a.example/"), "Cookie: x = 3; y=4; s=newer|X-A: 1|");
+    same("none for another host", at("https://b.a.example/"),
+         "Cookie: s=typed; old=2;x = 3|X-A: 1|cookie: y=4|");
+}
+
+/// As the server's /login has it
+static const std::string kSession = "s%3Aab12cd34ef56gh78.ij90";
+
+static void cookiesOfTheWay() {
+    Session session;
+    const std::string on = R"(,"options":{"isFollowing":true})";
+    const auto cookieAt = [&](const std::string& echo) {
+        const size_t from = echo.find("\r\nCookie: ");
+        return from == echo.npos ? ""
+                                 : echo.substr(from + 10, echo.find("\r\n", from + 2) - from - 10);
+    };
+    const auto going = [&](const std::string& host, const std::vector<std::string>& sets,
+                           const std::string& headers = {}, std::string path = {}) {
+        if (path.empty())
+            path = "/to?at=" + (host.empty() ? "" : at("good", "", host, "https")) + "/echo";
+        for (const auto& one : sets) path += "&set=" + coded(one);
+        return session.send(get(at("good", path, "one.example", "https"), headers, on), "once",
+                            "x");
+    };
+    const auto lands = [&](const std::string& host, const std::vector<std::string>& sets,
+                           const std::string& headers = {}) {
+        const std::string got = going(host, sets, headers);
+        return has(got, "\"reply\"") ? cookieAt(session.body("x")) : got;
+    };
+
+    // Not followed: the reply has it
+    const std::string sid = "sid=" + kSession + "; HttpOnly; Path=/";
+    const std::string here = at("good", "/to?at=/echo&set=" + coded(sid), "one.example", "https");
+    const std::string one = inReply(session.send(get(here)), "cookies");
+    std::string wanted = "[{\"value\":\"" + sid + "\",\"address\":\"" + here + "\"}]";
+    same("a login that isn't followed", one, wanted);
+    // Followed: one of the way, with the address that set it
+    const std::string way = session.send(get(here, {}, on), "once", "x");
+    same("one of the way is told", inReply(way, "cookies"), wanted);
+    same("and went along", cookieAt(session.body("x")), "sid=" + kSession);
+    check("without its value in what was sent",
+          has(way, R"({"name":"Cookie","value":[{"cookies":true}]})") && count(way, kSession) == 1,
+          way);
+
+    same("it came back, so it's covered", inReply(going("", {}, {}, "/login?at=/echo"), "covered"),
+         "[]");
+    same("and no file", session.service.answer(R"({"op":"file","id":"x"})"),
+         R"({"refused":"isCovered"})");
+    const std::string typed = R"({"name":"Cookie","value":[{"text":"sid=old; lang=en"}]})";
+    check("a short one isn't", inReply(going("", {"a=1"}), "covered").empty());
+    same("decoded, one of the way", inReply(going("", {}, {}, "/login?at=/decoded"), "covered"),
+         "[]");
+    same("a new value is in the old one's place", lands("", {"sid=new"}, typed),
+         "lang=en; sid=new");
+    same("one that's over is gone", lands("", {"sid=; Max-Age=0"}, typed), "lang=en");
+    same("the last of a name", lands("", {"a=1; Path=/x", "a=2; Path=/y"}), "a=2");
+    same("quotes, no value, an =", lands("", {"q=\"a b\"", "none=", "e=a=b=="}),
+         "q=\"a b\"; none=; e=a=b==");
+    std::vector<std::string> many;
+    std::string all;
+    for (int k = 1; k <= 50; ++k) {
+        many.push_back("c" + std::to_string(k) + "=" + std::to_string(k * k) + "; Secure");
+        all += (k > 1 ? "; " : "") + many.back().substr(0, many.back().find(';'));
+    }
+    same("50 cookies", lands("", many), all);
+    check("all told", count(inReply(going("", many), "cookies"), "\"value\"") == 50);
+
+    same("a subdomain gets what is for all",
+         lands("app.one.example", {"a=1; Domain=one.example", "b=2"}, typed), "a=1");
+    same("another host gets none", lands("two.example", {"a=1", "b=2; Domain=one.example"}, typed),
+         "");
+    same("nor by a Domain that isn't its own",
+         lands("two.example", {"a=1; Domain=two.example", "b=2; Domain=example"}), "");
+    const std::string plain =
+        at("a", "/to?at=/echo&set=" + coded("a=1; Secure") + "&set=" + coded("b=2"));
+    session.send(get(plain, {}, on), "once", "x");
+    same("Secure not over HTTP", cookieAt(session.body("x")), "b=2");
+
+    const std::string step =
+        "/to?at=" + coded(at("good", "/echo?" + kSession, "two.example", "https"));
+    const std::string told = going("", {"sid=" + kSession}, {}, "/to?at=" + coded(step));
+    check("nor in an address to another server", has(told, "\"stoppedAt\":\"notAllowed\""), told);
+
+    // By two servers and back
+    const std::string back =
+        at("good",
+           "/to?at=" + coded(at("good", "/echo", "one.example", "https")) + "&set=" + coded("t=2"),
+           "two.example", "https");
+    session.send(
+        get(at("good", "/to?at=" + coded(back) + "&set=" + coded("o=1"), "one.example", "https"),
+            typed, on),
+        "once", "x");
+    same("back at the first one only its own", cookieAt(session.body("x")), "o=1");
+}
+
+/// The cookies of another reply by a wire
+static void wiredCookies() {
+    Session session;
+    session.values["login"] = {
+        Value::Is::there, secretBytes("sid=" + kSession + "; theme=dark"), {"login"}};
+    session.values["kept"] = session.values["login"];
+    session.values["kept"].madeWith = {"kept"};
+    const auto with = [](const char* node) {
+        return R"({"name":"Cookie","value":[{"node":")" + std::string(node) + R"(","port":""}]})";
+    };
+    const auto call = [&](const std::string& request, const std::string& more = {}) {
+        return session.service.answer(
+            R"({"op":"send","id":"x","doc":"d","docPath":"/a","files":[],"cookies":["login"],"secrets":{"login":"Cookies of Login","kept":"SESSION","token":"API_TOKEN"},"request":)" +
+            request + more + "}");
+    };
+    const auto send = [&](const std::string& request) {
+        std::string got = call(request);
+        for (std::string asked; !(asked = Session::questionIn(got)).empty();)
+            got = call(request, Session::answerTo(asked));
+        return got;
+    };
+    const auto here = [&](const std::string& path) {
+        return at("good", path, "one.example", "https");
+    };
+    const std::string asked = call(get(here("/echo"), with("login")));
+    check("asked about by its name",
+          has(asked, R"([{"secret":"Cookies of Login","place":{"in":"header","name":"Cookie"}}])"),
+          asked);
+    const auto isCovered = [&](const std::string& path) {
+        const std::string got = send(get(here(path), with("login")));
+        check("it's sent", has(got, "\"status\":200"), got);
+        return has(got, R"("covered":["Cookies of Login"])");
+    };
+    check("the session in the text", isCovered("/again?say=" + kSession) && isCovered("/echo"));
+    check("decoded", isCovered("/decoded"));
+    check("the same again with each reply covers nothing",
+          !isCovered("/again") && !isCovered("/again-late"));
+    check("nor does a short one",
+          !isCovered("/again?say=theme:dark") && !isCovered("/again?say=" + coded("theme=dark")));
+    session.values["login"].bytes = secretBytes("theme=dark; lang=en-gb");
+    check("nor several short ones", !isCovered("/echo"));
+    session.values["login"].bytes = session.values["kept"].bytes;
+    // As a Secret it's sought as one
+    const std::string kept = send(get(here("/again?say=" + coded("theme=dark")), with("kept")));
+    check("a Secret's whole text isn't that short", !has(kept, "\"covered\":[\"SESSION\"]"), kept);
+
+    // To the same server only
+    const auto follow = [&](const std::string& address) {
+        return send(
+            get(here("/to?at=" + address), with("login"), R"(,"options":{"isFollowing":true})"));
+    };
+    follow("/echo");
+    check("goes along to the same server", has(session.body("x"), "sid=" + kSession));
+    follow(at("good", "/echo", "app.one.example", "https"));
+    check("not to another",
+          has(session.body("x"), "GET /echo") && !has(session.body("x"), "Cookie"));
+    const std::string renewed =
+        send(get(here("/to?at=/echo&set=" + coded("theme=light-and-longer-now")), with("login"),
+                 R"(,"options":{"isFollowing":true})"));
+    check(
+        "what of it goes along is told by its name",
+        has(renewed,
+            R"({"name":"Cookie","value":[{"secrets":["Cookies of Login"]},{"text":"; "},{"cookies":true}]})"),
+        renewed);
+
+    // Without encryption, to another computer
+    nowhere = NetworkPlace::internet;
+    const std::string open = at("a", "/again"), set = "/set?set=" + coded("sid=" + kSession);
+    const auto code = [&](const std::string& address, const char* node) {
+        return codeOf(send(get(address, with(node))));
+    };
+    same("nobody saw it come so", code(open, "login"), "secretOverHttp, not sent");
+    session.send(get(at("a", set)));
+    same("nor all of it", code(open, "login"), "secretOverHttp, not sent");
+    session.send(get(at("a", "/set?set=" + coded("theme=dark; Secure"))));
+    same("one with Secure stays", code(open, "login"), "secretOverHttp, not sent");
+    session.send(get(at("good", "/set?set=" + coded("theme=dark"), "one.example", "https")));
+    same("one that came over HTTPS too", code(open, "login"), "secretOverHttp, not sent");
+    session.send(get(at("a", "/set?set=" + coded("theme=dark"))));
+    check("what came so goes back so", has(send(get(open, with("login"))), "\"status\":200"));
+    same("not to another host", code(at("a", "/ok", "two.example"), "login"),
+         "secretOverHttp, not sent");
+    same("not as a Secret", code(open, "kept"), "secretOverHttp, not sent");
+    same("nor in another header",
+         codeOf(send(get(open, R"({"name":"X-Sid","value":[{"node":"login","port":""}]})"))),
+         "secretOverHttp, not sent");
+    same("nor with another secret beside it",
+         codeOf(send(get(open, with("login") + "," + kWithToken))), "secretOverHttp, not sent");
+    nowhere = NetworkPlace::network;
+    check("into the network too", has(send(get(open, with("login"))), "\"status\":200"));
+    nowhere = NetworkPlace::internet;
+    session.service.startPage();
+    same("a page that starts knows none", code(open, "login"), "secretOverHttp, not sent");
+}
+
+/// libcurl's own ways to send again
+static void onlyOnce() {
+    Session session;
+    arrived();
+    const std::string expects = R"({"name":"Expect","value":[{"text":"100-continue"}]})";
+    for (const std::string& body : {std::string("hi"), std::string(3 << 20, 'a')}) {
+        const std::string more = R"(,"body":[{"text":")" + body + "\"}]";
+        const std::string got =
+            session.send(get(at("a", "/early?code=417"), expects, more, "POST"), "once", "x");
+        check("a 417 is a reply", has(got, "\"status\":417"), got);
+        same("that alone", session.body("x"), "no 417");
+        same("sent once", counts(), "1/1");
+        session.send(get(at("a", "/echo"), expects, more, "POST"), "once", "x");
+        const std::string echo = session.body("x");
+        check("the header goes out as it's written",
+              count(echo, "Expect: 100-continue\r\n") == 1 &&
+                  has(echo, "\r\n\r\n" + body.substr(0, 100)),
+              echo);
+        same("once too", counts(), "1/1");
+    }
+    for (const char* code : {"401", "408", "425", "503"}) {
+        session.send(get(at("a", std::string("/status?code=") + code + "&after=1"), {}, {}, "PUT"));
+        same(std::string("once for a ") + code, counts(), "1/1");
+    }
+}
+
+/// A cancel that comes when all of the reply is there, in the search of it
+static void cancelledLate() {
+    Session session;
+    std::string headers;
+    for (int k = 0; k < 24; ++k) {
+        const std::string name = "key" + std::to_string(k);
+        session.values[name] = {Value::Is::there, secretBytes("another-secret-" + name), {"token"}};
+        headers += (k ? "," : "") + (R"({"name":"X-)" + name + R"(","value":[{"node":")") + name +
+                   R"(","port":""}]})";
+    }
+    const std::string request = get(at("good", "/large?size=67108864", "one.example", "https"),
+                                    headers, R"(,"options":{"replyLimit":67108864})");
+    session.send(get(at("good", "/ok", "one.example", "https"), headers), "always");
+    using Time = std::chrono::steady_clock::time_point;
+    const auto now = [] { return std::chrono::steady_clock::now(); };
+    const auto msFrom = [&](Time from) {
+        return std::chrono::duration<double, std::milli>(now() - from).count();
+    };
+    Time whole{}, pressed{};
+    std::thread press;
+    bool isPressing = false;
+    session.onProgress = [&](const std::string& line) {
+        if (!has(line, "\"done\":67108864")) return;
+        whole = now();
+        if (!isPressing || press.joinable()) return;
+        press = std::thread([&] {
+            std::this_thread::sleep_for(80ms);
+            pressed = now();
+            session.service.answer(R"({"op":"cancel","id":"c"})");
+            session.service.answer(R"({"op":"drop","id":"c"})");
+        });
+    };
+    check("a large one", has(session.ask(request, {}, "c"), "\"size\":67108864"));
+    const double searching = msFrom(whole);
+    isPressing = true;
+    const std::string got = session.ask(request, {}, "c");
+    const double took = msFrom(pressed);
+    if (press.joinable()) press.join();
+    same("cancelled in the search", codeOf(got), "cancelled, sent");
+    check("which stops", took < 0.5 * searching && took < 400,
+          std::to_string(took) + " ms, all of it " + std::to_string(searching));
+    same("nothing of it is kept", session.body("c"), "");
+}
+
+static void whichServer() {
+    Session session;
+    const auto sent = [&](const std::string& to, const std::string& more = {}) {
+        return session.send(get(at("a", "/to?at=" + coded(to)), {},
+                                R"(,"options":{"isFollowing":true)" + more + "}"));
+    };
+    const std::string nobody = "http://two.example:" + ports["nobody"];
+    const std::string got = sent(nobody + "/path?token=1");
+    check("the server of a redirect that failed",
+          has(got, R"("code":"noConnection","wasSent":true)") &&
+              has(got, "\"server\":\"" + nobody + "\"") && !has(got, "token"),
+          got);
+    const std::string broken = sent(at("good", "/close", "app.one.example", "https"));
+    check("one that hangs up",
+          has(broken, "\"brokenOff\"") &&
+              has(broken, "\"server\":\"https://app.one.example:" + ports["good"] + "\""),
+          broken);
+    const std::string late = sent("/stall", R"(,"timeoutMs":1000)");
+    check("the same one again", has(late, "\"server\":\"http://one.example:" + ports["a"] + "\""),
+          late);
+    check("none without a redirect", !has(session.send(get(nobody + "/")), "\"server\""));
 }
 
 static void comingBack() {
@@ -1034,6 +1695,13 @@ static void comingBack() {
     for (const char* as : {"", "?as=base64", "?as=hex", "?as=percent", "?as=json"})
         check(std::string("comes back ") + as, covered(std::string("/say") + as));
     check("doesn't come back", !covered("/ok"));
+    session.values["token"].bytes = secretBytes(kToken + " \t");
+    check("without the spaces it had at its end", covered("/say"));
+    same("and it's no file", session.service.answer(R"({"op":"file","id":"x"})"),
+         R"({"refused":"isCovered"})");
+    session.values["token"].bytes = secretBytes("blue%2Fkettle%3A42");
+    check("decoded", covered("/decoded"));
+    session.values["token"].bytes = secretBytes(kToken);
     // In the address of a redirect, which is part of the reply
     const std::string to = session.send(
         get(at("good", "/to?at=/ok?" + kToken, "one.example", "https"), kWithToken), "once", "x");
@@ -1106,11 +1774,9 @@ static void throughProxy() {
         return ip == *bytesOf("10.1.2.3") ? NetworkPlace::network : NetworkPlace::internet;
     };
     const std::string inside = at("good", "/ok", "10.1.2.3", "https");
-    Approval approval;
     Address parsed;
     readAddress(inside, parsed);
-    approval.target = parsed.target;
-    Approvals(session.file).add("d|/a", approval);
+    Approvals(session.file).add("d|/a", {{{parsed.target, {}, {}, {}}}});
     const std::string asked = session.ask(get(inside));
     check("an address in the network",
           has(asked, R"("asks":{"near":{"ip":"10.1.2.3","place":"network"}})"), asked);
@@ -1135,11 +1801,16 @@ static int withServer() {
     auto& world = testWorld();
     world.trust = (folder / "trust.pem").string();
     for (const auto& [name, port] : ports)
-        for (const char* host : {"one.example", "two.example", "localhost"})
+        for (const char* host : {"one.example", "app.one.example", "two.example", "localhost"})
             world.names.push_back(std::string(host) + ":" + port + ":127.0.0.1");
-    world.placeOf = [](const IpBytes&) { return nowhere.load(); };
+    // Never connected to
+    world.names.push_back("inside.example:" + ports["good"] + ":127.0.0.2");
+    world.placeOf = [](const IpBytes& ip) {
+        return ip == *bytesOf("127.0.0.2") ? NetworkPlace::network : nowhere.load();
+    };
     once();
     always();
+    whoseItIs();
     refusals();
     bodies();
     replies();
@@ -1148,6 +1819,11 @@ static int withServer() {
     failing();
     cancelling();
     redirects();
+    cookiesOfTheWay();
+    wiredCookies();
+    onlyOnce();
+    cancelledLate();
+    whichServer();
     comingBack();
     certificates();
     throughProxy();
@@ -1183,6 +1859,8 @@ int main(int argc, char** argv) {
     places();
     proxies();
     searching();
+    sameServer();
+    cookieRules();
     if (what == "--world") {
         folder = argv[2];
         approvals(folder);

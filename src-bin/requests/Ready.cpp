@@ -1,8 +1,10 @@
 #include "Ready.h"
 
+#include "Cookies.h"
 #include "Transfer.h"
 
 #include <algorithm>
+#include <cstring>
 #include <set>
 
 namespace bineye::requests {
@@ -57,11 +59,15 @@ void trim(Made& made) {
 } // namespace
 
 std::optional<Problem> readReady(const std::vector<json::Member>& call, const ReadValue& value,
-                                 const PathOf& pathOf, Ready& out, SecretSearch& search) {
+                                 const PathOf& pathOf, const CameOpen& cameOpen, Ready& out,
+                                 SecretSearch& search) {
     const auto request = json::members(json::get(call, "request"));
     const auto names = json::members(json::get(call, "secrets"));
     const auto files = json::items(json::get(call, "files"));
-    if (!request || !names || !files || json::number(json::get(*request, "version")) != 1)
+    const auto cookies = json::get(call, "cookies");
+    const auto cookieNodes = json::items(cookies.empty() ? "[]" : cookies);
+    if (!request || !names || !files || !cookieNodes ||
+        json::number(json::get(*request, "version")) != 1)
         return Problem{"badRequest"};
 
     if (const auto text = json::get(*request, "options"); !text.empty()) {
@@ -80,7 +86,25 @@ std::optional<Problem> readReady(const std::vector<json::Member>& call, const Re
         out.replyLimit = most;
     }
 
-    std::set<std::string> sought;
+    std::set<std::string> ofCookies, sought, ofSecrets;
+    for (const auto text : *cookieNodes)
+        if (const auto node = json::text(text)) ofCookies.emplace(view(*node));
+    for (const auto& one : *names)
+        if (!ofCookies.count(one.name)) ofSecrets.insert(json::getText(*names, one.name));
+    const auto areCookies = [&](const std::vector<std::string>& nodes) {
+        return std::all_of(nodes.begin(), nodes.end(),
+                           [&](const std::string& node) { return ofCookies.count(node) > 0; });
+    };
+    // Each of them by itself: the whole text would be found wherever one that is no secret is
+    const auto seekCookies = [&](const std::string& name, std::string_view text) {
+        for (const CookiePart& part : cookieParts(text)) {
+            std::string_view its = part.text.substr(part.text.find('=') + 1);
+            while (!its.empty() && std::strchr(" \t\"", its.front())) its.remove_prefix(1);
+            while (!its.empty() && its.back() == '"') its.remove_suffix(1);
+            search.add(name, its, kShortestCookie);
+        }
+    };
+    std::vector<SecretBytes> cookieTexts;
     // What is made of some pieces, and the names of the secrets in it
     const auto makeOf = [&](std::string_view text, uint64_t most, const std::string& place,
                             Made& made,
@@ -105,6 +129,8 @@ std::optional<Problem> readReady(const std::vector<json::Member>& call, const Re
             return Problem{"cancelled"};
         }
         for (Stretch& one : made.stretches) {
+            const auto bytes = view(made.bytes).substr(one.from, one.size);
+            const bool isOfCookies = areCookies(one.madeWith);
             for (std::string& node : one.madeWith) {
                 const std::string name = json::getText(*names, node);
                 if (name.empty()) return Problem{"badRequest"};
@@ -113,12 +139,21 @@ std::optional<Problem> readReady(const std::vector<json::Member>& call, const Re
                 if (sought.insert(node).second) {
                     const Value own = value(node, {}, kMostHeaders);
                     if (own.is == Value::Is::cancelled) return Problem{"cancelled"};
-                    if (own.is == Value::Is::there) search.add(name, view(own.bytes));
+                    if (own.is == Value::Is::there && ofCookies.count(node)) {
+                        seekCookies(name, view(own.bytes));
+                        cookieTexts.push_back(own.bytes);
+                    } else if (own.is == Value::Is::there) {
+                        search.add(name, view(own.bytes));
+                    }
                 }
                 node = name;
             }
+            const bool isCookies =
+                std::any_of(cookieTexts.begin(), cookieTexts.end(),
+                            [&](const SecretBytes& text) { return view(text) == bytes; });
             for (const auto& name : one.madeWith)
-                search.add(name, view(made.bytes).substr(one.from, one.size));
+                if (!isCookies)
+                    search.add(name, bytes, isOfCookies ? kShortestCookie : kShortestSought);
         }
         return std::nullopt;
     };
@@ -130,6 +165,9 @@ std::optional<Problem> readReady(const std::vector<json::Member>& call, const Re
 
     Made address;
     std::vector<std::string> inAddress;
+    std::vector<Piece> written;
+    if (!readPieces(json::get(*request, "address"), written)) return Problem{"badRequest"};
+    out.written = writtenOf(written);
     if (auto problem =
             makeOf(json::get(*request, "address"), kMostHeaders, "address", address, inAddress))
         return problem;
@@ -146,6 +184,24 @@ std::optional<Problem> readReady(const std::vector<json::Member>& call, const Re
     case AddressFault::address:
         return Problem{"badAddress", false, "address"};
     }
+
+    // Each cookie that isn't plain text, by what the host itself saw come. One that was made a
+    // Secret is a secret like any other
+    const auto isOpen = [&](const Header& header) {
+        const auto parts = cookieParts(view(header.value.bytes));
+        return std::all_of(parts.begin(), parts.end(), [&](const CookiePart& part) {
+            const bool isIt = cameOpen(out.address.target.host, std::string(part.text));
+            const auto& all = header.value.stretches;
+            return std::all_of(all.begin(), all.end(), [&](const Stretch& one) {
+                const bool isIn =
+                    one.from < part.at + part.text.size() && part.at < one.from + one.size;
+                return !isIn || std::all_of(one.madeWith.begin(), one.madeWith.end(),
+                                            [&](const std::string& name) {
+                                                return isIt && !ofSecrets.count(name);
+                                            });
+            });
+        });
+    };
 
     const auto headers = json::items(json::get(*request, "headers"));
     if (!headers) return Problem{"badRequest"};
@@ -164,6 +220,7 @@ std::optional<Problem> readReady(const std::vector<json::Member>& call, const Re
                                   header.secrets))
             return problem;
         trim(header.value);
+        header.isPlainAlready = inSmall(header.name) == "cookie" && isOpen(header);
         const bool isHost = inSmall(header.name) == "host";
         if (!isValue(view(header.value.bytes)) ||
             (isHost && (hasHost || header.value.bytes.empty())))
@@ -184,14 +241,18 @@ std::optional<Problem> readReady(const std::vector<json::Member>& call, const Re
         const NetworkPlace place = whereIs(*out.ip);
         if (place != NetworkPlace::internet) out.place = place;
     }
-    if (out.address.target.scheme == "http" && !out.uses.empty() &&
-        out.place != NetworkPlace::computer) {
+    if (out.address.target.scheme == "http" && out.place != NetworkPlace::computer) {
         Problem problem{"secretOverHttp"};
-        for (const auto& use : out.uses)
-            if (std::find(problem.secrets.begin(), problem.secrets.end(), use.secret) ==
-                problem.secrets.end())
-                problem.secrets.push_back(use.secret);
-        return problem;
+        const auto refuse = [&](const std::vector<std::string>& names) {
+            for (const auto& name : names)
+                if (std::find(problem.secrets.begin(), problem.secrets.end(), name) ==
+                    problem.secrets.end())
+                    problem.secrets.push_back(name);
+        };
+        for (const auto& header : out.headers)
+            if (!header.isPlainAlready) refuse(header.secrets);
+        refuse(out.bodySecrets);
+        if (!problem.secrets.empty()) return problem;
     }
 
     for (const auto text : *files) {
@@ -211,8 +272,33 @@ bool isListed(std::string_view list, const std::string& name) {
     return list.find(one) != std::string_view::npos;
 }
 
-SecretUse keyOf(const SecretUse& use) {
+SecretUse keyOf(const SecretUse& use, const std::string& method, const std::string& path) {
+    if (use.place == kInBody) return {use.secret, std::string(kInBody) + " " + method + " " + path};
     return {use.secret, inSmall(use.place)};
+}
+
+Written writtenOf(const std::vector<Piece>& address) {
+    std::string before, whole;
+    bool hasValue = false;
+    for (const Piece& piece : address) {
+        const bool isText = piece.is == Piece::Is::bytes;
+        hasValue = hasValue || !isText;
+        whole += isText ? view(piece.bytes) : std::string_view("{{}}");
+        if (!hasValue) before += view(piece.bytes);
+    }
+    Written out;
+    Address one, two;
+    // One more letter makes it another server as long as its name isn't over
+    if (readAddress(before + (hasValue ? "x" : ""), one) == AddressFault::none &&
+        readAddress(before + (hasValue ? "xx" : ""), two) == AddressFault::none &&
+        one.target == two.target)
+        out.target = one.target;
+    whole.erase(std::min(whole.find_first_of("?#"), whole.size()));
+    const size_t host = whole.find("://");
+    const size_t path = host == std::string::npos ? 0 : whole.find('/', host + 3);
+    out.path = path == std::string::npos ? "" : whole.substr(path);
+    if (out.path.empty()) out.path = "/";
+    return out;
 }
 
 std::optional<IpBytes> ipOf(const Target& target) {
@@ -225,32 +311,19 @@ NetworkPlace whereIs(const IpBytes& ip) {
 }
 
 bool Asking::isSome() const {
-    return isNewHost || !secrets.empty() || !files.empty() || isNear || isPlain;
+    return isNewHost || !secrets.empty() || !files.empty() || isNear;
 }
 
-// What is asked each time leaves nothing to keep
-bool Asking::canAlways() const {
-    return isNewHost || !files.empty() || isNear ||
-           std::any_of(secrets.begin(), secrets.end(),
-                       [](const SecretUse& use) { return use.place != kInBody; });
-}
-
-Asking askingFor(const Ready& ready, const std::optional<Approval>& kept,
-                 const std::optional<Given>& given, std::optional<NetworkPlace> place) {
+Asking askingFor(const Ready& ready, const std::optional<Approval>& allowed, bool fromValues,
+                 std::optional<NetworkPlace> place) {
     Asking out;
-    out.isNewHost = !kept && !given;
-    for (const auto& use : ready.uses) {
-        const SecretUse key = keyOf(use);
-        // One in a body is asked about each time, whatever the file says
-        const bool isKept = kept && key.place != kInBody && kept->has(key);
-        if (!isKept && !(given && given->allows.has(key))) out.secrets.push_back(use);
-    }
+    const Approval has = allowed.value_or(Approval{});
+    for (const auto& use : ready.uses)
+        if (!has.has(keyOf(use, ready.method, ready.written.path))) out.secrets.push_back(use);
     for (const auto& file : ready.files)
-        if (!(kept && kept->hasFile(file)) && !(given && given->allows.hasFile(file)))
-            out.files.push_back(file);
-    out.isNear = place && !(kept && kept->has(*place)) && !(given && given->allows.has(*place));
-    out.isPlain = ready.address.target.scheme == "http" && ready.place != NetworkPlace::computer &&
-                  !(given && given->isPlain);
+        if (!has.hasFile(file)) out.files.push_back(file);
+    out.isNear = place && !has.has(*place);
+    out.isNewHost = !allowed && (ready.written.target || !fromValues || out.isSome());
     return out;
 }
 

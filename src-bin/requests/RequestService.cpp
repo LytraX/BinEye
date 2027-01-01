@@ -10,6 +10,7 @@
 #include "RequestService.h"
 
 #include "../../src-shared/cpp/bineye/secrets/json_text.h"
+#include "Cookies.h"
 #include "Going.h"
 #include "Proxy.h"
 
@@ -18,6 +19,7 @@
 #include <condition_variable>
 #include <map>
 #include <mutex>
+#include <set>
 
 namespace bineye::requests {
 
@@ -97,11 +99,14 @@ bool isOffline() {
     return !hasWay("192.0.2.1", AF_INET) && !hasWay("2001:db8::1", AF_INET6);
 }
 
-Problem problemOf(const HopReply& reply, const Ready& ready) {
+// `at`: the server it came to, another's after a redirect
+Problem problemOf(const HopReply& reply, const Ready& ready, const Address& at) {
     Problem problem{nameOf(reply.fault)};
     const bool isNoWay = reply.fault == Fault::unknownHost || reply.fault == Fault::noConnection ||
                          reply.fault == Fault::proxy;
-    if (isNoWay && !ready.place && isOffline()) problem.code = "offline";
+    const auto ip = ipOf(at.target);
+    const bool isNear = ip && whereIs(*ip) != NetworkPlace::internet;
+    if (isNoWay && !isNear && isOffline()) problem.code = "offline";
     if (reply.fault == Fault::certificate) problem.certificate = reply.certificate;
     if (reply.fault == Fault::timeout) {
         problem.ms = reply.isConnecting ? std::min(ready.timeoutMs, kConnectMs) : ready.timeoutMs;
@@ -111,11 +116,61 @@ Problem problemOf(const HopReply& reply, const Ready& ready) {
     return problem;
 }
 
+// What the page says the user put in themselves. What is half typed is left out, and so is an
+// address whose server a value gives
+std::optional<Allowed> ownOf(const std::vector<json::Member>& call, const PathOf& pathOf) {
+    const auto all = json::items(json::get(call, "own"));
+    if (!all) return std::nullopt;
+    Allowed out;
+    out.fromValues = json::get(call, "fromValues") == "true";
+    for (const auto one : *all) {
+        const auto own = json::members(one);
+        const auto uses = own ? json::items(json::get(*own, "secrets")) : std::nullopt;
+        const auto files = own ? json::items(json::get(*own, "files")) : std::nullopt;
+        std::vector<Piece> address;
+        if (!uses || !files || !readPieces(json::get(*own, "address"), address))
+            return std::nullopt;
+        const Written written = writtenOf(address);
+        if (!written.target) continue;
+        Approval its{*written.target, {}, {}, {NetworkPlace::network, NetworkPlace::computer}};
+        for (const auto text : *uses) {
+            const auto use = json::members(text);
+            const auto place = use ? json::members(json::get(*use, "place")) : std::nullopt;
+            const std::string in = place ? json::getText(*place, "in") : "";
+            if (in != kInBody && in != "header") return std::nullopt;
+            const std::string name =
+                in == kInBody ? in : std::string(kHeader) + json::getText(*place, "name");
+            its.secrets.push_back(keyOf({json::getText(*use, "secret"), name},
+                                        json::getText(*own, "method"), written.path));
+        }
+        for (const auto text : *files) {
+            const auto id = json::text(text);
+            const auto path = id ? pathOf(std::string(secrets::view(*id))) : std::nullopt;
+            if (!path) return std::nullopt;
+            if (!path->empty()) its.files.push_back(*path);
+        }
+        out.add({{its}, false});
+    }
+    return out;
+}
+
+// All but the stretches, which are in their order
+void searchBeside(const SecretSearch& search, std::string_view bytes, const Stretches& stretches,
+                  std::vector<std::string>& found, const std::function<bool()>& isOver) {
+    size_t at = 0;
+    for (const auto& [from, size] : stretches) {
+        const size_t start = std::min(from, bytes.size());
+        search.in(bytes.substr(at, start - at), found, isOver);
+        at = start + std::min(size, bytes.size() - start);
+    }
+    search.in(bytes.substr(at), found, isOver);
+}
+
 struct Question {
     std::string owner;
     std::string method;
     std::string address;
-    Given allows;
+    Approval allows;
 };
 
 } // namespace
@@ -139,6 +194,8 @@ struct RequestService::Work {
     std::map<std::string, std::shared_ptr<Cancel>> running;
     int count = 0; // also those of a page that is gone
     std::map<std::string, Kept> bodies;
+    /// The cookies that came over HTTP, each with its host before it
+    std::set<std::string> openCookies;
     std::map<std::string, Question> questions;
     std::vector<std::string> order; // the questions', the oldest first
     uint64_t page = 0;
@@ -175,12 +232,21 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
     const auto value = [&](const std::string& node, const std::string& port, uint64_t most) {
         return around.value(node, port, most, cancel);
     };
-    if (const auto problem = readReady(call, value, around.pathOf, ready, search))
+    const auto openCookie = [](const std::string& host, const std::string& cookie) {
+        return host + " " + cookie;
+    };
+    const auto cameOpen = [&](const std::string& host, const std::string& cookie) {
+        const std::lock_guard lock(mutex);
+        return openCookies.count(openCookie(host, cookie)) > 0;
+    };
+    if (const auto problem = readReady(call, value, around.pathOf, cameOpen, ready, search))
         return textOf(*problem);
 
-    const auto kept = approvals.of(owner, ready.address.target);
-    std::optional<Given> given;
-    std::optional<Approval> always;
+    const Allowed kept = approvals.of(owner);
+    // That, and what an answer adds for this once
+    std::optional<Approval> allowed = kept.at(ready.address.target);
+    std::optional<Approval> given;
+    bool isAlways = false;
     if (const auto text = json::get(call, "answer"); !text.empty()) {
         const auto answer = json::members(text);
         const std::string allow = answer ? json::getText(*answer, "allow") : "";
@@ -190,23 +256,17 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
             question->address != ready.address.text)
             return textOf(Problem{"badAnswer"});
         given = question->allows;
-        if (allow == "always") {
-            always = given->allows;
-            auto& uses = always->secrets;
-            uses.erase(std::remove_if(uses.begin(), uses.end(),
-                                      [](const SecretUse& use) { return use.place == kInBody; }),
-                       uses.end());
-        }
+        isAlways = allow == "always";
+        if (!allowed) allowed = Approval{given->target, {}, {}, {}};
+        allowed->add(*given);
     }
 
     const auto ask = [&](const Asking& asking, const std::string& ip,
                          std::optional<NetworkPlace> place) {
-        Given allows;
-        allows.isPlain = asking.isPlain || (given && given->isPlain);
-        allows.allows.target = ready.address.target;
-        for (const auto& use : ready.uses) allows.allows.secrets.push_back(keyOf(use));
-        allows.allows.files = ready.files;
-        if (place) allows.allows.nearby.push_back(*place);
+        Approval allows{ready.address.target, {}, ready.files, {}};
+        for (const auto& use : ready.uses)
+            allows.secrets.push_back(keyOf(use, ready.method, ready.written.path));
+        if (place) allows.nearby.push_back(*place);
         const std::string name = "q" + secrets::toBase64(secrets::randomBytes(18));
         const std::lock_guard lock(mutex);
         if (itsPage != page || hasEnded) return textOf(Problem{"cancelled"});
@@ -219,13 +279,14 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
                           Question{owner, ready.method, ready.address.text, std::move(allows)});
         return questionText(name, ready, asking, ip, place);
     };
-    if (const Asking asking = askingFor(ready, kept, given, ready.place); asking.isSome()) {
+    if (const Asking asking = askingFor(ready, allowed, kept.fromValues, ready.place);
+        asking.isSome()) {
         // An answer doesn't reach to what came into the request after it
         if (given) return textOf(Problem{"badAnswer"});
         return ask(asking, ready.ip ? textOf(*ready.ip) : "", ready.place);
     }
     // One that can't be kept only asks again
-    if (always) approvals.add(owner, *always);
+    if (isAlways) approvals.add(owner, {{*given}, false});
 
     const auto begun = Clock::now();
     const int64_t sentAt = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -250,25 +311,34 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
     };
 
     const SecretBytes nothing;
-    Going going = firstOf(ready, around.userAgent), before;
+    Going going = firstOf(ready, around.userAgent);
+    Going sent, sentBefore; // the same with the cookies of the way
+    Cookies cookies;
+    std::vector<std::pair<std::string, std::string>> setCookies;
     HopReply reply;
     std::vector<std::pair<int, std::string>> redirects;
     const char* stop = nullptr;
     bool wasSent = false;
     int64_t tookUs = 0;
-    std::vector<NetworkPlace> nearby = kept ? kept->nearby : std::vector<NetworkPlace>{};
-    if (given)
-        nearby.insert(nearby.end(), given->allows.nearby.begin(), given->allows.nearby.end());
+    std::vector<NetworkPlace> nearby = allowed ? allowed->nearby : std::vector<NetworkPlace>{};
 
     for (;;) {
         const Target target = going.address.target;
         const bool isHere = isLocalhost(target.host);
         const bool isSecret = hasSecret(going, ready);
         std::optional<NetworkPlace> found;
+        sent = cookies.with(going);
+        // They have no name of a secret, and are sought like one
+        for (const auto& header : sent.headers)
+            for (const Stretch& one : header.value.stretches) {
+                if (!one.isCookies) continue;
+                const auto cookie = view(header.value.bytes).substr(one.from, one.size);
+                search.add("", cookie.substr(cookie.find('=') + 1), kShortestCookie);
+            }
         Hop hop;
         hop.method = going.method;
         hop.address = going.address;
-        for (const auto& header : going.headers)
+        for (const auto& header : sent.headers)
             hop.headers.emplace_back(header.name, header.value.bytes);
         if (needsLength(going)) hop.body = going.hasBody ? &ready.body->bytes : &nothing;
         hop.replyLimit = ready.replyLimit;
@@ -309,54 +379,74 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         if (next.fault == Fault::nearby && !redirects.empty()) {
             // The redirect is the reply
             redirects.pop_back();
-            going = std::move(before);
+            sent = std::move(sentBefore);
             stop = "notAllowed";
             break;
         }
         if (next.fault == Fault::nearby && found)
-            return ask(askingFor(ready, approvals.of(owner, target), given, found), next.ip, found);
+            return ask(askingFor(ready, allowed, kept.fromValues, found), next.ip, found);
         if (next.fault == Fault::nearby) next.fault = Fault::noConnection;
         wasSent = wasSent || next.wasSent;
         if (next.fault != Fault::none) {
-            Problem problem = problemOf(next, ready);
+            Problem problem = problemOf(next, ready, going.address);
             problem.wasSent = wasSent;
+            if (!redirects.empty())
+                problem.server = target.scheme + "://" + going.address.authority;
             return textOf(problem);
         }
         reply = std::move(next);
         if (proxy.wasAsked) reply.times.proxy = calledAt - askedAt;
         // Nothing of what is done with it from here on is in it, nor a redirect that isn't followed
         tookUs = calledAt + reply.times.all;
+        cookies.take(reply, target.host);
+        for (const auto& header : reply.headers) {
+            if (!isCookie(header)) continue;
+            setCookies.emplace_back(header.value, going.address.text);
+            const auto cookie = readCookie(header.value, target.host);
+            if (target.scheme != "http" || !cookie || cookie->isSecure) continue;
+            const std::lock_guard lock(mutex);
+            openCookies.insert(openCookie(target.host, cookie->name + "=" + cookie->value));
+        }
 
         if (!ready.isFollowing) break;
         Redirected redirected = redirectOf(
-            going, reply, ready, [&](const Target& to) { return approvals.of(owner, to); });
+            going, reply, search, [&](const Target& to) { return approvals.of(owner).at(to); });
         if (!redirected.is) break;
         stop = !redirected.stop && redirects.size() == kMostRedirects ? "tooMany" : redirected.stop;
         if (stop) break;
-        if (redirected.allowed) nearby = redirected.allowed->nearby;
+        if (redirected.isElsewhere) nearby = redirected.nearby;
         redirects.emplace_back(reply.status, going.address.text);
-        before = std::move(going);
+        sentBefore = std::move(sent);
         going = std::move(redirected.to);
     }
 
+    const auto isOver = [&cancel] { return cancel.isCancelled(); };
     std::vector<std::string> covered;
-    for (const auto* bytes : {&reply.body, &reply.head, &reply.chunks}) search.in(*bytes, covered);
+    search.in(reply.body, covered, isOver);
+    // Cookies are covered by themselves: a server that sends the same session again with each reply
+    // would cover all of them
+    searchBeside(search, reply.head, cookiesIn(reply.headers), covered, isOver);
+    searchBeside(search, reply.chunks, cookiesIn(reply.trailers), covered, isOver);
     for (const auto& trailer : reply.trailers) {
+        if (isCookie(trailer)) continue;
         search.in(trailer.name, covered);
         search.in(trailer.value, covered);
     }
-    search.in(going.address.text, covered);
+    search.in(sent.address.text, covered);
     for (const auto& redirect : redirects) search.in(redirect.second, covered);
 
-    const std::string out =
-        textOf(Replied{reply, going, ready, redirects, stop, sentAt, tookUs, covered});
+    const bool isCovered = !covered.empty();
+    covered.erase(std::remove(covered.begin(), covered.end(), ""), covered.end());
+    const std::string out = textOf(Replied{reply, sent, ready, redirects, stop, setCookies, sentAt,
+                                           tookUs, isCovered, covered});
     const std::lock_guard lock(mutex);
-    if (itsPage != page || hasEnded) return textOf(Problem{"cancelled", wasSent});
+    // Also when it came during the search, which then hasn't looked at all of it
+    if (itsPage != page || hasEnded || isOver()) return textOf(Problem{"cancelled", wasSent});
     const auto share = [](std::string& bytes) {
         return std::make_shared<const std::string>(std::move(bytes));
     };
     bodies[id] = {share(reply.body), share(reply.head),
-                  reply.chunks.empty() ? nullptr : share(reply.chunks), !covered.empty()};
+                  reply.chunks.empty() ? nullptr : share(reply.chunks), isCovered};
     return out;
 }
 
@@ -438,10 +528,17 @@ std::string RequestService::Work::other(const std::string& op,
         const std::string given = around.giveFile(*kept.body);
         return given.empty() ? refused("failed") : given;
     }
-    if (op != "approvals" && op != "forget") return refused("badRequest");
+    if (op != "approvals" && op != "forget" && op != "allow") return refused("badRequest");
     const std::string owner =
         around.owner(json::getText(call, "doc"), json::getText(call, "docPath"));
     if (owner.empty()) return refused("notApproved");
+    if (op == "allow") {
+        const auto own = ownOf(call, around.pathOf);
+        if (!own) return refused("badRequest");
+        return approvals.add(owner, *own) ? kDone : refused("failed");
+    }
+    if (op == "forget" && json::getText(call, "target") == "fromValues")
+        return approvals.forgetFromValues(owner) ? kDone : refused("failed");
     if (op == "forget") {
         const auto target = targetOf(json::get(call, "target"));
         if (!target) return refused("badRequest");
@@ -473,6 +570,7 @@ void RequestService::startPage() {
     work_->cancelAll();
     work_->running.clear();
     work_->bodies.clear();
+    work_->openCookies.clear();
     work_->questions.clear();
     work_->order.clear();
     ++work_->page;

@@ -62,11 +62,23 @@ void putPlace(std::string& to, const char* name, const std::string& place) {
         to += "{\"in\":\"header\"";
         put(to, "name", std::string_view(place).substr(kHeader.size()));
         to += "}";
-    } else {
+        return;
+    }
+    // The body's as an approval has it: "body POST /items"
+    const size_t method = place.find(' ');
+    to += "{";
+    put(to, "in", std::string_view(place).substr(0, method));
+    if (method != std::string::npos) {
+        const size_t path = place.find(' ', method + 1);
+        putName(to, "for");
         to += "{";
-        put(to, "in", place);
+        put(to, "method", std::string_view(place).substr(method + 1, path - method - 1));
+        put(to, "path",
+            path == std::string::npos ? std::string_view()
+                                      : std::string_view(place).substr(path + 1));
         to += "}";
     }
+    to += "}";
 }
 
 void putTarget(std::string& to, const Target& target) {
@@ -145,6 +157,10 @@ void putUses(std::string& to, const std::vector<SecretUse>& uses) {
 
 void putParts(std::string& to, const char* name, const Made& made) {
     putAll(to, name, made.stretches, [&](const Stretch& one) {
+        if (one.isCookies) {
+            to += "{\"cookies\":true}";
+            return;
+        }
         if (!one.madeWith.empty()) {
             to += "{";
             putAll(to, "secrets", one.madeWith,
@@ -198,10 +214,6 @@ void putSent(std::string& to, const Going& going, const Ready& ready) {
     to += "}";
 }
 
-bool isCookie(const RawHeader& header) {
-    return isListed("|set-cookie|set-cookie2|", header.name);
-}
-
 void putHeaders(std::string& to, const char* name, const std::vector<RawHeader>& headers) {
     putAll(to, name, headers, [&](const RawHeader& header) {
         std::string itsName, value;
@@ -219,19 +231,10 @@ void putHeaders(std::string& to, const char* name, const std::vector<RawHeader>&
 void putRaw(std::string& to, const HopReply& reply) {
     const size_t head = reply.head.size();
     const size_t rest = reply.chunks.empty() ? reply.body.size() : reply.chunks.size();
-    std::vector<std::pair<size_t, size_t>> covered;
-    for (const auto& one : reply.headers)
-        if (isCookie(one)) covered.emplace_back(one.at, one.value.size());
+    Stretches covered = cookiesIn(reply.headers);
     if (!reply.chunks.empty())
-        for (const auto& one : reply.trailers) {
-            if (!isCookie(one)) continue;
-            if (one.at == std::string::npos) {
-                // All of it rather than none when its place isn't known
-                covered.emplace_back(head, rest);
-                break;
-            }
-            covered.emplace_back(head + one.at, one.value.size());
-        }
+        for (const auto& [from, size] : cookiesIn(reply.trailers))
+            covered.emplace_back(head + from, std::min(size, rest));
     putName(to, "raw");
     to += "{";
     put(to, "size", static_cast<int64_t>(head + rest));
@@ -277,6 +280,7 @@ std::string textOf(const Problem& problem) {
     out += problem.wasSent ? "true" : "false";
     if (!problem.place.empty()) putPlace(out, "place", problem.place);
     if (!problem.node.empty()) put(out, "node", problem.node);
+    if (!problem.server.empty()) put(out, "server", problem.server);
     if (!problem.secrets.empty())
         putAll(out, "secrets", problem.secrets,
                [&](const std::string& name) { json::putText(out, name); });
@@ -312,11 +316,7 @@ std::string questionText(const std::string& id, const Ready& ready, const Asking
         put(out, "place", nameOf(*place));
         out += "}";
     }
-    if (asking.isPlain) putTrue(out, "isPlain");
-    out += "}";
-    putName(out, "canAlways");
-    out += asking.canAlways() ? "true" : "false";
-    return out + "}}";
+    return out + "}}}";
 }
 
 std::string progressText(const std::string& id, Step step, int64_t done, int64_t total) {
@@ -356,20 +356,30 @@ std::string textOf(const Replied& replied) {
             put(out, "address", one.second);
             out += "}";
         });
+    if (!replied.cookies.empty())
+        putAll(out, "cookies", replied.cookies, [&](const auto& one) {
+            std::string value;
+            const bool isLatin1 = readText(one.first, value);
+            out += "{";
+            put(out, "value", value);
+            if (isLatin1) putTrue(out, "isLatin1");
+            put(out, "address", one.second);
+            out += "}";
+        });
     if (replied.stop) put(out, "stoppedAt", replied.stop);
     if (!replied.reply.certificates.empty())
         putAll(out, "certificates", replied.reply.certificates,
                [&](const std::string& one) { json::putText(out, secrets::toBase64(one)); });
     putSent(out, replied.last, replied.ready);
-    if (!replied.covered.empty())
+    if (replied.isCovered)
         putAll(out, "covered", replied.covered,
                [&](const std::string& one) { json::putText(out, one); });
     return out + "}}";
 }
 
-std::string approvalsText(const std::vector<Approval>& approvals) {
+std::string approvalsText(const Allowed& allowed) {
     std::string out = "{";
-    putAll(out, "approvals", approvals, [&](const Approval& one) {
+    putAll(out, "approvals", allowed.servers, [&](const Approval& one) {
         out += "{";
         putTarget(out, one.target);
         putUses(out, one.secrets);
@@ -378,6 +388,7 @@ std::string approvalsText(const std::vector<Approval>& approvals) {
                [&](NetworkPlace place) { json::putText(out, nameOf(place)); });
         out += "}";
     });
+    if (allowed.fromValues) putTrue(out, "fromValues");
     return out + "}";
 }
 

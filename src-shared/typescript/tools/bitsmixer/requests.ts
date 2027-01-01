@@ -219,6 +219,11 @@ export interface RequestError {
   wasSent: boolean;
   place?: RequestPlace;
   node?: string;
+  /**
+   * The server it came to, as `https://host` or `https://host:port`, when a redirect had led there:
+   * then it isn't the one of the request's address
+   */
+  server?: string;
   secrets?: string[];
   fault?: CertificateFault;
   /** The day a certificate ran out, or begins, in milliseconds since 1970, where the system says */

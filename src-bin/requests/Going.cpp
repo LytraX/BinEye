@@ -44,11 +44,12 @@ bool needsLength(const Going& going) {
 
 bool hasSecret(const Going& going, const Ready& ready) {
     return (going.hasBody && !ready.bodySecrets.empty()) ||
-           std::any_of(going.headers.begin(), going.headers.end(),
-                       [](const Header& one) { return !one.secrets.empty(); });
+           std::any_of(going.headers.begin(), going.headers.end(), [](const Header& one) {
+               return !one.secrets.empty() && !one.isPlainAlready;
+           });
 }
 
-Redirected redirectOf(const Going& going, const HopReply& reply, const Ready& ready,
+Redirected redirectOf(const Going& going, const HopReply& reply, const SecretSearch& search,
                       const std::function<std::optional<Approval>(const Target&)>& allowedAt) {
     const Target& from = going.address.target;
     const auto location =
@@ -85,31 +86,26 @@ Redirected redirectOf(const Going& going, const HopReply& reply, const Ready& re
         all.erase(std::remove_if(all.begin(), all.end(), isIt), all.end());
     };
     if (isGet) drop([](const Header& one) { return inSmall(one.name).rfind("content-", 0) == 0; });
-    if (to.target != from) {
-        const auto there = allowedAt(to.target);
-        const auto ip = ipOf(to.target);
-        const NetworkPlace place = ip ? whereIs(*ip) : NetworkPlace::internet;
-        const bool isPlain = to.target.scheme == "http" && place != NetworkPlace::computer;
-        const bool hasFiles =
-            there && std::all_of(ready.files.begin(), ready.files.end(),
-                                 [&](const std::string& file) { return there->hasFile(file); });
-        if (!there || !hasFiles || isPlain ||
-            (place != NetworkPlace::internet && !there->has(place)) ||
-            (following.hasBody && !ready.bodySecrets.empty()))
-            return stopped("notAllowed");
-        // What signs in at one place stays there, and a secret goes only where it may
-        drop([&](const Header& one) {
-            const std::string name = inSmall(one.name);
-            if (name == "host" || name == "authorization" || name == "cookie") return true;
-            return std::any_of(one.secrets.begin(), one.secrets.end(),
-                               [&](const std::string& secret) {
-                                   return !there->has({secret, std::string(kHeader) + name});
-                               });
-        });
-        following.headers.insert(following.headers.begin(),
-                                 Header{"Host", madeOf(to.authority), {}});
-        out.allowed = there;
-    }
+    // Also the way from HTTP to HTTPS of one host
+    const bool isSame = to.target == from ||
+                        (to.target.host == from.host && from.scheme == "http" && from.port == 80 &&
+                         to.target.scheme == "https" && to.target.port == 443);
+    if (isSame) return out;
+    out.isElsewhere = true;
+    if (const auto allowed = allowedAt(to.target)) out.nearby = allowed->nearby;
+    const auto ip = ipOf(to.target);
+    const NetworkPlace place = ip ? whereIs(*ip) : NetworkPlace::internet;
+    const bool mayLeadThere =
+        place == NetworkPlace::internet ||
+        std::find(out.nearby.begin(), out.nearby.end(), place) != out.nearby.end();
+    std::vector<std::string> inAddress;
+    search.in(to.text, inAddress);
+    if (!mayLeadThere || following.hasBody || !inAddress.empty()) return stopped("notAllowed");
+    drop([](const Header& one) {
+        return !one.secrets.empty() ||
+               !isListed("|accept|accept-language|accept-encoding|user-agent|range|", one.name);
+    });
+    following.headers.insert(following.headers.begin(), Header{"Host", madeOf(to.authority), {}});
     return out;
 }
 
