@@ -17,7 +17,9 @@ export type SentPart =
   /** Base64, of bytes that aren't UTF-8 */
   | { bytes: string }
   /** Here was a value made with these secrets, or one of them itself */
-  | { secrets: string[] };
+  | { secrets: string[] }
+  /** Here were cookies that redirects on the way set */
+  | { cookies: true };
 
 export interface SentHeader {
   name: string;
@@ -70,7 +72,8 @@ export interface ReplyRedirect {
  * Why the last redirect wasn't followed though the request said so. `notAllowed`: it leads into the
  * user's network or to this computer, which nobody allowed; it would take a body to another server;
  * or a secret is in its address. `plain`: from HTTPS to HTTP. `tooMany`: five were followed. Another
- * server gets only `Accept`, `Accept-Language`, `Accept-Encoding`, `User-Agent` and `Range`
+ * server gets only `Accept`, `Accept-Language`, `Accept-Encoding`, `User-Agent`, `Range`, and those
+ * cookies of the way that are for it
  */
 export type RedirectStop = 'notAllowed' | 'plain' | 'tooMany' | 'badAddress';
 
@@ -114,6 +117,16 @@ export interface RawReply {
   isJoined?: true;
 }
 
+/** A cookie that a server set, for who sends the next request. It signs somebody in: never saved */
+export interface ReplyCookie {
+  /** A `Set-Cookie` as it came: `sid=abc; Path=/; HttpOnly`. As text, as a header's value is */
+  value: string;
+  /** Read as Latin-1 */
+  isLatin1?: true;
+  /** The address whose reply had it */
+  address: string;
+}
+
 /** A reply that came whole. One that broke off is an error and leaves nothing */
 export interface HttpReply {
   version: typeof HTTP_REPLY_VERSION;
@@ -140,6 +153,8 @@ export interface HttpReply {
   ip?: string;
   isProxied?: true;
   redirects?: ReplyRedirect[];
+  /** Of all that came on the way and of the reply itself, the oldest first */
+  cookies?: ReplyCookie[];
   stoppedAt?: RedirectStop;
   /** The server's certificate first, then those above it: DER in Base64. None over HTTP */
   certificates?: string[];
@@ -147,7 +162,8 @@ export interface HttpReply {
   request: SentRequest;
   /**
    * The names of the secrets that were sent and came back, as they are or in hex, Base64 or
-   * percent-encoded. All of the reply is covered then, and lives no longer than the session
+   * percent-encoded. All of the reply is covered then, and lives no longer than the session. Not
+   * sought in `Set-Cookie`, which is covered by itself
    */
   covered?: string[];
 }

@@ -254,6 +254,12 @@ export interface SendRequest extends OfDocument {
    * here is refused (`badRequest`)
    */
   secrets: Record<string, string>;
+  /**
+   * Those nodes in `secrets` whose value is the cookies of a reply, as the `Cookie` header has them.
+   * Each cookie's value is sought in the reply by itself, from 16 bytes on, and never the whole
+   * text: `theme=dark` covers nothing
+   */
+  cookies?: string[];
   /** The linked files that it's made with, by the ids the host gave them as it opened them */
   files: string[];
   answer?: { question: string; allow: RequestAnswer };

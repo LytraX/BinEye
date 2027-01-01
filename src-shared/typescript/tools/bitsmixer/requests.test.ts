@@ -217,7 +217,9 @@ describe('requests', () => {
   });
 
   it('gives the reply as it came, and says where its cookies are', async () => {
-    const answer = () => ({ body: 'hi', headers: { 'X-A': 'é', 'Set-Cookie': 'a=1' } });
+    const onTheWay = { value: 'sid=x', address: 'https://example.com/login' };
+    const headers = { 'X-A': 'é', 'Set-Cookie': ['a=1', 'b=2; Path=/'] };
+    const answer = () => ({ body: 'hi', headers, cookies: [onTheWay] });
     const host = fakeRequests({ answer });
     const request = simpleRequest('https://example.com/');
     const ask = asked(await sendRequest(call(request), {}, host));
@@ -231,8 +233,16 @@ describe('requests', () => {
     const piece = { op: 'body', id: 'r1', part: 'raw', offset: 0, length: raw.size } as const;
     const got = (await requests(piece, host)) as { base64: string };
     const text = atob(got.base64);
-    expect(text).toBe('HTTP/1.1 200 OK\r\nX-A: \xc3\xa9\r\nSet-Cookie: a=1\r\n\r\nhi');
-    expect(raw.covered?.map(([from, size]) => text.slice(from, from + size))).toEqual(['a=1']);
+    const cookies = ['Set-Cookie: a=1', 'Set-Cookie: b=2; Path=/'];
+    expect(text).toBe(['HTTP/1.1 200 OK', 'X-A: \xc3\xa9', ...cookies, '', 'hi'].join('\r\n'));
+    const covered = raw.covered?.map(([from, size]) => text.slice(from, from + size));
+    expect(covered).toEqual(['a=1', 'b=2; Path=/']);
+    const { address } = result.reply;
+    expect(result.reply.cookies).toEqual([
+      onTheWay,
+      { value: 'a=1', address },
+      { value: 'b=2; Path=/', address },
+    ]);
   });
 
   it('is nothing where no host sends', async () => {

@@ -7,6 +7,7 @@ import {
   SENT_REQUEST_VERSION,
   type HttpReply,
   type RawReply,
+  type ReplyCookie,
   type ReplyTimes,
   type SentHeader,
   type SentPart,
@@ -42,7 +43,10 @@ export interface FakeValue {
 export interface FakeReply {
   status?: number;
   reason?: string;
-  headers?: Record<string, string>;
+  /** A list: the header as often */
+  headers?: Record<string, string | string[]>;
+  /** Those that redirects set on the way to it; its own are in `headers` */
+  cookies?: ReplyCookie[];
   body?: string | Uint8Array;
   /** What it waits for before it answers: a slow server, or one that never does */
   until?: Promise<unknown>;
@@ -346,6 +350,7 @@ export function fakeRequests({
         reason = 'OK',
         covered,
         times,
+        cookies = [],
         ...rest
       } = answer(looked.sent);
       tell({ state: 'waiting', done: 0 });
@@ -357,7 +362,12 @@ export function fakeRequests({
       if (size > limit) throw new Stopped({ code: 'replyTooLarge', limit });
       tell({ state: 'receiving', done: size, total: size });
       const isCovered = covered !== undefined;
-      const headers = Object.entries(rest.headers ?? {});
+      const headers = Object.entries(rest.headers ?? {}).flatMap(([name, value]) =>
+        [value].flat().map((one): [string, string] => [name, one])
+      );
+      const { address } = looked.sent;
+      const set = headers.flatMap(([name, value]) => (isCookie(name) ? [{ value, address }] : []));
+      const all = [...cookies, ...set];
       const body = bytes ?? new Uint8Array(0);
       const { bytes: whole, raw } = rawOf(`HTTP/1.1 ${status} ${reason}`, headers, body);
       bodies.set(call.id, { bytes: body, raw: whole, isCovered });
@@ -377,7 +387,8 @@ export function fakeRequests({
         sentAt,
         tookMs,
         times: { connect: 0, send: 0, wait: tookMs, receive: 0, ...times },
-        address: looked.sent.address,
+        address,
+        ...(all.length && { cookies: all }),
         request: looked.sent,
         ...(covered && { covered }),
       };
