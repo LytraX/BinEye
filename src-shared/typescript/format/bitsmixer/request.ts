@@ -1,0 +1,99 @@
+/**
+ * An HTTP request as it was sent, and its reply: what a document keeps of the two. Nothing here is
+ * a node's: a step of another tool sends the same and gets the same
+ * (docs/en/architecture/bitsmixer/HOST.md, "Requests").
+ *
+ * No value of a secret is ever in a `SentRequest`: its name is there in its place. A reply may have
+ * one in it, and says so (`covered`): then none of it may be saved.
+ */
+
+/** Raised when a reader of the one before would misread it */
+export const SENT_REQUEST_VERSION = 1;
+export const HTTP_REPLY_VERSION = 1;
+
+/** A stretch of what was sent */
+export type SentPart =
+  | { text: string }
+  /** Base64, of bytes that aren't UTF-8 */
+  | { bytes: string }
+  /** Here was a value made with these secrets, or one of them itself */
+  | { secrets: string[] };
+
+export interface SentHeader {
+  name: string;
+  value: SentPart[];
+}
+
+export interface SentBody {
+  /** Absent when it was made with a secret: a length tells something of it */
+  size?: number;
+  /** Of all of it, in hex. Absent when it was made with a secret, which could be guessed from it */
+  sha256?: string;
+  /** Absent over `SENT_BODY_MAX` */
+  parts?: SentPart[];
+}
+
+/** A longer body is known by its size and its hash alone */
+export const SENT_BODY_MAX = 64 << 10;
+
+export interface SentRequest {
+  version: typeof SENT_REQUEST_VERSION;
+  method: string;
+  /** Whole, as it went out. No secret can be in one: the host refuses it */
+  address: string;
+  /** All of them in their order, also those that BinEye added */
+  headers: SentHeader[];
+  body?: SentBody;
+}
+
+export interface ReplyHeader {
+  /** With its capitals, as it came */
+  name: string;
+  /** As text: read as UTF-8, or byte for byte as Latin-1 when it isn't that */
+  value: string;
+  /** Read as Latin-1 */
+  isLatin1?: true;
+  /** It signs somebody in (`Set-Cookie`): shown only when asked for, and never saved */
+  isCovered?: true;
+}
+
+export interface ReplyRedirect {
+  status: number;
+  /** The address that answered with it */
+  address: string;
+}
+
+/** A reply that came whole. One that broke off is an error and leaves nothing */
+export interface HttpReply {
+  version: typeof HTTP_REPLY_VERSION;
+  /** "1.0" or "1.1" */
+  http: string;
+  status: number;
+  /** The words after the status, often none */
+  reason: string;
+  /** In their order, a name that came twice twice */
+  headers: ReplyHeader[];
+  /** After the body, in a chunked reply */
+  trailers?: ReplyHeader[];
+  /** The body's bytes, as they came: also packed, when the request asked for that */
+  size: number;
+  /** When it was sent, in milliseconds since 1970 */
+  sentAt: number;
+  /** From then to the last byte, in milliseconds, with the redirects */
+  tookMs: number;
+  /** The one that answered, after the redirects */
+  address: string;
+  /** The IP address it had; a proxy's when `isProxied` */
+  ip?: string;
+  isProxied?: true;
+  redirects?: ReplyRedirect[];
+  /** The server's certificate first, then those above it: DER in Base64. None over HTTP */
+  certificates?: string[];
+  /** The last one sent, after the redirects */
+  request: SentRequest;
+  /**
+   * The names of the secrets that were sent and came back, as they are or in hex, Base64 or
+   * percent-encoded. All of the reply is covered then, and lives no longer than the session
+   */
+  covered?: string[];
+}

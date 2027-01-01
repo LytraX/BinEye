@@ -1,0 +1,140 @@
+import { sendRequest, requests, type SendRequest, type SendResult } from './requests';
+import { fakeRequests, simpleRequest, type FakeValue } from './requests-test-utils';
+
+const values: Record<string, FakeValue> = {
+  token: { value: 's3cret-token', madeWith: ['token'] },
+  signed: { value: 'aabbcc', madeWith: ['token'] },
+  note: { value: 'a & b' },
+};
+const nodeValue = (node: string) => values[node];
+
+const call = (
+  request: SendRequest['request'],
+  rest: Partial<SendRequest> = {}
+): Omit<SendRequest, 'op'> => ({
+  id: 'r1',
+  doc: 'd1',
+  docPath: '/a.bitsmixer.bineye',
+  request,
+  secrets: { token: 'API_TOKEN' },
+  files: [],
+  ...rest,
+});
+
+const asked = (result: SendResult | undefined) => {
+  if (!result || !('ask' in result)) throw new Error(`no question: ${JSON.stringify(result)}`);
+  return result.ask;
+};
+const failed = (result: SendResult | undefined) =>
+  result && 'error' in result ? result.error : undefined;
+const replied = (result: SendResult | undefined) =>
+  result && 'reply' in result ? result.reply : undefined;
+
+const withToken = simpleRequest('https://api.example.com/v1', {
+  headers: [{ name: 'Authorization', value: [{ text: 'Bearer ' }, { node: 'token', port: '' }] }],
+});
+
+describe('requests', () => {
+  it('sends nothing before the user answered, and then once', async () => {
+    const host = fakeRequests({ nodeValue, answer: () => ({ body: '{}' }) });
+    const ask = asked(await sendRequest(call(withToken), {}, host));
+    expect(ask.asks).toEqual({
+      isNewHost: true,
+      secrets: [{ secret: 'API_TOKEN', place: { in: 'header', name: 'Authorization' } }],
+    });
+    expect(host.sent).toHaveLength(0);
+
+    const answer = { question: ask.id, allow: 'once' } as const;
+    const reply = replied(await sendRequest(call(withToken, { answer }), {}, host));
+    expect(reply?.status).toBe(200);
+    expect(reply?.request.headers.at(-1)?.value).toEqual([
+      { text: 'Bearer ' },
+      { secrets: ['API_TOKEN'] },
+    ]);
+    expect(JSON.stringify(reply)).not.toContain('s3cret');
+    expect(host.sent).toHaveLength(1);
+
+    // Used up, and "once" keeps nothing
+    expect(failed(await sendRequest(call(withToken, { answer }), {}, host))?.code).toBe(
+      'badAnswer'
+    );
+    asked(await sendRequest(call(withToken), {}, host));
+    expect(host.sent).toHaveLength(1);
+  });
+
+  it('asks again for a secret in another place, and not for what is always allowed', async () => {
+    const host = fakeRequests({ nodeValue });
+    const ask = asked(await sendRequest(call(withToken), {}, host));
+    const answer = { question: ask.id, allow: 'always' } as const;
+    await sendRequest(call(withToken, { answer }), {}, host);
+    expect(replied(await sendRequest(call(withToken), {}, host))).toBeDefined();
+
+    const other = { ...withToken, body: [{ node: 'signed', port: 'out' }] };
+    const again = asked(await sendRequest(call(other), {}, host));
+    expect(again.asks).toEqual({ secrets: [{ secret: 'API_TOKEN', place: { in: 'body' } }] });
+    expect(again.canAlways).toBe(false);
+    asked(await sendRequest(call(withToken, { docPath: '/copy.bitsmixer.bineye' }), {}, host));
+  });
+
+  it('refuses what no answer can allow', async () => {
+    const host = fakeRequests({ nodeValue });
+    const errorOf = async (request: SendRequest['request']) =>
+      failed(await sendRequest(call(request), {}, host));
+    const inAddress = simpleRequest('', {
+      address: [{ text: 'https://example.com/?key=' }, { node: 'signed', port: 'out' }],
+    });
+    expect(await errorOf(inAddress)).toMatchObject({
+      code: 'secretInAddress',
+      secrets: ['API_TOKEN'],
+      wasSent: false,
+    });
+    const overHttp = { ...withToken, address: [{ text: 'http://example.com/' }] };
+    expect(await errorOf(overHttp)).toMatchObject({ code: 'secretOverHttp' });
+    const broken = simpleRequest('https://example.com/', {
+      headers: [{ name: 'X-A', value: [{ text: 'b\r\nX-C: d' }] }],
+    });
+    expect(await errorOf(broken)).toMatchObject({ code: 'badHeader' });
+    expect(await errorOf(simpleRequest('ftp://example.com/'))).toMatchObject({ code: 'badScheme' });
+    expect(host.sent).toHaveLength(0);
+  });
+
+  it('cancels one that waits, and says that it may have arrived', async () => {
+    const host = fakeRequests({ answer: () => ({ until: new Promise(() => undefined) }) });
+    const request = simpleRequest('http://localhost:8080/');
+    const ask = asked(await sendRequest(call(request), {}, host));
+    expect(ask.asks.near).toEqual({ ip: '127.0.0.1', isThisComputer: true });
+    const stop = new AbortController();
+    const states: string[] = [];
+    const answer = { question: ask.id, allow: 'once' } as const;
+    const result = sendRequest(
+      call(request, { answer }),
+      {
+        signal: stop.signal,
+        onProgress: ({ state }) => {
+          states.push(state);
+          if (state === 'waiting') setTimeout(() => stop.abort());
+        },
+      },
+      host
+    );
+    expect(failed(await result)).toEqual({ code: 'cancelled', wasSent: true });
+    expect(states).toEqual(['connecting', 'waiting']);
+  });
+
+  it('gives the body in pieces, and a covered one never as a file', async () => {
+    const host = fakeRequests({ answer: () => ({ body: 'hello', covered: ['API_TOKEN'] }) });
+    const request = simpleRequest('https://example.com/');
+    const ask = asked(await sendRequest(call(request), {}, host));
+    await sendRequest(call(request, { answer: { question: ask.id, allow: 'once' } }), {}, host);
+    const piece = { op: 'body', id: 'r1', offset: 1, length: 3 } as const;
+    expect(await requests(piece, host)).toEqual({ base64: btoa('ell') });
+    expect(await requests({ op: 'file', id: 'r1' }, host)).toEqual({ refused: 'isCovered' });
+    await requests({ op: 'drop', id: 'r1' }, host);
+    expect(await requests(piece, host)).toEqual({ refused: 'notThere' });
+  });
+
+  it('is nothing where no host sends', async () => {
+    const request = simpleRequest('https://example.com/');
+    expect(await sendRequest(call(request), {}, {})).toBeUndefined();
+  });
+});

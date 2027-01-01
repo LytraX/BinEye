@@ -1,0 +1,325 @@
+/**
+ * Sending HTTP requests, as the page asks its host for it (docs/en/architecture/bitsmixer/HOST.md,
+ * "Requests"). A finished request goes in and a reply comes out: who made it, a node or a step of
+ * another tool, makes no difference.
+ *
+ * - **The page names the values, and the host reads them** from the engine as the last thing before
+ *   it sends (`{ node, port }`). The engine also tells the host what each is made with, so a secret
+ *   can't get past it under another name.
+ * - **Nothing is sent without an answer of the user's that the host has itself.** `send` is answered
+ *   with a question (`ask`) when something in it isn't allowed yet. The page shows it, and sends the
+ *   same again with the answer. An answer is good for one question, and for nothing that wasn't in it.
+ * - Nothing is ever sent twice by itself.
+ */
+import type { HttpReply } from '../../format/bitsmixer/request';
+
+export const REQUEST_VERSION = 1;
+
+/** A stretch of an address, a header's value or a body: a list of them is one after the other */
+export type RequestPiece =
+  | { text: string }
+  /** In Base64 */
+  | { bytes: string }
+  /** What the engine has at a node's output: bytes, or text as UTF-8. A Secret is one too */
+  | { node: string; port: string }
+  /** These, written so. `percent`: a space is %20; `form`: a space is + */
+  | { as: 'base64' | 'percent' | 'form' | 'json' | 'xml'; of: RequestPiece[] };
+
+export interface RequestHeader {
+  /** A space, a colon or a line break in it is refused, and a line break in its value */
+  name: string;
+  value: RequestPiece[];
+}
+
+export interface RequestOptions {
+  /** Off: a redirect is the reply */
+  isFollowing?: boolean;
+  /** For all of it, 1,000 to 3,600,000; absent: 60,000 */
+  timeoutMs?: number;
+  /** The largest body of a reply, in bytes, at most `REPLY_MOST`; absent: `REPLY_LIMIT` */
+  replyLimit?: number;
+}
+
+export const REQUEST_TIMEOUT = { min: 1000, usual: 60_000, max: 3_600_000 } as const;
+export const REPLY_LIMIT = 16 << 20;
+export const REPLY_MOST = 256 << 20;
+
+export interface HttpRequest {
+  version: typeof REQUEST_VERSION;
+  /** As it's written: letters, mostly capitals */
+  method: string;
+  /**
+   * Whole, `http:` or `https:`, with what needs it percent-encoded. A host in another alphabet may
+   * come as it is. What is after a # isn't sent
+   */
+  address: RequestPiece[];
+  /**
+   * In their order. The host adds `Host`, `User-Agent` and `Content-Length` where they aren't
+   * there; `User-Agent` with an empty value leaves it out. `Content-Length`, `Transfer-Encoding`
+   * and `Connection` can't be given
+   */
+  headers: RequestHeader[];
+  /** Absent: none. An empty one is sent as one of no bytes */
+  body?: RequestPiece[];
+  options?: RequestOptions;
+}
+
+/** A document, by its id and its file as the host knows it; "" while it has none */
+export interface OfDocument {
+  doc: string;
+  docPath: string;
+}
+
+/** Where in a request something goes */
+export type RequestPlace = { in: 'address' } | { in: 'header'; name: string } | { in: 'body' };
+
+export interface SecretUse {
+  /** Its name */
+  secret: string;
+  place: RequestPlace;
+}
+
+/** Where a request goes: what an answer of the user's holds for */
+export interface RequestTarget {
+  scheme: 'http' | 'https';
+  /** Small letters, in its `xn--` form; an IPv6 address without its brackets */
+  host: string;
+  port: number;
+}
+
+/** What the host wants to know before it sends. Made from what it found, never from the page */
+export interface RequestQuestion {
+  id: string;
+  target: RequestTarget;
+  /** The host's name in its own letters, when `target.host` is an `xn--` form */
+  hostAsWritten?: string;
+  method: string;
+  /** The whole address, as it will go out */
+  address: string;
+  /** The body's bytes; absent without one */
+  size?: number;
+  /** All the secrets in it and where they go, and the names of all the linked files */
+  secrets: SecretUse[];
+  files: string[];
+  /** What of it has no answer yet. At least one */
+  asks: {
+    /** The document never sent there */
+    isNewHost?: true;
+    /** Those of `secrets` that aren't allowed there, or not in that place */
+    secrets?: SecretUse[];
+    /** Those of `files` that aren't */
+    files?: string[];
+    /** It leads to an address in the user's network, or to this computer: which */
+    near?: { ip: string; isThisComputer: boolean };
+    /** Nothing in it is encrypted on its way to another computer. Asked each time */
+    isPlain?: true;
+  };
+  /** Whether *Always allow in this document* has something to keep. What is asked each time isn't */
+  canAlways: boolean;
+}
+
+export type RequestAnswer = 'once' | 'always';
+
+/** What a document may send without a question, as the user said it with *Always allow* */
+export interface RequestApproval {
+  target: RequestTarget;
+  secrets: SecretUse[];
+  /** The linked files, by their paths */
+  files: string[];
+  isNear: boolean;
+}
+
+/** What of a certificate isn't right */
+export type CertificateFault =
+  | 'expired'
+  | 'notYetValid'
+  /** It's another name's */
+  | 'otherName'
+  /** Nobody this computer trusts has signed it, or only it itself */
+  | 'untrusted'
+  | 'revoked'
+  | 'other';
+
+export type RequestErrorCode =
+  // Refused before anything was sent
+  | 'badRequest'
+  /** The host doesn't know the document */
+  | 'notApproved'
+  /** The question wasn't the host's, was used before, or asked for less than what is sent now */
+  | 'badAnswer'
+  /** With the `place` */
+  | 'badMethod'
+  | 'badAddress'
+  /** Not `http:` or `https:` */
+  | 'badScheme'
+  /** A name that isn't one, or a line break. With the `place` */
+  | 'badHeader'
+  /** `Content-Length` and its like, which BinEye writes itself. With the `place` */
+  | 'ownHeader'
+  /** A node's value isn't there, failed, or is no bytes and no text. With the `node` and the `place` */
+  | 'noValue'
+  /** A list is at a node's output. With the `node` and the `place` */
+  | 'isList'
+  | 'tooLargeToSend'
+  /** With the `secrets` */
+  | 'secretInAddress'
+  | 'secretOverHttp'
+  // On the way
+  | 'offline'
+  | 'unknownHost'
+  | 'noConnection'
+  /** With `ms`, and whether it was `connecting` */
+  | 'timeout'
+  /** The two have no version of TLS in common, or it isn't TLS at all */
+  | 'tls'
+  /** With the `fault`, and the day for a certificate that ran out */
+  | 'certificate'
+  /** This computer has no list of whom to trust (Linux) */
+  | 'noTrustList'
+  | 'proxy'
+  /** The proxy wants a sign-in */
+  | 'proxySignIn'
+  | 'brokenOff'
+  /** What came isn't HTTP as it must be */
+  | 'badReply'
+  /** With the `limit` */
+  | 'replyTooLarge'
+  | 'cancelled'
+  /** Something here, with no word for it */
+  | 'failed';
+
+export interface RequestError {
+  code: RequestErrorCode;
+  /** False: for certain nothing went out. True: the server may have it */
+  wasSent: boolean;
+  place?: RequestPlace;
+  node?: string;
+  secrets?: string[];
+  fault?: CertificateFault;
+  /** The day a certificate ran out, or begins, in milliseconds since 1970, where the system says */
+  faultAt?: number;
+  ms?: number;
+  isConnecting?: boolean;
+  limit?: number;
+}
+
+export type SendResult =
+  | { reply: HttpReply }
+  /** Nothing was sent: the page asks, and sends again with the answer */
+  | { ask: RequestQuestion }
+  | { error: RequestError };
+
+export interface RequestProgress {
+  /** The one `send` was given */
+  id: string;
+  /** `sending` and `receiving` are of the body */
+  state: 'connecting' | 'sending' | 'waiting' | 'receiving';
+  done: number;
+  /** Absent when nobody knows it */
+  total?: number;
+}
+
+export interface SendRequest extends OfDocument {
+  op: 'send';
+  /** The page's own, new for each: `cancel` and the progress name it, and so does the body */
+  id: string;
+  request: HttpRequest;
+  /**
+   * The names of the secrets, by their nodes. One that the engine finds in a value and that isn't
+   * here is refused (`badRequest`)
+   */
+  secrets: Record<string, string>;
+  /** The linked files that it's made with, by the ids the host gave them as it opened them */
+  files: string[];
+  answer?: { question: string; allow: RequestAnswer };
+}
+
+export type RequestCall =
+  | SendRequest
+  /** Answered at once; the `send` ends with `cancelled` */
+  | { op: 'cancel'; id: string }
+  /** A piece of a reply's body, at most `BODY_PIECE` bytes. The host keeps it until `drop` */
+  | { op: 'body'; id: string; offset: number; length: number }
+  /**
+   * The whole body as a file for the engine, as a dropped one is. Refused (`isCovered`) for a reply
+   * that is covered: this one is on the disk as it is
+   */
+  | { op: 'file'; id: string }
+  | { op: 'drop'; id: string }
+  | ({ op: 'approvals' } & OfDocument)
+  /** All that was allowed for the target */
+  | ({ op: 'forget'; target: RequestTarget } & OfDocument);
+
+export const BODY_PIECE = 3 << 20;
+
+/** Why a call other than `send` has no answer */
+export interface RequestRefusal {
+  refused: 'badRequest' | 'notApproved' | 'notThere' | 'isCovered' | 'failed';
+}
+
+interface Replies {
+  send: SendResult;
+  body: { base64: string };
+  file: { file: string; size: number };
+  approvals: { approvals: RequestApproval[] };
+}
+
+export type RequestReply<Op extends RequestCall['op']> = Op extends keyof Replies
+  ? Replies[Op]
+  : { ok: true };
+
+/** What a host that sends puts on window, beside BmHostWindow. It never rejects */
+export interface RequestsHost {
+  bmRequests(call: RequestCall): Promise<RequestReply<RequestCall['op']> | RequestRefusal>;
+  /** Called by the host while a request is under way, at most ten times a second */
+  onBmRequestProgress?: (progress: RequestProgress) => void;
+}
+
+/** Whether the page runs in a host that sends */
+export function hasRequests(win: unknown = globalThis): win is RequestsHost {
+  return typeof (win as Partial<RequestsHost>).bmRequests === 'function';
+}
+
+export function isRequestRefused(reply: object): reply is RequestRefusal {
+  return 'refused' in reply;
+}
+
+/** Asks the host; undefined where there is none that sends */
+export async function requests<C extends RequestCall>(
+  call: C,
+  win: unknown = globalThis
+): Promise<RequestReply<C['op']> | RequestRefusal | undefined> {
+  if (!hasRequests(win)) return undefined;
+  const reply = await win.bmRequests(call);
+  return reply as RequestReply<C['op']> | RequestRefusal;
+}
+
+const listeners = new Map<string, (progress: RequestProgress) => void>();
+
+/** What a sender gives beside the request */
+export interface Sending {
+  onProgress?: (progress: RequestProgress) => void;
+  signal?: AbortSignal;
+}
+
+/** Sends one, tells how far it is and cancels it with the signal; undefined where no host sends */
+export async function sendRequest(
+  sent: Omit<SendRequest, 'op'>,
+  { onProgress, signal }: Sending = {},
+  win: unknown = globalThis
+): Promise<SendResult | undefined> {
+  if (!hasRequests(win)) return undefined;
+  win.onBmRequestProgress = progress => listeners.get(progress.id)?.(progress);
+  if (onProgress) listeners.set(sent.id, onProgress);
+  const cancel = () => void win.bmRequests({ op: 'cancel', id: sent.id });
+  signal?.addEventListener('abort', cancel);
+  try {
+    if (signal?.aborted) return { error: { code: 'cancelled', wasSent: false } };
+    const reply = await requests({ op: 'send', ...sent }, win);
+    if (!reply || isRequestRefused(reply)) return { error: { code: 'badRequest', wasSent: false } };
+    return reply;
+  } finally {
+    listeners.delete(sent.id);
+    signal?.removeEventListener('abort', cancel);
+  }
+}
