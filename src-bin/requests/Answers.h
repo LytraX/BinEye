@@ -37,7 +37,7 @@ struct Replied {
     const std::vector<std::pair<int, std::string>>& redirects;
     const char* stop; // why the last one wasn't, or nullptr
     int64_t sentAt;
-    int64_t tookMs;
+    int64_t tookUs; // in microseconds
     /// The names of the secrets that came back in it
     const std::vector<std::string>& covered;
 };

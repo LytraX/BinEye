@@ -118,6 +118,73 @@ const ANSWERS = {
         )
       ),
   ],
+  '/chunks': [
+    'a body of 300 chunks, with something behind each size, cookies after it and in it',
+    s => {
+      const pieces = Array.from({ length: 300 }, (_, k) =>
+        k === 7 ? '\r\nSet-Cookie: late=1\r\n' : 'x'.repeat(((k * 37) % 1000) + 1)
+      );
+      s.write(
+        raw(
+          'HTTP/1.1 200 OK',
+          'Transfer-Encoding: chunked',
+          '',
+          ...pieces.flatMap((piece, k) => [`${piece.length.toString(16)};n=${k}`, piece]),
+          '0',
+          'Set-Cookie:  late=1',
+          'X-Sum: late=1',
+          'Set-Cookie:  late=1',
+          '',
+          ''
+        )
+      );
+    },
+  ],
+  '/crumbs': [
+    '300 chunks of one byte, with 4 KB behind each size',
+    s =>
+      s.write(
+        raw(
+          'HTTP/1.1 200 OK',
+          'Transfer-Encoding: chunked',
+          '',
+          ...Array.from({ length: 300 }, () => [`1;${'n'.repeat(4096)}`, 'x']).flat(),
+          '0',
+          '',
+          ''
+        )
+      ),
+  ],
+  '/chunk-note': [
+    'the Authorization, behind a chunk’s size',
+    (s, { headers }) =>
+      s.write(
+        raw(
+          'HTTP/1.1 200 OK',
+          'Transfer-Encoding: chunked',
+          '',
+          `2;note="${headers.get('authorization')}"`,
+          'ok',
+          '0',
+          '',
+          ''
+        )
+      ),
+  ],
+  '/folded': [
+    'a header over two lines, and lines that end as they mustn’t',
+    s => s.write('HTTP/1.1 200 OK\nX-A: one\r\n   two\r\nX-B:\t3 \nContent-Length: 2\r\n\r\nok'),
+  ],
+  '/slow': [
+    'waits ?read= ms before it reads the body, ?head= before it answers, ?body= within that',
+    async (s, { url }) => {
+      const ms = name => wait(Number(url.searchParams.get(name) ?? 0));
+      await ms('head');
+      s.write(raw('HTTP/1.1 200 OK', 'Content-Length: 2', '', 'o'));
+      await ms('body');
+      s.write('k');
+    },
+  ],
   '/gzip': [
     'a packed body',
     s => s.write(reply(200, 'OK', ['Content-Encoding: gzip'], zlib.gzipSync('hello'))),
@@ -255,6 +322,12 @@ function serve(socket, note) {
       const arrived = { first, head: head.toString('latin1'), size: 0 };
       note(arrived);
       if (url.pathname === '/no-read') return void socket.pause();
+      const pause = Number(url.searchParams.get('read') ?? 0);
+      if (pause) {
+        socket.pause();
+        await wait(pause);
+        socket.resume();
+      }
       while (bytes.length < size) if (!(await more())) return;
       const body = bytes.subarray(0, size);
       bytes = bytes.subarray(size);
@@ -270,13 +343,17 @@ function serve(socket, note) {
   })().catch(error => socket.destroy(error));
 }
 
-/** An HTTP proxy for names that don't exist: all lead to this computer. `who.example` signs in */
+/**
+ * An HTTP proxy for names that don't exist: all lead to this computer. `who.example` signs in, and
+ * the way to `slow.example` takes 300 ms
+ */
 function proxy(socket, note) {
-  socket.once('data', data => {
+  socket.once('data', async data => {
     const head = data.toString('latin1');
     const [first] = head.split('\r\n');
     note({ first, head, isProxy: true });
     const to = first.split(' ')[1];
+    if (to.includes('slow.example')) await wait(300);
     if (to.includes('who.example')) {
       socket.end(reply(407, 'Who', ['Proxy-Authenticate: Basic realm="p"']));
     } else if (first.startsWith('CONNECT')) {
@@ -326,6 +403,16 @@ export async function startServers({ keys = {}, port = 0, onRequest = () => unde
   };
   for (const [name, pair] of Object.entries(keys))
     ports[name] = await listen(tls.createServer(pair, answer));
+  // TLS that begins 300 ms late
+  ports.late = await listen(
+    net.createServer(async socket => {
+      await wait(300);
+      const there = net.connect(ports.good ?? ports.a, HOST);
+      there.on('error', () => socket.destroy());
+      socket.on('close', () => there.destroy());
+      there.pipe(socket).pipe(there);
+    })
+  );
   // What arrived since the last time, as JSON
   const control = net.createServer(socket => {
     socket.once('data', () => {

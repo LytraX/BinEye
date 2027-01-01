@@ -75,6 +75,16 @@ enum class Fault {
 struct RawHeader {
     std::string name;
     std::string value;
+    /// Where the value is: in the reply's `head`, for a trailer in its `chunks`; npos: unknown
+    size_t at = std::string::npos;
+};
+
+/// In microseconds, one after the other. As in ReplyTimes of request.ts
+struct Times {
+    std::optional<int64_t> proxy, name, tls;
+    int64_t connect = 0, send = 0, wait = 0, receive = 0;
+    /// From the call to the last byte, without `proxy`
+    int64_t all = 0;
 };
 
 struct HopReply {
@@ -90,6 +100,13 @@ struct HopReply {
     std::vector<RawHeader> headers;
     std::vector<RawHeader> trailers;
     std::string body;
+    /// To the empty line, as it came
+    std::string head;
+    /// The body as it came, when that isn't `body`: in its chunks, with the trailers
+    std::string chunks;
+    /// They took too much memory: none are kept
+    bool isJoined = false;
+    Times times;
     std::string ip;
     bool isProxied = false;
     /// As DER, the server's own first

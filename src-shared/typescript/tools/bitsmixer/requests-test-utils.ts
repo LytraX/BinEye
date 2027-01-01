@@ -7,6 +7,7 @@ import {
   SENT_REQUEST_VERSION,
   type HttpReply,
   type RawReply,
+  type ReplyCookie,
   type ReplyTimes,
   type SentHeader,
   type SentPart,
@@ -42,7 +43,10 @@ export interface FakeValue {
 export interface FakeReply {
   status?: number;
   reason?: string;
-  headers?: Record<string, string>;
+  /** A list: the header as often */
+  headers?: Record<string, string | string[]>;
+  /** Those that redirects set on the way to it; its own are in `headers` */
+  cookies?: ReplyCookie[];
   body?: string | Uint8Array;
   /** What it waits for before it answers: a slow server, or one that never does */
   until?: Promise<unknown>;
@@ -59,6 +63,8 @@ export interface FakeRequests extends RequestsHost {
   questions: RequestQuestion[];
   /** By "<doc> <docPath>" */
   approvals: Map<string, RequestApproval[]>;
+  /** The documents whose values may say which server it is, as `approvals` names them */
+  fromValues: Set<string>;
 }
 
 const utf8 = new TextEncoder();
@@ -77,11 +83,44 @@ const isCookie = (name: string): boolean => /^set-cookie2?$/i.test(name);
 const isSameTarget = (a: RequestTarget, b: RequestTarget): boolean =>
   a.scheme === b.scheme && a.host === b.host && a.port === b.port;
 
-const textOfPlace = (place: RequestPlace): string =>
-  place.in === 'header' ? `header ${place.name.toLowerCase()}` : place.in;
+function textOfPlace(place: RequestPlace): string {
+  if (place.in === 'header') return `header ${place.name.toLowerCase()}`;
+  return place.in === 'body' && place.for ? `body ${place.for.method} ${place.for.path}` : place.in;
+}
+
+/** As an approval has it: one in the body with the method and the path */
+const usesFor = (secrets: readonly SecretUse[], method: string, path: string): SecretUse[] =>
+  secrets.map(use =>
+    use.place.in === 'body' ? { ...use, place: { in: 'body', for: { method, path } } } : use
+  );
 
 const isSameUse = (a: SecretUse, b: SecretUse): boolean =>
   a.secret === b.secret && textOfPlace(a.place) === textOfPlace(b.place);
+
+function targetOf(address: string): RequestTarget | undefined {
+  const url = URL.parse(address);
+  const scheme = url?.protocol.slice(0, -1);
+  if (!url || (scheme !== 'http' && scheme !== 'https')) return undefined;
+  return { scheme, host: url.hostname, port: Number(url.port) || (scheme === 'http' ? 80 : 443) };
+}
+
+/** The server an address names before any value in it, and its path as it's written */
+function writtenOf(address: readonly RequestPiece[]): { target?: RequestTarget; path: string } {
+  const texts = address.map(piece => ('text' in piece ? piece.text : null));
+  const end = texts.indexOf(null);
+  const before = (end < 0 ? texts : texts.slice(0, end)).join('');
+  // One more letter makes it another server as long as its name isn't over
+  const [one, two] = ['x', 'xx'].map(more => targetOf(before + (end < 0 ? '' : more)));
+  const [whole] = texts
+    .map(text => text ?? '{{}}')
+    .join('')
+    .split(/[?#]/, 1);
+  const path = /^[a-z][a-z0-9+.-]*:\/\/[^/]*(.*)$/i.exec(whole)?.[1] ?? whole;
+  return {
+    ...(one && two && isSameTarget(one, two) && { target: one }),
+    path: path || '/',
+  };
+}
 
 /** As the real one asks, for the addresses a test uses */
 function nearOf(host: string): RequestQuestion['asks']['near'] {
@@ -169,10 +208,11 @@ export function fakeRequests({
   const sent: SentRequest[] = [];
   const questions: RequestQuestion[] = [];
   const approvals = new Map<string, RequestApproval[]>();
+  const fromValues = new Set<string>();
   const bodies = new Map<string, { bytes: Uint8Array; raw: Uint8Array; isCovered: boolean }>();
   const cancels = new Map<string, () => void>();
   /** Those with no answer yet, and what was answered for the same request before */
-  const open = new Map<string, { owner: string; allowed: RequestApproval; isPlain: boolean }>();
+  const open = new Map<string, { owner: string; allowed: RequestApproval }>();
   let serial = 0;
 
   const ownerOf = ({ doc, docPath }: OfDocument) => `${doc} ${docPath}`;
@@ -185,10 +225,7 @@ export function fakeRequests({
     let kept = all.find(one => isSameTarget(one.target, target));
     if (!kept) all.push((kept = { target, secrets: [], files: [], near: [] }));
     const { secrets: old } = kept;
-    // A body with a secret in it is asked for each time
-    kept.secrets.push(
-      ...secrets.filter(use => use.place.in !== 'body' && !old.some(one => isSameUse(one, use)))
-    );
+    kept.secrets.push(...secrets.filter(use => !old.some(one => isSameUse(one, use))));
     kept.files = [...new Set([...kept.files, ...files])];
     kept.near = [...new Set([...kept.near, ...near])];
   }
@@ -214,13 +251,8 @@ export function fakeRequests({
       throw new Stopped({ code: 'secretInAddress', secrets: uses.map(use => use.secret) });
     const url = URL.parse(address.text);
     if (!url) throw new Stopped({ code: 'badAddress' });
-    const scheme = url.protocol.slice(0, -1);
-    if (scheme !== 'http' && scheme !== 'https') throw new Stopped({ code: 'badScheme' });
-    const target: RequestTarget = {
-      scheme,
-      host: url.hostname,
-      port: Number(url.port) || (scheme === 'http' ? 80 : 443),
-    };
+    const target = targetOf(address.text);
+    if (!target) throw new Stopped({ code: 'badScheme' });
     const headers: SentHeader[] = request.headers.map(({ name, value }) => {
       const place: RequestPlace = { in: 'header', name };
       const { text, parts } = read(value, place);
@@ -232,7 +264,7 @@ export function fakeRequests({
     });
     const body = request.body && read(request.body, { in: 'body' });
     const near = nearOf(target.host);
-    if (uses.length && scheme === 'http' && near?.place !== 'computer')
+    if (uses.length && target.scheme === 'http' && near?.place !== 'computer')
       throw new Stopped({ code: 'secretOverHttp', secrets: uses.map(use => use.secret) });
     const hasSecret = uses.some(use => use.place.in === 'body');
     const size = body && utf8.encode(body.text).length;
@@ -243,22 +275,28 @@ export function fakeRequests({
       headers: [{ name: 'Host', value: [{ text: url.host }] }, ...headers],
       ...(body && { body: { parts: body.parts, ...(!hasSecret && { size }) } }),
     };
-    return { target, uses, near, size, sent: request_ };
+    const written = writtenOf(request.address);
+    const allowed = usesFor(uses, request.method, written.path);
+    return { target, uses, allowed, near, size, isTyped: !!written.target, sent: request_ };
   }
 
   /** What has no answer yet; undefined when all has */
   function questionOf(
     call: SendRequest,
-    { target, uses, near, size, sent: { method, address } }: ReturnType<typeof look>,
-    given?: { allowed: RequestApproval; isPlain: boolean }
+    { target, uses, allowed, near, size, isTyped, sent }: ReturnType<typeof look>,
+    given?: { allowed: RequestApproval }
   ): RequestQuestion | undefined {
     const owner = ownerOf(call);
     const known = [keptFor(owner, target), given?.allowed].filter(one => one !== undefined);
-    const secrets = uses.filter(use => !known.some(k => k.secrets.some(s => isSameUse(s, use))));
+    const secrets = uses.filter(
+      (_, at) => !known.some(k => k.secrets.some(one => isSameUse(one, allowed[at])))
+    );
     const files = call.files.filter(file => !known.some(k => k.files.includes(file)));
-    const isPlain = target.scheme === 'http' && near?.place !== 'computer' && !given?.isPlain;
     const isNear = near && !known.some(k => k.near.includes(near.place));
-    if (known.length && !secrets.length && !files.length && !isNear && !isPlain) return undefined;
+    const isSome = secrets.length > 0 || files.length > 0 || isNear;
+    const isNewHost = !known.length && (isSome || isTyped || !fromValues.has(owner));
+    if (!isNewHost && !isSome) return undefined;
+    const { method, address } = sent;
     const question: RequestQuestion = {
       id: `q${++serial}`,
       target,
@@ -268,23 +306,16 @@ export function fakeRequests({
       secrets: uses,
       files: call.files,
       asks: {
-        ...(!known.length && { isNewHost: true }),
+        ...(isNewHost && { isNewHost }),
         ...(secrets.length && { secrets }),
         ...(files.length && { files }),
         ...(isNear && { near }),
-        ...(isPlain && { isPlain }),
       },
-      canAlways:
-        !known.length ||
-        files.length > 0 ||
-        isNear !== undefined ||
-        secrets.some(use => use.place.in !== 'body'),
     };
     questions.push(question);
     open.set(question.id, {
       owner,
-      allowed: { target, secrets: uses, files: call.files, near: near ? [near.place] : [] },
-      isPlain: target.scheme === 'http',
+      allowed: { target, secrets: allowed, files: call.files, near: near ? [near.place] : [] },
     });
     return question;
   }
@@ -319,6 +350,7 @@ export function fakeRequests({
         reason = 'OK',
         covered,
         times,
+        cookies = [],
         ...rest
       } = answer(looked.sent);
       tell({ state: 'waiting', done: 0 });
@@ -330,7 +362,12 @@ export function fakeRequests({
       if (size > limit) throw new Stopped({ code: 'replyTooLarge', limit });
       tell({ state: 'receiving', done: size, total: size });
       const isCovered = covered !== undefined;
-      const headers = Object.entries(rest.headers ?? {});
+      const headers = Object.entries(rest.headers ?? {}).flatMap(([name, value]) =>
+        [value].flat().map((one): [string, string] => [name, one])
+      );
+      const { address } = looked.sent;
+      const set = headers.flatMap(([name, value]) => (isCookie(name) ? [{ value, address }] : []));
+      const all = [...cookies, ...set];
       const body = bytes ?? new Uint8Array(0);
       const { bytes: whole, raw } = rawOf(`HTTP/1.1 ${status} ${reason}`, headers, body);
       bodies.set(call.id, { bytes: body, raw: whole, isCovered });
@@ -350,7 +387,8 @@ export function fakeRequests({
         sentAt,
         tookMs,
         times: { connect: 0, send: 0, wait: tookMs, receive: 0, ...times },
-        address: looked.sent.address,
+        address,
+        ...(all.length && { cookies: all }),
         request: looked.sent,
         ...(covered && { covered }),
       };
@@ -386,13 +424,28 @@ export function fakeRequests({
         bodies.delete(call.id);
         return { ok: true };
       case 'approvals':
-        return { approvals: approvals.get(ownerOf(call)) ?? [] };
+        return {
+          approvals: approvals.get(ownerOf(call)) ?? [],
+          ...(fromValues.has(ownerOf(call)) && { fromValues: true }),
+        };
+      case 'allow':
+        for (const { method, address, secrets, files } of call.own) {
+          const { target, path } = writtenOf(address);
+          if (!target) continue;
+          const own = usesFor(secrets, method, path);
+          keep(ownerOf(call), { target, secrets: own, files, near: ['network', 'computer'] });
+        }
+        if (call.fromValues) fromValues.add(ownerOf(call));
+        return { ok: true };
       case 'forget': {
+        const { target } = call;
         const all = approvals.get(ownerOf(call)) ?? [];
-        approvals.set(
-          ownerOf(call),
-          all.filter(kept => !isSameTarget(kept.target, call.target))
-        );
+        if (target === 'fromValues') fromValues.delete(ownerOf(call));
+        else
+          approvals.set(
+            ownerOf(call),
+            all.filter(kept => !isSameTarget(kept.target, target))
+          );
         return { ok: true };
       }
     }
@@ -402,6 +455,7 @@ export function fakeRequests({
     sent,
     questions,
     approvals,
+    fromValues,
     bmRequests: async call => {
       const reply = call.op === 'send' ? await send(call) : other(call);
       return reply as Awaited<ReturnType<RequestsHost['bmRequests']>>;

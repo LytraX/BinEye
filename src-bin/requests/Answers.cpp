@@ -34,6 +34,12 @@ void put(std::string& to, const char* name, int64_t number) {
     putName(to, name);
     to += std::to_string(number);
 }
+// Microseconds as milliseconds: 1234 is 1.234
+void putMs(std::string& to, const char* name, int64_t us) {
+    putName(to, name);
+    const std::string behind = std::to_string(us % 1000);
+    to += std::to_string(us / 1000) + "." + std::string(3 - behind.size(), '0') + behind;
+}
 void putTrue(std::string& to, const char* name) {
     putName(to, name);
     to += "true";
@@ -192,6 +198,10 @@ void putSent(std::string& to, const Going& going, const Ready& ready) {
     to += "}";
 }
 
+bool isCookie(const RawHeader& header) {
+    return isListed("|set-cookie|set-cookie2|", header.name);
+}
+
 void putHeaders(std::string& to, const char* name, const std::vector<RawHeader>& headers) {
     putAll(to, name, headers, [&](const RawHeader& header) {
         std::string itsName, value;
@@ -201,9 +211,49 @@ void putHeaders(std::string& to, const char* name, const std::vector<RawHeader>&
         put(to, "name", itsName);
         put(to, "value", value);
         if (isLatin1) putTrue(to, "isLatin1");
-        if (isListed("|set-cookie|set-cookie2|", header.name)) putTrue(to, "isCovered");
+        if (isCookie(header)) putTrue(to, "isCovered");
         to += "}";
     });
+}
+
+void putRaw(std::string& to, const HopReply& reply) {
+    const size_t head = reply.head.size();
+    const size_t rest = reply.chunks.empty() ? reply.body.size() : reply.chunks.size();
+    std::vector<std::pair<size_t, size_t>> covered;
+    for (const auto& one : reply.headers)
+        if (isCookie(one)) covered.emplace_back(one.at, one.value.size());
+    if (!reply.chunks.empty())
+        for (const auto& one : reply.trailers) {
+            if (!isCookie(one)) continue;
+            if (one.at == std::string::npos) {
+                // All of it rather than none when its place isn't known
+                covered.emplace_back(head, rest);
+                break;
+            }
+            covered.emplace_back(head + one.at, one.value.size());
+        }
+    putName(to, "raw");
+    to += "{";
+    put(to, "size", static_cast<int64_t>(head + rest));
+    if (!covered.empty())
+        putAll(to, "covered", covered, [&](const auto& one) {
+            to += "[" + std::to_string(one.first) + "," + std::to_string(one.second) + "]";
+        });
+    if (reply.isJoined) putTrue(to, "isJoined");
+    to += "}";
+}
+
+void putTimes(std::string& to, const Times& times) {
+    putName(to, "times");
+    to += "{";
+    if (times.proxy) putMs(to, "proxy", *times.proxy);
+    if (times.name) putMs(to, "name", *times.name);
+    putMs(to, "connect", times.connect);
+    if (times.tls) putMs(to, "tls", *times.tls);
+    putMs(to, "send", times.send);
+    putMs(to, "wait", times.wait);
+    putMs(to, "receive", times.receive);
+    to += "}";
 }
 
 } // namespace
@@ -292,8 +342,10 @@ std::string textOf(const Replied& replied) {
     putHeaders(out, "headers", replied.reply.headers);
     if (!replied.reply.trailers.empty()) putHeaders(out, "trailers", replied.reply.trailers);
     put(out, "size", static_cast<int64_t>(replied.reply.body.size()));
+    putRaw(out, replied.reply);
     put(out, "sentAt", replied.sentAt);
-    put(out, "tookMs", replied.tookMs);
+    put(out, "tookMs", (replied.tookUs + 500) / 1000);
+    putTimes(out, replied.reply.times);
     put(out, "address", replied.last.address.text);
     if (!replied.reply.ip.empty()) put(out, "ip", replied.reply.ip);
     if (replied.reply.isProxied) putTrue(out, "isProxied");

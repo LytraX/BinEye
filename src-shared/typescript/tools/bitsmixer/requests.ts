@@ -6,9 +6,11 @@
  * - **The page names the values, and the host reads them** from the engine as the last thing before
  *   it sends (`{ node, port }`). The engine also tells the host what each is made with, so a secret
  *   can't get past it under another name.
- * - **Nothing is sent without an answer of the user's that the host has itself.** `send` is answered
- *   with a question (`ask`) when something in it isn't allowed yet. The page shows it, and sends the
- *   same again with the answer. An answer is good for one question, and for nothing that wasn't in it.
+ * - **What the user put in themselves never asks; what came with a file or from an agent asks once.**
+ *   The page tells the host what is the user's own (`allow`), and the host keeps it. `send` is
+ *   answered with a question (`ask`) when something in it is neither that nor was answered before.
+ *   The page shows it, and sends the same again with the answer. An answer is good for one question,
+ *   and for nothing that wasn't in it.
  * - Nothing is ever sent twice by itself.
  */
 import type { HttpReply } from '../../format/bitsmixer/request';
@@ -75,7 +77,14 @@ export interface OfDocument {
 }
 
 /** Where in a request something goes */
-export type RequestPlace = { in: 'address' } | { in: 'header'; name: string } | { in: 'body' };
+export type RequestPlace =
+  | { in: 'address' }
+  | { in: 'header'; name: string }
+  /**
+   * `for`: in the list of `approvals` alone, as a secret in a body is allowed for one method and
+   * path. That is as it's written, `{{}}` for a value in it, and without what is after a ?
+   */
+  | { in: 'body'; for?: { method: string; path: string } };
 
 export interface SecretUse {
   /** Its name */
@@ -106,26 +115,39 @@ export interface RequestQuestion {
   /** All the secrets in it and where they go, and the names of all the linked files */
   secrets: SecretUse[];
   files: string[];
-  /** What of it has no answer yet. At least one */
+  /** What of it nobody allowed yet. At least one */
   asks: {
-    /** The document never sent there */
+    /** The document may not send there yet */
     isNewHost?: true;
-    /** Those of `secrets` that aren't allowed there, or not in that place */
+    /**
+     * Those of `secrets` that aren't allowed there, or not in that place; one in the body also when
+     * it's allowed for another method or path
+     */
     secrets?: SecretUse[];
     /** Those of `files` that aren't */
     files?: string[];
     /** It leads to such an address. For a name this is known only once the rest was answered */
     near?: { ip: string; place: NearPlace };
-    /** Nothing in it is encrypted on its way to another computer. Asked each time */
-    isPlain?: true;
   };
-  /** Whether *Always allow in this document* has something to keep. What is asked each time isn't */
-  canAlways: boolean;
 }
 
 export type RequestAnswer = 'once' | 'always';
 
-/** What a document may send without a question, as the user said it with *Always allow* */
+/** What of a request the user put in: typed, pasted as text, picked from a list or wired */
+export interface OwnRequest {
+  method: string;
+  /**
+   * As in `HttpRequest`. Its server is allowed, also in the user's network and on this computer. One
+   * whose server a value gives is left out (`fromValues`), and so is what isn't an address yet
+   */
+  address: RequestPiece[];
+  /** Those whose place there is the user's own too; no others */
+  secrets: SecretUse[];
+  /** The linked files that the user put into it, by their ids */
+  files: string[];
+}
+
+/** What a document may send without a question: the user's own, and what has an *Always allow* */
 export interface RequestApproval {
   target: RequestTarget;
   secrets: SecretUse[];
@@ -232,6 +254,12 @@ export interface SendRequest extends OfDocument {
    * here is refused (`badRequest`)
    */
   secrets: Record<string, string>;
+  /**
+   * Those nodes in `secrets` whose value is the cookies of a reply, as the `Cookie` header has them.
+   * Each cookie's value is sought in the reply by itself, from 16 bytes on, and never the whole
+   * text: `theme=dark` covers nothing
+   */
+  cookies?: string[];
   /** The linked files that it's made with, by the ids the host gave them as it opened them */
   files: string[];
   answer?: { question: string; allow: RequestAnswer };
@@ -253,8 +281,25 @@ export type RequestCall =
   | { op: 'file'; id: string }
   | { op: 'drop'; id: string }
   | ({ op: 'approvals' } & OfDocument)
-  /** All that was allowed for the target */
-  | ({ op: 'forget'; target: RequestTarget } & OfDocument);
+  /**
+   * What the user put in themselves, at the latest before the `send`. It's kept in the list of
+   * `approvals`, over restarts too, and goes along with a Save As
+   */
+  | ({
+      op: 'allow';
+      own: OwnRequest[];
+      /**
+       * The user let a value say which server it is, by a wire or a `{{name}}` of theirs: each on
+       * the internet is allowed from then on, for what goes along without a secret and without a
+       * linked file
+       */
+      fromValues?: true;
+    } & OfDocument)
+  /**
+   * All that was allowed for the target, or `fromValues`. The page then no longer calls it the
+   * user's own either, until they put it in again
+   */
+  | ({ op: 'forget'; target: RequestTarget | 'fromValues' } & OfDocument);
 
 export const BODY_PIECE = 3 << 20;
 
@@ -267,7 +312,7 @@ interface Replies {
   send: SendResult;
   body: { base64: string };
   file: { file: string; size: number };
-  approvals: { approvals: RequestApproval[] };
+  approvals: { approvals: RequestApproval[]; fromValues?: true };
 }
 
 export type RequestReply<Op extends RequestCall['op']> = Op extends keyof Replies

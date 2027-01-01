@@ -269,6 +269,7 @@ struct Session {
     std::map<std::string, Value> values;
     std::map<std::string, std::string> files{{"f1", "/home/me/notes.txt"}, {"dropped", ""}};
     std::string proxy;
+    std::chrono::milliseconds proxyTakes{0};
     std::vector<std::string> progress;
     std::mutex mutex;
     int given = 0;
@@ -321,7 +322,10 @@ struct Session {
             }
             if (onProgress) onProgress(line);
         };
-        out.proxyOf = [this](const Address&) { return proxy; };
+        out.proxyOf = [this](const Address&) {
+            std::this_thread::sleep_for(proxyTakes);
+            return proxy;
+        };
         out.userAgent = "BinEye/test";
         return out;
     }
@@ -353,9 +357,11 @@ struct Session {
         }
         return got;
     }
-    std::string body(const std::string& id) {
-        const std::string answer = service.answer("{\"op\":\"body\",\"id\":\"" + id +
-                                                  "\",\"offset\":0,\"length\":3000000}");
+    std::string body(const std::string& id, const std::string& more = {}, int from = 0,
+                     int length = 3000000) {
+        const std::string answer = service.answer(
+            "{\"op\":\"body\",\"id\":\"" + id + "\",\"offset\":" + std::to_string(from) +
+            ",\"length\":" + std::to_string(length) + more + "}");
         const auto got = json::members(answer);
         return got ? bineye::secrets::fromBase64(json::getText(*got, "base64")).value_or("?") : "?";
     }
@@ -665,6 +671,160 @@ static void replies() {
             last = done;
         }
     check("its progress", receiving > 0 && isRising, std::to_string(receiving));
+}
+
+static std::string inReply(const std::string& answer, const char* name) {
+    const auto whole = json::members(answer);
+    const auto reply = whole ? json::members(json::get(*whole, "reply")) : std::nullopt;
+    return reply ? std::string(json::get(*reply, name)) : "";
+}
+
+static void asItCame() {
+    Session session;
+    const std::string kRaw = ",\"part\":\"raw\"";
+    std::string told;
+    const auto raw = [&](const std::string& address, const std::string& headers = {},
+                         const std::string& more = {}, const char* method = "GET") {
+        const std::string got = session.send(get(address, headers, more, method), "once", "w");
+        told = inReply(got, "raw");
+        return session.body("w", kRaw);
+    };
+    const auto covered = [&](const std::string& bytes) {
+        std::string out;
+        const auto all = json::members(told);
+        const std::string list(all ? json::get(*all, "covered") : "");
+        size_t from = 0, size = 0;
+        int used = 0;
+        for (const char* at = list.c_str();
+             std::sscanf(at + 1, "[%zu,%zu]%n", &from, &size, &used) == 2; at += 1 + used)
+            out += bytes.substr(from, size) + "|";
+        return out;
+    };
+
+    const std::string odd = raw(at("a", "/headers"));
+    same("headers as they came, without the 103", odd,
+         "HTTP/1.1 200 Fine By Me\r\nX-Zebra: 1\r\nset-cookie: a=1\r\nX-Apple:    spaces before\r\n"
+         "Set-Cookie: b=2\r\nX-Empty:\r\nX-Latin: caf\xe9\r\nContent-Length: 2\r\nX-Last: "
+         "z\r\n\r\nok");
+    same("its cookies", covered(odd), "a=1|b=2|");
+    same("a piece over the border", session.body("w", kRaw, static_cast<int>(odd.size()) - 4, 3),
+         "\r\no");
+    same("behind its end", session.body("w", kRaw, 9999), "");
+    same("the body beside it", session.body("w"), "ok");
+    same("another part",
+         session.service.answer(R"({"op":"body","id":"w","part":"head","offset":0,"length":1})"),
+         "{\"refused\":\"badRequest\"}");
+
+    std::string chunks = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n", joined;
+    for (int k = 0; k < 300; ++k) {
+        const std::string piece = k == 7 ? "\r\nSet-Cookie: late=1\r\n"
+                                         : std::string(static_cast<size_t>(k * 37 % 1000 + 1), 'x');
+        char size[32];
+        std::snprintf(size, sizeof size, "%zx;n=%d\r\n", piece.size(), k);
+        chunks += size + piece + "\r\n";
+        joined += piece;
+    }
+    chunks += "0\r\nSet-Cookie:  late=1\r\nX-Sum: late=1\r\nSet-Cookie:  late=1\r\n\r\n";
+    const std::string came = raw(at("a", "/chunks"));
+    check("chunks as they came", came == chunks, came.substr(0, 300));
+    check("the body without them", session.body("w") == joined);
+    const std::string end = "late=1\r\nX-Sum: late=1\r\nSet-Cookie:  late=1\r\n\r\n";
+    same("the cookies behind it", told,
+         "{\"size\":" + std::to_string(chunks.size()) + ",\"covered\":[[" +
+             std::to_string(chunks.size() - end.size()) + ",6],[" +
+             std::to_string(chunks.size() - 10) + ",6]]}");
+    const std::string head = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+    same("too much between the chunks",
+         raw(at("a", "/crumbs"), {}, R"(,"options":{"replyLimit":1000})"),
+         head + std::string(300, 'x'));
+    check("is said", has(told, "\"isJoined\":true"), told);
+    same("a body to the connection's end", raw(at("a", "/until-close")),
+         "HTTP/1.1 200 OK\r\n\r\n0123456789");
+    same("a folded header, and line ends", raw(at("a", "/folded")),
+         "HTTP/1.1 200 OK\nX-A: one two\r\nX-B:\t3 \nContent-Length: 2\r\n\r\nok");
+    same("a HEAD", raw(at("a", "/ok"), {}, {}, "HEAD").substr(0, 15), "HTTP/1.1 200 OK");
+    same("the last after redirects",
+         raw(at("a", "/to?at=/until-close"), {}, R"(,"options":{"isFollowing":true})"),
+         "HTTP/1.1 200 OK\r\n\r\n0123456789");
+    const std::string noted = session.send(
+        get(at("good", "/chunk-note", "one.example", "https"), kWithToken), "once", "w");
+    check("a secret between the chunks covers it", has(noted, R"("covered":["API_TOKEN"])"), noted);
+}
+
+static void times() {
+    Session session;
+    std::map<std::string, double> ms;
+    double took = 0, wall = 0;
+    const auto send = [&](const std::string& what, const std::string& request) {
+        const auto question = Session::questionIn(session.ask(request));
+        const auto begun = std::chrono::steady_clock::now();
+        std::string got = session.ask(request, Session::answerTo(question), "t");
+        wall = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun)
+                   .count();
+        ms.clear();
+        double sum = 0;
+        const auto all = json::members(inReply(got, "times"));
+        check(what, all.has_value(), got);
+        if (!all) return;
+        for (const auto& [name, value] : *all)
+            sum += ms[std::string(name)] = std::atof(std::string(value).c_str());
+        took = std::atof(inReply(got, "tookMs").c_str());
+        // What is between the parts is ours: some setting up
+        check(what + ": the parts are the whole", sum < took + 1 && sum > took - 60,
+              inReply(got, "times") + " of " + std::to_string(took));
+        check(what + ": not more than it took", took <= wall + 1,
+              std::to_string(took) + " of " + std::to_string(wall));
+    };
+    // Each place waits by itself, so a wait that is counted elsewhere is missing where it was.
+    // No upper limits: a busy computer adds to any
+    const auto waited = [&](const char* name, double least) {
+        check(std::string("the time: ") + name, ms.count(name) && ms[name] > 0.9 * least,
+              std::to_string(ms.count(name) ? ms[name] : -1));
+    };
+    session.proxyTakes = 250ms;
+    send("slow places",
+         get(at("a", "/slow?read=200&head=300&body=350"), {},
+             ",\"body\":[{\"text\":\"" + std::string(24 << 20, 'a') + "\"}]", "POST"));
+    waited("proxy", 250);
+    waited("send", 200);
+    waited("wait", 300);
+    waited("receive", 350);
+    check("a name, and no TLS", ms.count("name") && !ms.count("tls"));
+    session.proxyTakes = 0ms;
+    send("slow TLS", get(at("late", "/ok", "127.0.0.1", "https")));
+    waited("tls", 300);
+    check("no name", !ms.count("name"));
+    session.proxy = "http://127.0.0.1:" + ports["proxy"];
+    const double before = ms["tls"];
+    send("a slow way by a proxy", get(at("good", "/ok", "slow.example", "https")));
+    waited("connect", 300);
+    check("that isn't TLS's", before > 0 && ms["tls"] < ms["connect"]);
+    session.proxy.clear();
+    send("redirects",
+         get(at("a", "/to?at=/slow?head=200"), {}, R"(,"options":{"isFollowing":true})"));
+    waited("wait", 200);
+
+    // What is done with a reply once it's there isn't in it
+    const std::string large(48 << 20, 'x');
+    SecretSearch search;
+    search.add("API_TOKEN", kToken);
+    const auto begun = std::chrono::steady_clock::now();
+    std::vector<std::string> found;
+    search.in(large, found);
+    const double searched =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count();
+    const std::string request =
+        get(at("good", "/large?size=" + std::to_string(large.size()), "one.example", "https"),
+            kWithToken, R"(,"options":{"replyLimit":60000000})");
+    const std::string answer = Session::answerTo(Session::questionIn(session.ask(request)));
+    const auto sent = std::chrono::steady_clock::now();
+    const std::string got = session.ask(request, answer, "t");
+    wall =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - sent).count();
+    took = std::atof(inReply(got, "tookMs").c_str());
+    check("the search isn't in it", took > 0 && wall - took > searched / 4,
+          std::to_string(took) + " of " + std::to_string(wall) + ", search " +
+              std::to_string(searched));
 }
 
 static void failing() {
@@ -983,6 +1143,8 @@ static int withServer() {
     refusals();
     bodies();
     replies();
+    asItCame();
+    times();
     failing();
     cancelling();
     redirects();

@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <condition_variable>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -92,6 +93,7 @@ FoundProxy findProxy(const Address& address, int64_t timeoutMs, Cancel& cancel) 
         return {};
     struct Asked {
         std::mutex mutex;
+        std::condition_variable isThere;
         std::optional<std::string> proxy;
     };
     const auto asked = std::make_shared<Asked>();
@@ -99,19 +101,18 @@ FoundProxy findProxy(const Address& address, int64_t timeoutMs, Cancel& cancel) 
         std::string proxy = systemProxy(address);
         const std::lock_guard lock(asked->mutex);
         asked->proxy = std::move(proxy);
+        asked->isThere.notify_one();
     }).detach();
     using Clock = std::chrono::steady_clock;
     const auto until = Clock::now() + std::chrono::milliseconds(timeoutMs);
-    for (auto nap = std::chrono::milliseconds(1);;
-         nap = std::min(nap * 2, std::chrono::milliseconds(25))) {
-        {
-            const std::lock_guard lock(asked->mutex);
-            if (asked->proxy) return {FoundProxy::Is::found, *asked->proxy};
-        }
-        if (cancel.isCancelled()) return {FoundProxy::Is::cancelled, {}};
-        if (Clock::now() > until) return {FoundProxy::Is::timeout, {}};
-        std::this_thread::sleep_for(nap);
+    std::unique_lock lock(asked->mutex);
+    // A Cancel tells nobody here
+    while (!asked->isThere.wait_for(lock, std::chrono::milliseconds(25),
+                                    [&] { return asked->proxy.has_value(); })) {
+        if (cancel.isCancelled()) return {FoundProxy::Is::cancelled, {}, true};
+        if (Clock::now() > until) return {FoundProxy::Is::timeout, {}, true};
     }
+    return {FoundProxy::Is::found, *asked->proxy, true};
 }
 
 } // namespace bineye::requests

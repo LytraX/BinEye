@@ -439,7 +439,7 @@ same shape without a network: `requests-test-utils.ts`.
 | --- | --- |
 | `send` | answered once the reply is there, or with a question (`ask`), or an error that says whether the server may have it (`wasSent`) |
 | `cancel` | ends one at once |
-| `body` | a piece of a reply's body; `file`: all of it as a file for the engine; `drop`: it goes |
+| `body` | a piece of a reply's body, or with `part: "raw"` of the whole reply as it came; `file`: all of the body as a file for the engine; `drop`: it goes |
 | `approvals`, `forget` | what the document always may, by where it goes; one of them taken back |
 
 - **The page names the values, and the host reads them** (`EngineValue`), as the last thing before the request goes. The engine refuses
@@ -474,6 +474,13 @@ same shape without a network: `requests-test-utils.ts`.
 - **A reply with a secret in it is covered.** Each secret that was sent, and each value made with one, is looked for in the body, the headers and the
   addresses: as it is, in hex, Base64 (also within other bytes), percent-encoded and as JSON escapes it, from 8 bytes on. Such a
   reply isn't given to the engine as a file, as that one is on the disk as it is. A server that changes a secret in another way isn't noticed.
+- **The reply as it came** (`raw`) is the last one's bytes: what libcurl's header callback gets up to the empty line, then the body. When it came in
+  chunks, those bytes are kept beside the body, from libcurl's debug callback, which gets them before the chunks are taken apart: nothing here reads
+  HTTP a second time. They may take twice the limit and 1 MiB; past that `raw` has the body without its chunks, and says so (`isJoined`). libcurl puts a header
+  that is folded over several lines on one. `covered` names the stretches with the values of `Set-Cookie`, for who saves it.
+- **The time** (`tookMs`) goes from the send to the reply's last byte, with the redirects; what is done with the reply afterwards isn't in it. `times` has its parts for
+  the last request, from libcurl's clock. The search for the proxy is ours. libcurl counts the way through a proxy's tunnel as TLS; here it's part of the
+  connection, by the moment the proxy's answer comes. With a SOCKS proxy nothing tells that moment.
 - **What is kept of a request** is what was sent with the secrets' names in the place of their values. When one is in the body, the
   size and the hash are left out, which tell something of it. No value goes into a log, an error or a file. libcurl's own memory isn't wiped.
 - **A page's start** cancels what the page before it sent, and its replies and questions go. Closing the app cancels and waits at most 2 s.

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <memory>
@@ -58,6 +59,7 @@ struct ListEnd {
 };
 using List = std::unique_ptr<curl_slist, ListEnd>;
 using Easy = std::unique_ptr<CURL, decltype(&curl_easy_cleanup)>;
+using Clock = std::chrono::steady_clock;
 using Multi = std::unique_ptr<CURLM, decltype(&curl_multi_cleanup)>;
 
 bool isNamed(std::string_view a, std::string_view b) {
@@ -79,6 +81,7 @@ public:
 
     HopReply run() {
         const CURLcode code = transfer(false);
+        placeTrailers();
         if (reply_.fault == Fault::none) reply_.fault = faultOf(code);
         if (reply_.fault == Fault::certificate) readCertificate();
         return std::move(reply_);
@@ -91,6 +94,12 @@ private:
     void readCertificate();
     void takeCertificates(CURL* easy);
     void takeLine(std::string_view line);
+    void takeTimes(CURL* easy);
+    void placeTrailers();
+    int64_t sinceCall() const {
+        return std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - called_)
+            .count();
+    }
 
     static size_t onHeader(char* text, size_t, size_t size, void* self) {
         static_cast<Transfer*>(self)->takeLine({text, size});
@@ -105,6 +114,7 @@ private:
         me.reply_.body.append(bytes, size);
         return size;
     }
+    static int onDebug(CURL*, curl_infotype type, char* bytes, size_t size, void* self);
     static curl_socket_t onSocket(void* self, curlsocktype, curl_sockaddr* to);
     static int onConnected(void* self, char* ip, char*, int, int);
     static int onProgress(void* self, curl_off_t total, curl_off_t done, curl_off_t toSend,
@@ -117,10 +127,30 @@ private:
     List names_;
     std::array<char, CURL_ERROR_SIZE> text_{};
     bool isHeadDone_ = false; // the empty line after the last header came
+    bool hasChunks_ = false;
+    std::vector<std::string> trailerLines_;
+    const Clock::time_point called_ = Clock::now();
+    int64_t begun_ = 0;    // when libcurl's own clock began, by `called_`
+    int64_t tunnelAt_ = 0; // when the proxy's answer to CONNECT came, by libcurl's clock
     long connectStatus_ = 0;
     long verify_ = 0;
     std::optional<IpBytes> refused_;
 };
+
+// The only way to the bytes before libcurl takes the chunks apart. What was sent comes by here too,
+// with its secrets
+int Transfer::onDebug(CURL*, curl_infotype type, char* bytes, size_t size, void* self) {
+    auto& me = *static_cast<Transfer*>(self);
+    if (type == CURLINFO_HEADER_IN && !me.reply_.wasSent) me.tunnelAt_ = me.sinceCall() - me.begun_;
+    if (type != CURLINFO_DATA_IN || !me.hasChunks_ || me.reply_.isJoined) return 0;
+    if (me.reply_.chunks.size() + size > 2 * me.hop_.replyLimit + (1 << 20)) {
+        me.reply_.isJoined = true;
+        me.reply_.chunks = {};
+    } else {
+        me.reply_.chunks.append(bytes, size);
+    }
+    return 0;
+}
 
 curl_socket_t Transfer::onSocket(void* self, curlsocktype, curl_sockaddr* to) {
     auto& me = *static_cast<Transfer*>(self);
@@ -179,6 +209,7 @@ void Transfer::takeLine(std::string_view line) {
     if (line.substr(0, 5) == "HTTP/" && (!isHeadDone_ || reply_.status < 200)) {
         isHeadDone_ = false;
         reply_.headers.clear();
+        reply_.head = line;
         const size_t version = text.find(' ');
         if (version == std::string_view::npos) return;
         reply_.http = text.substr(5, version - 5);
@@ -189,15 +220,77 @@ void Transfer::takeLine(std::string_view line) {
         reply_.reason = trimmed(rest.substr(std::min<size_t>(3, rest.size())));
         return;
     }
+    const size_t from = reply_.head.size();
+    if (!isHeadDone_) reply_.head += line;
     if (text.empty()) {
         isHeadDone_ = true;
+        hasChunks_ = std::any_of(
+            reply_.headers.begin(), reply_.headers.end(),
+            [](const RawHeader& one) { return isNamed(one.name, "transfer-encoding"); });
         return;
     }
     const size_t colon = line.find(':');
     if (colon == std::string_view::npos) return;
-    (isHeadDone_ ? reply_.trailers : reply_.headers)
-        .push_back({std::string(trimmed(line.substr(0, colon))),
-                    std::string(trimmed(line.substr(colon + 1)))});
+    const std::string_view value = trimmed(line.substr(colon + 1));
+    RawHeader header{std::string(trimmed(line.substr(0, colon))), std::string(value)};
+    const auto within = static_cast<size_t>(value.data() - line.data());
+    if (isHeadDone_) {
+        header.at = within;
+        reply_.trailers.push_back(std::move(header));
+        trailerLines_.emplace_back(line.substr(0, line.find_first_of("\r\n")));
+    } else {
+        header.at = from + within;
+        reply_.headers.push_back(std::move(header));
+    }
+}
+
+// libcurl doesn't say where it read them. They are the last lines
+void Transfer::placeTrailers() {
+    size_t end = reply_.chunks.size();
+    for (size_t k = trailerLines_.size(); k-- > 0;) {
+        const size_t found =
+            end ? reply_.chunks.rfind("\n" + trailerLines_[k], end - 1) : std::string::npos;
+        size_t& at = reply_.trailers[k].at;
+        at = found == std::string::npos ? found : found + 1 + at;
+        end = found == std::string::npos ? 0 : found;
+    }
+}
+
+void Transfer::takeTimes(CURL* easy) {
+    const auto at = [easy](CURLINFO what) {
+        curl_off_t us = 0;
+        curl_easy_getinfo(easy, what, &us);
+        return static_cast<int64_t>(us);
+    };
+    Times& times = reply_.times;
+    const int64_t all = at(CURLINFO_TOTAL_TIME_T);
+    int64_t last = 0;
+    // One that libcurl has no time for, or that was over before the one ahead of it, takes none
+    const auto until = [&](int64_t us) {
+        const int64_t took = std::max<int64_t>(std::min(us, all) - last, 0);
+        last += took;
+        return took;
+    };
+    std::string_view looked = hop_.address.target.host;
+    if (!hop_.proxy.empty()) {
+        looked = hop_.proxy;
+        if (const size_t scheme = looked.find("://"); scheme != std::string_view::npos)
+            looked.remove_prefix(scheme + 3);
+        looked = looked.substr(0, looked.rfind(':'));
+        if (!looked.empty() && looked.front() == '[') looked = looked.substr(1, looked.size() - 2);
+    }
+    const int64_t name = until(at(CURLINFO_NAMELOOKUP_TIME_T));
+    const bool isNumber = bytesOf(looked).has_value();
+    if (!isNumber) times.name = name;
+    const bool isTls = hop_.address.target.scheme == "https";
+    times.connect = until(isTls ? std::max(at(CURLINFO_CONNECT_TIME_T), tunnelAt_)
+                                : at(CURLINFO_PRETRANSFER_TIME_T)) +
+                    (isNumber ? name : 0);
+    if (isTls) times.tls = until(at(CURLINFO_APPCONNECT_TIME_T));
+    times.send = until(at(CURLINFO_POSTTRANSFER_TIME_T));
+    times.wait = until(at(CURLINFO_STARTTRANSFER_TIME_T));
+    times.receive = until(all);
+    times.all = begun_ + all;
 }
 
 bool Transfer::set(CURL* easy, bool isLook) {
@@ -258,6 +351,9 @@ bool Transfer::set(CURL* easy, bool isLook) {
     put(CURLOPT_NOPROGRESS, 0L);
     put(CURLOPT_XFERINFOFUNCTION, &Transfer::onProgress);
     put(CURLOPT_XFERINFODATA, this);
+    put(CURLOPT_DEBUGFUNCTION, &Transfer::onDebug);
+    put(CURLOPT_DEBUGDATA, this);
+    if (isSet) put(CURLOPT_VERBOSE, 1L); // without the function it writes all to stderr
     put(CURLOPT_HEADERFUNCTION, &Transfer::onHeader);
     put(CURLOPT_HEADERDATA, this);
     put(CURLOPT_WRITEFUNCTION, &Transfer::onBody);
@@ -315,6 +411,7 @@ CURLcode Transfer::transfer(bool isLook) {
     if (!isLook) reply_.isConnecting = true;
 
     CURLcode code = CURLE_FAILED_INIT;
+    begun_ = sinceCall();
     if (curl_multi_add_handle(multi.get(), easy.get()) != CURLM_OK) return code;
     for (bool isDone = false; !isDone;) {
         int still = 0, left = 0;
@@ -332,6 +429,7 @@ CURLcode Transfer::transfer(bool isLook) {
     }
     takeCertificates(easy.get());
     if (!isLook) {
+        takeTimes(easy.get());
         long isProxied = 0;
         curl_easy_getinfo(easy.get(), CURLINFO_USED_PROXY, &isProxied);
         reply_.isProxied = isProxied != 0;

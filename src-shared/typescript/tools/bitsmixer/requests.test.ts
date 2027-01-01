@@ -72,8 +72,91 @@ describe('requests', () => {
     const other = { ...withToken, body: [{ node: 'signed', port: 'out' }] };
     const again = asked(await sendRequest(call(other), {}, host));
     expect(again.asks).toEqual({ secrets: [{ secret: 'API_TOKEN', place: { in: 'body' } }] });
-    expect(again.canAlways).toBe(false);
+    const both = { question: again.id, allow: 'always' } as const;
+    await sendRequest(call(other, { answer: both }), {}, host);
+    expect(replied(await sendRequest(call(other), {}, host))).toBeDefined();
     asked(await sendRequest(call(withToken, { docPath: '/copy.bitsmixer.bineye' }), {}, host));
+  });
+
+  it('never asks about what the user put in themselves, until it is taken back', async () => {
+    const host = fakeRequests({ nodeValue });
+    const document = { doc: 'd1', docPath: '/a.bitsmixer.bineye' };
+    const place = { in: 'header', name: 'authorization' } as const;
+    const { method, address } = withToken;
+    const own = { method, address, secrets: [{ secret: 'API_TOKEN', place }], files: [] };
+    const half = { ...own, address: [{ text: 'htt' }] };
+    await requests({ op: 'allow', ...document, own: [own, half] }, host);
+    expect(replied(await sendRequest(call(withToken), {}, host))).toBeDefined();
+
+    // Its server is the user's, what is in its body isn't
+    const other = { ...withToken, body: [{ node: 'signed', port: 'out' }] };
+    expect(asked(await sendRequest(call(other), {}, host)).asks).toEqual({
+      secrets: [{ secret: 'API_TOKEN', place: { in: 'body' } }],
+    });
+    const target = { scheme: 'https', host: 'api.example.com', port: 443 } as const;
+    await requests({ op: 'forget', ...document, target }, host);
+    asked(await sendRequest(call(withToken), {}, host));
+  });
+
+  it('keeps a secret in a body for the method and the path, as they are written', async () => {
+    const host = fakeRequests({ nodeValue });
+    const body = [{ node: 'token', port: '' }];
+    const to = (path: string) => [
+      { text: 'https://api.example.com/items/' },
+      { node: 'note', port: '' },
+      { text: path },
+    ];
+    const sent = simpleRequest('', { method: 'POST', address: to('/comments?a=1'), body });
+    const own = {
+      ...{ method: 'POST', address: to('/comments?b=2'), files: [] },
+      secrets: [{ secret: 'API_TOKEN', place: { in: 'body' } as const }],
+    };
+    const document = { doc: 'd1', docPath: '/a.bitsmixer.bineye' };
+    await requests({ op: 'allow', ...document, own: [own] }, host);
+    expect(replied(await sendRequest(call(sent), {}, host))).toBeDefined();
+    for (const other of [{ address: to('/public') }, { method: 'PUT' }])
+      expect(asked(await sendRequest(call({ ...sent, ...other }), {}, host)).asks).toEqual({
+        secrets: [{ secret: 'API_TOKEN', place: { in: 'body' } }],
+      });
+    expect(await requests({ op: 'approvals', ...document }, host)).toMatchObject({
+      approvals: [
+        {
+          secrets: [
+            { place: { in: 'body', for: { method: 'POST', path: '/items/{{}}/comments' } } },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('asks about each server that a value gives, unless the user made it so', async () => {
+    const at: Record<string, string> = { out: 'https://x.example/', here: 'http://localhost/' };
+    const host = fakeRequests({ nodeValue: node => values[node] ?? { value: at[node] } });
+    const wired = (node: string, rest = {}) => ({
+      ...simpleRequest(''),
+      address: [{ node, port: '' }, { text: 'items' }],
+      ...rest,
+    });
+    const asks = async (request: SendRequest['request']) =>
+      asked(await sendRequest(call(request), {}, host)).asks;
+    expect(await asks(wired('out'))).toEqual({ isNewHost: true });
+    const document = { doc: 'd1', docPath: '/a.bitsmixer.bineye' };
+    const own = { method: 'GET', address: wired('out').address, secrets: [], files: [] };
+    await requests({ op: 'allow', ...document, own: [own], fromValues: true }, host);
+    expect(replied(await sendRequest(call(wired('out')), {}, host))).toBeDefined();
+    expect(await requests({ op: 'approvals', ...document }, host)).toEqual({
+      approvals: [],
+      fromValues: true,
+    });
+
+    const { headers } = withToken;
+    expect(await asks(wired('out', { headers }))).toMatchObject({ isNewHost: true });
+    expect((await asks(wired('here'))).near?.place).toBe('computer');
+    // A value behind the server's name says nothing of where it goes
+    const typed = [{ text: 'https://x.example/' }, { node: 'note', port: '' }];
+    expect(await asks(simpleRequest('', { address: typed }))).toEqual({ isNewHost: true });
+    await requests({ op: 'forget', ...document, target: 'fromValues' }, host);
+    expect(await asks(wired('out'))).toEqual({ isNewHost: true });
   });
 
   it('refuses what no answer can allow', async () => {
@@ -134,7 +217,9 @@ describe('requests', () => {
   });
 
   it('gives the reply as it came, and says where its cookies are', async () => {
-    const answer = () => ({ body: 'hi', headers: { 'X-A': 'é', 'Set-Cookie': 'a=1' } });
+    const onTheWay = { value: 'sid=x', address: 'https://example.com/login' };
+    const headers = { 'X-A': 'é', 'Set-Cookie': ['a=1', 'b=2; Path=/'] };
+    const answer = () => ({ body: 'hi', headers, cookies: [onTheWay] });
     const host = fakeRequests({ answer });
     const request = simpleRequest('https://example.com/');
     const ask = asked(await sendRequest(call(request), {}, host));
@@ -148,8 +233,16 @@ describe('requests', () => {
     const piece = { op: 'body', id: 'r1', part: 'raw', offset: 0, length: raw.size } as const;
     const got = (await requests(piece, host)) as { base64: string };
     const text = atob(got.base64);
-    expect(text).toBe('HTTP/1.1 200 OK\r\nX-A: \xc3\xa9\r\nSet-Cookie: a=1\r\n\r\nhi');
-    expect(raw.covered?.map(([from, size]) => text.slice(from, from + size))).toEqual(['a=1']);
+    const cookies = ['Set-Cookie: a=1', 'Set-Cookie: b=2; Path=/'];
+    expect(text).toBe(['HTTP/1.1 200 OK', 'X-A: \xc3\xa9', ...cookies, '', 'hi'].join('\r\n'));
+    const covered = raw.covered?.map(([from, size]) => text.slice(from, from + size));
+    expect(covered).toEqual(['a=1', 'b=2; Path=/']);
+    const { address } = result.reply;
+    expect(result.reply.cookies).toEqual([
+      onTheWay,
+      { value: 'a=1', address },
+      { value: 'b=2; Path=/', address },
+    ]);
   });
 
   it('is nothing where no host sends', async () => {
