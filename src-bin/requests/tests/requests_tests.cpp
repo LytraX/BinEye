@@ -1592,6 +1592,50 @@ static void wiredCookies() {
     same("a page that starts knows none", code(open, "login"), "secretOverHttp, not sent");
 }
 
+/// A cancel that comes when all of the reply is there, in the search of it
+static void cancelledLate() {
+    Session session;
+    std::string headers;
+    for (int k = 0; k < 24; ++k) {
+        const std::string name = "key" + std::to_string(k);
+        session.values[name] = {Value::Is::there, secretBytes("another-secret-" + name), {"token"}};
+        headers += (k ? "," : "") + (R"({"name":"X-)" + name + R"(","value":[{"node":")") + name +
+                   R"(","port":""}]})";
+    }
+    const std::string request = get(at("good", "/large?size=67108864", "one.example", "https"),
+                                    headers, R"(,"options":{"replyLimit":67108864})");
+    session.send(get(at("good", "/ok", "one.example", "https"), headers), "always");
+    using Time = std::chrono::steady_clock::time_point;
+    const auto now = [] { return std::chrono::steady_clock::now(); };
+    const auto msFrom = [&](Time from) {
+        return std::chrono::duration<double, std::milli>(now() - from).count();
+    };
+    Time whole{}, pressed{};
+    std::thread press;
+    bool isPressing = false;
+    session.onProgress = [&](const std::string& line) {
+        if (!has(line, "\"done\":67108864")) return;
+        whole = now();
+        if (!isPressing || press.joinable()) return;
+        press = std::thread([&] {
+            std::this_thread::sleep_for(80ms);
+            pressed = now();
+            session.service.answer(R"({"op":"cancel","id":"c"})");
+            session.service.answer(R"({"op":"drop","id":"c"})");
+        });
+    };
+    check("a large one", has(session.ask(request, {}, "c"), "\"size\":67108864"));
+    const double searching = msFrom(whole);
+    isPressing = true;
+    const std::string got = session.ask(request, {}, "c");
+    const double took = msFrom(pressed);
+    if (press.joinable()) press.join();
+    same("cancelled in the search", codeOf(got), "cancelled, sent");
+    check("which stops", took < 0.5 * searching && took < 400,
+          std::to_string(took) + " ms, all of it " + std::to_string(searching));
+    same("nothing of it is kept", session.body("c"), "");
+}
+
 static void comingBack() {
     Session session;
     const auto covered = [&](const std::string& path) {
@@ -1728,6 +1772,7 @@ static int withServer() {
     redirects();
     cookiesOfTheWay();
     wiredCookies();
+    cancelledLate();
     comingBack();
     certificates();
     throughProxy();

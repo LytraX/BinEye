@@ -153,14 +153,14 @@ std::optional<Allowed> ownOf(const std::vector<json::Member>& call, const PathOf
 
 // All but the stretches, which are in their order
 void searchBeside(const SecretSearch& search, std::string_view bytes, const Stretches& stretches,
-                  std::vector<std::string>& found) {
+                  std::vector<std::string>& found, const std::function<bool()>& isOver) {
     size_t at = 0;
     for (const auto& [from, size] : stretches) {
         const size_t start = std::min(from, bytes.size());
-        search.in(bytes.substr(at, start - at), found);
+        search.in(bytes.substr(at, start - at), found, isOver);
         at = start + std::min(size, bytes.size() - start);
     }
-    search.in(bytes.substr(at), found);
+    search.in(bytes.substr(at), found, isOver);
 }
 
 struct Question {
@@ -415,12 +415,13 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         going = std::move(redirected.to);
     }
 
+    const auto isOver = [&cancel] { return cancel.isCancelled(); };
     std::vector<std::string> covered;
-    search.in(reply.body, covered);
+    search.in(reply.body, covered, isOver);
     // Cookies are covered by themselves: a server that sends the same session again with each reply
     // would cover all of them
-    searchBeside(search, reply.head, cookiesIn(reply.headers), covered);
-    searchBeside(search, reply.chunks, cookiesIn(reply.trailers), covered);
+    searchBeside(search, reply.head, cookiesIn(reply.headers), covered, isOver);
+    searchBeside(search, reply.chunks, cookiesIn(reply.trailers), covered, isOver);
     for (const auto& trailer : reply.trailers) {
         if (isCookie(trailer)) continue;
         search.in(trailer.name, covered);
@@ -434,7 +435,8 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
     const std::string out = textOf(Replied{reply, sent, ready, redirects, stop, setCookies, sentAt,
                                            tookUs, isCovered, covered});
     const std::lock_guard lock(mutex);
-    if (itsPage != page || hasEnded) return textOf(Problem{"cancelled", wasSent});
+    // Also when it came during the search, which then hasn't looked at all of it
+    if (itsPage != page || hasEnded || isOver()) return textOf(Problem{"cancelled", wasSent});
     const auto share = [](std::string& bytes) {
         return std::make_shared<const std::string>(std::move(bytes));
     };
