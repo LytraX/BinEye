@@ -1240,14 +1240,15 @@ static void redirects() {
     same("one request", counts(), "1/1");
     const std::string two = sent(get(at("a", "/round?left=2"), {}, on));
     check("followed",
-          has(two, "\"status\":200") && count(two, "{\"status\":302,\"address\"") == 3 &&
+          has(two, "\"status\":200") && count(two, "{\"http\":\"1.1\",\"status\":302") == 3 &&
               has(two, "\"address\":\"" + at("a", "/round?left=0") + "\""),
           two);
     same("each on its own connection", counts(), "4/4");
     const std::string many = sent(get(at("a", "/round"), {}, on));
     check("five, and no more",
           has(many, "\"stoppedAt\":\"tooMany\"") &&
-              count(many, "\"address\":\"http://one.example") == 7,
+              count(many, "\"address\":\"http://one.example") == 12 && // and in each request
+              count(inReply(many, "redirects"), "\"sentAt\"") == 5,
           many);
     same("six requests", counts(), "6/6");
     for (const char* code : {"301", "302", "303"}) {
@@ -1326,6 +1327,126 @@ static void redirects() {
     const std::string file =
         session.send(get(tls + away, {}, on), "once", "x", R"(,"files":["f1"])");
     check("a linked file doesn't hold it up", has(file, "\"status\":200"), file);
+}
+
+static std::vector<std::string> redirectsIn(const std::string& answer) {
+    const std::string list = inReply(answer, "redirects");
+    std::vector<std::string> out;
+    if (const auto all = json::items(list)) out.assign(all->begin(), all->end());
+    return out;
+}
+static std::string redirectPart(int at) {
+    return ",\"part\":{\"redirect\":" + std::to_string(at) + "}";
+}
+
+/// Each redirect is the whole request and the whole reply that it was
+static void redirectsWhole() {
+    Session session;
+    const std::string on = R"(,"options":{"isFollowing":true})";
+    const auto send = [&](const std::string& address, const std::string& headers = {},
+                          const std::string& more = {}, const char* method = "GET") {
+        return session.send(get(address, headers, more.empty() ? on : more, method), "once", "x");
+    };
+    const auto file = [&](const std::string& part) {
+        session.givenFile.clear();
+        return session.service.answer(R"({"op":"file","id":"x")" + part + "}");
+    };
+    const std::string kCovered = R"({"refused":"isCovered"})";
+
+    // A POST that becomes a GET, by another server and back in chunks
+    const std::string second = at("a", "/moved-chunks?at=/ok", "two.example");
+    const std::string first = at("a", "/to?code=301&at=" + second);
+    const std::string got = send(first, R"({"name":"X-A","value":[{"text":"1"}]})",
+                                 on + R"(,"body":[{"text":"hi"}])", "POST");
+    const auto steps = redirectsIn(got);
+    check("two of them", steps.size() == 2, got);
+    if (steps.size() != 2) return;
+    check("the first one's reply",
+          has(steps[0], R"("http":"1.1","status":301,"reason":"Elsewhere","headers":[{"name":)") &&
+              has(steps[0], "\"value\":\"" + second + "\"") && has(steps[0], "\"size\":5") &&
+              has(steps[0], "\"address\":\"" + first + "\"") &&
+              has(steps[0], R"("ip":"127.0.0.1")") && has(steps[0], "\"times\":{"),
+          steps[0]);
+    check("and its request",
+          has(steps[0], R"("request":{"version":1,"method":"POST")") &&
+              has(steps[0], R"({"name":"X-A","value":[{"text":"1"}]})") &&
+              has(steps[0], R"("body":{"size":2,)"),
+          steps[0]);
+    check("the second one's",
+          has(steps[1], R"("method":"GET")") && !has(steps[1], "X-A") &&
+              !has(steps[1], "\"body\"") && has(steps[1], "\"trailers\":["),
+          steps[1]);
+    check("neither is covered", !has(got, "\"covered\""), got);
+    const std::string chunked =
+        "HTTP/1.1 302 \r\nLocation: /ok\r\nTransfer-Encoding: "
+        "chunked\r\n\r\n3;a\r\nmov\r\n2\r\ned\r\n0\r\nX-Sum: 5\r\n\r\n";
+    same("as it came", session.body("x", redirectPart(1)), chunked);
+    same("a piece of it", session.body("x", redirectPart(1), 9, 3), "302");
+    same("as a file", file(redirectPart(1)),
+         "{\"file\":\"e1\",\"size\":" + std::to_string(chunked.size()) + "}");
+    same("with the same bytes", session.givenFile, chunked);
+    check("the first one too",
+          has(session.body("x", redirectPart(0)), "HTTP/1.1 301 Elsewhere\r\n") &&
+              has(session.body("x", redirectPart(0)), "\r\n\r\nmoved"));
+    same("the reply is none of them", file(redirectPart(2)), R"({"refused":"notThere"})");
+    same("nor is a number beyond all", file(R"(,"part":{"redirect":9000000000})"),
+         R"({"refused":"notThere"})");
+    for (const char* part : {R"(,"part":{"redirect":-1})", R"(,"part":{"redirect":"0"})",
+                             R"(,"part":{})", R"(,"part":0)"})
+        same(std::string("no part: ") + part, file(part), R"({"refused":"badRequest"})");
+    same("the reply itself", session.body("x"), "ok");
+    session.service.answer(R"({"op":"drop","id":"x"})");
+    same("they go with it", file(redirectPart(0)), R"({"refused":"notThere"})");
+
+    // Each by itself: what came back in one covers that one
+    const std::string safe = at("good", "/moved-with?at=", "one.example", "https");
+    const std::string told = send(safe + "/ok", kWithToken);
+    const auto one = redirectsIn(told);
+    check("a secret that came back in it covers it",
+          one.size() == 1 && has(one[0], R"("covered":["API_TOKEN"])") &&
+              has(one[0], R"({"secrets":["API_TOKEN"]})") && count(told, "\"covered\":[\"") == 1,
+          told);
+    same("which is no file", file(redirectPart(0)), kCovered);
+    same("and the reply is", file(R"(,"part":"raw")").substr(0, 12), R"({"file":"e1")");
+    const std::string back = send(at("good", "/to?at=/say", "one.example", "https"), kWithToken);
+    const auto clean = redirectsIn(back);
+    check("one in the reply doesn't",
+          clean.size() == 1 && !has(clean[0], "\"covered\"") &&
+              has(inReply(back, "covered"), "API_TOKEN"),
+          back);
+    same("that one is a file", file(redirectPart(0)).substr(0, 12), R"({"file":"e1")");
+    const std::string in = send(at("good", "/login?at=/ok", "one.example", "https"));
+    const auto login = redirectsIn(in);
+    check("its cookies are marked",
+          login.size() == 1 && has(login[0], R"("isCovered":true)") &&
+              has(login[0], "\"covered\":[["),
+          in);
+    same("with them it's no file", file(redirectPart(0)), kCovered);
+
+    // One that isn't followed is the reply
+    const std::string stopped =
+        send(at("good", "/to?at=" + coded(at("a", "/ok")), "one.example", "https"));
+    check("the reply is none of its redirects",
+          has(stopped, "\"stoppedAt\":\"plain\"") && redirectsIn(stopped).empty(), stopped);
+
+    // All of them together count
+    const auto limited = [&](int most) {
+        return send(at("a", "/to?at=/to?at=/ok"), {},
+                    R"(,"options":{"isFollowing":true,"replyLimit":)" + std::to_string(most) + "}");
+    };
+    check("up to the limit", has(limited(12), "\"status\":200"));
+    const std::string over = codeOf(limited(11));
+    same("over it", over, "replyTooLarge, sent");
+
+    const std::string slow = send(at("a", "/to?at=" + coded("/slow?head=300")));
+    const auto quick = redirectsIn(slow);
+    const auto msOf = [](const std::string& text) {
+        const auto all = json::members(text);
+        return all ? json::number(json::get(*all, "tookMs")).value_or(0) : 0;
+    };
+    const std::string whole = slow.substr(9, slow.size() - 10);
+    check("each has its own time", quick.size() == 1 && msOf(quick[0]) < 250 && msOf(whole) >= 300,
+          slow);
 }
 
 /// What a redirect makes of a request, where no server of a test can listen
@@ -1465,7 +1586,8 @@ static void cookiesOfTheWay() {
     same("one of the way is told", inReply(way, "cookies"), wanted);
     same("and went along", cookieAt(session.body("x")), "sid=" + kSession);
     check("without its value in what was sent",
-          has(way, R"({"name":"Cookie","value":[{"cookies":true}]})") && count(way, kSession) == 1,
+          has(way, R"({"name":"Cookie","value":[{"cookies":true}]})") &&
+              count(way, kSession) == 2, // in both lists
           way);
 
     same("it came back, so it's covered", inReply(going("", {}, {}, "/login?at=/echo"), "covered"),
@@ -1841,6 +1963,7 @@ static int withServer() {
     failing();
     cancelling();
     redirects();
+    redirectsWhole();
     cookiesOfTheWay();
     wiredCookies();
     onlyOnce();

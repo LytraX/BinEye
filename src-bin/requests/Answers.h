@@ -13,7 +13,7 @@
 namespace bineye::requests {
 
 struct Asking;
-struct Going;
+struct Exchange;
 struct Ready;
 
 /// Why nothing came of a request
@@ -32,19 +32,14 @@ struct Problem {
 
 /// A reply, and all that is told with it
 struct Replied {
-    const HopReply& reply;
-    const Going& last;
+    /// With the time of all
+    const Exchange& last;
+    /// Those that were followed, the first one first
+    const std::vector<Exchange>& redirects;
     const Ready& ready;
-    /// The status of each that was followed, and its address
-    const std::vector<std::pair<int, std::string>>& redirects;
     const char* stop; // why the last one wasn't, or nullptr
     /// Each `Set-Cookie` of the way and of the reply, and the address that had it
     const std::vector<std::pair<std::string, std::string>>& cookies;
-    int64_t sentAt;
-    int64_t tookUs; // in microseconds
-    bool isCovered;
-    /// The names of the secrets that came back in it; none for a cookie of the way
-    const std::vector<std::string>& covered;
 };
 
 std::string textOf(const Problem& problem);

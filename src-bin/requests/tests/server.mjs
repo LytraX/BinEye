@@ -91,6 +91,33 @@ const ANSWERS = {
       s.write(reply(code, 'Elsewhere', [`Location: ${at}${more}`, ...cookies(url)], 'moved'));
     },
   ],
+  '/moved-chunks': [
+    'a redirect to ?at=<address> in chunks',
+    (s, { url }) =>
+      s.write(
+        raw(
+          'HTTP/1.1 302 ',
+          `Location: ${url.searchParams.get('at')}`,
+          'Transfer-Encoding: chunked',
+          '',
+          '3;a',
+          'mov',
+          '2',
+          'ed',
+          '0',
+          'X-Sum: 5',
+          '',
+          ''
+        )
+      ),
+  ],
+  '/moved-with': [
+    'a redirect to ?at=<address> that says the Authorization',
+    (s, { url, headers }) =>
+      s.write(
+        reply(302, 'In', [`Location: ${url.searchParams.get('at')}`], headers.get('authorization'))
+      ),
+  ],
   '/login': [
     'a redirect to ?at=<address> with a session',
     (s, { url }) => {

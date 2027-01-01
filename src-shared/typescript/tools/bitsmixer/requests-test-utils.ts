@@ -9,6 +9,7 @@ import {
   type HttpReply,
   type RawReply,
   type ReplyCookie,
+  type ReplyStep,
   type RedirectStop,
   type ReplyTimes,
   type SentHeader,
@@ -19,6 +20,7 @@ import {
   REPLY_LIMIT,
   type HttpRequest,
   type OfDocument,
+  type ReplyPart,
   type RequestApproval,
   type RequestCall,
   type RequestError,
@@ -57,11 +59,22 @@ export interface FakeReply {
   /** The secrets that came back in it */
   covered?: string[];
   times?: Partial<ReplyTimes>;
+  /**
+   * Those that were followed before it. The first one's address is the request's, and each next one's
+   * is the `Location` of the one before it
+   */
+  redirects?: FakeRedirect[];
   stoppedAt?: RedirectStop;
 }
 
+/** Without a status it's a 302 */
+export type FakeRedirect = Pick<
+  FakeReply,
+  'status' | 'reason' | 'headers' | 'body' | 'covered' | 'times'
+>;
+
 export interface FakeRequests extends RequestsHost {
-  /** All that went out: a request sent twice is here twice */
+  /** All that went out, without what redirects made of it: a request sent twice is here twice */
   sent: SentRequest[];
   questions: RequestQuestion[];
   /** By "<doc> <docPath>" */
@@ -147,6 +160,60 @@ function rawOf(
   return { bytes, raw: { size: bytes.length, ...(covered.length && { covered }) } };
 }
 
+interface FakeStep {
+  step: ReplyStep;
+  bytes: Uint8Array;
+  raw: Uint8Array;
+  isCovered: boolean;
+  isRawCovered: boolean;
+}
+
+/** One that came, as the real host tells it and keeps it */
+function stepOf(reply: FakeRedirect, request: SentRequest, sentAt: number, tookMs = 0): FakeStep {
+  const { status = 200, reason = 'OK', covered, times } = reply;
+  const headers = Object.entries(reply.headers ?? {}).flatMap(([name, value]) =>
+    [value].flat().map((one): [string, string] => [name, one])
+  );
+  const { body = '' } = reply;
+  const bytes = typeof body === 'string' ? utf8.encode(body) : body;
+  const { bytes: whole, raw } = rawOf(`HTTP/1.1 ${status} ${reason}`, headers, bytes);
+  const isCovered = covered !== undefined;
+  const step: ReplyStep = {
+    http: '1.1',
+    status,
+    reason,
+    headers: headers.map(([name, value]) => ({
+      name,
+      value,
+      ...(isCookie(name) && { isCovered: true }),
+    })),
+    size: bytes.length,
+    raw,
+    sentAt,
+    tookMs,
+    times: { connect: 0, send: 0, wait: tookMs, receive: 0, ...times },
+    address: request.address,
+    request,
+    ...(covered && { covered }),
+  };
+  return {
+    step,
+    bytes,
+    raw: whole,
+    isCovered,
+    isRawCovered: isCovered || raw.covered !== undefined,
+  };
+}
+
+const locationOf = ({ headers = {} }: FakeRedirect): string => {
+  const [, value] = Object.entries(headers).find(([name]) => /^location$/i.test(name)) ?? [];
+  const [first] = [value ?? ''].flat();
+  return first;
+};
+
+const cookiesOf = ({ headers, address }: ReplyStep): ReplyCookie[] =>
+  headers.flatMap(({ name, value }) => (isCookie(name) ? [{ value, address }] : []));
+
 class Stopped extends Error {
   readonly error: Omit<RequestError, 'wasSent'>;
 
@@ -206,10 +273,7 @@ export function fakeRequests({
   const questions: RequestQuestion[] = [];
   const approvals = new Map<string, RequestApproval[]>();
   const fromValues = new Set<string>();
-  const bodies = new Map<
-    string,
-    { bytes: Uint8Array; raw: Uint8Array; isCovered: boolean; isRawCovered: boolean }
-  >();
+  const bodies = new Map<string, { redirects: FakeStep[]; last: FakeStep }>();
   const cancels = new Map<string, () => void>();
   /** Those with no answer yet, and what was answered for the same request before */
   const open = new Map<string, { owner: string; allowed: RequestApproval }>();
@@ -343,60 +407,30 @@ export function fakeRequests({
       const sentAt = now();
       wasSent = true;
       sent.push(looked.sent);
-      const {
-        until,
-        error,
-        status = 200,
-        reason = 'OK',
-        covered,
-        times,
-        stoppedAt,
-        cookies = [],
-        ...rest
-      } = answer(looked.sent);
+      const made = answer(looked.sent);
+      const { until, error, stoppedAt, cookies = [] } = made;
       tell({ state: 'waiting', done: 0 });
       await Promise.race([until, cancelled]);
       if (error) return { error: { wasSent, ...error } };
-      const bytes = typeof rest.body === 'string' ? utf8.encode(rest.body) : rest.body;
-      const limit = call.request.options?.replyLimit ?? REPLY_LIMIT;
-      const size = bytes?.length ?? 0;
-      if (size > limit) throw new Stopped({ code: 'replyTooLarge', limit });
-      tell({ state: 'receiving', done: size, total: size });
-      const isCovered = covered !== undefined;
-      const headers = Object.entries(rest.headers ?? {}).flatMap(([name, value]) =>
-        [value].flat().map((one): [string, string] => [name, one])
-      );
-      const { address } = looked.sent;
-      const set = headers.flatMap(([name, value]) => (isCookie(name) ? [{ value, address }] : []));
-      const all = [...cookies, ...set];
-      const body = bytes ?? new Uint8Array(0);
-      const { bytes: whole, raw } = rawOf(`HTTP/1.1 ${status} ${reason}`, headers, body);
-      bodies.set(call.id, {
-        bytes: body,
-        raw: whole,
-        isCovered,
-        isRawCovered: isCovered || raw.covered !== undefined,
+      let request = looked.sent;
+      const redirects = (made.redirects ?? []).map(one => {
+        const step = stepOf({ status: 302, reason: 'Found', ...one }, request, sentAt);
+        request = { ...request, address: new URL(locationOf(one), request.address).href };
+        return step;
       });
-      const tookMs = now() - sentAt;
+      const last = stepOf(made, request, sentAt, now() - sentAt);
+      const limit = call.request.options?.replyLimit ?? REPLY_LIMIT;
+      const { size } = last.step;
+      const all = redirects.reduce((sum, { step }) => sum + step.size, size);
+      if (all > limit) throw new Stopped({ code: 'replyTooLarge', limit });
+      tell({ state: 'receiving', done: size, total: size });
+      bodies.set(call.id, { redirects, last });
+      const set = [...cookies, ...[...redirects, last].flatMap(({ step }) => cookiesOf(step))];
       const reply: HttpReply = {
         version: HTTP_REPLY_VERSION,
-        http: '1.1',
-        status,
-        reason,
-        headers: headers.map(([name, value]) => ({
-          name,
-          value,
-          ...(isCookie(name) && { isCovered: true }),
-        })),
-        size,
-        raw,
-        sentAt,
-        tookMs,
-        times: { connect: 0, send: 0, wait: tookMs, receive: 0, ...times },
-        address,
-        ...(all.length && { cookies: all }),
-        request: looked.sent,
-        ...(covered && { covered }),
+        ...last.step,
+        ...(redirects.length && { redirects: redirects.map(({ step }) => step) }),
+        ...(set.length && { cookies: set }),
         ...(stoppedAt && { stoppedAt }),
       };
       return { reply };
@@ -408,6 +442,11 @@ export function fakeRequests({
     }
   }
 
+  function keptOf(id: string, part?: ReplyPart): FakeStep | undefined {
+    const kept = bodies.get(id);
+    return typeof part === 'object' ? kept?.redirects[part.redirect] : kept?.last;
+  }
+
   function other(call: Exclude<RequestCall, SendRequest>): object {
     const refuse = (refused: RequestRefusal['refused']): RequestRefusal => ({ refused });
     switch (call.op) {
@@ -415,18 +454,18 @@ export function fakeRequests({
         cancels.get(call.id)?.();
         return { ok: true };
       case 'body': {
-        const body = bodies.get(call.id);
-        if (!body) return refuse('notThere');
-        const { offset, length, part } = call;
-        const from = part === 'raw' ? body.raw : body.bytes;
+        const { id, offset, length, part } = call;
+        const kept = keptOf(id, part);
+        if (!kept) return refuse('notThere');
+        const from = part ? kept.raw : kept.bytes;
         return { base64: bytesToBase64(from.subarray(offset, offset + length)) };
       }
       case 'file': {
-        const body = bodies.get(call.id);
-        if (!body) return refuse('notThere');
-        const isRaw = call.part === 'raw';
-        if (isRaw ? body.isRawCovered : body.isCovered) return refuse('isCovered');
-        return { file: `f${++serial}`, size: (isRaw ? body.raw : body.bytes).length };
+        const { id, part } = call;
+        const kept = keptOf(id, part);
+        if (!kept) return refuse('notThere');
+        if (part ? kept.isRawCovered : kept.isCovered) return refuse('isCovered');
+        return { file: `f${++serial}`, size: (part ? kept.raw : kept.bytes).length };
       }
       case 'drop':
         bodies.delete(call.id);

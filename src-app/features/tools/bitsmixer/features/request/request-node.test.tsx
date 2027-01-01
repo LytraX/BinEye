@@ -243,8 +243,7 @@ test('how long a reply took, and where that went', () => {
     'https://api.example.com/items',
   ];
   expect(lines(reply)).toEqual(['Answered in 300 ms', ...own]);
-  const redirects = [{ status: 302, address: 'https://example.com/' }];
-  expect(lines({ ...reply, redirects })).toEqual([
+  expect(lines({ ...reply, redirects: [reply] })).toEqual([
     'Answered in 300 ms',
     'Redirects: 200 ms',
     ...own,

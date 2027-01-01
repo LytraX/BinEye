@@ -154,6 +154,20 @@ std::optional<Allowed> ownOf(const std::vector<json::Member>& call, const PathOf
     return out;
 }
 
+// Which bytes of a reply: the body, all of it as it came, or all of a redirect before it
+struct Part {
+    bool isRaw = false;
+    std::optional<uint64_t> redirect;
+};
+std::optional<Part> partOf(const std::vector<json::Member>& call) {
+    const auto given = json::get(call, "part");
+    if (given.empty()) return Part{};
+    if (given == "\"raw\"") return Part{true, std::nullopt};
+    const auto object = json::members(given);
+    const auto at = object ? json::number(json::get(*object, "redirect")) : std::nullopt;
+    return at ? std::optional(Part{true, at}) : std::nullopt;
+}
+
 // All but the stretches, which are in their order
 void searchBeside(const SecretSearch& search, std::string_view bytes, const Stretches& stretches,
                   std::vector<std::string>& found, const std::function<bool()>& isOver) {
@@ -164,6 +178,26 @@ void searchBeside(const SecretSearch& search, std::string_view bytes, const Stre
         at = start + std::min(size, bytes.size() - start);
     }
     search.in(bytes.substr(at), found, isOver);
+}
+
+// Each that came is covered by itself. A cookie of the way is sought in those before it too
+void cover(Exchange& one, const SecretSearch& search, const std::function<bool()>& isOver) {
+    const HopReply& reply = one.reply;
+    std::vector<std::string> found;
+    search.in(reply.body, found, isOver);
+    // Cookies are covered by themselves: a server that sends the same session again with each reply
+    // would cover all of them
+    searchBeside(search, reply.head, cookiesIn(reply.headers), found, isOver);
+    searchBeside(search, reply.chunks, cookiesIn(reply.trailers), found, isOver);
+    for (const auto& trailer : reply.trailers) {
+        if (isCookie(trailer)) continue;
+        search.in(trailer.name, found);
+        search.in(trailer.value, found);
+    }
+    search.in(one.sent.address.text, found);
+    one.isCovered = !found.empty();
+    found.erase(std::remove(found.begin(), found.end(), ""), found.end());
+    one.covered = std::move(found);
 }
 
 struct Question {
@@ -195,7 +229,8 @@ struct RequestService::Work {
     bool hasEnded = false;
     std::map<std::string, std::shared_ptr<Cancel>> running;
     int count = 0; // also those of a page that is gone
-    std::map<std::string, Kept> bodies;
+    /// Each with the redirects before it, in their order, and the reply itself last
+    std::map<std::string, std::vector<Kept>> bodies;
     /// The cookies that came over HTTP, each with its host before it
     std::set<std::string> openCookies;
     std::map<std::string, Question> questions;
@@ -211,6 +246,16 @@ struct RequestService::Work {
         questions.erase(found);
         order.erase(std::find(order.begin(), order.end(), name));
         return out;
+    }
+
+    std::optional<Kept> keptOf(const std::string& id, const Part& part) {
+        const std::lock_guard lock(mutex);
+        const auto found = bodies.find(id);
+        if (found == bodies.end()) return std::nullopt;
+        const auto& all = found->second;
+        if (!part.redirect) return all.back();
+        if (*part.redirect >= all.size() - 1) return std::nullopt;
+        return all[static_cast<size_t>(*part.redirect)];
     }
 
     void cancelAll() {
@@ -314,11 +359,11 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
 
     const SecretBytes nothing;
     Going going = firstOf(ready, around.userAgent);
-    Going sent, sentBefore; // the same with the cookies of the way
     Cookies cookies;
     std::vector<std::pair<std::string, std::string>> setCookies;
-    HopReply reply;
-    std::vector<std::pair<int, std::string>> redirects;
+    Exchange last;
+    std::vector<Exchange> redirects;
+    uint64_t size = 0; // of all that came
     const char* stop = nullptr;
     bool wasSent = false;
     int64_t tookUs = 0;
@@ -329,7 +374,7 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         const bool isHere = isLocalhost(target.host);
         const bool isSecret = hasSecret(going, ready);
         std::optional<NetworkPlace> found;
-        sent = cookies.with(going);
+        Going sent = cookies.with(going); // and the cookies of the way
         // They have no name of a secret, and are sought like one
         for (const auto& header : sent.headers)
             for (const Stretch& one : header.value.stretches) {
@@ -343,7 +388,7 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         for (const auto& header : sent.headers)
             hop.headers.emplace_back(header.name, header.value.bytes);
         if (needsLength(going)) hop.body = going.hasBody ? &ready.body->bytes : &nothing;
-        hop.replyLimit = ready.replyLimit;
+        hop.replyLimit = ready.replyLimit - size;
         hop.onProgress = tell;
         hop.mayConnect = [&](const IpBytes& ip) {
             const NetworkPlace place = whereIs(ip);
@@ -380,8 +425,8 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         }
         if (next.fault == Fault::nearby && !redirects.empty()) {
             // The redirect is the reply
+            last = std::move(redirects.back());
             redirects.pop_back();
-            sent = std::move(sentBefore);
             stop = "notAllowed";
             break;
         }
@@ -396,10 +441,13 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
                 problem.server = target.scheme + "://" + going.address.authority;
             return textOf(problem);
         }
-        reply = std::move(next);
-        if (proxy.wasAsked) reply.times.proxy = calledAt - askedAt;
+        last = {std::move(sent), std::move(next), sentAt + askedAt / 1000, 0, false, {}};
+        const HopReply& reply = last.reply;
+        size += reply.body.size();
+        if (proxy.wasAsked) last.reply.times.proxy = calledAt - askedAt;
         // Nothing of what is done with it from here on is in it, nor a redirect that isn't followed
         tookUs = calledAt + reply.times.all;
+        last.tookUs = tookUs - askedAt;
         cookies.take(reply, target.host);
         for (const auto& header : reply.headers) {
             if (!isCookie(header)) continue;
@@ -417,39 +465,33 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         stop = !redirected.stop && redirects.size() == kMostRedirects ? "tooMany" : redirected.stop;
         if (stop) break;
         if (redirected.isElsewhere) nearby = redirected.nearby;
-        redirects.emplace_back(reply.status, going.address.text);
-        sentBefore = std::move(sent);
+        redirects.push_back(std::move(last));
         going = std::move(redirected.to);
     }
 
     const auto isOver = [&cancel] { return cancel.isCancelled(); };
-    std::vector<std::string> covered;
-    search.in(reply.body, covered, isOver);
-    // Cookies are covered by themselves: a server that sends the same session again with each reply
-    // would cover all of them
-    searchBeside(search, reply.head, cookiesIn(reply.headers), covered, isOver);
-    searchBeside(search, reply.chunks, cookiesIn(reply.trailers), covered, isOver);
-    for (const auto& trailer : reply.trailers) {
-        if (isCookie(trailer)) continue;
-        search.in(trailer.name, covered);
-        search.in(trailer.value, covered);
-    }
-    search.in(sent.address.text, covered);
-    for (const auto& redirect : redirects) search.in(redirect.second, covered);
-
-    const bool isCovered = !covered.empty();
-    covered.erase(std::remove(covered.begin(), covered.end(), ""), covered.end());
-    const std::string out = textOf(Replied{reply, sent, ready, redirects, stop, setCookies, sentAt,
-                                           tookUs, isCovered, covered});
+    for (Exchange& redirect : redirects) cover(redirect, search, isOver);
+    cover(last, search, isOver);
+    last.sentAt = sentAt;
+    last.tookUs = tookUs;
+    const std::string out = textOf(Replied{last, redirects, ready, stop, setCookies});
     const std::lock_guard lock(mutex);
     // Also when it came during the search, which then hasn't looked at all of it
     if (itsPage != page || hasEnded || isOver()) return textOf(Problem{"cancelled", wasSent});
-    const bool isRawCovered = isCovered || !coveredInRaw(reply).empty();
-    const auto share = [](std::string& bytes) {
-        return std::make_shared<const std::string>(std::move(bytes));
+    std::vector<Kept> all;
+    const auto keep = [&all](Exchange& one) {
+        HopReply& its = one.reply;
+        const bool isRawCovered = one.isCovered || !coveredInRaw(its).empty();
+        const auto share = [](std::string& bytes) {
+            return std::make_shared<const std::string>(std::move(bytes));
+        };
+        all.push_back({share(its.body), share(its.head),
+                       its.chunks.empty() ? nullptr : share(its.chunks), one.isCovered,
+                       isRawCovered});
     };
-    bodies[id] = {share(reply.body), share(reply.head),
-                  reply.chunks.empty() ? nullptr : share(reply.chunks), isCovered, isRawCovered};
+    for (Exchange& redirect : redirects) keep(redirect);
+    keep(last);
+    bodies[id] = std::move(all);
     return out;
 }
 
@@ -483,15 +525,10 @@ std::string RequestService::Work::body(const std::vector<json::Member>& call) {
     const auto offset = json::number(json::get(call, "offset"));
     const auto length = json::number(json::get(call, "length"));
     if (!offset || !length || *length > kBodyPiece) return refused("badRequest");
-    const std::string part = json::getText(call, "part");
-    if (!part.empty() && part != "raw") return refused("badRequest");
-    Kept kept;
-    {
-        const std::lock_guard lock(mutex);
-        const auto found = bodies.find(json::getText(call, "id"));
-        if (found == bodies.end()) return refused("notThere");
-        kept = found->second;
-    }
+    const auto part = partOf(call);
+    if (!part) return refused("badRequest");
+    const auto kept = keptOf(json::getText(call, "id"), *part);
+    if (!kept) return refused("notThere");
     std::string piece;
     uint64_t skipped = *offset;
     const auto take = [&](const std::string& bytes) {
@@ -499,8 +536,8 @@ std::string RequestService::Work::body(const std::vector<json::Member>& call) {
         skipped -= from;
         piece.append(bytes, from, static_cast<size_t>(*length) - piece.size());
     };
-    if (!part.empty()) take(*kept.head);
-    take(!part.empty() && kept.chunks ? *kept.chunks : *kept.body);
+    if (part->isRaw) take(*kept->head);
+    take(part->isRaw && kept->chunks ? *kept->chunks : *kept->body);
     return "{\"base64\":\"" + secrets::toBase64(piece) + "\"}";
 }
 
@@ -520,20 +557,14 @@ std::string RequestService::Work::other(const std::string& op,
         return kDone;
     }
     if (op == "file") {
-        const std::string part = json::getText(call, "part");
-        if (!part.empty() && part != "raw") return refused("badRequest");
-        const bool isRaw = !part.empty();
-        Kept kept;
-        {
-            const std::lock_guard lock(mutex);
-            const auto found = bodies.find(id);
-            if (found == bodies.end()) return refused("notThere");
-            kept = found->second;
-        }
-        if (isRaw ? kept.isRawCovered : kept.isCovered) return refused("isCovered");
+        const auto part = partOf(call);
+        if (!part) return refused("badRequest");
+        const auto kept = keptOf(id, *part);
+        if (!kept) return refused("notThere");
+        if (part->isRaw ? kept->isRawCovered : kept->isCovered) return refused("isCovered");
         const std::string given =
-            isRaw ? around.giveFile(*kept.head, kept.chunks ? *kept.chunks : *kept.body)
-                  : around.giveFile(*kept.body, {});
+            part->isRaw ? around.giveFile(*kept->head, kept->chunks ? *kept->chunks : *kept->body)
+                        : around.giveFile(*kept->body, {});
         return given.empty() ? refused("failed") : given;
     }
     if (op != "approvals" && op != "forget" && op != "allow") return refused("badRequest");

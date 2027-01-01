@@ -11,6 +11,17 @@ struct Going {
     bool hasBody = false;
 };
 
+/// A request as it went out, and what came of it
+struct Exchange {
+    Going sent;
+    HopReply reply;
+    int64_t sentAt = 0; // in milliseconds since 1970
+    int64_t tookUs = 0; // in microseconds
+    bool isCovered = false;
+    /// The names of the secrets that came back in it; none for a cookie of the way
+    std::vector<std::string> covered;
+};
+
 Made madeOf(std::string_view text);
 
 Going firstOf(const Ready& ready, const std::string& userAgent);

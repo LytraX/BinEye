@@ -62,12 +62,6 @@ export interface ReplyHeader {
   isCovered?: true;
 }
 
-export interface ReplyRedirect {
-  status: number;
-  /** The address that answered with it */
-  address: string;
-}
-
 /**
  * Why the last redirect wasn't followed though the request said so. `notAllowed`: it leads into the
  * user's network or to this computer, which nobody allowed; it would take a body to another server;
@@ -78,8 +72,8 @@ export interface ReplyRedirect {
 export type RedirectStop = 'notAllowed' | 'plain' | 'tooMany' | 'badAddress';
 
 /**
- * Where the time of a reply went, in milliseconds, with thousandths: of its last request alone,
- * after the redirects. They follow one another, and one that didn't happen is absent
+ * Where the time of a reply went, in milliseconds, with thousandths: of its own request alone, not
+ * of the redirects before it. They follow one another, and one that didn't happen is absent
  */
 export interface ReplyTimes {
   /** Asking the system for its proxy, which can run a script of the network's */
@@ -99,8 +93,8 @@ export interface ReplyTimes {
 
 /**
  * The bytes of a reply as they came: the status line, the headers with their capitals, spaces and
- * line ends, the empty line, the body, which is in its chunks with the trailers when it came so. Of
- * the last reply only: no 1xx, and not what a proxy said to a `CONNECT`. A header folded over more
+ * line ends, the empty line, the body, which is in its chunks with the trailers when it came so. No
+ * 1xx, and not what a proxy said to a `CONNECT`. A header folded over more
  * lines is on one, the only thing in it that isn't as it came
  */
 export interface RawReply {
@@ -127,9 +121,8 @@ export interface ReplyCookie {
   address: string;
 }
 
-/** A reply that came whole. One that broke off is an error and leaves nothing */
-export interface HttpReply {
-  version: typeof HTTP_REPLY_VERSION;
+/** One request of a send as it went out, and the whole reply it got */
+export interface ReplyStep {
   /** "1.0" or "1.1" */
   http: string;
   status: number;
@@ -144,27 +137,36 @@ export interface HttpReply {
   raw: RawReply;
   /** When it was sent, in milliseconds since 1970 */
   sentAt: number;
-  /** From then to the last byte, in whole milliseconds, with the redirects */
+  /** From then to the last byte, in whole milliseconds */
   tookMs: number;
   times: ReplyTimes;
-  /** The one that answered, after the redirects */
+  /** The one that answered */
   address: string;
   /** The IP address it had; a proxy's when `isProxied` */
   ip?: string;
   isProxied?: true;
-  redirects?: ReplyRedirect[];
-  /** Of all that came on the way and of the reply itself, the oldest first */
-  cookies?: ReplyCookie[];
-  stoppedAt?: RedirectStop;
   /** The server's certificate first, then those above it: DER in Base64. None over HTTP */
   certificates?: string[];
-  /** The last one sent, after the redirects */
   request: SentRequest;
   /**
    * The names of the secrets that were sent and came back, as they are or in hex, Base64 or
-   * percent-encoded. All of the reply is covered then, and lives no longer than the session. Not
-   * sought in `Set-Cookie`, which is covered by itself. Empty when all that came back is a cookie
-   * that a redirect on the way had set
+   * percent-encoded. All of it is covered then, its address and its request too, and lives no longer
+   * than the session. Not sought in `Set-Cookie`, which is covered by itself. Empty when all that
+   * came back is a cookie that a redirect on the way had set
    */
   covered?: string[];
+}
+
+/**
+ * A reply that came whole, after the redirects. One that broke off is an error and leaves nothing.
+ * `sentAt` and `tookMs` are of the whole way here, and `times` of the last request alone. `covered`
+ * says nothing of the redirects: each has its own
+ */
+export interface HttpReply extends ReplyStep {
+  version: typeof HTTP_REPLY_VERSION;
+  /** Those that were followed, in their order, each with its own times. At most five */
+  redirects?: ReplyStep[];
+  /** Of all that came on the way and of the reply itself, the oldest first */
+  cookies?: ReplyCookie[];
+  stoppedAt?: RedirectStop;
 }
