@@ -1592,6 +1592,32 @@ static void wiredCookies() {
     same("a page that starts knows none", code(open, "login"), "secretOverHttp, not sent");
 }
 
+/// libcurl's own ways to send again
+static void onlyOnce() {
+    Session session;
+    arrived();
+    const std::string expects = R"({"name":"Expect","value":[{"text":"100-continue"}]})";
+    for (const std::string& body : {std::string("hi"), std::string(3 << 20, 'a')}) {
+        const std::string more = R"(,"body":[{"text":")" + body + "\"}]";
+        const std::string got =
+            session.send(get(at("a", "/early?code=417"), expects, more, "POST"), "once", "x");
+        check("a 417 is a reply", has(got, "\"status\":417"), got);
+        same("that alone", session.body("x"), "no 417");
+        same("sent once", counts(), "1/1");
+        session.send(get(at("a", "/echo"), expects, more, "POST"), "once", "x");
+        const std::string echo = session.body("x");
+        check("the header goes out as it's written",
+              count(echo, "Expect: 100-continue\r\n") == 1 &&
+                  has(echo, "\r\n\r\n" + body.substr(0, 100)),
+              echo);
+        same("once too", counts(), "1/1");
+    }
+    for (const char* code : {"401", "408", "425", "503"}) {
+        session.send(get(at("a", std::string("/status?code=") + code + "&after=1"), {}, {}, "PUT"));
+        same(std::string("once for a ") + code, counts(), "1/1");
+    }
+}
+
 /// A cancel that comes when all of the reply is there, in the search of it
 static void cancelledLate() {
     Session session;
@@ -1772,6 +1798,7 @@ static int withServer() {
     redirects();
     cookiesOfTheWay();
     wiredCookies();
+    onlyOnce();
     cancelledLate();
     comingBack();
     certificates();

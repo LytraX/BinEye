@@ -483,7 +483,9 @@ same shape without a network: `requests-test-utils.ts`.
   set it. A `Domain` must cover the host that set it and have a dot in it; paths aren't looked at. The host keeps none for the next send: the page does, and a wire takes them
   there (`cookies` in the call names the nodes whose value they are).
 - **Nothing is sent twice.** Each request has a connection of its own: libcurl sends again by itself on a kept one that turns out
-  closed.
+  closed. It also does after a 417, when a request has `Expect: 100-continue`. So that header goes out as it's written, but the body follows
+  at once, without waiting for a 100, and the 417 is the reply.
+- **A cancel** counts until the answer is given, also while the reply is searched: it's then `cancelled` with `wasSent`, and nothing of the reply is kept.
 - **Limits:** TLS 1.2 or newer, HTTP/1.1; 10 s to connect and 60 s for everything (a request can say 1 s to an hour); a reply's body to 16 MiB (to
   256 MiB); what is sent to 256 MiB, its headers to 256 KiB. A reply that breaks off, or is larger, leaves nothing.
 - **Certificates are the system's matter**: Schannel on Windows, SecTrust on macOS, OpenSSL with the distribution's list on Linux. There

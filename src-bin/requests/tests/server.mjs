@@ -361,6 +361,10 @@ function serve(socket, note) {
       const arrived = { first, head: head.toString('latin1'), size: 0 };
       note(arrived);
       if (url.pathname === '/no-read') return void socket.pause();
+      if (url.pathname === '/early') {
+        const code = url.searchParams.get('code') ?? '417';
+        socket.write(reply(code, '', [], `no ${code}`));
+      }
       const pause = Number(url.searchParams.get('read') ?? 0);
       if (pause) {
         socket.pause();

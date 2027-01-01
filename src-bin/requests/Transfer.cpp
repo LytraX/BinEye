@@ -370,8 +370,12 @@ bool Transfer::set(CURL* easy, bool isLook) {
     }
     put(CURLOPT_CUSTOMREQUEST, hop_.method.c_str());
 
+    // First, also before one of the user's: libcurl looks at the first alone, sends the user's and
+    // leaves out what belongs to it. It would wait for a 100, and send a request that is answered
+    // with a 417 a second time by itself
+    add(headers_, "Expect:");
     // libcurl adds these by itself where nobody says anything of them
-    for (const char* own : {"Accept", "Content-Type", "Expect", "User-Agent", "Proxy-Connection"}) {
+    for (const char* own : {"Accept", "Content-Type", "User-Agent", "Proxy-Connection"}) {
         const bool isGiven =
             std::any_of(hop_.headers.begin(), hop_.headers.end(),
                         [own](const auto& one) { return isNamed(one.first, own); });
