@@ -33,6 +33,8 @@ reads the legacy session once, without ever writing it (R2b).
 | Unreadable session | same storage as the session | `bineye.session.unreadable.<ISO timestamp>` | the raw value that couldn't be read | all |
 | Unreadable storage file | next to it | `storage.unreadable.<UTC time>.json` | the whole file that couldn't be read | desktop |
 | Secrets on this device | next to the desktop's storage file | `secrets.json` (put aside: `secrets.old.<ms>.json`) | JSON, its values encrypted ([Secrets on this device](DEVICE_SECRETS.md)) | desktop |
+| Secrets on this device, in VS Code | VS Code's `SecretStorage` | `secret.<id>`, `secrets`, `kept` | JSON ([BitsMixer in VS Code](../bitsmixer/VSCODE.md#secrets)) | VS Code extension |
+| What a document may use of them, and its `.env` file | the extension's global storage | `bitsmixer/secret-choices.json` | JSON (the same page) | VS Code extension |
 | Secrets in a document | BitsMixer's `manifest.json` ([DOCUMENT.md](../bitsmixer/DOCUMENT.md#the-manifest)) | `secrets` | an object, its values encrypted ([Secrets in a document](DOCUMENT_SECRETS.md)) | all |
 | Untitled backups (1.x; read once and cleared by 2.0) | Extension `workspaceState` | `bineye.untitledBackups` | `Record<uri, document text>` | VS Code extension |
 | Words settings (branch only) | `localStorage`; the storage file on the desktop | `tool-words-settings` (unreadable: `tool-words-settings.unreadable.<ISO timestamp>`) | JSON | all, VS Code included |

@@ -1486,14 +1486,16 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   absent from that document. Deleting a node and then undoing within the session keeps its binding,
   even across a Save. Another owner of the same document id can offer a binding by name and
   **Use it here** adopts that one binding. **Forget the file** and **Forget the folder** remove their respective choices.
-- **An Input made a secret** (*Make this a secret…*, desktop only, `make-secret.ts`): every Input of the document that
+- **An Input made a secret** (*Make this a secret…*, `make-secret.ts`): every Input of the document that
   reads its source becomes a Secret in its place, with its wires and as text or hex. The undo and redo steps go, as
   any could hold the value, and so does what was last copied from it. `leaveNothingOld` does the rest (above,
-  "Compaction"). The value is then in the page's secrets alone, or on this device when the user keeps it there. That is
+  "Compaction"). The value is then in the page's secrets alone, or on this device when the user keeps it there. On the web, and wherever
+  this device can't keep it, the dialog offers the document instead, once the Input is a secret. Keeping it on this device is
   done first: the document is changed only once the value is kept, and only if the Input still has it then.
   Older copies of the file have it still, as has the clipboard when it was copied.
-- **A document's `.env` file** (desktop only) is in the same map under `secrets:file`, no node's key. The value is the
-  file's full path, and nothing that was read in it.
+- **A document's `.env` file** is in the same map under `secrets:file`, no node's key. The value is the
+  file's full path, and nothing that was read in it. VS Code has it in a file of its own
+  ([VSCODE.md](VSCODE.md#secrets)). On the web it's the browser's handle, where the browser has handles that last.
   - The host records it from its own dialog alone, reads the file for the page, and gives it for no other owner: a copy
     of the document or another document of its id starts without one, and isn't offered it.
   - Save As copies it. Opening keeps it while the document has a Secret, else it's pruned. _Don't use the .env file_
@@ -1507,7 +1509,7 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
     and comes back with an undo. While it's locked the block is written as it is.
   - Keeping one, taking one out and another password mark the document as changed and are no steps of undo.
   - The session, the undo steps and the working copy's own fields have nothing of it but the block.
-- **The secrets on this device that a document may use** (desktop only) are in the same map under `secrets:device`:
+- **The secrets on this device that a document may use** (desktop, and VS Code in its own file) are in the same map under `secrets:device`:
   the secrets' ids, separated by spaces, and neither a name nor a value. The secrets themselves are in a file for all
   documents ([HOST.md](HOST.md#secrets-on-this-device)).
   - An id gets in only when the user allows that secret for this document; for a copy of the document, or another one of its

@@ -3,6 +3,10 @@
 ## Unreleased
 
 - **BinEye is light or dark as VS Code's theme is**, and follows a change at once.
+- BitsMixer: **Secret** holds a password, a key or a token, and the document doesn't save it unless you ask. Its value can
+  come from your project's `.env` file, VS Code can keep it on your device for the documents that you let use it, or the
+  document keeps it with a password. **BinEye: Secrets on This Device** lists what is kept. In Restricted Mode it
+  takes nothing from this device or from a `.env` file.
 
 ## 4.4.0
 
