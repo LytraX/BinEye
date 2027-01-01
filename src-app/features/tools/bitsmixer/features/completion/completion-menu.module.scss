@@ -1,0 +1,47 @@
+// The pin type menu's look (pins.module.scss), above the canvas
+.popper {
+  z-index: 1300;
+}
+
+.completion {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
+  background-color: var(--joy-palette-background-surface);
+  box-shadow: 0 6px 24px var(--joy-colour-app-shadow-popover);
+  color: var(--joy-palette-text-primary);
+  font-size: 0.8rem;
+  outline: none;
+  min-width: 160px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.option {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+  font-family: monospace;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.optionActive {
+  background-color: var(--joy-palette-neutral-plainHoverBg);
+}
+
+.optionTyped {
+  color: var(--joy-colour-tools-bitsmixer-marks-pattern);
+}
+
+.optionNote {
+  margin-left: auto;
+  font-family: var(--joy-fontFamily-body);
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.7rem;
+}

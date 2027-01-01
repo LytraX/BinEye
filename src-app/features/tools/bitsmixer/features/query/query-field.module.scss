@@ -193,14 +193,12 @@
   }
 }
 
-// ---- the examples' popover (query-examples.tsx) and the completion menu (query-completion.tsx):
-// the pin type menu's look (pins.module.scss), above the canvas
+// ---- the examples' popover (query-examples.tsx): the pin type menu's look (pins.module.scss), above the canvas
 .popper {
   z-index: 1300;
 }
 
-.examples,
-.completion {
+.examples {
   display: flex;
   flex-direction: column;
   padding: 4px;
@@ -248,37 +246,4 @@
 .exampleText {
   color: var(--joy-palette-text-secondary);
   font-size: 0.75rem;
-}
-
-.completion {
-  min-width: 160px;
-  max-height: 240px;
-  overflow-y: auto;
-}
-
-.option {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 3px 8px;
-  border-radius: 5px;
-  white-space: nowrap;
-  font-family: monospace;
-  font-size: 0.78rem;
-  cursor: pointer;
-}
-
-.optionActive {
-  background-color: var(--joy-palette-neutral-plainHoverBg);
-}
-
-.optionTyped {
-  color: var(--joy-colour-tools-bitsmixer-marks-pattern);
-}
-
-.optionNote {
-  margin-left: auto;
-  font-family: var(--joy-fontFamily-body);
-  color: var(--joy-palette-text-tertiary);
-  font-size: 0.7rem;
 }
