@@ -14,3 +14,15 @@ if (typeof globalThis.TextDecoder === 'undefined') {
 if (typeof globalThis.HTMLCanvasElement !== 'undefined') {
   globalThis.HTMLCanvasElement.prototype.getContext = () => null;
 }
+
+// jsdom's own Blob gives its bytes to a FileReader alone
+if (typeof globalThis.Blob !== 'undefined') {
+  globalThis.Blob.prototype.arrayBuffer ??= function () {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(this);
+    });
+  };
+}

@@ -4,6 +4,7 @@
 #include "Links.h"
 #include "WorkCopies.h"
 #include "../infrastructure/AtomicFile.h"
+#include "../infrastructure/FileMark.h"
 #include <lent.h>
 #include "../infrastructure/Base64.h"
 
@@ -1663,6 +1664,13 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     if (op == "saveCommit" || op == "saveAbort") {
         const auto id = in.str("file");
         const bool commit = op == "saveCommit";
+        // What the page knows the destination as (FileMark.h): another program's version stays
+        const auto isChanged = [was = in.str("was")](const std::string& path) {
+            return !was.empty() &&
+                   FileMark::isChanged(was,
+                                       FileMark::now(u8path(path), FileMark::Read::sampled, was));
+        };
+        const std::string changed = hostError("file-changed", "another program changed the file");
         std::string temp;
         uint64_t epoch;
         {
@@ -1693,9 +1701,10 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         };
         // The staging file's bytes into a destination that can't be replaced, on a thread of its
         // own: a large file takes as long as its disk or its network does
-        auto copyInto = [d, done, id, saveConflict, refusal](const Impl::FileRec& rec,
-                                                             const std::string& temp) {
-            std::thread([d, done, id, saveConflict, refusal, destination = rec.destination,
+        auto copyInto = [d, done, id, saveConflict, refusal, isChanged, changed](
+                            const Impl::FileRec& rec, const std::string& temp) {
+            std::thread([d, done, id, saveConflict, refusal, isChanged, changed,
+                         destination = rec.destination,
                          staged =
                              AtomicFile::StagingFile{u8path(temp), rec.destinationMode}]() mutable {
                 std::string reply = kOk;
@@ -1705,6 +1714,10 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     std::unique_lock<std::mutex> l(d->mu);
                     if (const char* conflict = saveConflict(destination, id)) {
                         reply = hostError(conflict, "the destination is open in BinEye");
+                        break;
+                    }
+                    if (isChanged(destination)) {
+                        reply = changed;
                         break;
                     }
                     std::string error;
@@ -1738,7 +1751,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 d->copied.notify_all();
             }).detach();
         };
-        auto finish = [d, done, temp, id, epoch, commit, saveConflict, refusal,
+        auto finish = [d, done, temp, id, epoch, commit, saveConflict, refusal, isChanged, changed,
                        copyInto](const std::string&) {
             std::string reply = kOk;
             // Hold the registry for each replacement, but let other operations run between tries.
@@ -1756,6 +1769,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     std::string error;
                     if (const char* conflict = saveConflict(rec.destination, id, rec.own)) {
                         reply = hostError(conflict, "the destination is open in BinEye");
+                    } else if (isChanged(rec.destination)) {
+                        reply = changed;
                     } else if (!rec.own.empty()) {
                         reply = kOk;
                         const auto result =
@@ -1902,7 +1917,11 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         Json r = Json::object();
         r.setB("ok", true).setB("same", same).set("at", at);
-        if (!target.empty()) r.set("stamp", stampOfPath(u8string(target)));
+        if (!target.empty()) {
+            const auto was = in.str("was");
+            const auto mark = FileMark::now(target, FileMark::Read::sampled, was);
+            r.set("mark", mark).setB("changed", FileMark::isChanged(was, mark));
+        }
         done(r.dump());
         return;
     }
@@ -2019,7 +2038,11 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 done(hostError("not-found", "no working copy of this document"));
                 return;
             }
-            done(open(u8string(p), create, false));
+            Json r = Json::parse(open(u8string(p), create, false));
+            bineye::bitsmixer::work::Note n;
+            if (bineye::bitsmixer::work::readNote(u8string(meta), n) && !n.mark.empty())
+                r.set("mark", n.mark);
+            done(r.dump());
             return;
         }
         if (op == "base") {
@@ -2047,6 +2070,9 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 json_object_get_type(v) == json_type_string)
                 n.name = json_object_get_string(v);
             n.path = docPath;
+            if (json_object_object_get_ex(m, "mark", &v) &&
+                json_object_get_type(v) == json_type_string)
+                n.mark = json_object_get_string(v);
             done(bineye::bitsmixer::work::writeNote(u8string(meta), n)
                      ? std::string(kOk)
                      : hostError("failed", "the note wasn't written"));

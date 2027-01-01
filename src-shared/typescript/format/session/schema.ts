@@ -43,7 +43,12 @@ export const SheetViewV2Schema = object({
   flags: array(string()),
 });
 
-export const FileV2Schema = object({ name: string(), path: optional(string()) });
+export const FileV2Schema = object({
+  name: string(),
+  path: optional(string()),
+  /** What the file was when the document was read from it or last saved (file-mark.ts) */
+  mark: optional(string()),
+});
 
 export const SessionViewV2Schema = object({
   activeSheetId: nullable(string()),

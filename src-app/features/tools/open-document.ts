@@ -64,6 +64,7 @@ export async function openPickedDocument(
       name: file.fileHandle.name || 'Untitled.words.bineye',
       path: file.fileHandle.path,
       handle: file.fileHandle.handle,
+      mark: file.fileHandle.mark,
     };
     openDocument(loaded.data, opened);
     // The document is what the file holds, also when the browser gives no path (File System

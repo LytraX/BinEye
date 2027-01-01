@@ -183,15 +183,17 @@ synchronous, so the extension can't serve it windows of the user's file. So in V
 compacts and the extension writes**; there's no appended save:
 
 1. VS Code calls `saveCustomDocument` (or `saveCustomDocumentAs` with the target its dialog gave).
-   Where the changes were made over another version of the file (a restored backup, or a file that
-   was empty when it was opened), Save asks before it replaces the file.
+   When the file's contents are others than those the changes were made over, Save asks before it replaces
+   the file: another program changed it while the sheet was open or since the backup was made, or it was empty
+   when it was opened. Another time with the same contents asks nothing
+   ([DOCUMENT.md](DOCUMENT.md), "A Save when another program has changed the file").
 2. The extension asks `save`; the page writes what it has (the working copy), then **compacts** the
    base and the working copy into a new file of its folder (`save-<n>`): every live entry, the
    manifest, no dead space. The page's queue waits for `saved`, so no change lands in a working copy
    the save is about to drop.
 3. The extension **pulls** that file (`pull`, 4 MiB pieces, 4 in flight) into a temp file in the
    target's folder (`.<name>.<random>.tmp`), checks its size, flushes it (`fsync`) and renames it
-   over the target (a sharing violation is tried again a few times). A failure leaves the target as
+   over the target (a sharing violation is tried again a few times). It compares the file once more right before. A failure leaves the target as
    it was.
 4. The extension says `saved` with the file's size and time; the page keeps the saved file as its
    new base, and the working copy goes. After **Save As** the document's link approvals follow it to
@@ -233,9 +235,9 @@ extension host runs locally, and a remote host refuses the backup. So a backup i
   takes the place of the one that has the Input's value.
 
 The page writes the base it was made against into the working copy's manifest (`vscodeBase`: the
-file's size and time; never in the user's file). **A restore** copies the side file in as the
+file's size, time and mark; never in the user's file). **A restore** copies the side file in as the
 working copy (the same generation, so the next backup appends), and the document's file as the
-base only when its size and time are still those. Otherwise its entries are refused, and the sheet
+base only when its contents are still those. Otherwise its entries are refused, and the sheet
 names the embedded inputs that are lost ("The file changed since this backup was made, so its
 embedded inputs couldn't come back: small.b64"); their nodes say why.
 

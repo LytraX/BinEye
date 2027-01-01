@@ -25,6 +25,7 @@ import type * as DesktopClient from '@shared/tools/bitsmixer/client/desktop';
 import {
   approve,
   busy,
+  client,
   disk,
   leadsTo,
   notAllowed,
@@ -323,9 +324,14 @@ describe('a document with a Number linked to Words', () => {
     await open();
     disk.files.set(WORDS, words({ key: 48 }));
     disk.times.set(WORDS, 5000);
-    const saving = doc.save();
-    const check = checkLinkedDocuments();
-    await Promise.all([saving, check]);
+    const { docSave } = client;
+    let check: unknown;
+    jest.spyOn(client, 'docSave').mockImplementationOnce((into, spec) => {
+      check = checkLinkedDocuments();
+      return docSave(into, spec);
+    });
+    await doc.save();
+    await check;
     await settle();
     const isWritten = savedNode().text === shown();
     expect(shown()).toBe('48');

@@ -1,6 +1,8 @@
 import type { DialogResult, ReadFileResult, WriteResult } from '@shared/host/bindings';
 import { requestPickSaveFile, requestWriteSaveFile } from '@features/tools/words/vscode/requests';
+import { fileMark, isOtherFile, markedBlob } from '@shared/utils/file-mark';
 import { baseName } from '@shared/utils/path';
+import { handleMark } from './handle-mark';
 import { removePicked } from './remove-picked';
 import { sayLeftBeside } from './save-left';
 import { isCppBackend, isVSCode } from './system';
@@ -14,6 +16,8 @@ export interface BinEyeFileHandle {
   handle?: FileSystemFileHandle; // For File System Access API
   /** VS Code: the extension's token for the file picked in its save dialog (single use) */
   token?: string;
+  /** What the file is known as (file-mark.ts): a save over another version is refused */
+  mark?: string;
 }
 
 /**
@@ -45,12 +49,15 @@ export interface SaveFileResult {
   error?: string;
   /** Where all of it is, when the chosen file couldn't be finished (`save-stage-kept`) */
   keptAt?: string;
+  /** For `file-changed`: what the file is now, which a save that replaces it takes as known */
+  mark?: string;
 }
 
-const notWritten = ({ error, path }: WriteResult): SaveFileResult => ({
+const notWritten = ({ error, path, mark }: WriteResult): SaveFileResult => ({
   success: false,
   error: error || 'file-write-failed',
   ...(path && { keptAt: path }),
+  ...(mark && { mark }),
 });
 
 /**
@@ -82,16 +89,30 @@ function fileTypes(filter?: FileFilter): FilePickerAcceptType[] | undefined {
     : undefined;
 }
 
-/** `isPicked`: a file the browser's picker has just given, which goes when it's left empty */
+/**
+ * `isPicked`: a file the browser's picker has just given, which goes when it's left empty. `was`: what
+ * the file is known as. Gives what it is when another program has changed it, and nothing is written
+ */
 async function writeToHandle(
   handle: FileSystemFileHandle,
   content: string | Blob,
-  isPicked = true
-): Promise<void> {
+  isPicked = true,
+  was: string | null = null
+): Promise<string | null> {
+  const changed = async () => {
+    const now = was && (await handleMark(handle, was, true));
+    return now && isOtherFile(was, now) ? now : null;
+  };
   try {
+    const before = await changed();
+    if (before) return before;
     const writable = await handle.createWritable();
     await writable.write(content);
-    await writable.close();
+    // The file gets its new bytes at the end of this
+    const meanwhile = await changed();
+    if (meanwhile) await writable.abort();
+    else await writable.close();
+    return meanwhile;
   } catch (error) {
     if (isPicked) await removePicked(handle);
     throw error;
@@ -210,14 +231,18 @@ export class FileSystemAdapter {
       const readResult: ReadFileResult = await window.readFile(picked.path);
       if (!readResult.success) throw new Error(readResult.error || 'Failed to read file');
       return {
-        fileHandle: { path: picked.path, name: picked.name },
+        fileHandle: { path: picked.path, name: picked.name, mark: readResult.mark },
         content: readResult.data || '',
       };
     }
     if (!picked.file) throw new Error('No file selected');
     return {
       fileHandle: picked.handle
-        ? { name: picked.name, handle: picked.handle }
+        ? {
+            name: picked.name,
+            handle: picked.handle,
+            mark: await fileMark(markedBlob(picked.file), null, true),
+          }
         : { name: picked.name },
       content: await picked.file.text(),
     };
@@ -236,7 +261,7 @@ export class FileSystemAdapter {
     own?: BinEyeFileHandle | null
   ): Promise<SaveFileResult> {
     if (isCppBackend) {
-      return this.saveFileCppBackend(content, fileHandle?.path, suggestedName, filter);
+      return this.saveFileCppBackend(content, fileHandle, suggestedName, filter);
     } else if (isVSCode) {
       throw new Error('VSCode file saving should be handled by the extension');
     } else if (this.supportsFSA) {
@@ -293,11 +318,11 @@ export class FileSystemAdapter {
       if (!fileHandle.path) {
         return { success: false, error: 'No file path provided' };
       }
-      const result = await this.writeFileCppBackend(fileHandle.path, content);
+      const result = await this.writeFileCppBackend(fileHandle.path, content, fileHandle.mark);
       if (!result.success) {
         return notWritten(result);
       }
-      return { success: true, fileHandle };
+      return { success: true, fileHandle: { ...fileHandle, mark: result.mark } };
     } else if (isVSCode) {
       return this.writeSaveFileVscode(fileHandle, content);
     } else if (fileHandle.handle) {
@@ -415,13 +440,20 @@ export class FileSystemAdapter {
     );
   }
 
-  /** Text through `writeFile`, a Blob's bytes as base64 through `writeBinaryFile` */
-  private async writeFileCppBackend(path: string, content: string | Blob): Promise<WriteResult> {
+  /**
+   * Text through `writeFile`, a Blob's bytes as base64 through `writeBinaryFile`. `was`: what a
+   * document's file is known as, which the host compares right before it's replaced
+   */
+  private async writeFileCppBackend(
+    path: string,
+    content: string | Blob,
+    was?: string
+  ): Promise<WriteResult> {
     if (typeof content === 'string') {
       if (!window.writeFile) {
         throw new Error('C++ backend file write binding not available');
       }
-      return this.sayingLeft(await window.writeFile(path, content));
+      return this.sayingLeft(await window.writeFile(path, content, ...(was ? [was] : [])));
     }
 
     if (!window.writeBinaryFile) {
@@ -437,11 +469,11 @@ export class FileSystemAdapter {
 
   private async saveFileCppBackend(
     content: string | Blob,
-    existingPath?: string,
+    existing?: BinEyeFileHandle,
     suggestedName?: string,
     filter?: FileFilter
   ): Promise<SaveFileResult> {
-    let path = existingPath;
+    let path = existing?.path;
 
     // If no existing path, show save dialog
     if (!path) {
@@ -465,7 +497,8 @@ export class FileSystemAdapter {
     }
 
     // Write the file
-    const writeResult = await this.writeFileCppBackend(path, content);
+    const was = existing?.path ? existing.mark : undefined;
+    const writeResult = await this.writeFileCppBackend(path, content, was);
 
     if (!writeResult.success) {
       return notWritten(writeResult);
@@ -478,6 +511,7 @@ export class FileSystemAdapter {
       fileHandle: {
         path,
         name: fileName,
+        mark: writeResult.mark,
       },
     };
   }
@@ -543,7 +577,9 @@ export class FileSystemAdapter {
     }
 
     try {
-      await writeToHandle(handle, content, isPicked);
+      const was = fileHandle?.handle ? fileHandle.mark : undefined;
+      const changed = await writeToHandle(handle, content, isPicked, was);
+      if (changed) return { success: false, error: 'file-changed', mark: changed };
     } catch (error) {
       const isEmpty = !isPicked && (await handle.getFile().catch(() => null))?.size === 0;
       if (!isEmpty) throw error;
@@ -558,6 +594,7 @@ export class FileSystemAdapter {
       fileHandle: {
         name: file.name,
         handle,
+        mark: await fileMark(markedBlob(file), null, true),
       },
     };
   }

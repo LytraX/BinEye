@@ -45,17 +45,18 @@ void markStaged(const std::filesystem::path& folder);
 // remove
 bool fillStaged(const StagingFile& temp, std::string_view bytes, std::error_code& error);
 // The staged file takes the target's place, with what belongs to it: its owner, mode, access list,
-// attributes and, where it can be set, its creation time. `accessDenied` and `unsupported`: the
+// attributes and, where it can be set, its creation time. In one step of the system where that can
+// be (`swapStaged`). `accessDenied` and `unsupported`: the
 // target is as it was, but it can't be replaced, or would lose some of that or its other names
 // (hard links), or be made by a rename; `kept`: the staged file is the only whole one
 enum class ReplaceResult { replaced, locked, accessDenied, unsupported, kept, failed };
 ReplaceResult replaceStaged(const StagingFile& temp, const std::filesystem::path& target,
                             std::string* error);
 // The staged file takes the place of a file that this process may have open itself, in one step of
-// the system: killed at any moment, either the old file or the new one has the name, whole. Windows'
-// ReplaceFile, which `replaceStaged` uses, moves the old one away first. The target keeps all that
-// belongs to it, or stays as it was with any answer but `replaced`; no file of that name:
-// `unsupported`
+// the system: killed at any moment, either the old file or the new one has the name, whole.
+// Windows' ReplaceFile, which `replaceStaged` uses where that can't be, moves the old one away
+// first. The target keeps all that belongs to it, or stays as it was with any answer but
+// `replaced`; no file of that name: `unsupported`
 ReplaceResult swapStaged(const StagingFile& temp, const std::filesystem::path& target,
                          std::string* error);
 // Whether `swapStaged` could do that now, asked before the staged file is filled

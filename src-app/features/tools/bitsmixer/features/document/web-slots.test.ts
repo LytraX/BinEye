@@ -35,6 +35,7 @@ import {
   webSaveDestination,
 } from './web-storage';
 import { ReadableStream, TransformStream, WritableStream } from 'node:stream/web';
+import { answering, asked } from './changed-file-test-utils';
 import type * as WebHost from './web-host-test-utils';
 import {
   calls,
@@ -987,6 +988,100 @@ describe('Save As', () => {
       await openB();
       expect(shown()).toBe('B unsaved');
       expect(useDocStore.getState().dirty).toBe(true);
+    });
+  });
+
+  describe('and after it Save, over a file that another program may have changed', () => {
+    let unsubscribe: () => void;
+    beforeEach(() => void (unsubscribe = answering()));
+    afterEach(() => unsubscribe());
+
+    /** The document saved as B, and changed since; what another program does follows */
+    const changedB = async (isReloaded: boolean, change: (disk: Disk) => void) => {
+      const { t } = await opened();
+      const disk: Disk = { text: null };
+      const handle = chosen(disk);
+      Object.assign(handle, {
+        getFile: () =>
+          disk.text === null
+            ? Promise.reject(new DOMException('gone', 'NotFoundError'))
+            : Promise.resolve(new File([disk.text], NAME)),
+      });
+      picks(disk, handle);
+      await t.saveAs();
+      await edit(t, 'B unsaved');
+      change(disk);
+      if (!isReloaded) return { t, disk, handle };
+      closeTab(1);
+      const other = await started(2);
+      page.tab = 2;
+      return { t: other, disk, handle };
+    };
+    const goesOn = async (t: Documents, disk: Disk) => {
+      const { times } = asked;
+      expect(textIn(disk.text)).toBe('B unsaved');
+      await edit(t, 'B more');
+      await t.save();
+      expect(asked.times).toBe(times);
+      expect(textIn(disk.text)).toBe('B more');
+      expect(useDocStore.getState()).toMatchObject({ name: NAME, dirty: false, busy: null });
+    };
+
+    describe.each([
+      ['in the same page', false],
+      ['after a reload', true],
+    ])('%s', (_, isReloaded) => {
+      it('other contents are asked about', async () => {
+        const { t, disk } = await changedB(isReloaded, disk => (disk.text = withInput('theirs')));
+        asked.answer = 'Cancel';
+        for (const times of [1, 2]) {
+          await t.save();
+          expect(asked.times).toBe(times);
+          expect(textIn(disk.text)).toBe('theirs');
+          expect(useDocStore.getState()).toMatchObject({ dirty: true, busy: null });
+        }
+        asked.answer = 'Replace';
+        await t.save();
+        expect(asked.times).toBe(3);
+        await goesOn(t, disk);
+      });
+
+      it.each([
+        // Each File of these has a time of its own
+        ['the same contents', () => undefined],
+        ['a file that was removed', (disk: Disk) => (disk.text = null)],
+      ])('%s: nothing is asked', async (_, change) => {
+        const { t, disk } = await changedB(isReloaded, change);
+        await t.save();
+        expect(asked.times).toBe(0);
+        await goesOn(t, disk);
+      });
+    });
+
+    it('Save as… keeps theirs', async () => {
+      const { t, disk } = await changedB(false, disk => (disk.text = withInput('theirs')));
+      const other: Disk = { text: null };
+      picks(other, chosen(other, 'C.bitsmixer.bineye'));
+      asked.answer = 'Save as…';
+      await t.save();
+      expect([disk.text, other.text].map(textIn)).toEqual(['theirs', 'B unsaved']);
+      expect(useDocStore.getState()).toMatchObject({ name: 'C.bitsmixer.bineye', dirty: false });
+    });
+
+    it('what comes as the file is written is asked about too', async () => {
+      const { t, disk, handle } = await changedB(false, () => undefined);
+      const createWritable = handle.createWritable.bind(handle);
+      jest.spyOn(handle, 'createWritable').mockImplementationOnce(() => {
+        disk.text = withInput('theirs');
+        return createWritable();
+      });
+      asked.answer = 'Cancel';
+      await t.save();
+      expect(asked.times).toBe(1);
+      expect(textIn(disk.text)).toBe('theirs');
+      asked.answer = 'Replace';
+      await t.save();
+      await goesOn(t, disk);
     });
   });
 

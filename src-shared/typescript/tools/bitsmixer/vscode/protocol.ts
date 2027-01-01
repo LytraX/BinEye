@@ -45,10 +45,12 @@ export interface BmOpened {
   size: number;
   /** ISO 8601, UTC */
   mtime: string;
+  /** What the document's file is, by its contents (file-mark.ts); a stamp of before has none */
+  mark?: string;
 }
 
-/** Which version of a file it was: its size, and its time as `BmOpened` has it */
-export type BmFileStamp = Pick<BmOpened, 'size' | 'mtime'>;
+/** Which version of a file it was, as `BmOpened` has it */
+export type BmFileStamp = Pick<BmOpened, 'size' | 'mtime' | 'mark'>;
 
 /** What the page needs to start: the `ready` request's reply */
 export interface BmInit {
@@ -209,6 +211,7 @@ export type BmAsk =
       path?: string;
       size?: number;
       mtime?: string;
+      mark?: string;
       error?: string;
     }
   /** A backup: the page's working copy, from `have` bytes on when it's still the same one */
@@ -276,7 +279,13 @@ function isFileFilter(v: unknown): boolean {
 }
 
 function isFileStamp(v: unknown): v is BmFileStamp {
-  return isPlainObject(v) && isBmOffset(v.size) && typeof v.mtime === 'string';
+  const isText = (text: unknown) => typeof text === 'string' && text.length <= 256;
+  return (
+    isPlainObject(v) &&
+    isBmOffset(v.size) &&
+    isText(v.mtime) &&
+    (v.mark === undefined || isText(v.mark))
+  );
 }
 
 function isLength(v: unknown): v is number {

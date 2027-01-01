@@ -75,6 +75,8 @@ public:
     //   { op: "workList" }              the working copies left, with their notes
     //   { op: "workMeta", doc, meta }   the host's note beside a working copy
     //   { op: "workRemove", doc }       a working copy and its note, gone
+    //   { op: "sameFile", file, path, was? }  what a path has: that open file, another or none, and
+    //                                   its `mark` (FileMark.h); `changed`: whether it isn't `was`
     //   { op: "close", file }           the host's handle and the engine's, closed
     //   { op: "head", path }            the first bytes of a file the user picked (Open's type);
     //                                   `whole`: all of them, as base64

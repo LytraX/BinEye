@@ -52,7 +52,7 @@ Plain JSON (`JSON.stringify`, no indentation, no superjson):
 | `version` | `2` | above 2: unreadable ("newer version"); any other value: unreadable |
 | `document` | document v2 JSON | read with the document codec (`parseDocument`). A document the codec refuses makes the session unreadable; a newer document version counts as a newer session |
 | `view.activeSheetId` | string or `null` | |
-| `view.file` | `{name: string, path?: string}` or `null` | the document file shown in the toolbar; `path` only where the host has file paths (desktop) |
+| `view.file` | `{name: string, path?: string, mark?: string}` or `null` | the document file shown in the toolbar; `path` only where the host has file paths (desktop); `mark`, what the file was when BinEye read or last wrote it ([BitsMixer's documents](../bitsmixer/DOCUMENT.md), "A Save when another program has changed the file"). Earlier versions ignore it |
 | `view.isUnsaved` | boolean | |
 | `view.isNew` | `true`, or absent | the document has no file yet: New made it, or it came from an example. With no unsaved changes it isn't a document to come back to ([State Management](../STATE_MANAGEMENT.md#a-document-nobody-touched)). Earlier versions ignore it |
 | `view.sheets` | `Record<sheetId, SheetView>` | number sheets only: calculator zoom and pan are part of the document |

@@ -10,7 +10,7 @@
 // - The name: "<doc id>-<16 hex digits>" for a document with a file (FNV-1a 64 of its owner path,
 //   compared as the approvals compare paths: links::normcase), the id alone for one with no file
 //   yet. The working copy is "<name>.bitsmixer.bineye", its note "<name>.json":
-//   { "doc", "name", "path" }.
+//   { "doc", "name", "path", "mark" }.
 // - The owner path: the file's real path (links::realPath), or the path as given when it can't be
 //   found (moved, or on a drive that's gone). A name with no file on disk is then looked for by
 //   its note: a note of the same id naming the same path.
@@ -36,14 +36,15 @@ std::string nameOf(const std::string& docId, const std::string& owner);
 // the same file (normcase)
 std::string find(const std::string& dir, const std::string& docId, const std::string& docFile);
 
-// A note's fields ("" when missing); false when the file isn't a JSON object
+// A note's fields ("" when missing); false when the file isn't a JSON object. `mark`: what the
+// document's file was (FileMark.h) when its unsaved changes began
 struct Note {
-    std::string doc, name, path;
+    std::string doc, name, path, mark;
     bool hasDoc = false;
 };
 bool readNote(const std::string& file, Note& note);
 
-// Writes a note whole (AtomicFile): { doc, name, path? }, path only when set
+// Writes a note whole (AtomicFile): { doc, name, path?, mark? }, those two only when set
 bool writeNote(const std::string& file, const Note& note);
 
 // The old names moved to their file's: what was moved (names without extension). The notes'

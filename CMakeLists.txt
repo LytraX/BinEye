@@ -239,6 +239,7 @@ add_executable(BinEye
     src-bin/infrastructure/AtomicFile.cpp
     src-bin/infrastructure/Console.cpp
     src-bin/infrastructure/FileLock.cpp
+    src-bin/infrastructure/FileMark.cpp
     src-bin/infrastructure/FileSystemBindings.cpp
     src-bin/infrastructure/ExternalUrlBindings.cpp
     src-bin/infrastructure/FileWrite.cpp
@@ -511,6 +512,7 @@ add_executable(paste-kind-tests EXCLUDE_FROM_ALL
 add_executable(file-write-tests EXCLUDE_FROM_ALL
   src-bin/infrastructure/tests/file_write_tests.cpp
   src-bin/infrastructure/AtomicFile.cpp
+  src-bin/infrastructure/FileMark.cpp
   src-bin/infrastructure/FileWrite.cpp
 )
 target_compile_definitions(file-write-tests PRIVATE BM_SAVE_TARGET_TEST_HOOKS)
@@ -618,6 +620,7 @@ if(BINEYE_ENGINE)
     src-bin/bitsmixer/Library.cpp
     src-bin/infrastructure/AtomicFile.cpp
     src-bin/infrastructure/FileLock.cpp
+    src-bin/infrastructure/FileMark.cpp
     src-bin/bitsmixer/Links.cpp
     src-bin/bitsmixer/WorkCopies.cpp
     src-bin/bitsmixer/Process.cpp
@@ -634,6 +637,7 @@ if(BINEYE_ENGINE)
     src-bin/bitsmixer/Library.cpp
     src-bin/infrastructure/AtomicFile.cpp
     src-bin/infrastructure/FileLock.cpp
+    src-bin/infrastructure/FileMark.cpp
     src-bin/bitsmixer/Links.cpp
     src-bin/bitsmixer/WorkCopies.cpp
     src-bin/bitsmixer/Process.cpp
@@ -652,6 +656,7 @@ if(BINEYE_ENGINE)
       src-bin/bitsmixer/Library.cpp
       src-bin/infrastructure/AtomicFile.cpp
       src-bin/infrastructure/FileLock.cpp
+      src-bin/infrastructure/FileMark.cpp
       src-bin/bitsmixer/Links.cpp
       src-bin/bitsmixer/WorkCopies.cpp
       src-bin/bitsmixer/Process.cpp

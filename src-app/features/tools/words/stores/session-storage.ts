@@ -148,7 +148,10 @@ export function sessionFromStores(): SessionV2 {
     view: {
       activeSheetId,
       file: file
-        ? { name: file.name, ...(file.path !== undefined ? { path: file.path } : {}) }
+        ? {
+            name: file.name,
+            ...(file.path !== undefined ? { path: file.path, mark: file.mark } : {}),
+          }
         : null,
       isUnsaved,
       ...(isNew ? { isNew } : {}),

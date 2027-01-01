@@ -73,6 +73,7 @@ export async function openFileFromPath(
   }
 
   let data: string;
+  let mark: string | undefined;
 
   try {
     const fileData = await window.readFile(path);
@@ -81,7 +82,7 @@ export async function openFileFromPath(
       return { kind: 'read', reason: fileData.error || 'Unknown error' };
     }
 
-    data = fileData.data;
+    ({ data, mark } = fileData);
   } catch (e) {
     return { kind: 'read', reason: e instanceof Error ? e.message : String(e) };
   }
@@ -94,7 +95,7 @@ export async function openFileFromPath(
 
   if (!(await confirm())) return { kind: 'kept' };
   if (!isFree()) return { kind: 'taken' };
-  openDocument(loaded.data, { path, name: FileSystemAdapter.getFileNameFromPath(path) });
+  openDocument(loaded.data, { path, name: FileSystemAdapter.getFileNameFromPath(path), mark });
   void navigate(loaded.navigationRoute);
   return null;
 }

@@ -53,7 +53,8 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
 // File I/O functions. Paths are UTF-8; files are read and written as bytes (no newline
 // translation on Windows).
 std::string readFile(const std::string& path);
-std::string writeFile(const std::string& path, const std::string& data);
+// `was`: the file's mark (FileMark.h) as the page knows it: another program's version stays
+std::string writeFile(const std::string& path, const std::string& data, const std::string& was = {});
 std::string writeBinaryFile(const std::string& path, const std::string& base64);
 
 // Register bindings with webview

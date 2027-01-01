@@ -1,5 +1,6 @@
 #include "FileWrite.h"
 #include "AtomicFile.h"
+#include "FileMark.h"
 
 #include <cerrno>
 #include <chrono>
@@ -151,11 +152,16 @@ AtomicFile::ReplaceResult patiently(const Try& once, bool alsoDenied) {
 
 } // namespace
 
-Result writeWhole(const fs::path& path, const std::string& bytes, fs::path* beside) {
+Result writeWhole(const fs::path& path, const std::string& bytes, fs::path* beside,
+                  const std::string& was) {
     using AtomicFile::ReplaceResult;
     std::error_code error;
     const auto target = AtomicFile::destination(path, error);
     if (target.empty()) return Result::failed;
+    const auto isChanged = [&] {
+        return FileMark::isChanged(was, FileMark::now(target, FileMark::Read::whole, was));
+    };
+    if (isChanged()) return Result::changed;
     const auto there = fs::status(target, error);
     if (fs::exists(there)) {
         // A device or a pipe has no bytes to keep, and a file in its place would end it
@@ -173,17 +179,26 @@ Result writeWhole(const fs::path& path, const std::string& bytes, fs::path* besi
         fs::remove(staged.path, error);
         return full ? Result::diskFull : Result::failed;
     }
-    auto result =
-        patiently([&] { return AtomicFile::replaceStaged(staged, target, nullptr); }, true);
+    bool changed = false;
+    const auto unlessChanged = [&](const auto& put) {
+        return [&] {
+            changed = isChanged();
+            return changed ? ReplaceResult::failed : put();
+        };
+    };
+    auto result = patiently(
+        unlessChanged([&] { return AtomicFile::replaceStaged(staged, target, nullptr); }), true);
     if (result == ReplaceResult::accessDenied || result == ReplaceResult::unsupported)
-        result =
-            patiently([&] { return AtomicFile::copyStaged(staged, target, nullptr, {}); }, false);
+        result = patiently(
+            unlessChanged([&] { return AtomicFile::copyStaged(staged, target, nullptr, {}); }),
+            false);
     if (result == ReplaceResult::kept) {
         if (beside) *beside = staged.path;
         return Result::stageKept;
     }
     fs::remove(staged.path, error);
     if (error && beside) *beside = staged.path;
+    if (changed) return Result::changed;
     return result == ReplaceResult::replaced ? Result::done
            : result == ReplaceResult::locked ? Result::heldOpen
                                              : Result::failed;

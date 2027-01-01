@@ -21,6 +21,8 @@ export interface DocumentFile {
   path?: string;
   /** Chrome and Edge: what Save writes to. Not in the session, so a reload ends it */
   handle?: FileSystemFileHandle;
+  /** What the file was when it was read or last written (file-mark.ts) */
+  mark?: string;
 }
 
 /** What the session persists as `view` */
@@ -83,8 +85,13 @@ export function isUntouched({
 /** Only these fields of a file (the file system's may carry more) */
 function copyFile(file: DocumentFile | null): DocumentFile | null {
   if (!file) return null;
-  const { name, path, handle } = file;
-  return { name, ...(path !== undefined ? { path } : {}), ...(handle ? { handle } : {}) };
+  const { name, path, handle, mark } = file;
+  return {
+    name,
+    ...(path !== undefined ? { path } : {}),
+    ...(handle ? { handle } : {}),
+    ...(mark ? { mark } : {}),
+  };
 }
 
 function copySheetView({ focusedBlock, scroll, flags }: SheetViewV2): SheetViewV2 {

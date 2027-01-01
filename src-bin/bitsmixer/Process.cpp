@@ -318,15 +318,6 @@ bool fileIdOfPath(const std::string& utf8Path, FileId& id) {
     return ok;
 }
 
-std::string stampOfPath(const std::string& utf8Path) {
-    HANDLE h = openToLook(utf8Path);
-    if (h == INVALID_HANDLE_VALUE) return {};
-    BY_HANDLE_FILE_INFORMATION info{};
-    const bool ok = GetFileInformationByHandle(h, &info);
-    CloseHandle(h);
-    return ok ? stampOf(info) : std::string();
-}
-
 bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,
                       std::string& error) {
     writable = true;
@@ -722,11 +713,6 @@ bool fileIdOfPath(const std::string& utf8Path, FileId& id) {
     id.volume = static_cast<uint64_t>(st.st_dev);
     id.index = static_cast<uint64_t>(st.st_ino);
     return true;
-}
-
-std::string stampOfPath(const std::string& utf8Path) {
-    struct stat st{};
-    return ::stat(lent::openable(utf8Path).c_str(), &st) == 0 ? stampOf(st) : std::string();
 }
 
 bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,

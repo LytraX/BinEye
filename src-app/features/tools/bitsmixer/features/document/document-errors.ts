@@ -60,10 +60,10 @@ export class OwnFileEmptied extends Error {
   }
 }
 
-/** A save with nobody to ask, over a file that another program has replaced: it's left alone */
+/** A save with nobody to ask, over a file that another program has changed: it's left alone */
 export class ChangedOutside extends Error {
   constructor(readonly fileName: string) {
-    super('another program has replaced the document’s file');
+    super('another program has changed the document’s file');
     this.name = 'ChangedOutside';
   }
 }
@@ -99,7 +99,7 @@ export function docErrorText(error: unknown): string {
   if (error instanceof OwnFileEmptied)
     return i18n.t('tools.bitsmixer.document.ownEmptied', { name: error.fileName });
   if (error instanceof ChangedOutside)
-    return i18n.t('tools.bitsmixer.document.changedOutside.text', { name: error.fileName });
+    return i18n.t('messages.file.changed.text', { name: error.fileName });
   if (error instanceof SavedNotOpened) {
     const name = error.fileName;
     return `${i18n.t('tools.bitsmixer.document.savedNotOpened', { name })} ${docErrorText(error.reason)}`;
