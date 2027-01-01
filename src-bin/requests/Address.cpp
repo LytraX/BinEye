@@ -68,6 +68,42 @@ AddressFault take(CURLU* parts, std::string_view text, Address& out) {
     return out.text.empty() ? AddressFault::address : AddressFault::none;
 }
 
+bool isLetter(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+
+// Where the path begins in a `Location`, which may have a server before it
+size_t pathIn(std::string_view location) {
+    size_t at = 0;
+    while (at < location.size() &&
+           (isLetter(location[at]) ||
+            (at > 0 && ((location[at] >= '0' && location[at] <= '9') || location[at] == '+' ||
+                        location[at] == '-' || location[at] == '.'))))
+        ++at;
+    const size_t server = at > 0 && location.substr(at, 3) == "://" ? at + 3
+                          : location.substr(0, 2) == "//"           ? 2
+                                                                    : 0;
+    return server ? std::min(location.find_first_of("/?#", server), location.size()) : 0;
+}
+
+// Servers write it as it is meant, and browsers encode what they left out. A `%` stays: most of it
+// is encoded already
+std::string encoded(std::string_view location) {
+    const size_t path = pathIn(location);
+    std::string out(location.substr(0, path));
+    for (const char c : location.substr(path)) {
+        const auto byte = static_cast<unsigned char>(c);
+        if (byte < 128 && c != ' ' && c != '"' && c != '<' && c != '>') {
+            out += c;
+            continue;
+        }
+        out += '%';
+        out += "0123456789ABCDEF"[byte >> 4];
+        out += "0123456789ABCDEF"[byte & 15];
+    }
+    return out;
+}
+
 } // namespace
 
 AddressFault readAddress(std::string_view text, Address& out) {
@@ -79,7 +115,7 @@ AddressFault readLocation(const Address& from, std::string_view location, Addres
     const Parts parts(curl_url(), curl_url_cleanup);
     if (!parts || curl_url_set(parts.get(), CURLUPART_URL, from.text.c_str(), kFlags) != CURLUE_OK)
         return AddressFault::address;
-    return take(parts.get(), location, out);
+    return take(parts.get(), encoded(location), out);
 }
 
 std::string inSmall(std::string_view text) {

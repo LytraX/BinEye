@@ -85,6 +85,29 @@ static void addresses() {
     same("a relative Location", to.text, "https://one.example/d?e");
     readLocation(from, "//two.example", to);
     same("a Location without a scheme", to.text, "https://two.example/");
+    const std::pair<const char*, const char*> written[] = {
+        {"/a b?c d#e f", "https://one.example/a%20b?c%20d"},
+        {"/\xc3\xbc?\xe2\x82\xac=\"<>", "https://one.example/%C3%BC?%E2%82%AC=%22%3C%3E"},
+        {"d \xc3\xbc", "https://one.example/a/d%20%C3%BC"},
+        {"/a%20b%2F%C3%BC 1", "https://one.example/a%20b%2F%C3%BC%201"},
+        {"/100% x", "https://one.example/100%%20x"},
+        {"/\xfc", "https://one.example/%FC"},
+        {"?to=https://two.example/a b", "https://one.example/a/b?to=https://two.example/a%20b"},
+        {"https://two.example?a b", "https://two.example/?a%20b"},
+        {"//two.example/a b", "https://two.example/a%20b"},
+        {"HTTPS://two.example/a b", "https://two.example/a%20b"}};
+    for (const auto& [location, wanted] : written) {
+        const bool is = readLocation(from, location, to) == AddressFault::none;
+        same(std::string("the Location ") + location, is ? to.text : "none", wanted);
+    }
+    for (const char* location :
+         {"https://two example/", "https://tw\xc3\xb6.example/a", "//two .example/a", "/a\tb",
+          "/a\x01", "/a\x7f", "https://two.example /a", "https://u ser@two.example/a"})
+        check(std::string("no Location: ") + location,
+              readLocation(from, location, to) == AddressFault::address, to.text);
+    check("a typed address is none with them",
+          readAddress("https://one.example/a b", to) == AddressFault::address &&
+              readAddress("https://one.example/\xc3\xbc", to) == AddressFault::address);
     check("a Location that is none",
           readLocation(from, "https://u:p@two.example/", to) == AddressFault::address);
 }
@@ -394,6 +417,16 @@ static std::string get(const std::string& address, const std::string& headers = 
 }
 static const std::string kWithToken =
     R"({"name":"Authorization","value":[{"text":"Bearer "},{"node":"token","port":""}]})";
+
+static std::string coded(const std::string& text) {
+    std::string out;
+    for (const unsigned char c : text) {
+        char two[4];
+        std::snprintf(two, sizeof two, "%%%02X", c);
+        out += two;
+    }
+    return out;
+}
 
 /// What the server got since the last time
 static std::string arrived() {
@@ -1171,6 +1204,10 @@ static void redirects() {
         check(std::string(code) + " keeps it",
               has(session.body("x"), "POST /echo") && has(session.body("x"), "\r\n\r\nhi"));
     }
+    sent(get(at("a", "/to?at=" + coded("/\xc3\xbc 1?a b=\xe2\x82\xac%20\"")), {}, on));
+    const std::string came = arrived();
+    check("an address with what it should have encoded",
+          has(came, "GET /%C3%BC%201?a%20b=%E2%82%AC%20%22 HTTP/1.1"), came);
     check("an address that is none",
           has(sent(get(at("a", "/to?at=ftp://x/"), {}, on)), "\"stoppedAt\":\"badAddress\""));
     arrived();
@@ -1329,16 +1366,7 @@ static void cookieRules() {
          "Cookie: s=typed; old=2;x = 3|X-A: 1|cookie: y=4|");
 }
 
-static std::string coded(const std::string& text) {
-    std::string out;
-    for (const unsigned char c : text) {
-        char two[4];
-        std::snprintf(two, sizeof two, "%%%02X", c);
-        out += two;
-    }
-    return out;
-}
-
+/// As the server's /login has it
 static const std::string kSession = "s%3Aab12cd34ef56gh78.ij90";
 
 static void cookiesOfTheWay() {

@@ -85,7 +85,7 @@ const ANSWERS = {
   '/to': [
     'a redirect to ?at=<address>, ?code=302, each ?set= as a cookie, with=the Authorization',
     (s, { url, headers }) => {
-      const at = url.searchParams.get('at') ?? '/ok';
+      const at = Buffer.from(url.searchParams.get('at') ?? '/ok').toString('latin1'); // as UTF-8
       const more = url.searchParams.has('with') ? `?${headers.get('authorization')?.slice(7)}` : '';
       const code = url.searchParams.get('code') ?? '302';
       s.write(reply(code, 'Elsewhere', [`Location: ${at}${more}`, ...cookies(url)], 'moved'));
