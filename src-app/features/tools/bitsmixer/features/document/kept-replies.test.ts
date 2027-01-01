@@ -268,6 +268,39 @@ describe('a reply', () => {
   });
 });
 
+describe('an example with a reply', () => {
+  const example = (entry: Uint8Array, source: object) => {
+    const value = new TextDecoder().decode(entry);
+    const inline = { kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value };
+    const node = { id: 'n1', type: 'request.http', kindVersion: 1, x: 0, y: 0, source: 'r' };
+    const [sheet] = createManifest().sheets;
+    return {
+      ...createManifest(),
+      sheets: [{ ...sheet, nodes: [{ ...node, request: newRequest() }] }],
+      sources: [{ id: 'r', ...inline, ...source }],
+    };
+  };
+
+  it('has it at once, and a Save keeps it as any other', async () => {
+    const of = stored(reply());
+    await doc.openExample('one', example(of.entry, { reply: of.ref.reply }));
+    const [{ id }] = store().nodes;
+    expect([await readPart(id), await readPart(id, 'raw')]).toEqual([BODY, `${HEAD}${BODY}`]);
+    expect([factsOf(id).kept?.reply.status, isDirty()]).toEqual([200, false]);
+    await doc.saveAs();
+    expect(inFile(OTHER)).toEqual({ [id]: `${BODY}${HEAD}` });
+    expect(await readPart(id, 'raw')).toBe(`${HEAD}${BODY}`);
+  });
+
+  it('whose bytes don’t fit its record is damaged', async () => {
+    const of = stored(reply());
+    await doc.openExample('one', example(of.entry.slice(1), { reply: of.ref.reply }));
+    const [{ id }] = store().nodes;
+    expect(factsOf(id)).toMatchObject({ saved: { unread: 'damaged' } });
+    expect(factsOf(id).kept).toBeUndefined();
+  });
+});
+
 describe('Keep the reply in the document, switched off', () => {
   it('no file has it, and the node has it until the document is closed', async () => {
     const id = addRequest();

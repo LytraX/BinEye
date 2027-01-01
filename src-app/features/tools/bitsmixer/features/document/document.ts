@@ -243,6 +243,7 @@ import {
   readReplies,
   repliesOf,
   savedReply,
+  showExampleReplies,
   switchedOffEntries,
   takeReplies,
   withReplies,
@@ -2574,6 +2575,7 @@ export class Documents {
         reopen: null,
       });
       this.show(m);
+      if (example) this.withoutEdits(showExampleReplies);
     });
     if (example) {
       const { tabs, activeId } = useSheetsStore.getState();

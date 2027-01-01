@@ -6,8 +6,8 @@
 import type { TranslationKey } from '@i18n';
 import type { EntryKind } from '@shared/tools/bitsmixer/node-entries';
 
-/** Where a control is: in the node itself, on its bar, in the bar's ⋯, or in the node's menu */
-export type ControlPlace = 'node' | 'bar' | 'options' | 'menu';
+/** Where a control is: in the node itself, on its bar, in the bar's ⋯, in the node's menu, or in its editor in the sidebar */
+export type ControlPlace = 'node' | 'bar' | 'options' | 'menu' | 'sidebar';
 
 /** A text's key, or a parameter of the op the node is in the engine, which names its own */
 export type ControlName = TranslationKey | `param:${string}`;
@@ -41,7 +41,18 @@ export const CONTROLS = {
   'request.http': {
     method: ['node', 'tools.bitsmixer.nodes.request.method'],
     send: ['node', 'tools.bitsmixer.nodes.request.send'],
-    edit: ['menu', 'tools.bitsmixer.sidebar.edit'],
+    edit: ['node', 'tools.bitsmixer.sidebar.edit'],
+    parameters: ['sidebar', 'tools.bitsmixer.nodes.request.tabs.parameters'],
+    signIn: ['sidebar', 'tools.bitsmixer.nodes.request.tabs.signIn'],
+    headers: ['sidebar', 'tools.bitsmixer.nodes.request.tabs.headers'],
+    body: ['sidebar', 'tools.bitsmixer.nodes.request.tabs.body'],
+    follow: ['sidebar', 'tools.bitsmixer.nodes.request.options.follow'],
+    limit: ['sidebar', 'tools.bitsmixer.nodes.request.options.limit'],
+    largest: ['sidebar', 'tools.bitsmixer.nodes.request.options.largest'],
+    save: ['sidebar', 'tools.bitsmixer.nodes.request.options.save'],
+    keepCopy: ['menu', 'tools.bitsmixer.nodes.request.keepCopy'],
+    keepCookies: ['menu', 'tools.bitsmixer.nodes.request.keepCookies.openOnNode'],
+    remove: ['menu', 'tools.bitsmixer.nodes.request.removeReply.open'],
   },
   'input.list': {
     items: ['node', 'param:itemType'],

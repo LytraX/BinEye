@@ -44,7 +44,7 @@ const GROUPS: Record<NodeEntry['group'], { name: string; titleKey: TranslationKe
 const LIST_OP = 'list.make.lines';
 
 /** The kinds whose example would need a file of the reader's, or a value that no document holds */
-const WITHOUT_EXAMPLE: readonly EntryKind[] = ['file', 'secret', 'request.http', 'monitor.save'];
+const WITHOUT_EXAMPLE: readonly EntryKind[] = ['file', 'secret', 'monitor.save'];
 
 const kinds = Object.keys(NODE_ENTRIES) as EntryKind[];
 

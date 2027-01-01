@@ -5,7 +5,8 @@
  * example says in words is in src-app/i18n/languages/en/docs-bitsmixer.ts.
  *
  * Plain data: a node without an example here doesn't compile. File, Secret and Save to file have
- * none: they need a file of the reader's, or a value that no document holds.
+ * none: they need a file of the reader's, or a value that no document holds. A Request has its reply
+ * with it, so that nothing is sent.
  */
 import type { DrawnValue } from '@shared/docs/drawing';
 import type { EntryKind } from '@shared/tools/bitsmixer/node-entries';
@@ -25,9 +26,17 @@ export type ExampleNode =
   | { kind: 'input'; name?: string; text?: string; hex?: string }
   | { kind: 'input.number'; name?: string; value: number }
   | { kind: 'input.list'; name?: string; type: 'number' | 'text'; items: readonly string[] }
+  | { kind: 'request.http'; address: string; reply: ExampleReply }
   | { kind: 'reroute' }
   | { kind: 'tree'; fields: Readonly<Record<string, unknown>>; shows: DrawnValue }
   | { kind: 'chainInput' | 'chainOutput'; name: string; shows: DrawnValue };
+
+/** A reply of JSON over HTTPS, as a server would have sent it */
+export interface ExampleReply {
+  /** The address that the values make */
+  address: string;
+  body: string;
+}
 
 export interface NodeExample {
   id: string;
@@ -121,7 +130,33 @@ export const EXAMPLES = {
     },
   ],
   secret: [],
-  'request.http': [],
+  'request.http': [
+    {
+      id: 'item',
+      nodes: {
+        id: { kind: 'input.number', name: 'Item', value: 7 },
+        node: {
+          kind: 'request.http',
+          address: 'https://api.example.com/items/{{id}}',
+          reply: { address: 'https://api.example.com/items/7', body: '{"id":7,"name":"Kettle"}' },
+        },
+        status: { kind: 'monitor.text', name: 'Status', shows: text('200') },
+        parse: { kind: 'op', op: 'parse.json.parse' },
+        view: {
+          kind: 'monitor.tree',
+          name: 'The item',
+          shows: rows(['{ 2 members }', 'id: 7', 'name: "Kettle"']),
+        },
+      },
+      wires: [
+        ['id.out', 'node.slot:id'],
+        ['node.status', 'status.in'],
+        ['node.out', 'parse.in'],
+        ['parse.out', 'view.in'],
+      ],
+      ports: { node: [{ id: 'slot:id', side: 'in', label: '{{id}}', type: 'text' }] },
+    },
+  ],
   reroute: [
     {
       id: 'split',

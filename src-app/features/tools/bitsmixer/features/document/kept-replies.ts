@@ -3,15 +3,22 @@
  * sources and the history of the page have none of it, as a reply is no step of undo: a Request gets
  * the name of its source only in what is written, and loses it in what is read.
  */
-import { isEmbedded, type EmbeddedDataDoc, type SourceDoc } from '@shared/format/bitsmixer/schema';
+import {
+  isEmbedded,
+  isKnownSourceDoc,
+  type EmbeddedDataDoc,
+  type SourceDoc,
+} from '@shared/format/bitsmixer/schema';
 import { readStoredReply } from '@shared/format/bitsmixer/stored-reply';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { nodeSources, withoutReply } from '@shared/tools/bitsmixer/projection/node-sources';
 import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import type { BmUiNode, RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { readRest, replyOfStored, storedValues } from '@shared/tools/bitsmixer/stored-reply';
 import { bytesToHex } from '@shared/utils/hex';
+import { applyPatch } from '@/bitsmixer/features/input-editor/patched-bytes';
 import {
   factsOf,
   forgetReply,
@@ -112,6 +119,43 @@ export async function readReplies(client: () => Promise<BmClient>): Promise<void
     const reply = replyOfStored(record);
     const { requestKey: key } = record;
     setFacts(node, { ...now, kept: { reply, values, cookies: [], key, stored: { record, rest } } });
+  }
+}
+
+/**
+ * An example is a manifest without entries, so the bytes of its reply are its source's text. It counts
+ * as one that has just come: a write gives it a source with an entry
+ */
+function exampleReply(ref: SourceDoc): KeptReply | null {
+  const bytes =
+    isKnownSourceDoc(ref) && ref.kind === 'data' && ref.mode === 'inline' ? inlineBytes(ref) : null;
+  if (!bytes) return null;
+  const own = { mode: 'embedded', size: bytes.length, entry: '', masking: null } as const;
+  const read = readStoredReply({ ...ref, ...own });
+  if (!read || 'unread' in read) return null;
+  const { reply: record } = read;
+  const rest = bytes.subarray(record.size);
+  const values = storedValues(record, { entry: { doc: '', name: '' } }, rest);
+  if (!values) return null;
+  const here = (value: BmInputValue | undefined): BmInputValue => ({
+    hex: bytesToHex(applyPatch(bytes, (value && 'patch' in value && value.patch) || [])),
+  });
+  const stored = { record, rest };
+  return {
+    ...{ reply: replyOfStored(record), cookies: [], key: record.requestKey, stored },
+    toStore: stored,
+    values: {
+      ...values,
+      body: here(values.body),
+      ...(values.raw && { raw: here(values.raw) }),
+    },
+  };
+}
+
+export function showExampleReplies(): void {
+  for (const { node, runtime } of allReplies()) {
+    const kept = exampleReply(runtime.ref);
+    if (kept) setFacts(node, { kept });
   }
 }
 
