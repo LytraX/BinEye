@@ -173,6 +173,8 @@ const EDGE_USERS = [
   'src-app/features/tools/bitsmixer/features/nodes/param-action.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/param-row.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/template-editor.tsx',
+  'src-app/features/tools/bitsmixer/features/request/request-editor.tsx',
+  'src-app/features/tools/bitsmixer/features/request/slot-text.tsx',
   'src-app/features/tools/bitsmixer/features/secrets/secret-node.tsx',
   'src-app/features/tools/bitsmixer/features/tree-builder/tree-row.tsx',
   'src-app/features/tools/bitsmixer/features/tree/row-parts.tsx',

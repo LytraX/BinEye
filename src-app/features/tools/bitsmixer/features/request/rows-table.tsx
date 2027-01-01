@@ -151,6 +151,7 @@ const Row = memo(function Row({
       className={cc([!isNew && rowClasses.row, styles.row, off && styles.rowOff])}
       {...(isNew ? { 'data-bm-request-new': true } : { [ROW_ATTRIBUTE]: at })}
       data-row-selected={selected || undefined}
+      data-node-control
       onMouseDownCapture={() => select(at)}
       onFocusCapture={() => select(at)}
       onContextMenu={e => {

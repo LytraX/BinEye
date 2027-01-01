@@ -55,6 +55,7 @@ on:
       - 'src-shared/typescript/utils/first-sentence.ts'
       - 'src-shared/typescript/utils/length-constraint.ts'
       - 'src-shared/typescript/utils/names.ts'
+      - 'src-shared/typescript/utils/object.ts'
       - 'scripts/bitsmixer/**'
       - 'scripts/third-party/**'
       - 'scripts/third-party-notices.mjs'
