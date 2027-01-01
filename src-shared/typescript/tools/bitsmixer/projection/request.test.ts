@@ -167,9 +167,26 @@ describe('what a Request sends', () => {
     ]);
   });
 
+  it('takes the start of an address from values as it is, and encodes those after it', () => {
+    const address = (text: string) => builtRequest(request({ address: text }), nothing).address;
+    expect(address('{{scheme}}://{{server}}/login/{{id}}')).toEqual([
+      sent('scheme'),
+      { text: '://' },
+      sent('server'),
+      { text: '/login/' },
+      { as: 'percent', of: [sent('id')] },
+    ]);
+    expect(address('localhost:{{port}}/a')).toEqual([
+      { text: 'http://localhost:' },
+      sent('port'),
+      { text: '/a' },
+    ]);
+  });
+
   it('reads an address without a scheme as a browser does', () => {
     expect(withScheme(' example.com/a ')).toBe('https://example.com/a');
     expect(withScheme('localhost:8080')).toBe('http://localhost:8080');
+    expect(withScheme('example.com:{{port}}/a')).toBe('https://example.com:{{port}}/a');
     for (const text of ['http://a.example', '{{server}}/a', 'items', 'mailto:a@b.example', ''])
       expect(withScheme(text)).toBe(text);
   });

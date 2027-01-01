@@ -91,9 +91,9 @@ function asciiAddress(text: string): string {
   return scheme + ascii + rest.replace(NOT_ASCII, encodeURIComponent);
 }
 
-/** Before the path a value is a piece of the address itself, such as `{{server}}/items` */
+/** Before the path a value is a piece of the address itself: `{{server}}/items`, `{{scheme}}://{{server}}/items` */
 const inAddress = (before: string): Written | null =>
-  before === '' || /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*$/i.test(before) ? null : 'percent';
+  before === '' || /^[^:/?#]+:\/\/[^/?#]*$/.test(before) ? null : 'percent';
 
 /** Between two quotes of a JSON text */
 function isInString(before: string): boolean {
@@ -233,8 +233,9 @@ export function isPlainAddress(address: string): boolean {
 /** `example.com/items`, typed without a scheme, as a browser reads it; any other text as it is */
 export function withScheme(address: string): string {
   const text = address.trim();
-  if (/^(localhost|127\.0\.0\.1)(:\d+)?([/?#]|$)/i.test(text)) return `http://${text}`;
-  return /^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+(:\d+)?([/?#]|$)/u.test(text)
+  if (/^(localhost|127\.0\.0\.1)(:(\d+|\{\{[^{}]+\}\}))?([/?#]|$)/i.test(text))
+    return `http://${text}`;
+  return /^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+(:(\d+|\{\{[^{}]+\}\}))?([/?#]|$)/u.test(text)
     ? `https://${text}`
     : text;
 }
