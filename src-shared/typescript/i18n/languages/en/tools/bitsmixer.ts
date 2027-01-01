@@ -473,7 +473,10 @@ export default {
         title: 'Make this a secret',
         name: 'Name',
         keep: 'Keep it on this device',
+        keepInDocument: 'Keep it in this document, with a password',
         note: 'After the next Save it’s no longer in this document.\nOlder copies of the file still have it.\nYou can’t undo this, or any step before it.',
+        noteInDocument:
+          'After the next Save it’s no longer in this document as plain text.\nOlder copies of the file still have it.\nYou can’t undo this, or any step before it.',
         confirm: 'Make it a secret',
         tooLong: 'The value is too long for a secret.',
         unread: 'The value can’t be read right now.',

@@ -3891,7 +3891,7 @@ covered by the engine (ENGINE.md, "The cover").
   - When a Save can't leave out what no Secret uses, as the document is locked, the toolbar says it once for those names.
 - **An Input made a secret** (`features/secrets/make-secret.ts`): _Make this a secret…_ is in the menu of an
   Input that has a value of at most 1 MiB, not inside a chain. Its dialog has the name, taken from the node's, and
-  _Keep it on this device_, which asks for the master password when it has to. Where that can't be, it has _Keep in this document…_. Without an answer, or when the value can't
+  _Keep it on this device_, which asks for the master password when it has to. Where that can't be, it has _Keep it in this document, with a password_. Without an answer, or when the value can't
   be kept, the Input stays as it is. There is no undo of the step, or of one before it. What it takes out of BinEye's
   files is in DOCUMENT.md, "Security".
 

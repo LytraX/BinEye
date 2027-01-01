@@ -109,7 +109,6 @@ export async function makeSecret(node: InputNode): Promise<void> {
   let inDocument: string | undefined;
   const canBeHere = canKeepOnDevice();
   // Without either it stays until the document is closed
-  const keepLabel = canBeHere ? `${K}.keep` : 'tools.bitsmixer.nodes.secret.document.keep';
   await askFields<'name'>({
     title: i18n.t(`${K}.title`),
     fields: [
@@ -119,8 +118,8 @@ export async function makeSecret(node: InputNode): Promise<void> {
         text: secretNameFrom(node.name ?? '', name => refusalOf(name, node.id) !== null),
       },
     ],
-    choice: { label: i18n.t(keepLabel), isOn: true },
-    note: i18n.t(`${K}.note`),
+    choice: { label: i18n.t(`${K}.${canBeHere ? 'keep' : 'keepInDocument'}`), isOn: true },
+    note: i18n.t(`${K}.${canBeHere ? 'note' : 'noteInDocument'}`),
     confirm: i18n.t(`${K}.confirm`),
     run: async (typed, isKept, signal) => {
       const problem = (text: string) => ({ field: 'name' as const, text });
