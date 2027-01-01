@@ -184,9 +184,8 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         const std::string allow = answer ? json::getText(*answer, "allow") : "";
         if (allow != "once" && allow != "always") return textOf(Problem{"badRequest"});
         const auto question = take(json::getText(*answer, "question"));
-        if (!question || question->owner != owner ||
-            question->allows.allows.target != ready.address.target ||
-            question->method != ready.method || question->address != ready.address.text)
+        if (!question || question->owner != owner || question->method != ready.method ||
+            question->address != ready.address.text)
             return textOf(Problem{"badAnswer"});
         given = question->allows;
         if (allow == "always") {

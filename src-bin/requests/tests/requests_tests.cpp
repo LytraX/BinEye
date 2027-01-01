@@ -274,12 +274,12 @@ struct Session {
     int given = 0;
     std::atomic<int> serial{0};
     std::function<void(const std::string&)> onProgress;
+    const fs::path file;
     RequestService service;
 
-    explicit Session(const fs::path& file = {})
-        : service(
-              file.empty() ? folder / ("approvals-" + std::to_string(++count()) + ".json") : file,
-              around()) {
+    explicit Session(const fs::path& its = {})
+        : file(its.empty() ? folder / ("approvals-" + std::to_string(++count()) + ".json") : its),
+          service(file, around()) {
         const auto value = [](const std::string& text, std::vector<std::string> madeWith = {}) {
             return Value{Value::Is::there, secretBytes(text), std::move(madeWith)};
         };
@@ -354,8 +354,9 @@ struct Session {
         return got;
     }
     std::string body(const std::string& id) {
-        const auto got = json::members(service.answer("{\"op\":\"body\",\"id\":\"" + id +
-                                                      "\",\"offset\":0,\"length\":3000000}"));
+        const std::string answer = service.answer("{\"op\":\"body\",\"id\":\"" + id +
+                                                  "\",\"offset\":0,\"length\":3000000}");
+        const auto got = json::members(answer);
         return got ? bineye::secrets::fromBase64(json::getText(*got, "base64")).value_or("?") : "?";
     }
 };
@@ -445,10 +446,25 @@ static void once() {
     check("once isn't always", !Session::questionIn(session.ask(request)).empty());
 
     // An answer to one request isn't one to another
-    const std::string again =
-        Session::questionIn(session.ask(get(at("good", "/ok", "one.example", "https"))));
-    same("another address", codeOf(session.ask(request, Session::answerTo(again))),
+    const std::string one = at("good", "/ok", "one.example", "https");
+    const auto other = [&](const std::string& its, const std::string& more = {}) {
+        const std::string answer = Session::answerTo(Session::questionIn(session.ask(get(one))));
+        return codeOf(session.ask(its, answer + more));
+    };
+    same("another path", other(get(at("good", "/json", "one.example", "https"))),
          "badAnswer, not sent");
+    same("another host", other(get(at("good", "/ok", "two.example", "https"))),
+         "badAnswer, not sent");
+    same("another port", other(get(at("self", "/ok", "one.example", "https"))),
+         "badAnswer, not sent");
+    same("another method", other(get(one, {}, {}, "DELETE")), "badAnswer, not sent");
+    const std::string its = Session::answerTo(Session::questionIn(session.ask(get(one))));
+    same(
+        "another document",
+        codeOf(session.service.answer(
+            R"({"op":"send","id":"x","doc":"e","docPath":"/a","secrets":{},"files":[],"request":)" +
+            get(one) + its + "}")),
+        "badAnswer, not sent");
     const std::string plain =
         Session::questionIn(session.ask(get(at("good", "/echo", "one.example", "https"))));
     same("a secret that wasn't asked about", codeOf(session.ask(request, Session::answerTo(plain))),
@@ -497,6 +513,14 @@ static void always() {
         has(list,
             R"("secrets":[{"secret":"API_TOKEN","place":{"in":"header","name":"authorization"}}],"files":["/home/me/notes.txt"],"near":[])"),
         list);
+    // Written into the file by somebody
+    Approval edited;
+    Address parsed;
+    readAddress(address, parsed);
+    edited.target = parsed.target;
+    edited.secrets = {{"API_TOKEN", "body"}};
+    Approvals(session.file).add("d|/a", edited);
+    check("a body whatever the file says", !Session::questionIn(session.ask(body)).empty());
     check("another document asks",
           has(session.service.answer(R"({"op":"approvals","doc":"d","docPath":"/b"})"), "[]"));
     session.service.answer(
@@ -828,6 +852,12 @@ static void redirects() {
           echo);
     check("and without what signs in elsewhere",
           !has(echo, "Authorization") && !has(echo, "Cookie"), echo);
+    sent(get(
+        tls + away,
+        R"({"name":"Authorization","value":[{"text":"Basic eDp5"}]},{"name":"X-Plain","value":[{"text":"p"}]})",
+        on));
+    check("nor one that is no secret of ours",
+          has(session.body("x"), "X-Plain: p") && !has(session.body("x"), "Authorization"));
     const std::string body = sent(
         get(tls + away + "&code=307", {}, on + R"(,"body":[{"node":"token","port":""}])", "POST"));
     check("a secret in a body isn't taken along", has(body, "\"stoppedAt\":\"notAllowed\""), body);
@@ -910,6 +940,26 @@ static void throughProxy() {
     same("one that wants a sign-in", codeOf(session.send(get("https://who.example/"))),
          "proxySignIn, not sent");
     same("for HTTP too", codeOf(session.send(get("http://who.example/"))), "proxySignIn, sent");
+    // No connection tells where it leads here, only the address itself
+    const auto was = testWorld().placeOf;
+    testWorld().placeOf = [](const IpBytes& ip) {
+        return ip == *bytesOf("10.1.2.3") ? NetworkPlace::network : NetworkPlace::internet;
+    };
+    const std::string inside = at("good", "/ok", "10.1.2.3", "https");
+    Approval approval;
+    Address parsed;
+    readAddress(inside, parsed);
+    approval.target = parsed.target;
+    Approvals(session.file).add("d|/a", approval);
+    const std::string asked = session.ask(get(inside));
+    check("an address in the network",
+          has(asked, R"("asks":{"near":{"ip":"10.1.2.3","place":"network"}})"), asked);
+    arrived();
+    const std::string led = session.send(get(at("good", "/to?at=" + inside, "one.example", "https"),
+                                             {}, R"(,"options":{"isFollowing":true})"));
+    check("nor does a redirect lead there", has(led, "\"stoppedAt\":\"notAllowed\""), led);
+    check("which the proxy never hears of", !has(arrived(), "CONNECT 10.1.2.3"));
+    testWorld().placeOf = was;
     session.proxy = "http://127.0.0.1:" + ports["nobody"];
     same("one that isn't there", codeOf(session.send(get("https://somewhere.example/"))),
          "proxy, not sent");
