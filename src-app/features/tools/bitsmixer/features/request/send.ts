@@ -2,6 +2,7 @@
  * Sends a Request: by the press of its Send and by nothing else. An edit, a run of the sheet, Open,
  * undo and paste never come here.
  */
+import { base64ToBytes } from '@shared/utils/base64';
 import { bytesToHex } from '@shared/utils/hex';
 import type { HttpReply, ReplyHeader } from '@shared/format/bitsmixer/request';
 import { builtRequest, type RequestWires } from '@shared/tools/bitsmixer/projection/request-build';
@@ -81,11 +82,9 @@ async function readBody(id: string, size: number, win: unknown): Promise<Uint8Ar
   for (let offset = 0; offset < size; offset += BODY_PIECE) {
     const length = Math.min(BODY_PIECE, size - offset);
     const piece = await requests({ op: 'body', id, offset, length }, win);
-    if (!piece || isRequestRefused(piece)) return null;
-    body.set(
-      Uint8Array.from(atob(piece.base64), char => char.charCodeAt(0)),
-      offset
-    );
+    const bytes = piece && !isRequestRefused(piece) ? base64ToBytes(piece.base64) : null;
+    if (!bytes) return null;
+    body.set(bytes, offset);
   }
   return body;
 }

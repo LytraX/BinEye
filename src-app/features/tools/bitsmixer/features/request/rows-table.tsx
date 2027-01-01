@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import type { RowEdit } from '@shared/tools/bitsmixer/projection/request-address';
 import type { SecretNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useRowMove } from '@features/node-canvas/geometry/use-row-move';
+import { isElement } from '@ui/owner-window';
 import { InlineField } from '@ui/controls/inline-field/inline-field';
 import {
   rowClasses,
@@ -153,7 +154,7 @@ const Row = memo(function Row({
       onMouseDownCapture={() => select(at)}
       onFocusCapture={() => select(at)}
       onContextMenu={e => {
-        if (isNew || (e.target as HTMLElement).closest('textarea')) return;
+        if (isNew || !isElement(e.target) || e.target.closest('textarea')) return;
         menu.openAt(e);
       }}
     >
