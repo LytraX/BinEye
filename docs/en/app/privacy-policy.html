@@ -73,7 +73,7 @@
 <p>This policy is for BinEye everywhere it runs: the desktop app on Windows, macOS and Linux, the web app, and the VS Code extension.</p>
 <h2>In short</h2>
 <ul>
-<li>BinEye works on your device. <strong>The files you open and the documents you make are never sent anywhere.</strong></li>
+<li>BinEye works on your device. <strong>The files you open and the documents you make stay there.</strong> What goes out is what you put into an HTTP request yourself, when you press <em>Send</em>.</li>
 <li>There are no accounts, no analytics, no telemetry and no crash reports.</li>
 <li>BinEye makes the few requests listed here, and no others.</li>
 </ul>
@@ -103,6 +103,13 @@
 <td>It can&#39;t be turned off: it is how a web app gets to you. The desktop app has its files with it</td>
 </tr>
 <tr>
+<td><strong>An HTTP request on a BitsMixer sheet</strong>, in the desktop app</td>
+<td>When you press <em>Send</em> on it. When the request came with a document or from an agent, BinEye asks first where it may go</td>
+<td>The server in its address. With <em>Follow redirects</em> on, also the servers that one leads to</td>
+<td>What you put into it: its address, headers and body, and the version of BinEye you have. The reply comes to your device alone</td>
+<td>Don&#39;t press <em>Send</em>. Nothing else sends it</td>
+</tr>
+<tr>
 <td><strong>A picture from the web in a BitsMixer report</strong></td>
 <td>When you press <em>Embed</em> on that picture</td>
 <td>The picture&#39;s address, which is in the report</td>
@@ -118,24 +125,35 @@
 <p>The site is served through a content delivery network, which passes the requests on and so sees the same. It may ask your browser to report to it when the site can&#39;t be reached.</p>
 <h2>What stays on your device</h2>
 <ul>
-<li>BinEye reads and writes the files that you choose to open or save.</li>
-<li>BinEye reads your clipboard when you paste. To know whether <em>Paste</em> has something to offer, it also looks at what kind of thing is on it, such as a picture, a text or files, and not at what is in it.</li>
-<li>It keeps your settings, and the documents you are working on, so they are there the next time you start it. The desktop app keeps them in your user folder, the web app in your browser&#39;s storage, and the extension in VS Code&#39;s.</li>
-<li>The desktop app also keeps a list of the last 20 documents you opened or saved: the name of each, where it is on your device and when you last used it. It stays on your device. <strong>Clear the list</strong>, in the menu beside <strong>Open</strong>, empties it, and Settings → General turns it off.</li>
-<li>The desktop app can keep secrets, such as keys and passwords, when you ask it to. They are encrypted in a file on your device, and the key is with your system or made from your master password. Settings → Secrets lists them and deletes them. In VS Code, the extension gives such secrets to VS Code, which keeps them encrypted on your device. The command <em>BinEye: Secrets on This Device</em> lists them and deletes them.</li>
-<li>The web app also keeps a copy of itself in your browser, so it starts and works offline.</li>
-<li>The desktop app keeps a small file in its own folder while it runs, so that BinEye&#39;s other programs on your device don&#39;t write over a document you have open. It names no document.</li>
-<li>An AI agent can use the BinEye app only after you turn that on in Settings → Agents. Once you let it in, it can read and change the documents open in BinEye, also those you haven&#39;t saved, and take pictures of their sheets or export them to files in the folders it may write to. It can also see the names of the documents in the list above and when you last used them, and open one, also outside those folders. It learns where such a document is only when it saves it.</li>
-<li>BinEye&#39;s servers for agents run on your device and talk only to the agent&#39;s program there. Of your other files an agent reads only those in the folders you choose in Settings → Agents. The separate command-line program, <code>bineye-cli</code>, goes by the same folders whether that switch is on or off, and by any folders you give it when you start it. BinEye keeps those folders, and the names of the agents you always allow, with your settings. What an agent reads, it may send to the service it runs on: that is the agent&#39;s doing, by its own policy.</li>
+<li><p>BinEye reads and writes the files that you choose to open or save.</p>
+</li>
+<li><p>BinEye reads your clipboard when you paste. To know whether <em>Paste</em> has something to offer, it also looks at what kind of thing is on it, such as a picture, a text or files, and not at what is in it.</p>
+</li>
+<li><p>It keeps your settings, and the documents you are working on, so they are there the next time you start it. The desktop app keeps them in your user folder, the web app in your browser&#39;s storage, and the extension in VS Code&#39;s.</p>
+</li>
+<li><p>The desktop app also keeps a list of the last 20 documents you opened or saved: the name of each, where it is on your device and when you last used it. It stays on your device. <strong>Clear the list</strong>, in the menu beside <strong>Open</strong>, empties it, and Settings → General turns it off.</p>
+</li>
+<li><p>The desktop app can keep secrets, such as keys and passwords, when you ask it to. They are encrypted in a file on your device, and the key is with your system or made from your master password. Settings → Secrets lists them and deletes them. In VS Code, the extension gives such secrets to VS Code, which keeps them encrypted on your device. The command <em>BinEye: Secrets on This Device</em> lists them and deletes them.</p>
+</li>
+<li><p>The web app also keeps a copy of itself in your browser, so it starts and works offline.</p>
+</li>
+<li><p>The desktop app keeps a small file in its own folder while it runs, so that BinEye&#39;s other programs on your device don&#39;t write over a document you have open. It names no document.</p>
+</li>
+<li><p>An AI agent can use the BinEye app only after you turn that on in Settings → Agents. Once you let it in, it can read and change the documents open in BinEye, also those you haven&#39;t saved, and take pictures of their sheets or export them to files in the folders it may write to. It can also see the names of the documents in the list above and when you last used them, and open one, also outside those folders. It learns where such a document is only when it saves it.</p>
+</li>
+<li><p>BinEye&#39;s servers for agents run on your device and talk only to the agent&#39;s program there. Of your other files an agent reads only those in the folders you choose in Settings → Agents. The separate command-line program, <code>bineye-cli</code>, goes by the same folders whether that switch is on or off, and by any folders you give it when you start it. BinEye keeps those folders, and the names of the agents you always allow, with your settings. What an agent reads, it may send to the service it runs on: that is the agent&#39;s doing, by its own policy.</p>
+</li>
+<li><p>The desktop app keeps a list of the servers that each document may send requests to without a question, with the names of the secrets that may go along. It stays on your device. The document&#39;s name in the app opens it, and there you can remove each.</p>
+</li>
 </ul>
-<p>A document holds what you put in it, keys and passwords included, so look it over before you share it.</p>
+<p>A document holds what you put in it, keys and passwords included, and the last reply of each request unless you turn that off, so look it over before you share it.</p>
 <h2>Changes to this policy</h2>
 <p>When BinEye requests something new, or no longer does, this page says so: <a href="https://bineye.lytrax.io/docs/en/app/privacy-policy.html">https://bineye.lytrax.io/docs/en/app/privacy-policy.html</a></p>
 <h2>Contact</h2>
 <p>If you have a question about this policy, contact us through our website: <a href="https://bineye.lytrax.io">https://bineye.lytrax.io</a></p>
 
     <div class="summary">
-        <strong>Summary: your files and documents never leave your device. BinEye asks for updates only if you say yes, and the request says which version you have.</strong>
+        <strong>Summary: your files and documents stay on your device. BinEye sends the HTTP requests you make, when you press Send, to the servers in them. It asks for updates only if you say yes, and that says which version you have.</strong>
     </div>
 </body>
 </html>
