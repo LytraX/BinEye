@@ -6,9 +6,11 @@
  * - **The page names the values, and the host reads them** from the engine as the last thing before
  *   it sends (`{ node, port }`). The engine also tells the host what each is made with, so a secret
  *   can't get past it under another name.
- * - **Nothing is sent without an answer of the user's that the host has itself.** `send` is answered
- *   with a question (`ask`) when something in it isn't allowed yet. The page shows it, and sends the
- *   same again with the answer. An answer is good for one question, and for nothing that wasn't in it.
+ * - **What the user put in themselves never asks; what came with a file or from an agent asks once.**
+ *   The page tells the host what is the user's own (`allow`), and the host keeps it. `send` is
+ *   answered with a question (`ask`) when something in it is neither that nor was answered before.
+ *   The page shows it, and sends the same again with the answer. An answer is good for one question,
+ *   and for nothing that wasn't in it.
  * - Nothing is ever sent twice by itself.
  */
 import type { HttpReply } from '../../format/bitsmixer/request';
@@ -106,9 +108,12 @@ export interface RequestQuestion {
   /** All the secrets in it and where they go, and the names of all the linked files */
   secrets: SecretUse[];
   files: string[];
-  /** What of it has no answer yet. At least one */
+  /** What of it nobody allowed yet. At least one */
   asks: {
-    /** The document never sent there */
+    /**
+     * The document may not send there yet. Not asked for a server on the internet that comes from a
+     * value, as long as no secret and no linked file goes along
+     */
     isNewHost?: true;
     /** Those of `secrets` that aren't allowed there, or not in that place */
     secrets?: SecretUse[];
@@ -116,16 +121,25 @@ export interface RequestQuestion {
     files?: string[];
     /** It leads to such an address. For a name this is known only once the rest was answered */
     near?: { ip: string; place: NearPlace };
-    /** Nothing in it is encrypted on its way to another computer. Asked each time */
-    isPlain?: true;
   };
-  /** Whether *Always allow in this document* has something to keep. What is asked each time isn't */
-  canAlways: boolean;
 }
 
 export type RequestAnswer = 'once' | 'always';
 
-/** What a document may send without a question, as the user said it with *Always allow* */
+/** What of a request the user put in: typed, pasted as text, picked from a list or wired */
+export interface OwnRequest {
+  /**
+   * The user's own up to its path: its scheme, host and port count, and the server may be in the
+   * user's network or on this computer. Never one that a value gave. What is no address is left out
+   */
+  address: string;
+  /** Those whose place there is the user's own too; no others */
+  secrets: SecretUse[];
+  /** The linked files that the user put into it, by their ids */
+  files: string[];
+}
+
+/** What a document may send without a question: the user's own, and what has an *Always allow* */
 export interface RequestApproval {
   target: RequestTarget;
   secrets: SecretUse[];
@@ -253,7 +267,15 @@ export type RequestCall =
   | { op: 'file'; id: string }
   | { op: 'drop'; id: string }
   | ({ op: 'approvals' } & OfDocument)
-  /** All that was allowed for the target */
+  /**
+   * What the user put in themselves, at the latest before the `send`. It's kept in the list of
+   * `approvals`, over restarts too, and goes along with a Save As
+   */
+  | ({ op: 'allow'; own: OwnRequest[] } & OfDocument)
+  /**
+   * All that was allowed for the target. The page then no longer calls it the user's own either,
+   * until they put it in again
+   */
   | ({ op: 'forget'; target: RequestTarget } & OfDocument);
 
 export const BODY_PIECE = 3 << 20;

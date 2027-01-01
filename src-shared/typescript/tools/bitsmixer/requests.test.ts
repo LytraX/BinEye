@@ -72,8 +72,52 @@ describe('requests', () => {
     const other = { ...withToken, body: [{ node: 'signed', port: 'out' }] };
     const again = asked(await sendRequest(call(other), {}, host));
     expect(again.asks).toEqual({ secrets: [{ secret: 'API_TOKEN', place: { in: 'body' } }] });
-    expect(again.canAlways).toBe(false);
+    const both = { question: again.id, allow: 'always' } as const;
+    await sendRequest(call(other, { answer: both }), {}, host);
+    expect(replied(await sendRequest(call(other), {}, host))).toBeDefined();
     asked(await sendRequest(call(withToken, { docPath: '/copy.bitsmixer.bineye' }), {}, host));
+  });
+
+  it('never asks about what the user put in themselves, until it is taken back', async () => {
+    const host = fakeRequests({ nodeValue });
+    const document = { doc: 'd1', docPath: '/a.bitsmixer.bineye' };
+    const place = { in: 'header', name: 'authorization' } as const;
+    const address = 'https://api.example.com/other';
+    const own = { address, secrets: [{ secret: 'API_TOKEN', place }], files: [] };
+    await requests({ op: 'allow', ...document, own: [own, { ...own, address: 'half' }] }, host);
+    expect(replied(await sendRequest(call(withToken), {}, host))).toBeDefined();
+
+    // Its server is the user's, what is in its body isn't
+    const other = { ...withToken, body: [{ node: 'signed', port: 'out' }] };
+    expect(asked(await sendRequest(call(other), {}, host)).asks).toEqual({
+      secrets: [{ secret: 'API_TOKEN', place: { in: 'body' } }],
+    });
+    const target = { scheme: 'https', host: 'api.example.com', port: 443 } as const;
+    await requests({ op: 'forget', ...document, target }, host);
+    asked(await sendRequest(call(withToken), {}, host));
+  });
+
+  it('asks about a server that a value gives only with a secret, or near', async () => {
+    const at: Record<string, string> = { out: 'https://x.example/', here: 'http://localhost/' };
+    const host = fakeRequests({ nodeValue: node => values[node] ?? { value: at[node] } });
+    const wired = (node: string, rest = {}) => ({
+      ...simpleRequest(''),
+      address: [{ node, port: '' }, { text: 'items' }],
+      ...rest,
+    });
+    expect(replied(await sendRequest(call(wired('out')), {}, host))).toBeDefined();
+    const { headers } = withToken;
+    expect(asked(await sendRequest(call(wired('out', { headers })), {}, host)).asks).toMatchObject({
+      isNewHost: true,
+    });
+    expect(asked(await sendRequest(call(wired('here')), {}, host)).asks.near?.place).toBe(
+      'computer'
+    );
+    // A value behind the server's name says nothing of where it goes
+    const typed = simpleRequest('', {
+      address: [{ text: 'https://x.example/' }, { node: 'note', port: '' }],
+    });
+    expect(asked(await sendRequest(call(typed), {}, host)).asks).toEqual({ isNewHost: true });
   });
 
   it('refuses what no answer can allow', async () => {

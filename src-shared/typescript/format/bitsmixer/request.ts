@@ -67,9 +67,11 @@ export interface ReplyRedirect {
 }
 
 /**
- * Why the last redirect wasn't followed though the request said so: no approval for its address or
- * for a file, or a secret in the body (a header with a secret that isn't allowed there stays behind,
- * as a sign-in does); no encryption there; five were followed; or its `Location` is no address
+ * Why the last redirect wasn't followed though the request said so. `notAllowed`: it leads into the
+ * user's network or to this computer, which nobody allowed; the body, which goes along, has a
+ * secret or a linked file; or a secret is in its address. `plain`: from HTTPS to HTTP. `tooMany`:
+ * five were followed. What signs in stays behind at another server, and so does each header with a
+ * secret
  */
 export type RedirectStop = 'notAllowed' | 'plain' | 'tooMany' | 'badAddress';
 
