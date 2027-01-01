@@ -80,8 +80,10 @@ function echo({ method, address, headers, body }: SentRequest): FakeReply {
   });
 }
 
-/** The sessions that `/login` gave, and whose they are */
-const sessions = new Set<string>();
+/** What a session of `/login` looks like: a server knows its own after BinEye was closed as well */
+const SESSION = /^[0-9a-f]{32}-ada$/;
+/** Those that `/logout` ended */
+const ended = new Set<string>();
 
 const ORDERS = {
   orders: [
@@ -93,21 +95,20 @@ const ORDERS = {
 /** The part of the trial that knows its users by a cookie */
 function signedIn(path: string): FakeReply | undefined {
   if (path === '/login') {
-    const sid = crypto.randomUUID().replace(/-/g, '');
-    sessions.add(sid);
+    const sid = `${crypto.randomUUID().replace(/-/g, '')}-ada`;
     const reply = json({ welcome: 'Ada' });
     const set = [`sid=${sid}; Path=/; Secure; HttpOnly`, 'theme=dark; Path=/; Max-Age=86400'];
     return { ...reply, headers: { ...reply.headers, 'Set-Cookie': set } };
   }
   const given = readCookieText(sending.cookies, '').find(({ name }) => name === 'sid')?.value;
-  const isKnown = given !== undefined && sessions.has(given);
+  const isKnown = given !== undefined && SESSION.test(given) && !ended.has(given);
   if (!['/me', '/orders', '/session', '/logout'].includes(path)) return undefined;
   if (!isKnown) return json({ error: 'Sign in first' }, 401, 'Unauthorized');
   if (path === '/me') return json({ id: 7, name: 'Ada', language: 'en' });
   if (path === '/orders') return json(ORDERS);
   // A secret that comes back
   if (path === '/session') return { ...json({ session: given }), covered: [] };
-  sessions.delete(given);
+  ended.add(given);
   const reply = json({ goodbye: 'Ada' });
   return { ...reply, headers: { ...reply.headers, 'Set-Cookie': 'sid=; Path=/; Max-Age=0' } };
 }
