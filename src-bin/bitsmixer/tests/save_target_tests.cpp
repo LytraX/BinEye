@@ -141,31 +141,33 @@ static DWORD mappedFile(const fs::path&, const fs::path&) {
 #endif
 
 // A document's file replaced again and again, by a process that is killed at some moment of it
-static int swapForever(const fs::path& target) {
+// (`--swap`: a document's own Save; `--replace`: any other save)
+static int replaceForever(bool isSwap, const fs::path& target) {
+    const auto put = isSwap ? AtomicFile::swapStaged : AtomicFile::replaceStaged;
     for (char byte = 'a';; byte = byte == 'z' ? 'a' : static_cast<char>(byte + 1)) {
         std::error_code error;
         const auto temp = AtomicFile::reserve(target, error);
-        const bool swapped =
-            !temp.path.empty() && AtomicFile::fillStaged(temp, std::string(5000, byte), error) &&
-            AtomicFile::swapStaged(temp, target, nullptr) == AtomicFile::ReplaceResult::replaced;
+        const bool swapped = !temp.path.empty() &&
+                             AtomicFile::fillStaged(temp, std::string(5000, byte), error) &&
+                             put(temp, target, nullptr) == AtomicFile::ReplaceResult::replaced;
         if (!swapped) return 1;
     }
 }
 
 class Killed {
 public:
-    Killed(const std::string& program, const fs::path& target) {
+    Killed(const std::string& program, const std::string& how, const fs::path& target) {
 #ifdef _WIN32
         STARTUPINFOW start{};
         start.cb = sizeof start;
-        std::wstring line =
-            L"\"" + fs::u8path(program).native() + L"\" --swap \"" + target.native() + L"\"";
+        std::wstring line = L"\"" + fs::u8path(program).native() + L"\" " +
+                            fs::u8path(how).native() + L" \"" + target.native() + L"\"";
         started = CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr,
                                  &start, &process) != 0;
 #else
         pid = ::fork();
         if (pid == 0) {
-            ::execl(program.c_str(), program.c_str(), "--swap", target.c_str(), nullptr);
+            ::execl(program.c_str(), program.c_str(), how.c_str(), target.c_str(), nullptr);
             ::_exit(1);
         }
         started = pid > 0;
@@ -202,7 +204,9 @@ private:
 };
 
 int main(int argc, char** argv) {
-    if (argc == 3 && std::strcmp(argv[1], "--swap") == 0) return swapForever(fs::u8path(argv[2]));
+    for (const std::string how : {"--swap", "--replace"})
+        if (argc == 3 && argv[1] == how)
+            return replaceForever(how == "--swap", fs::u8path(argv[2]));
     // The host starts its engine as this program with --engine (closing a file closes the engine's
     // handle first): no engine here, so that start ends at once
     for (int i = 1; i < argc; ++i)
@@ -320,28 +324,34 @@ int main(int argc, char** argv) {
     r = same(docPath);
     check(!isSame(r) && isAt(r, "other"), "its path with another file there isn't its file: " + r);
 
-    // A save that couldn't open what it wrote tells it from a later one of another program's
-    const auto stamp = [&] {
+    // What a save wrote is told from a later version of another program's
+    const auto mark = [&] {
         const std::string reply = same(docPath);
-        const auto key = reply.find("\"stamp\"");
+        const auto key = reply.find("\"mark\"");
         if (key == std::string::npos) return std::string();
         const auto from = reply.find('"', reply.find(':', key));
-        return reply.substr(from, reply.find('"', from + 1) - from);
+        return reply.substr(from + 1, reply.find('"', from + 1) - from - 1);
     };
-    const std::string written = stamp();
+    const std::string written = mark();
+    const auto isOther = [&] {
+        const auto reply =
+            docFile("{\"op\":\"sameFile\",\"file\":\"" + esc(docId) + "\",\"path\":\"" +
+                    esc(u8s(docPath)) + "\",\"was\":\"" + written + "\"}");
+        return ok(reply) && reply.find("\"changed\":true") != std::string::npos;
+    };
     {
 #ifdef _WIN32
         HANDLE held =
             CreateFileW(docPath.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
         check(held != INVALID_HANDLE_VALUE, "another program holds the file for itself");
 #endif
-        check(written.size() > 1 && stamp() == written, "a file has its stamp: " + written);
+        check(written.size() > 20 && !isOther(), "it's still the one that was written: " + written);
 #ifdef _WIN32
         CloseHandle(held);
 #endif
     }
     std::ofstream(docPath, std::ios::binary) << "another program's too";
-    check(stamp().size() > 1 && stamp() != written, "another once it's written again: " + stamp());
+    check(isOther(), "another once it's written again: " + mark());
     std::ofstream(docPath, std::ios::binary) << "another program's";
 
     // The document's own path, written anew: the other file, or nothing, is there. No dialog gave
@@ -1341,17 +1351,20 @@ int main(int argc, char** argv) {
             const std::string now = slurp(file);
             return now.size() == 5000 && now.find_first_not_of(now[0]) == std::string::npos;
         };
-        write(file, std::string(5000, '0'));
-        int unharmed = 0, ran = 0;
-        const int rounds = 60;
-        for (int round = 0; round < rounds; ++round) {
-            Killed writer(argv[0], file);
-            std::this_thread::sleep_for(std::chrono::microseconds(40000 + round * 377 % 5000));
-            ran += writer.kill();
-            unharmed += isWhole();
+        for (const std::string how : {"--swap", "--replace"}) {
+            write(file, std::string(5000, '0'));
+            int unharmed = 0, ran = 0;
+            const int rounds = 60;
+            for (int round = 0; round < rounds; ++round) {
+                Killed writer(argv[0], how, file);
+                std::this_thread::sleep_for(std::chrono::microseconds(40000 + round * 377 % 5000));
+                ran += writer.kill();
+                unharmed += isWhole();
+            }
+            check(ran == rounds && unharmed == rounds && slurp(file)[0] != '0',
+                  how + ", killed " + std::to_string(ran) + " times, whole " +
+                      std::to_string(unharmed));
         }
-        check(ran == rounds && unharmed == rounds && slurp(file)[0] != '0',
-              "killed " + std::to_string(ran) + " times, whole " + std::to_string(unharmed));
         AtomicFile::sweepAbandoned(file);
         check(leftBeside() == 0, "what the killed ones left goes with the next save");
     }

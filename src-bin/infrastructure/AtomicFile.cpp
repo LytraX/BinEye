@@ -257,9 +257,8 @@ private:
 };
 
 HANDLE openShared(const fs::path& file, DWORD access, DWORD how = OPEN_EXISTING) {
-    return CreateFileW(file.c_str(), access,
-                       FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, how,
-                       FILE_ATTRIBUTE_NORMAL, nullptr);
+    return CreateFileW(file.c_str(), access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                       nullptr, how, FILE_ATTRIBUTE_NORMAL, nullptr);
 }
 
 // A file's owner, group and access list; empty when the system doesn't tell
@@ -312,9 +311,9 @@ bool keepSecurity(HANDLE from, HANDLE to, const fs::path& toPath) {
     if (old.empty() || made.empty()) return false;
     if (!sameOwner(old, made)) {
         const Handle owned(openShared(toPath, WRITE_OWNER));
-        if (!owned || !SetKernelObjectSecurity(
-                          owned, OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION,
-                          old.data()))
+        if (!owned ||
+            !SetKernelObjectSecurity(owned, OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION,
+                                     old.data()))
             return false;
     }
     if (sameAccess(old, made)) return true;
@@ -423,6 +422,15 @@ ReplaceResult swapWindows(const fs::path& temp, const fs::path& target, bool isT
     // What is removed next may be on another disk
     FlushFileBuffers(made);
     return ReplaceResult::replaced;
+}
+
+// ReplaceFile moves the old file away first: ended in that moment, no file has the name. So it's
+// only for what the one step can't do
+bool swapFirst(const fs::path& temp, const fs::path& target) {
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+    if (replaceFileHook.load()) return false;
+#endif
+    return swapWindows(temp, target, false, nullptr) == ReplaceResult::replaced;
 }
 #else
 
@@ -734,6 +742,7 @@ ReplaceResult replaceStaged(const StagingFile& temp, const fs::path& target, std
             fail(error, "the destination has other names");
             return ReplaceResult::unsupported;
         }
+        if (swapFirst(temp.path, target)) return ReplaceResult::replaced;
         const auto code = replaceWindowsFile(temp.path, target);
         if (code == ERROR_SUCCESS) return ReplaceResult::replaced;
         const auto after = fs::symlink_status(target, ec);
