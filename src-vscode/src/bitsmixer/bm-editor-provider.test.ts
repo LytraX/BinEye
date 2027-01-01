@@ -16,6 +16,7 @@ import {
 } from '@shared/tools/bitsmixer/vscode/protocol';
 import type { SettingsSync } from '../settings/settings-sync';
 import { BmEditorProvider, type BmDocument } from './bm-editor-provider';
+import { markFile } from './files';
 
 const mockShowInformationMessage = jest.fn();
 const mockShowWarningMessage = jest.fn();
@@ -95,6 +96,8 @@ class Editor {
   disposed = false;
   /** An undo leaves the sheet as its file has it */
   clean = false;
+  /** What happens while its bytes are on their way */
+  during: () => void = () => undefined;
   revealed = 0;
   private readonly replies: Record<string, unknown>[] = [];
   private nextId = 100;
@@ -155,6 +158,7 @@ class Editor {
     const bytes = new TextEncoder().encode(this.content);
     const op = String(ask.op);
     if (op !== 'pull') this.asked.push(op);
+    else this.during();
     const answers: Record<string, object> = {
       save: { src: 's', size: bytes.length },
       backup: { src: 's', size: bytes.length, from: 0, gen: 'g' },
@@ -362,6 +366,88 @@ describe('a save over a file that another program changed', () => {
     expect(read(FILE)).toBe('the work');
     await provider.saveCustomDocument(document, token);
     expect(mockShowWarningMessage).toHaveBeenCalledTimes(2);
+  });
+
+  /** The file is read by the page, as it reads it, and shown */
+  async function shownFile(during: () => void = () => undefined): Promise<BmDocument> {
+    const document = await provider.openCustomDocument(
+      uriOf(FILE),
+      {} as vscode.CustomDocumentOpenContext,
+      token
+    );
+    const editor = await new Editor('the work').open(document, null);
+    editor.during = during;
+    await editor.request({ op: 'open', what: 'document' });
+    await document.editor?.files.closeAll();
+    expect(await editor.request({ op: 'opened', from: 'file' })).toBeNull();
+    return document;
+  }
+  const other = (add: number) => {
+    const { mtimeMs } = fs.statSync(file());
+    fs.utimesSync(file(), new Date(), new Date(mtimeMs + add));
+  };
+
+  it.each([
+    ['written into', () => fs.writeFileSync(file(), 'their file')],
+    [
+      'replaced',
+      () => {
+        fs.writeFileSync(`${file()}.new`, 'THE FILE');
+        fs.renameSync(`${file()}.new`, file());
+        other(2000);
+      },
+    ],
+  ])('asks when the file was %s while the sheet stayed open', async (_, change) => {
+    fs.writeFileSync(file(), 'the file');
+    const document = await shownFile();
+    change();
+    const theirs = read(FILE);
+    await expect(provider.saveCustomDocument(document, token)).rejects.toThrow();
+    expect(read(FILE)).toBe(theirs);
+    mockShowWarningMessage.mockResolvedValue('Replace');
+    await provider.saveCustomDocument(document, token);
+    expect(read(FILE)).toBe('the work');
+    // Once more after a save of its own
+    await provider.saveCustomDocument(document, token);
+    expect(mockShowWarningMessage).toHaveBeenCalledTimes(2);
+    change();
+    await provider.saveCustomDocument(document, token);
+    expect(mockShowWarningMessage).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ['given a later time', () => other(2000)],
+    ['given an earlier time', () => other(-3_600_000)],
+    ['written again with the same contents', () => fs.writeFileSync(file(), read(FILE))],
+    ['removed', () => fs.rmSync(file())],
+  ])('asks nothing when the file was %s', async (_, change) => {
+    fs.writeFileSync(file(), 'the file');
+    const document = await shownFile();
+    for (let save = 0; save < 2; save++) {
+      change();
+      await provider.saveCustomDocument(document, token);
+      expect(read(FILE)).toBe('the work');
+    }
+    expect(mockShowWarningMessage).not.toHaveBeenCalled();
+  });
+
+  it('asks about what came while the file was written', async () => {
+    fs.writeFileSync(file(), 'the file');
+    const document = await shownFile(() => fs.writeFileSync(file(), 'theirs'));
+    await expect(provider.saveCustomDocument(document, token)).rejects.toThrow();
+    expect(mockShowWarningMessage).toHaveBeenCalledTimes(1);
+    expect(read(FILE)).toBe('theirs');
+    expect(fs.readdirSync(path.dirname(file())).filter(name => name.endsWith('.tmp'))).toEqual([]);
+  });
+
+  it('asks nothing when only the time is another than the backup’s', async () => {
+    fs.writeFileSync(file(), 'the file');
+    const mark = (await markFile(file())) ?? undefined;
+    const document = await opened({ op: 'opened', from: 'backup', over: { ...stamp(), mark } });
+    other(2000);
+    await provider.saveCustomDocument(document, token);
+    expect(mockShowWarningMessage).not.toHaveBeenCalled();
+    expect(read(FILE)).toBe('the work');
   });
 
   it('asks nothing while the file is the one the backup was made over', async () => {

@@ -7,7 +7,8 @@
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { BmOpened } from '@shared/tools/bitsmixer/vscode/protocol';
+import type { BmFileStamp, BmOpened } from '@shared/tools/bitsmixer/vscode/protocol';
+import { fileMark, isOtherFile } from '@shared/utils/file-mark';
 import { BmHostError } from './channel';
 
 export function isoTime(ms: number): string {
@@ -131,6 +132,14 @@ export class OpenFiles {
     return done === n ? bytes : bytes.subarray(0, done);
   }
 
+  /** The file's mark (file-mark.ts), as it is open; `was` while its size and time are still those */
+  async mark(token: string, was: string | null = null): Promise<string> {
+    const f = this.files.get(token);
+    if (!f) throw new BmHostError('bad-token', 'no such file');
+    const read = (at: number, length: number) => this.read(token, at, length);
+    return fileMark({ size: f.size, time: f.mtime, read }, was);
+  }
+
   async close(token: string): Promise<void> {
     const f = this.files.get(token);
     this.files.delete(token);
@@ -152,6 +161,26 @@ export async function statFile(p: string): Promise<{ size: number; mtime: string
   } catch {
     return null;
   }
+}
+
+/** A file's mark now (file-mark.ts), `was` while its size and time are still those; null for no file */
+export async function markFile(p: string, was: string | null = null): Promise<string | null> {
+  const files = new OpenFiles();
+  try {
+    return await files.mark((await files.open(p)).token, was);
+  } catch (e) {
+    if (e instanceof BmHostError && e.code === 'missing') return null;
+    throw e;
+  } finally {
+    await files.closeAll();
+  }
+}
+
+/** Whether a file is another version than it was; a stamp without a mark knows its time alone */
+export async function isOtherVersion(p: string, was: BmFileStamp): Promise<boolean> {
+  const now = await statFile(p);
+  if (!now || (now.size === was.size && (!now.size || now.mtime === was.mtime))) return false;
+  return !was.mark || isOtherFile(was.mark, await markFile(p, was.mark));
 }
 
 const denied = (e: unknown) =>

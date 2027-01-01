@@ -3726,8 +3726,8 @@ export class Documents {
   private async vsCopy(
     what: 'document' | 'backup',
     name: string
-  ): Promise<{ handle: FileSystemFileHandle; size: number; mtime: string }> {
-    const o: { token: string; size: number; mtime: string } = await vs.request({
+  ): Promise<{ handle: FileSystemFileHandle } & BmFileStamp> {
+    const o: BmFileStamp & { token: string } = await vs.request({
       op: 'open',
       what,
     });
@@ -3738,7 +3738,7 @@ export class Documents {
       await vs.copyIn(o.token, o.size, h, done => {
         if (long) useDocStore.getState().set({ progress: { done, total: o.size } });
       });
-      return { handle: h, size: o.size, mtime: o.mtime };
+      return { handle: h, size: o.size, mtime: o.mtime, mark: o.mark };
     } finally {
       useDocStore.getState().set({ progress: null });
       void vs.request({ op: 'close', token: o.token }).catch(() => undefined);
@@ -3747,7 +3747,7 @@ export class Documents {
 
   /** Opens the copy of the document's file as the base; its manifest, or null */
   private async vsOpenBase(
-    copy: { handle: FileSystemFileHandle; size: number; mtime: string },
+    copy: { handle: FileSystemFileHandle } & BmFileStamp,
     name: string
   ): Promise<ManifestDoc> {
     const client = await this.client();
@@ -3770,7 +3770,7 @@ export class Documents {
     }
     this.base = { doc, file: f.file, writable: false };
     this.vsBaseName = name;
-    this.vsBase = { size: copy.size, mtime: copy.mtime };
+    this.vsBase = { size: copy.size, mtime: copy.mtime, mark: copy.mark };
     this.homed(opened.entries, doc, false);
     return parsed.manifest;
   }
@@ -3829,12 +3829,15 @@ export class Documents {
     let refused = false;
     let fileManifest: ManifestDoc | undefined;
     if (vscodeBase && !init.untitled) {
-      const same =
-        !!init.file && init.file.size === vscodeBase.size && init.file.mtime === vscodeBase.mtime;
-      if (same) {
+      const isSame = ({ size, mtime, mark }: BmFileStamp) =>
+        size === vscodeBase.size &&
+        (mtime === vscodeBase.mtime ||
+          (!!mark && !!vscodeBase.mark && !isOtherFile(vscodeBase.mark, mark)));
+      // Its contents are known once it is open
+      if (init.file?.size === vscodeBase.size && (isSame(init.file) || vscodeBase.mark)) {
         const name = this.vsName('base');
         const baseCopy = await this.vsCopy('document', name);
-        if (baseCopy.size === vscodeBase.size && baseCopy.mtime === vscodeBase.mtime) {
+        if (isSame(baseCopy)) {
           fileManifest = await this.vsOpenBase(baseCopy, name);
         } else {
           await web.removeEditorEntry(name);
@@ -4067,7 +4070,7 @@ export class Documents {
       await web.removeEditorEntry(oldBaseName);
     }
     await this.removeWork(false);
-    this.vsBase = { size: Number(a.size ?? 0), mtime: String(a.mtime ?? '') };
+    this.vsBase = { size: Number(a.size ?? 0), mtime: String(a.mtime ?? ''), mark: a.mark };
     if (a.saveAs) this.pinsHandedOff = true;
     useDocStore.getState().set({
       ...(a.name ? { name: a.name } : {}),

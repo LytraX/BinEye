@@ -28,6 +28,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import {
   savePins,
+  type BmFileStamp,
   type BmInit,
   type BmPageCommand,
   type BmRequestMessage,
@@ -38,6 +39,8 @@ import { bmLog } from './bm-log';
 import { BmChannel, BmHostError } from './channel';
 import {
   assertSaveDestinationAvailable,
+  isOtherVersion,
+  markFile,
   OpenFiles,
   statFile,
   writeAtomically,
@@ -72,6 +75,9 @@ function documentFilters(name: string): Record<string, string[]> {
   return { [name]: ['bineye'] };
 }
 
+/** A new sheet's file, which another program may have filled since */
+const EMPTY: BmFileStamp = { size: 0, mtime: '' };
+
 export class BmDocument implements vscode.CustomDocument {
   /** The document's one editor, and its page */
   editor: { panel: vscode.WebviewPanel; channel: BmChannel; files: OpenFiles } | null = null;
@@ -96,10 +102,12 @@ export class BmDocument implements vscode.CustomDocument {
   /** It has shown it since VS Code opened the document, whatever happened after */
   shown = false;
   /**
-   * The file that the changes shown were made over, where it may be another one by now: a backup's,
-   * and an empty file, which another program may have filled. A save asks before it replaces that
+   * The file as it was when the changes shown were begun over it: as it was read or last written, or
+   * a backup's. Another program's version is asked about before a save replaces it
    */
-  over: { size: number; mtime?: string } | null = null;
+  over: BmFileStamp | null = null;
+  /** The file as the page was last given it, which it may not show yet */
+  given: BmFileStamp | null = null;
   /** VS Code's list of this document's steps, and whether it shows the document modified */
   tracker: EditTracker | null = null;
 
@@ -370,7 +378,10 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
           throw new BmHostError('notOnDisk', `${doc.uri.scheme}: is no file on this computer`);
         if (!p) throw new BmHostError('missing', `no ${req.what} file`);
         const { token, size, mtime } = await files.open(p);
-        return { token, size, mtime };
+        if (req.what === 'backup') return { token, size, mtime };
+        const mark = await files.mark(token);
+        doc.given = { size, mtime, mark };
+        return { token, size, mtime, mark };
       }
       case 'read':
         return { bytes: await files.read(req.token, req.offset, req.length) };
@@ -389,7 +400,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         }
         doc.opened = true;
         doc.shown = true;
-        doc.over = req.from === 'file' ? null : (req.from === 'backup' && req.over) || { size: 0 };
+        doc.over = req.from === 'file' ? doc.given : (req.from === 'backup' && req.over) || EMPTY;
         // The user gave up the changes that couldn't be read
         if (req.from !== 'backup' && doc.restoredRecord) await this.discardBackups(doc);
         return {};
@@ -738,11 +749,16 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       );
   }
 
-  /** Another program's version of the file is replaced only when the user says so */
-  private async askIfChanged({ over, file, uri }: BmDocument): Promise<void> {
-    const now = over && file ? await statFile(file) : null;
-    if (!over || !now) return;
-    if (now.size === over.size && (over.mtime === undefined || now.mtime === over.mtime)) return;
+  /**
+   * Another program's version of the file is replaced only when the user says so. Which version the
+   * save may replace, for the look right before it does
+   */
+  private async askIfChanged(
+    { file, uri }: BmDocument,
+    over: BmFileStamp | null
+  ): Promise<BmFileStamp | null> {
+    if (!over || !file || !(await isOtherVersion(file, over))) return over;
+    const [now, mark] = [await statFile(file), await markFile(file)];
     const replace = 'Replace';
     const answer = await vscode.window.showWarningMessage(
       `${baseName(uri)} has changed since these changes were made. Replace it?`,
@@ -750,6 +766,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       replace
     );
     if (answer !== replace) throw new vscode.CancellationError();
+    return now && mark ? { ...now, mark } : over;
   }
 
   saveCustomDocument(document: BmDocument, cancellation: vscode.CancellationToken): Thenable<void> {
@@ -788,7 +805,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       doc.run(async () => {
         const channel = this.channelOf(doc);
         this.assertOpened(doc);
-        if (!saveAs) await this.askIfChanged(doc);
+        const over = saveAs ? null : await this.askIfChanged(doc, doc.over);
         const t0 = performance.now();
         const a = await channel.ask({ op: 'save', saveAs });
         // The cover describes the snapshot taken before compaction. Steps are reported as they occur.
@@ -806,10 +823,15 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
             target,
             size,
             write => channel.pull(src, 0, size, write, () => cancellation.isCancellationRequested),
-            () => Promise.resolve(this.assertOpened(doc))
+            async () => {
+              this.assertOpened(doc);
+              await this.askIfChanged(doc, over);
+            }
           );
           const t2 = performance.now();
-          doc.over = null;
+          const mark = (await markFile(target).catch(() => null)) ?? undefined;
+          // Not for a Save As into another file, which VS Code opens as a document of its own
+          if (target === doc.file) doc.over = mark ? { size: w.size, mtime: w.mtime, mark } : null;
           if (saveAs && docId) {
             // The user's own Save As: the document's approvals follow it (an Open never does)
             await this.links
@@ -848,6 +870,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
             path: target,
             size: w.size,
             mtime: w.mtime,
+            mark,
           });
           // The document is clean: none of its backups is needed (VS Code doesn't always delete
           // them: an untitled sheet's after its Save As stayed)
