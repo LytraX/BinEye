@@ -324,7 +324,6 @@ function Options({ node, set }: PartProps) {
         min={min}
         max={max}
         label={t(`${K}.options.${key}`)}
-        frameProps={{ 'data-bm-request-number': key }}
         onChange={value => value !== null && change({ [key]: value })}
       />
       <span className={styles.unit}>{t(`${K}.options.${unit}`)}</span>
