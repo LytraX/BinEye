@@ -97,8 +97,10 @@ describe('the shipped documents', () => {
       const original = (id: string) => names.get(id) ?? id;
       const { nodes: copies, ...rest } = asDoc({ nodes, edges, frames });
       const { nodes: before, ...others } = asDoc(originals);
+      // An HTTP request goes without its reply
+      const own = before.map(n => (n.type === 'request.http' ? { ...n, source: undefined } : n));
       expect(copies.map(n => ({ ...n, id: original(n.id) }))).toEqual(
-        before.map(n => JSON.parse(JSON.stringify(n).replace(/"source":"/g, '"source":"copy-of-')))
+        own.map(n => JSON.parse(JSON.stringify(n).replace(/"source":"/g, '"source":"copy-of-')))
       );
       const ends = (wires: unknown = null) =>
         JSON.parse(JSON.stringify(wires), (key, value) =>
@@ -111,7 +113,8 @@ describe('the shipped documents', () => {
       // Every source and chain that the nodes name is there
       const sources = new Set(document.sources.map(s => s.id));
       for (const node of originals.nodes)
-        for (const id of nodeSources(node)) expect(sources).toContain(id);
+        for (const id of nodeSources(node))
+          expect(sources.has(id)).toBe(node.kind !== 'request.http');
       for (const node of copiedSheet(document).nodes)
         if (node.kind === 'opaque') expect(before).toContainEqual(node.raw);
     }
