@@ -995,30 +995,22 @@ static int withServer() {
 
 // ---- by hand ------------------------------------------------------------------------------------
 
-static int getOne(const char* text) {
-    Hop hop;
-    if (readAddress(text, hop.address) != AddressFault::none) {
-        std::printf("no address\n");
-        return 2;
-    }
-    Cancel cancel;
-    hop.method = "GET";
-    hop.headers = {{"Host", secretBytes(hop.address.authority)}};
-    hop.replyLimit = 16 << 20;
-    hop.proxy = findProxy(hop.address, 10'000, cancel).address;
-    hop.mayConnect = [](const IpBytes& ip) { return placeOf(ip) == NetworkPlace::internet; };
-    const HopReply reply = send(hop, cancel);
-    std::printf(
-        "fault %d, certificate fault %d, HTTP/%s %d %s, %zu headers, body %zu, ip %s, %s, "
-        "certificates %zu, trust \"%s\"\n",
-        static_cast<int>(reply.fault), static_cast<int>(reply.certificate.fault),
-        reply.http.c_str(), reply.status, reply.reason.c_str(), reply.headers.size(),
-        reply.body.size(), reply.ip.c_str(), reply.isProxied ? "by a proxy" : "direct",
-        reply.certificates.size(), trustList().c_str());
-    for (const auto& header : reply.headers)
-        if (header.name == "Location" || header.name == "location")
-            std::printf("  %s: %s\n", header.name.c_str(), header.value.c_str());
-    return reply.fault == Fault::none ? 0 : 1;
+static int getOne(const char* address) {
+    Surroundings around;
+    around.owner = [](const std::string&, const std::string&) { return "d"; };
+    around.onProgress = [](const std::string&) {};
+    RequestService service(fs::temp_directory_path() / "never-written.json", around);
+    const std::string call =
+        R"({"op":"send","id":"x","doc":"d","docPath":"","secrets":{},"files":[],"request":)" +
+        get(address, R"({"name":"User-Agent","value":[]})");
+    std::string got = service.answer(call + "}");
+    for (std::string asked; !(asked = Session::questionIn(got)).empty();)
+        got = service.answer(call + Session::answerTo(asked) + "}");
+    // The certificates are long, and nobody reads them
+    const size_t from = got.find("\"certificates\""), to = got.find(']', from);
+    if (from != std::string::npos) got.erase(from + 16, to - from - 16);
+    std::printf("%s\nwhom this computer trusts: \"%s\"\n", got.c_str(), trustList().c_str());
+    return has(got, "\"reply\"") ? 0 : 1;
 }
 
 int main(int argc, char** argv) {
