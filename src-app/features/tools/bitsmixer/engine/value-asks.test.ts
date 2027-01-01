@@ -136,3 +136,31 @@ describe('of a node that the user cancelled', () => {
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+describe('while the page has no graph', () => {
+  it('nothing is asked, and it ends once the page has one', async () => {
+    const asks = inStep();
+    asks.pageHas(null);
+    const { send } = asked();
+    const { result } = asks.ask('a', 'a', undefined, send);
+    let ended = false;
+    result.catch(() => (ended = true));
+    asks.engineGets(null);
+    await new Promise(r => setTimeout(r));
+    expect(ended).toBe(false);
+    asks.engineGets(graph('02'));
+    asks.pageHas(graph('02'));
+    await expect(result).rejects.toMatchObject({ code: 'stale' });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('one that is given up, or left with the sheet, ends', async () => {
+    const asks = new ValueAsks();
+    const givenUp = asks.ask('a', 'a', undefined, asked().send);
+    const left = asks.ask('a', 'a', undefined, asked().send);
+    givenUp.cancel();
+    await expect(givenUp.result).rejects.toMatchObject({ code: 'cancelled' });
+    asks.leaves();
+    await expect(left.result).rejects.toMatchObject({ code: 'cancelled' });
+  });
+});
