@@ -606,6 +606,9 @@ export function graphProjection(specOf: OpLookup) {
       }
       if (!nodes[e.to.node]) continue;
       const target = nodeIn(sheet.nodes, e.to.node);
+      // Its node there is the reply's body, an input: the engine refuses the whole graph for a wire
+      // to it. What a request is sent with is read by the host
+      if (target && isRequestNode(target)) continue;
       const template = target?.kind === 'op' && target.op === TEMPLATE_OP ? target : null;
       const start = engineStart(e);
       const drifted = drifts(e.from);

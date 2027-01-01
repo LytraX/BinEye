@@ -274,6 +274,15 @@ describe('a reply on the sheet', () => {
     for (const graph of [before, after]) expect(graph.nodes['r~sent~slot~id']).toBeDefined();
   });
 
+  it('takes no wire of what is sent: the engine would refuse the whole sheet', () => {
+    const { wires } = projectGraph(
+      { nodes, edges: [...edges, wire('cookies'), wire('body')] },
+      () => null,
+      { replyOf: () => reply }
+    );
+    expect(wires?.filter(({ to }) => to.startsWith('r.'))).toEqual([]);
+  });
+
   it('has no Body when that is too large for it, and its other parts', () => {
     const { nodes: sent, wires } = projectGraph({ nodes, edges }, () => null, {
       replyOf: () => ({ ...reply, body: undefined }),
