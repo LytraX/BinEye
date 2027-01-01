@@ -22,9 +22,8 @@
   min-width: 0;
   box-sizing: border-box;
   margin: 0;
-  // The pill sits on the frame's bottom edge, lifted 7 px into it (the edge's $strip-lift): the
-  // bottom padding keeps the last line clear of it
-  padding: 2px 6px 7px;
+  // One line: its letters in the middle of the frame, and clear of the pill on its bottom edge
+  padding: 4px 6px 5px;
   border: none;
   background: transparent;
   font-family: monospace;
@@ -35,6 +34,12 @@
   word-break: break-all;
   overflow-wrap: anywhere;
   color: var(--joy-colour-app-text-value);
+}
+
+// The pill sits 7 px into the frame (the edge's $strip-lift): the last of several lines keeps clear
+// of it
+.value[data-several-lines] {
+  padding-block: 2px 7px;
 }
 
 .plain .value {
