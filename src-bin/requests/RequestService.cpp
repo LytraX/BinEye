@@ -325,6 +325,13 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         const bool isSecret = hasSecret(going, ready);
         std::optional<NetworkPlace> found;
         sent = cookies.with(going);
+        // They have no name of a secret, and are sought like one
+        for (const auto& header : sent.headers)
+            for (const Stretch& one : header.value.stretches) {
+                if (!one.isCookies) continue;
+                const auto cookie = view(header.value.bytes).substr(one.from, one.size);
+                search.add("", cookie.substr(cookie.find('=') + 1), kShortestCookie);
+            }
         Hop hop;
         hop.method = going.method;
         hop.address = going.address;
@@ -422,15 +429,17 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
     search.in(sent.address.text, covered);
     for (const auto& redirect : redirects) search.in(redirect.second, covered);
 
-    const std::string out =
-        textOf(Replied{reply, sent, ready, redirects, stop, setCookies, sentAt, tookUs, covered});
+    const bool isCovered = !covered.empty();
+    covered.erase(std::remove(covered.begin(), covered.end(), ""), covered.end());
+    const std::string out = textOf(Replied{reply, sent, ready, redirects, stop, setCookies, sentAt,
+                                           tookUs, isCovered, covered});
     const std::lock_guard lock(mutex);
     if (itsPage != page || hasEnded) return textOf(Problem{"cancelled", wasSent});
     const auto share = [](std::string& bytes) {
         return std::make_shared<const std::string>(std::move(bytes));
     };
     bodies[id] = {share(reply.body), share(reply.head),
-                  reply.chunks.empty() ? nullptr : share(reply.chunks), !covered.empty()};
+                  reply.chunks.empty() ? nullptr : share(reply.chunks), isCovered};
     return out;
 }
 

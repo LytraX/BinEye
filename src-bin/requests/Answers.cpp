@@ -370,7 +370,7 @@ std::string textOf(const Replied& replied) {
         putAll(out, "certificates", replied.reply.certificates,
                [&](const std::string& one) { json::putText(out, secrets::toBase64(one)); });
     putSent(out, replied.last, replied.ready);
-    if (!replied.covered.empty())
+    if (replied.isCovered)
         putAll(out, "covered", replied.covered,
                [&](const std::string& one) { json::putText(out, one); });
     return out + "}}";

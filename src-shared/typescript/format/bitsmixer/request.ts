@@ -163,7 +163,8 @@ export interface HttpReply {
   /**
    * The names of the secrets that were sent and came back, as they are or in hex, Base64 or
    * percent-encoded. All of the reply is covered then, and lives no longer than the session. Not
-   * sought in `Set-Cookie`, which is covered by itself
+   * sought in `Set-Cookie`, which is covered by itself. Empty when all that came back is a cookie
+   * that a redirect on the way had set
    */
   covered?: string[];
 }

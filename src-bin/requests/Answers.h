@@ -40,7 +40,8 @@ struct Replied {
     const std::vector<std::pair<std::string, std::string>>& cookies;
     int64_t sentAt;
     int64_t tookUs; // in microseconds
-    /// The names of the secrets that came back in it
+    bool isCovered;
+    /// The names of the secrets that came back in it; none for a cookie of the way
     const std::vector<std::string>& covered;
 };
 

@@ -92,6 +92,23 @@ const ANSWERS = {
     },
   ],
   '/set': ['each ?set= as a cookie', (s, { url }) => s.write(reply(200, 'OK', cookies(url), 'ok'))],
+  '/again-late': [
+    'the cookies that came, again, behind the body',
+    (s, { headers }) =>
+      s.write(
+        raw(
+          'HTTP/1.1 200 OK',
+          'Transfer-Encoding: chunked',
+          '',
+          '2',
+          'ok',
+          '0',
+          `Set-Cookie: ${headers.get('cookie')}`,
+          '',
+          ''
+        )
+      ),
+  ],
   '/again': [
     'the cookies that came, again, ?say= in the text',
     (s, { url, headers }) => {
