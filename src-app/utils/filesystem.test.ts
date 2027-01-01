@@ -31,6 +31,9 @@ describe('saving on the desktop', () => {
   });
 });
 
+const fileWith = (text: string, lastModified = 1) =>
+  new File([text], 'a.words.bineye', { lastModified });
+
 describe('saving to a file opened in Chrome or Edge', () => {
   const pickers = { showOpenFilePicker: jest.fn(), showSaveFilePicker: jest.fn() };
   const save = (
@@ -42,7 +45,7 @@ describe('saving to a file opened in Chrome or Edge', () => {
     const handle = {
       requestPermission: () => Promise.resolve(permission),
       createWritable: () => Promise.resolve({ write, close }),
-      getFile: () => Promise.resolve(new File([holds], 'a.words.bineye')),
+      getFile: () => Promise.resolve(fileWith(holds)),
       remove,
       isSameEntry: () => Promise.resolve(isOwn),
     } as unknown as FileSystemFileHandle;

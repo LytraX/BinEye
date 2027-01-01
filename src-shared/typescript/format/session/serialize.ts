@@ -31,6 +31,7 @@ export function toSessionJson(session: SessionV2): SessionV2Json {
         ? {
             name: view.file.name,
             ...(view.file.path !== undefined ? { path: view.file.path } : {}),
+            ...(view.file.mark ? { mark: view.file.mark } : {}),
           }
         : null,
       isUnsaved: view.isUnsaved,

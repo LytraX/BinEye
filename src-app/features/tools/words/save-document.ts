@@ -1,7 +1,13 @@
 /** Words' Save: the user's, whose file the app may ask for, and an agent's, with no dialog */
+import i18n from 'i18next';
 import { serializeDocument } from '@shared/format/words';
 import { showSnack } from '@shared/ui/snack';
-import { fileSystem, FileSystemAdapter, type SaveFileResult } from '@utils/filesystem';
+import {
+  fileSystem,
+  FileSystemAdapter,
+  type BinEyeFileHandle,
+  type SaveFileResult,
+} from '@utils/filesystem';
 import { saveErrorText } from '@utils/save-error';
 import {
   historySnapshot,
@@ -11,6 +17,7 @@ import {
   useViewStateStore,
   wordsDocumentLoad,
 } from '@/words/stores';
+import { askAboutChanged } from '@features/tools/ask-about-changed';
 import { BINEYE_FILE_FILTER } from '@features/tools/open-document';
 
 type SavedFile = Parameters<typeof markSaved>[0];
@@ -40,13 +47,15 @@ export async function saveWordsAsUser(askForFile = false): Promise<boolean> {
   const failed = (saved?: SaveFileResult) => showSnack(saveErrorText(saved), { variant: 'error' });
   try {
     return await save(async text => {
-      const saved = await fileSystem.saveFile(
-        text,
-        askForFile ? undefined : (file ?? undefined),
-        file?.name,
-        BINEYE_FILE_FILTER,
-        file
-      );
+      const saveInto = (into?: BinEyeFileHandle) =>
+        fileSystem.saveFile(text, into, file?.name, BINEYE_FILE_FILTER, file);
+      let saved = await saveInto(askForFile ? undefined : (file ?? undefined));
+      // Again after each answer, as the file can change while it's asked about
+      while (file && saved.error === 'file-changed') {
+        const answer = await askAboutChanged(file.name);
+        if (!answer) return null;
+        saved = await saveInto(answer === 'replace' ? { ...file, mark: saved.mark } : undefined);
+      }
       if (saved.success) return saved.fileHandle ?? file;
       if (saved.error === 'own-file-emptied') markFileEmptied();
       // The desktop gives a cancelled dialog or a failed write as the result
@@ -59,20 +68,27 @@ export async function saveWordsAsUser(askForFile = false): Promise<boolean> {
   }
 }
 
-/** Saves over the document's own file, or into another: why it couldn't, in the app's words */
+/**
+ * Saves over the document's own file, or into another: why it couldn't, in the app's words. With
+ * nobody to ask, what another program has changed stays
+ */
 export async function saveWordsDocument(path?: string): Promise<string | null> {
   const { file } = useViewStateStore.getState();
   const target =
-    path === undefined ? file : { path, name: FileSystemAdapter.getFileNameFromPath(path) };
+    path === undefined || path === file?.path
+      ? file
+      : { path, name: FileSystemAdapter.getFileNameFromPath(path) };
   if (!target?.path) return saveErrorText();
   let saved: SaveFileResult | undefined;
   try {
     await save(async text => {
       saved = await fileSystem.writeSaveFile(target, text);
       if (!saved.success) throw new Error(saved.error);
-      return target;
+      return saved.fileHandle ?? target;
     });
   } catch (error) {
+    if (saved?.error === 'file-changed')
+      return i18n.t('messages.file.changed.text', { name: target.name });
     console.error('words: the save for an agent', error);
     return saveErrorText(saved);
   }
