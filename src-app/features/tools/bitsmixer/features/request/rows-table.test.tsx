@@ -55,3 +55,25 @@ test('a value is marked by an arrow alone, and Escape closes only the list', () 
   fireEvent.blur(box('Value'));
   expect(rows).toEqual([{ name: 'Accept', value: 'text/' }]);
 });
+
+test('the chevron opens all there is, a second press closes it, and only where there is something', () => {
+  const { container } = render(<Table start={[{ name: 'Accept', value: 'text/html' }]} />);
+  const chevrons = () => [...container.querySelectorAll('[data-bm-request-offer]')];
+  // The two boxes of the row, and the name of the new one: its value has no header yet
+  expect(chevrons()).toHaveLength(3);
+  const press = (at: number) => {
+    fireEvent.mouseDown(chevrons()[at]);
+    fireEvent.click(chevrons()[at]);
+  };
+  press(1);
+  expect(box('Value')).toHaveFocus();
+  expect(offered()).toEqual(headerValues('Accept'));
+  press(1);
+  expect(offered()).toEqual([]);
+  // Over a list of what was typed it brings all of them
+  type(box('Value'), 'text/');
+  expect(offered()).toHaveLength(2);
+  press(1);
+  expect(offered()).toEqual(headerValues('Accept'));
+  expect(chevrons().every(one => one.getAttribute('tabindex') === '-1')).toBe(true);
+});

@@ -13,6 +13,8 @@ export interface Suggestions {
   typed: string;
   setActive: (at: number) => void;
   close: () => void;
+  /** The list of all, or closed when that is what's open: for a press beside the field */
+  toggleAll: () => void;
   onText: (text: string) => void;
   onKey: (event: KeyboardEvent<HTMLTextAreaElement>) => boolean;
   pick: (at: number) => void;
@@ -32,6 +34,7 @@ export function useSuggestions(
   const options = list ? of(list.all ? '' : list.typed) : [];
   const isOpen = options.length > 0;
   const close = () => setList(null);
+  const openAll = (typed: string, active: number) => setList({ typed, active, all: true });
   const setActive = (active: number) => setList(now => now && { ...now, active });
   const pick = (at: number) => {
     close();
@@ -44,6 +47,7 @@ export function useSuggestions(
     typed: list && !list.all ? list.typed : '',
     setActive,
     close,
+    toggleAll: () => (isOpen && list?.all ? close() : openAll('', -1)),
     onText: typed => {
       const found = typed.trim() ? of(typed) : [];
       const isWhole = found.length === 1 && found[0] === typed;
@@ -60,7 +64,7 @@ export function useSuggestions(
         const all = of('');
         if (!all.length) return false;
         event.preventDefault();
-        setList({ typed: text, active: Math.max(0, all.indexOf(text)), all: true });
+        openAll(text, Math.max(0, all.indexOf(text)));
         return true;
       }
       const action = completionKeyAction(event.key, isOpen);

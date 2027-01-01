@@ -6,6 +6,7 @@
 import { memo, useMemo, useRef, useState, type MouseEvent } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
+import { LuChevronDown } from 'react-icons/lu';
 import type { RowEdit } from '@shared/tools/bitsmixer/projection/request-address';
 import type { SecretNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useRowMove } from '@features/node-canvas/geometry/use-row-move';
@@ -131,19 +132,22 @@ function Cell({
   label,
   offers = NOTHING,
   marksFirst = false,
+  isValue = false,
   onChange,
 }: {
   value: string;
   label: string;
   offers?: (typed: string) => readonly string[];
   marksFirst?: boolean;
+  isValue?: boolean;
   onChange: (text: string) => void;
 }) {
   const field = useRef<InlineFieldHandle>(null);
   const list = useSuggestions(offers, text => field.current?.take(text), { marksFirst });
   const anchor = field.current?.area;
+  const hasOffers = offers('').length > 0;
   return (
-    <>
+    <div className={cc([styles.cell, isValue && styles.valueCell, hasOffers && styles.offering])}>
       <InlineField
         handleRef={field}
         value={value}
@@ -156,6 +160,24 @@ function Cell({
         onTyping={historyTyping}
         onChange={onChange}
       />
+      {hasOffers && (
+        // The keys have Arrow down for it
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden
+          className={styles.offersButton}
+          data-bm-request-offer
+          // The focus is the field's: the list closes once it goes
+          onMouseDown={e => {
+            e.preventDefault();
+            field.current?.area?.focus({ preventScroll: true });
+          }}
+          onClick={list.toggleAll}
+        >
+          <LuChevronDown aria-hidden />
+        </button>
+      )}
       {list.isOpen && anchor && (
         <CompletionMenu
           options={list.options.map(text => ({ label: text, insert: text }))}
@@ -168,7 +190,7 @@ function Cell({
           onClose={list.close}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -235,23 +257,20 @@ const Row = memo(function Row({
             />
           </>
         )}
-        <div className={styles.cell}>
-          <Cell
-            value={name}
-            label={isNew ? newText : t(`${K}.name`)}
-            offers={suggestions?.names}
-            marksFirst
-            onChange={text => on.edit({ action: 'set', at, name: text })}
-          />
-        </div>
-        <div className={cc([styles.cell, styles.valueCell])}>
-          <Cell
-            value={value}
-            label={t(`${K}.value`)}
-            offers={suggestions && (typed => suggestions.values(name, typed))}
-            onChange={text => on.edit({ action: 'set', at, value: text })}
-          />
-        </div>
+        <Cell
+          value={name}
+          label={isNew ? newText : t(`${K}.name`)}
+          offers={suggestions?.names}
+          marksFirst
+          onChange={text => on.edit({ action: 'set', at, name: text })}
+        />
+        <Cell
+          value={value}
+          label={t(`${K}.value`)}
+          offers={suggestions && (typed => suggestions.values(name, typed))}
+          isValue
+          onChange={text => on.edit({ action: 'set', at, value: text })}
+        />
         {isNew ? (
           <span />
         ) : (
