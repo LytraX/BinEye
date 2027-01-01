@@ -82,9 +82,10 @@ describe('requests', () => {
     const host = fakeRequests({ nodeValue });
     const document = { doc: 'd1', docPath: '/a.bitsmixer.bineye' };
     const place = { in: 'header', name: 'authorization' } as const;
-    const address = 'https://api.example.com/other';
-    const own = { address, secrets: [{ secret: 'API_TOKEN', place }], files: [] };
-    await requests({ op: 'allow', ...document, own: [own, { ...own, address: 'half' }] }, host);
+    const { method, address } = withToken;
+    const own = { method, address, secrets: [{ secret: 'API_TOKEN', place }], files: [] };
+    const half = { ...own, address: [{ text: 'htt' }] };
+    await requests({ op: 'allow', ...document, own: [own, half] }, host);
     expect(replied(await sendRequest(call(withToken), {}, host))).toBeDefined();
 
     // Its server is the user's, what is in its body isn't
@@ -97,7 +98,38 @@ describe('requests', () => {
     asked(await sendRequest(call(withToken), {}, host));
   });
 
-  it('asks about a server that a value gives only with a secret, or near', async () => {
+  it('keeps a secret in a body for the method and the path, as they are written', async () => {
+    const host = fakeRequests({ nodeValue });
+    const body = [{ node: 'token', port: '' }];
+    const to = (path: string) => [
+      { text: 'https://api.example.com/items/' },
+      { node: 'note', port: '' },
+      { text: path },
+    ];
+    const sent = simpleRequest('', { method: 'POST', address: to('/comments?a=1'), body });
+    const own = {
+      ...{ method: 'POST', address: to('/comments?b=2'), files: [] },
+      secrets: [{ secret: 'API_TOKEN', place: { in: 'body' } as const }],
+    };
+    const document = { doc: 'd1', docPath: '/a.bitsmixer.bineye' };
+    await requests({ op: 'allow', ...document, own: [own] }, host);
+    expect(replied(await sendRequest(call(sent), {}, host))).toBeDefined();
+    for (const other of [{ address: to('/public') }, { method: 'PUT' }])
+      expect(asked(await sendRequest(call({ ...sent, ...other }), {}, host)).asks).toEqual({
+        secrets: [{ secret: 'API_TOKEN', place: { in: 'body' } }],
+      });
+    expect(await requests({ op: 'approvals', ...document }, host)).toMatchObject({
+      approvals: [
+        {
+          secrets: [
+            { place: { in: 'body', for: { method: 'POST', path: '/items/{{}}/comments' } } },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('asks about each server that a value gives, unless the user made it so', async () => {
     const at: Record<string, string> = { out: 'https://x.example/', here: 'http://localhost/' };
     const host = fakeRequests({ nodeValue: node => values[node] ?? { value: at[node] } });
     const wired = (node: string, rest = {}) => ({
@@ -105,19 +137,26 @@ describe('requests', () => {
       address: [{ node, port: '' }, { text: 'items' }],
       ...rest,
     });
+    const asks = async (request: SendRequest['request']) =>
+      asked(await sendRequest(call(request), {}, host)).asks;
+    expect(await asks(wired('out'))).toEqual({ isNewHost: true });
+    const document = { doc: 'd1', docPath: '/a.bitsmixer.bineye' };
+    const own = { method: 'GET', address: wired('out').address, secrets: [], files: [] };
+    await requests({ op: 'allow', ...document, own: [own], fromValues: true }, host);
     expect(replied(await sendRequest(call(wired('out')), {}, host))).toBeDefined();
+    expect(await requests({ op: 'approvals', ...document }, host)).toEqual({
+      approvals: [],
+      fromValues: true,
+    });
+
     const { headers } = withToken;
-    expect(asked(await sendRequest(call(wired('out', { headers })), {}, host)).asks).toMatchObject({
-      isNewHost: true,
-    });
-    expect(asked(await sendRequest(call(wired('here')), {}, host)).asks.near?.place).toBe(
-      'computer'
-    );
+    expect(await asks(wired('out', { headers }))).toMatchObject({ isNewHost: true });
+    expect((await asks(wired('here'))).near?.place).toBe('computer');
     // A value behind the server's name says nothing of where it goes
-    const typed = simpleRequest('', {
-      address: [{ text: 'https://x.example/' }, { node: 'note', port: '' }],
-    });
-    expect(asked(await sendRequest(call(typed), {}, host)).asks).toEqual({ isNewHost: true });
+    const typed = [{ text: 'https://x.example/' }, { node: 'note', port: '' }];
+    expect(await asks(simpleRequest('', { address: typed }))).toEqual({ isNewHost: true });
+    await requests({ op: 'forget', ...document, target: 'fromValues' }, host);
+    expect(await asks(wired('out'))).toEqual({ isNewHost: true });
   });
 
   it('refuses what no answer can allow', async () => {

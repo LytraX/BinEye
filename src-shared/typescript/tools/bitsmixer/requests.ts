@@ -77,7 +77,14 @@ export interface OfDocument {
 }
 
 /** Where in a request something goes */
-export type RequestPlace = { in: 'address' } | { in: 'header'; name: string } | { in: 'body' };
+export type RequestPlace =
+  | { in: 'address' }
+  | { in: 'header'; name: string }
+  /**
+   * `for`: in the list of `approvals` alone, as a secret in a body is allowed for one method and
+   * path. That is as it's written, `{{}}` for a value in it, and without what is after a ?
+   */
+  | { in: 'body'; for?: { method: string; path: string } };
 
 export interface SecretUse {
   /** Its name */
@@ -110,12 +117,12 @@ export interface RequestQuestion {
   files: string[];
   /** What of it nobody allowed yet. At least one */
   asks: {
-    /**
-     * The document may not send there yet. Not asked for a server on the internet that comes from a
-     * value, as long as no secret and no linked file goes along
-     */
+    /** The document may not send there yet */
     isNewHost?: true;
-    /** Those of `secrets` that aren't allowed there, or not in that place */
+    /**
+     * Those of `secrets` that aren't allowed there, or not in that place; one in the body also when
+     * it's allowed for another method or path
+     */
     secrets?: SecretUse[];
     /** Those of `files` that aren't */
     files?: string[];
@@ -128,11 +135,12 @@ export type RequestAnswer = 'once' | 'always';
 
 /** What of a request the user put in: typed, pasted as text, picked from a list or wired */
 export interface OwnRequest {
+  method: string;
   /**
-   * The user's own up to its path: its scheme, host and port count, and the server may be in the
-   * user's network or on this computer. Never one that a value gave. What is no address is left out
+   * As in `HttpRequest`. Its server is allowed, also in the user's network and on this computer. One
+   * whose server a value gives is left out (`fromValues`), and so is what isn't an address yet
    */
-  address: string;
+  address: RequestPiece[];
   /** Those whose place there is the user's own too; no others */
   secrets: SecretUse[];
   /** The linked files that the user put into it, by their ids */
@@ -271,12 +279,21 @@ export type RequestCall =
    * What the user put in themselves, at the latest before the `send`. It's kept in the list of
    * `approvals`, over restarts too, and goes along with a Save As
    */
-  | ({ op: 'allow'; own: OwnRequest[] } & OfDocument)
+  | ({
+      op: 'allow';
+      own: OwnRequest[];
+      /**
+       * The user let a value say which server it is, by a wire or a `{{name}}` of theirs: each on
+       * the internet is allowed from then on, for what goes along without a secret and without a
+       * linked file
+       */
+      fromValues?: true;
+    } & OfDocument)
   /**
-   * All that was allowed for the target. The page then no longer calls it the user's own either,
-   * until they put it in again
+   * All that was allowed for the target, or `fromValues`. The page then no longer calls it the
+   * user's own either, until they put it in again
    */
-  | ({ op: 'forget'; target: RequestTarget } & OfDocument);
+  | ({ op: 'forget'; target: RequestTarget | 'fromValues' } & OfDocument);
 
 export const BODY_PIECE = 3 << 20;
 
@@ -289,7 +306,7 @@ interface Replies {
   send: SendResult;
   body: { base64: string };
   file: { file: string; size: number };
-  approvals: { approvals: RequestApproval[] };
+  approvals: { approvals: RequestApproval[]; fromValues?: true };
 }
 
 export type RequestReply<Op extends RequestCall['op']> = Op extends keyof Replies
