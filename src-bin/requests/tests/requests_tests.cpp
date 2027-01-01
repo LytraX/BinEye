@@ -1009,15 +1009,31 @@ static void asItCame() {
     same("no file with cookies behind the chunks", asFile(kRaw), kCovered);
     const std::string end = "late=1\r\nX-Sum: late=1\r\nSet-Cookie:  late=1\r\n\r\n";
     same("the cookies behind it", told,
-         "{\"size\":" + std::to_string(chunks.size()) + ",\"covered\":[[" +
+         "{\"size\":" + std::to_string(chunks.size()) + ",\"head\":47,\"covered\":[[" +
              std::to_string(chunks.size() - end.size()) + ",6],[" +
              std::to_string(chunks.size() - 10) + ",6]]}");
-    isFile("chunks", raw(at("a", "/trailers")));
+    const std::string trailed = raw(at("a", "/trailers"));
+    isFile("chunks", trailed);
+    const auto told64 = json::members(told);
+    const auto around = bineye::secrets::fromBase64(json::getText(*told64, "aroundChunks"));
+    std::string again = trailed.substr(0, trailed.find("\r\n\r\n") + 4);
+    const std::string data = session.body("w");
+    for (size_t at = 0, used = 0; around && at < around->size();) {
+        const size_t line = around->find('\n', at) + 1;
+        const size_t size = std::stoul(around->substr(at, line - at), nullptr, 16);
+        const size_t end = size ? around->find('\n', line) + 1 : around->size();
+        again += around->substr(at, line - at) + data.substr(used, size) +
+                 around->substr(line, end - line);
+        used += size;
+        at = end;
+    }
+    check("all of it, from its body and what is around the chunks", again == trailed,
+          again.substr(0, 300));
     const std::string head = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
     same("too much between the chunks",
          raw(at("a", "/crumbs"), {}, R"(,"options":{"replyLimit":1000})"),
          head + std::string(300, 'x'));
-    check("is said", has(told, "\"isJoined\":true"), told);
+    check("is said", has(told, "\"isJoined\":true") && !has(told, "aroundChunks"), told);
     isFile("without the chunks", session.body("w", kRaw));
     same("a body to the connection's end", raw(at("a", "/until-close")),
          "HTTP/1.1 200 OK\r\n\r\n0123456789");

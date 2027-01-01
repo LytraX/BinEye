@@ -99,6 +99,13 @@ export interface ReplyTimes {
  */
 export interface RawReply {
   size: number;
+  /** How much of it is before the body, with the empty line */
+  head: number;
+  /**
+   * Of a body in chunks, in Base64: all that isn't data, in its order, so the lines with the sizes,
+   * the line ends after the data, and the trailers. None with a covered header, nor over 256 KiB
+   */
+  aroundChunks?: string;
   /**
    * The stretches of it that are never saved, `[from, size]` in their order: the values of the
    * covered headers. Their names and line ends aren't in them

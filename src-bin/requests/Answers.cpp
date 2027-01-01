@@ -8,6 +8,7 @@
 #include <openssl/evp.h>
 
 #include <algorithm>
+#include <charconv>
 #include <filesystem>
 
 namespace bineye::requests {
@@ -19,6 +20,8 @@ namespace {
 
 // What a document keeps of a body that was sent
 constexpr size_t kSentBodyMax = 64 << 10;
+// And of what was between the chunks of a reply: some thirty thousand of them
+constexpr size_t kAroundChunksMax = 256 << 10;
 
 void putName(std::string& to, const char* name) {
     if (to.back() != '{' && to.back() != '[') to += ",";
@@ -119,6 +122,33 @@ std::string sha256(std::string_view bytes) {
     for (unsigned k = 0; k < size; ++k)
         for (const int digit : {digest[k] >> 4, digest[k] & 15}) out += "0123456789abcdef"[digit];
     return out;
+}
+
+/**
+ * What came between the data of the chunks, in its order: the lines with their sizes, the line ends
+ * after them, and the trailers. Nothing when it's more than a document keeps
+ */
+std::optional<std::string> aroundChunks(std::string_view chunks) {
+    std::string out;
+    while (!chunks.empty()) {
+        const size_t line = chunks.find('\n');
+        if (line == std::string_view::npos) return std::nullopt;
+        uint64_t size = 0; // an integer (floats.h)
+        const auto read = std::from_chars(chunks.data(), chunks.data() + line, size, 16);
+        if (read.ec != std::errc()) return std::nullopt;
+        if (size == 0) {
+            out += chunks;
+            return out.size() <= kAroundChunksMax ? std::optional(out) : std::nullopt;
+        }
+        out += chunks.substr(0, line + 1);
+        if (out.size() > kAroundChunksMax || size > chunks.size() - line - 1) return std::nullopt;
+        chunks.remove_prefix(line + 1 + static_cast<size_t>(size));
+        const size_t end = chunks.find('\n');
+        if (end == std::string_view::npos) return std::nullopt;
+        out += chunks.substr(0, end + 1);
+        chunks.remove_prefix(end + 1);
+    }
+    return std::nullopt;
 }
 
 // As UTF-8: `bytes` read byte for byte when they aren't that. Whether they weren't
@@ -239,10 +269,14 @@ void putRaw(std::string& to, const HopReply& reply) {
     putName(to, "raw");
     to += "{";
     put(to, "size", static_cast<int64_t>(reply.head.size() + rest));
+    put(to, "head", static_cast<int64_t>(reply.head.size()));
     if (!covered.empty())
         putAll(to, "covered", covered, [&](const auto& one) {
             to += "[" + std::to_string(one.first) + "," + std::to_string(one.second) + "]";
         });
+    if (covered.empty() && !reply.chunks.empty())
+        if (const auto around = aroundChunks(reply.chunks))
+            put(to, "aroundChunks", secrets::toBase64(*around));
     if (reply.isJoined) putTrue(to, "isJoined");
     to += "}";
 }
