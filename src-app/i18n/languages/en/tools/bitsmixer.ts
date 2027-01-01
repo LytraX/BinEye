@@ -444,7 +444,7 @@ export default {
     secret: {
       title: 'Secret',
       description:
-        'A password, a key or a token you type. The document keeps its name, never its value',
+        'A password, a key or a token you type. The document saves its name, and its value only when you ask',
       output: 'The secret’s value',
       form: 'Read as',
       forms: { text: 'Text', hex: 'Hex', base64: 'Base64' },

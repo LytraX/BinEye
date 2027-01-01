@@ -49,6 +49,11 @@ export const CONTROLS = {
     show: ['node', 'tools.bitsmixer.nodes.secret.show'],
     change: ['menu', 'tools.bitsmixer.nodes.secret.change'],
     forget: ['menu', 'tools.bitsmixer.nodes.secret.forget'],
+    onDevice: ['menu', 'tools.bitsmixer.nodes.secret.device.keep'],
+    inDocument: ['menu', 'tools.bitsmixer.nodes.secret.document.keep'],
+    takeOut: ['menu', 'tools.bitsmixer.nodes.secret.document.take'],
+    password: ['menu', 'tools.bitsmixer.nodes.secret.document.changePassword'],
+    env: ['menu', 'tools.bitsmixer.nodes.secret.env.take'],
   },
   reroute: {
     delete: ['menu', 'tools.bitsmixer.nodes.reroute.delete'],
