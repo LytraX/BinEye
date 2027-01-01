@@ -492,8 +492,10 @@ same shape without a network: `requests-test-utils.ts`.
 - **The proxy is the system's**: WinHTTP's on Windows, CFNetwork's on macOS, GIO's on Linux, scripts too. Never the
   environment's, never for this computer. One that wants a sign-in is an error.
 - **A reply with a secret in it is covered.** Each secret that was sent, and each value made with one, is looked for in the body, the headers and the
-  addresses: as it is, in hex, Base64 (also within other bytes), percent-encoded and as JSON escapes it, from 8 bytes on. Such a
+  addresses: as it is, in hex, Base64 (also within other bytes), percent-encoded and as JSON escapes it, from 8 bytes on. Spaces and line ends at its ends
+  don't count, and one that is itself percent-encoded is looked for decoded too. Such a
   reply isn't given to the engine as a file, as that one is on the disk as it is. A server that changes a secret in another way isn't noticed.
+  A compressed reply (to a request with an `Accept-Encoding` of the user's) isn't searched inside, so a secret in it isn't noticed.
   `Set-Cookie` isn't searched, as it's covered anyway, and servers send the same session again with each reply. A cookie that was sent counts from 16 bytes on, each
   value by itself. One that a redirect had set covers the reply too, without a name (`covered` is empty then).
 - **The reply as it came** (`raw`) is the last one's bytes: what libcurl's header callback gets up to the empty line, then the body. When it came in

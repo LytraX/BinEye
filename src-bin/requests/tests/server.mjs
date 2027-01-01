@@ -91,6 +91,21 @@ const ANSWERS = {
       s.write(reply(code, 'Elsewhere', [`Location: ${at}${more}`, ...cookies(url)], 'moved'));
     },
   ],
+  '/login': [
+    'a redirect to ?at=<address> with a session',
+    (s, { url }) => {
+      const at = `Location: ${url.searchParams.get('at') ?? '/ok'}`;
+      s.write(reply(302, 'In', [at, 'Set-Cookie: sid=s%3Aab12cd34ef56gh78.ij90; HttpOnly; Path=/']));
+    },
+  ],
+  '/early': ['the status of ?code=417, before the body is read', () => undefined],
+  '/decoded': [
+    'the Cookie, or the Authorization, as JSON and decoded',
+    (s, { headers }) => {
+      const came = headers.get('cookie') ?? headers.get('authorization') ?? '';
+      s.write(reply(200, 'OK', [], JSON.stringify({ came: decodeURIComponent(came) })));
+    },
+  ],
   '/set': ['each ?set= as a cookie', (s, { url }) => s.write(reply(200, 'OK', cookies(url), 'ok'))],
   '/again-late': [
     'the cookies that came, again, behind the body',

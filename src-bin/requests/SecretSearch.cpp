@@ -10,6 +10,8 @@ using secrets::view;
 
 namespace {
 
+constexpr size_t kPiece = 4u << 20;
+
 int hexDigit(char c) {
     if (c >= '0' && c <= '9') return c - '0';
     if (c >= 'a' && c <= 'f') return c - 'a' + 10;
@@ -104,10 +106,37 @@ SecretBytes withoutJsonEscapes(std::string_view text) {
     return out;
 }
 
+std::string_view trimmed(std::string_view text) {
+    constexpr std::string_view spaces = " \t\r\n";
+    const size_t from = text.find_first_not_of(spaces);
+    if (from == std::string_view::npos) return {};
+    return text.substr(from, text.find_last_not_of(spaces) + 1 - from);
+}
+
+// Whether it is percent-encoded: a `%` of its own is none of an encoded text
+bool isEncoded(std::string_view text) {
+    size_t at = text.find('%');
+    if (at == std::string_view::npos) return false;
+    for (; at != std::string_view::npos; at = text.find('%', at + 3))
+        if (at + 2 >= text.size() || hexDigit(text[at + 1]) < 0 || hexDigit(text[at + 2]) < 0)
+            return false;
+    return true;
+}
+
 } // namespace
 
 void SecretSearch::add(const std::string& name, std::string_view value, size_t shortest) {
+    value = trimmed(value);
     if (value.size() < shortest) return;
+    addOne(name, value);
+    // A server that reads it decodes it, and answers with that
+    if (!isEncoded(value)) return;
+    const SecretBytes decoded = withoutPercent(value, false);
+    const std::string_view its = trimmed(view(decoded));
+    if (its.size() >= shortest) addOne(name, its);
+}
+
+void SecretSearch::addOne(const std::string& name, std::string_view value) {
     Sought one{name, {}, {}};
     one.forms.push_back(secrets::secretBytes(value));
     for (size_t before = 0; before < 3; ++before)
@@ -119,12 +148,14 @@ void SecretSearch::add(const std::string& name, std::string_view value, size_t s
     for (const char c : value)
         for (const int digit : {(c >> 4) & 15, c & 15})
             one.hex.push_back("0123456789abcdef"[digit]);
+    longest_ = std::max(longest_, one.hex.size());
     all_.push_back(std::move(one));
 }
 
-void SecretSearch::seek(std::string_view text, bool isHexToo,
-                        std::vector<std::string>& found) const {
+void SecretSearch::seek(std::string_view text, bool isHexToo, std::vector<std::string>& found,
+                        const std::function<bool()>& isOver) const {
     for (const Sought& one : all_) {
+        if (isOver && isOver()) return;
         if (std::find(found.begin(), found.end(), one.name) != found.end()) continue;
         const auto has = [&](const SecretBytes& form) {
             const std::boyer_moore_horspool_searcher searcher(form.begin(), form.end());
@@ -144,15 +175,24 @@ void SecretSearch::seek(std::string_view text, bool isHexToo,
     }
 }
 
-void SecretSearch::in(std::string_view text, std::vector<std::string>& found) const {
-    if (all_.empty() || text.empty()) return;
-    seek(text, true, found);
-    if (text.find('%') != std::string_view::npos || text.find('+') != std::string_view::npos) {
-        seek(view(withoutPercent(text, false)), false, found);
-        seek(view(withoutPercent(text, true)), false, found);
+void SecretSearch::in(std::string_view text, std::vector<std::string>& found,
+                      const std::function<bool()>& isOver) const {
+    if (all_.empty()) return;
+    // In pieces: for the one who waits, and for the memory that the decoded ones take. Each begins
+    // with the end of the one before it, long enough for the longest one that lies across: six
+    // characters for each of its own, as JSON may have it, and a cut escape before it
+    const size_t again = longest_ * 6 + 16, step = std::max(kPiece, again);
+    for (size_t at = 0; at < text.size() && !(isOver && isOver()); at += step) {
+        const size_t from = at - std::min(at, again);
+        const std::string_view piece = text.substr(from, at + step - from);
+        seek(piece, true, found, isOver);
+        if (piece.find_first_of("%+") != std::string_view::npos) {
+            seek(view(withoutPercent(piece, false)), false, found, isOver);
+            seek(view(withoutPercent(piece, true)), false, found, isOver);
+        }
+        if (piece.find('\\') != std::string_view::npos)
+            seek(view(withoutJsonEscapes(piece)), false, found, isOver);
     }
-    if (text.find('\\') != std::string_view::npos)
-        seek(view(withoutJsonEscapes(text)), false, found);
 }
 
 } // namespace bineye::requests

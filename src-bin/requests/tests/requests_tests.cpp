@@ -247,6 +247,40 @@ static void searching() {
             for (char& c : coded) c = c == '+' ? '-' : c == '/' ? '_' : c;
             check("Base64 for addresses", in(coded));
         }
+    SecretSearch spaced;
+    spaced.add("PADDED", " \tblue-kettle-42 \r\n");
+    spaced.add("SHORT", " 1234567 ");
+    const auto inSpaced = [&](const std::string& text) {
+        std::vector<std::string> its;
+        spaced.in(text, its);
+        return its;
+    };
+    check("without the spaces at its ends",
+          inSpaced("x blue-kettle-42.") == std::vector<std::string>{"PADDED"} &&
+              inSpaced("626c75652d6b6574746c652d3432") == std::vector<std::string>{"PADDED"});
+    check("these don't make one longer", inSpaced(" 1234567 ").empty());
+    SecretSearch coded;
+    coded.add("CODED", "s%3Ablue%2Fkettle");
+    coded.add("TORN", "abc%zz%41defgh");
+    coded.add("LITTLE", "%31%32%33%34%35");
+    const auto inCoded = [&](const std::string& text) {
+        std::vector<std::string> its;
+        coded.in(text, its);
+        return its;
+    };
+    for (const char* text : {"{\"sid\":\"s:blue/kettle\"}", "s%3ablue%2fkettle",
+                             "\"s:blue\\/kettle\"", "czpibHVlL2tldHRsZQ=="})
+        check(std::string("one that was decoded: ") + text,
+              inCoded(text) == std::vector<std::string>{"CODED"});
+    check("not one whose escapes aren't whole, nor a short one",
+          inCoded("abc%zzAdefgh 12345").empty());
+    // Over the pieces that a long text is taken in
+    for (const size_t before : {(4u << 20) - 30u, (4u << 20) - 5u, (8u << 20) - 9u}) {
+        std::string text(before, '.');
+        text += "x s\\u003ablue\\/kettle y";
+        text.resize(9 << 20, '.');
+        check("at a piece's end", inCoded(text) == std::vector<std::string>{"CODED"});
+    }
     SecretSearch odd;
     odd.add("BYTES", std::string("\0\xff\xfe\x01\x02\x03\x04\x05\x06", 9));
     std::vector<std::string> found;
@@ -1412,11 +1446,14 @@ static void cookiesOfTheWay() {
           has(way, R"({"name":"Cookie","value":[{"cookies":true}]})") && count(way, kSession) == 1,
           way);
 
-    same("it came back, so it's covered", inReply(way, "covered"), "[]");
+    same("it came back, so it's covered", inReply(going("", {}, {}, "/login?at=/echo"), "covered"),
+         "[]");
     same("and no file", session.service.answer(R"({"op":"file","id":"x"})"),
          R"({"refused":"isCovered"})");
     const std::string typed = R"({"name":"Cookie","value":[{"text":"sid=old; lang=en"}]})";
     check("a short one isn't", inReply(going("", {"a=1"}), "covered").empty());
+    same("decoded, one of the way", inReply(going("", {}, {}, "/login?at=/decoded"), "covered"),
+         "[]");
     same("a new value is in the old one's place", lands("", {"sid=new"}, typed),
          "lang=en; sid=new");
     same("one that's over is gone", lands("", {"sid=; Max-Age=0"}, typed), "lang=en");
@@ -1494,6 +1531,7 @@ static void wiredCookies() {
         return has(got, R"("covered":["Cookies of Login"])");
     };
     check("the session in the text", isCovered("/again?say=" + kSession) && isCovered("/echo"));
+    check("decoded", isCovered("/decoded"));
     check("the same again with each reply covers nothing",
           !isCovered("/again") && !isCovered("/again-late"));
     check("nor does a short one",
@@ -1564,6 +1602,13 @@ static void comingBack() {
     for (const char* as : {"", "?as=base64", "?as=hex", "?as=percent", "?as=json"})
         check(std::string("comes back ") + as, covered(std::string("/say") + as));
     check("doesn't come back", !covered("/ok"));
+    session.values["token"].bytes = secretBytes(kToken + " \t");
+    check("without the spaces it had at its end", covered("/say"));
+    same("and it's no file", session.service.answer(R"({"op":"file","id":"x"})"),
+         R"({"refused":"isCovered"})");
+    session.values["token"].bytes = secretBytes("blue%2Fkettle%3A42");
+    check("decoded", covered("/decoded"));
+    session.values["token"].bytes = secretBytes(kToken);
     // In the address of a redirect, which is part of the reply
     const std::string to = session.send(
         get(at("good", "/to?at=/ok?" + kToken, "one.example", "https"), kWithToken), "once", "x");
