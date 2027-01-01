@@ -683,6 +683,7 @@ static void whoseItIs() {
     forget(target);
     for (const auto& pieces :
          {piecesOf("https://", "host", "/ok"), piecesOf("", "address"),
+          piecesOf("https://", "path", "one.example" + port + "/ok"),
           piecesOf("https://one.exam", "path"), piecesOf("https://one.example:57", "path"),
           piecesOf("https://one.exam"), piecesOf("")})
         same("nothing of it is wrong", allow(session, own(pieces)), R"({"ok":true})");
@@ -948,7 +949,8 @@ static void times() {
                    .count();
         ms.clear();
         double sum = 0;
-        const auto all = json::members(inReply(got, "times"));
+        const std::string text = inReply(got, "times"); // `all` looks into it
+        const auto all = json::members(text);
         check(what, all.has_value(), got);
         if (!all) return;
         for (const auto& [name, value] : *all)
@@ -1215,9 +1217,12 @@ static void redirects() {
               has(inReply(inside, "request"), "API_TOKEN"),
           inside);
     typedHere("inside.example");
-    same("one that's allowed there is tried",
-         codeOf(sent(get(tls + at("good", "/ok", "inside.example", "https"), {}, on))),
-         "noConnection, sent");
+    // Nobody is there, which not every system says at once
+    const std::string tried =
+        codeOf(sent(get(tls + at("good", "/ok", "inside.example", "https"), {},
+                        R"(,"options":{"isFollowing":true,"timeoutMs":1000})")));
+    check("one that's allowed there is tried",
+          tried == "noConnection, sent" || tried == "timeout, sent", tried);
     const std::string file =
         session.send(get(tls + away, {}, on), "once", "x", R"(,"files":["f1"])");
     check("a linked file doesn't hold it up", has(file, "\"status\":200"), file);
