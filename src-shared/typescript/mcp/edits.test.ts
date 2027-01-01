@@ -255,6 +255,17 @@ describe('edit_document', () => {
     expect(await said(input)).toContain('form is a Secret’s alone');
   });
 
+  it('leaves the secrets that the document keeps as they are, and never shows them', async () => {
+    const key = { algorithm: 'argon2id', salt: 'c2FsdA==', more: 1 };
+    const secrets = { version: 1, key, names: ['OLD_KEY'], nonce: 'bm9uY2U=', values: 'c2VhbGVk' };
+    const { structuredContent, manifest } = await edit({ ...twoSheets(), secrets }, [
+      { do: 'add_node', type: 'secret', name: 'API_KEY', form: 'hex', sheet: 'Main' },
+    ]);
+    expect(manifest.secrets).toEqual(secrets);
+    const shown = JSON.stringify(structuredContent);
+    for (const part of [key.salt, secrets.nonce, secrets.values]) expect(shown).not.toContain(part);
+  });
+
   it('says a converter went between two types, and which', async () => {
     const { structuredContent } = await edit(twoSheets(), [
       { do: 'add_node', sheet: 'Main', type: 'text.template.fill', as: 'crc' },

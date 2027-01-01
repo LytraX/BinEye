@@ -1,7 +1,7 @@
 /**
- * `--secrets-file`, `--secret-env` and `--show-secret`: the values of a document's secrets, and the
- * results given though they're made with one. What was typed is never repeated where it can be a
- * value
+ * `--secrets-file`, `--secret-env`, `--password-env` and `--show-secret`: the values of a document's
+ * secrets, and the results given though they're made with one. What was typed is never repeated where it
+ * can be a value
  */
 import { DOTENV_MAX, DotenvError, parseDotenv, type Dotenv } from '../../utils/dotenv';
 import { secretBytes, type SecretForm } from '../../tools/bitsmixer/projection/secret';
@@ -14,22 +14,21 @@ import { openedFile } from './run-inputs';
 import { outputCalled } from './run';
 import { UsageError, ValueRefusal } from './usage-error';
 
-type FormSentence = `cli.secrets.${'variable' | 'fileValue'}Not${'Hex' | 'Base64'}`;
+type FormSentence = `cli.secrets.${ValueFrom}Not${'Hex' | 'Base64'}`;
+type ValueFrom = 'variable' | 'fileValue' | 'keptValue';
 
 /** What the options ask for, with nothing read from the file yet */
 export interface SecretsAsked {
   /** The values from the environment, by the secrets' names */
   values: ReadonlyMap<string, string>;
   file?: string;
+  /** Of the secrets that the document keeps itself */
+  password?: string;
   shown: readonly DocumentOutput[];
 }
 
 /** A value the form doesn't read: which sentence says so; null for one it reads. Any text is text */
-function formProblem(
-  form: SecretForm,
-  value: string,
-  where: 'variable' | 'fileValue'
-): FormSentence | null {
+function formProblem(form: SecretForm, value: string, where: ValueFrom): FormSentence | null {
   if (form === 'text' || secretBytes(form, value)) return null;
   return `cli.secrets.${where}Not${form === 'hex' ? 'Hex' : 'Base64'}`;
 }
@@ -72,6 +71,24 @@ function fromEnvironment(
   return { name, value: found.value };
 }
 
+/** The password of the secrets that the document keeps, from the variable that `given` names */
+function passwordFrom(given: string, { keptSecrets }: OpenDocument): string {
+  if (!keptSecrets) {
+    const key = 'cli.secrets.keepsNone';
+    throw new UsageError(say(key), [], key);
+  }
+  const found = bineyeHost.environment(given);
+  if (!found) {
+    const key = 'cli.secrets.noPassword';
+    throw new UsageError(say(key), [], key);
+  }
+  const refused = (key: 'cli.secrets.passwordNotText' | 'cli.secrets.passwordEmpty') =>
+    new ValueRefusal(key, say(key));
+  if ('error' in found) throw refused('cli.secrets.passwordNotText');
+  if (!found.value) throw refused('cli.secrets.passwordEmpty');
+  return found.value;
+}
+
 function shownOutput(
   given: string,
   asked: readonly DocumentOutput[],
@@ -104,7 +121,13 @@ export function secretsAsked(
     values.set(name, value);
   }
   const shown = given.values('show-secret').map(text => shownOutput(text, asked, opened));
-  return { values, file: given.values('secrets-file').at(0), shown };
+  const variable = given.values('password-env').at(0);
+  return {
+    values,
+    shown,
+    file: given.values('secrets-file').at(0),
+    password: variable === undefined ? undefined : passwordFrom(variable, opened),
+  };
 }
 
 function readDotenv(path: string): Dotenv {
@@ -167,25 +190,69 @@ function lackOf(
 /** The most lines of a file that a warning names */
 const LINES_SAID = 5;
 
+/** The values that the document keeps itself, by their names */
+async function keptValues(
+  password: string,
+  opened: OpenDocument
+): Promise<ReadonlyMap<string, string>> {
+  const found = await opened.openSecrets(password);
+  if ('values' in found) return new Map(Object.entries(found.values));
+  const { error } = found;
+  const isSaid = SAID.find(one => one === error);
+  if (!isSaid) throw new Error(`the document's secrets: ${error}`);
+  const key = `cli.secrets.${isSaid}` as const;
+  throw new ValueRefusal(key, say(key));
+}
+const SAID = ['wrongPassword', 'damaged', 'newer', 'noMemory'] as const;
+
+/** Why a secret that the document may keep has no value from there; null for one it doesn't keep */
+function lackOfKept(
+  { name, form, keptInDocument }: DocumentSecret,
+  { keptSecrets }: OpenDocument,
+  kept: ReadonlyMap<string, string> | undefined
+): { key: string; text: string } | null {
+  const said = (key: `cli.secrets.${'keptInDocument' | 'damaged' | 'newer'}` | FormSentence) => ({
+    key,
+    text: say(key, { name }),
+  });
+  if (!keptSecrets) return null;
+  const { state, names } = keptSecrets;
+  // One whose names can't be read may keep any
+  if (state !== 'ok') return keptInDocument || !names.length ? said(`cli.secrets.${state}`) : null;
+  if (!keptInDocument) return null;
+  const value = kept?.get(name);
+  if (value === undefined) return said('cli.secrets.keptInDocument');
+  const problem = formProblem(form, value, 'keptValue');
+  return problem && said(problem);
+}
+
+const NOTHING_READ: Dotenv = { values: new Map(), refused: [] };
+
 /**
- * Gives the document its secrets: the file's, and over them the environment's. What there is to say
- * of the file is of the secrets that `outputs` need and have no value for
+ * Gives the document its secrets: those it keeps itself, over them the file's, and over both the
+ * environment's. What there is to say is of the secrets that `outputs` need and have no value for
  */
-export function giveSecrets(
-  { values, file, shown }: SecretsAsked,
+export async function giveSecrets(
+  { values, file, password, shown }: SecretsAsked,
   opened: OpenDocument,
   outputs: readonly DocumentOutput[]
-): ValueWarning[] {
-  if (file === undefined) {
-    opened.giveSecrets(values, shown);
-    return [];
-  }
-  const read = readDotenv(file);
-  opened.giveSecrets(new Map([...read.values, ...values]), shown);
+): Promise<ValueWarning[]> {
+  const read = file === undefined ? NOTHING_READ : readDotenv(file);
+  const kept = password === undefined ? undefined : await keptValues(password, opened);
+  // A line of the file that can't be used is said, and nothing else is taken in its place
+  const inFile = new Set([...read.values.keys(), ...read.refused.map(({ name }) => name)]);
+  const own = [...(kept ?? [])].filter(([name]) => !inFile.has(name));
+  opened.giveSecrets(new Map([...own, ...read.values, ...values]), shown);
   return opened.secretsBefore(outputs).flatMap(secret => {
-    const { form: _form, ...node } = secret;
+    const { form: _form, keptInDocument: _kept, ...node } = secret;
     void _form;
-    const lack = values.has(secret.name) ? null : lackOf(secret, read, file);
+    void _kept;
+    if (values.has(secret.name)) return [];
+    const isOwn = !inFile.has(secret.name);
+    const ofKept = isOwn ? lackOfKept(secret, opened, kept) : null;
+    if (ofKept) return [{ ...node, ...ofKept }];
+    if (file === undefined || (isOwn && kept?.has(secret.name))) return [];
+    const lack = lackOf(secret, read, file);
     return lack ? [{ ...node, ...lack }] : [];
   });
 }

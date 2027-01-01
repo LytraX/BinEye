@@ -9,8 +9,10 @@ import type { NodeMenuItem } from '@/bitsmixer/features/nodes/node-menu';
 import {
   clearSecrets,
   secretOf,
+  openDocumentSecrets,
   setSecret,
   takeDeviceSecrets,
+  takeDocumentSecrets,
   takeSecretsFile,
   type DeviceSecrets,
   type SecretsFile,
@@ -37,6 +39,15 @@ jest.mock('./device', () => ({
   keepTyped: (...a: unknown[]) => Promise.resolve(mockKeep(...a)),
   allowOnDocument: (...a: unknown[]) => Promise.resolve(mockAllow(...a)),
   leaveOnDocument: jest.fn(),
+}));
+
+const mockInDocument = jest.fn();
+jest.mock('./in-document', () => ({
+  keepInDocument: (name: string) => mockInDocument('keep', name),
+  takeOut: (name: string) => mockInDocument('take', name),
+  unlockDocument: () => mockInDocument('unlock'),
+  changeDocumentPassword: () => mockInDocument('password'),
+  onDocumentSecrets: () => undefined,
 }));
 
 const VALUE = 'zq#7Vk';
@@ -204,13 +215,22 @@ describe('with a .env file', () => {
     expect(container.innerHTML).not.toContain(VALUE);
     expect(container.innerHTML).not.toContain('work');
     expect(screen.queryByRole('textbox')).toBeNull();
-    expect(labels()).toEqual(['Type another value…', 'Don’t use the .env file']);
+    expect(labels()).toEqual([
+      'Type another value…',
+      'Keep in this document…',
+      'Don’t use the .env file',
+    ]);
     choose('Type another value…');
     type('typed');
     press('Enter');
     expect(secretOf('API_KEY')).toBe('typed');
     expect(container.textContent).toContain('Kept until you close');
-    expect(labels()).toEqual(['Change…', 'Forget…', 'Don’t use the .env file']);
+    expect(labels()).toEqual([
+      'Change…',
+      'Keep in this document…',
+      'Forget…',
+      'Don’t use the .env file',
+    ]);
   });
 
   it('forgets a typed value for the one in the file, and says so', async () => {
@@ -294,7 +314,27 @@ describe('with the secrets of this device', () => {
     expect(container.textContent).not.toContain('Keep on this device');
     act(() => setSecret('API_KEY', VALUE));
     expect(container.textContent).toContain('Kept until you close');
-    expect(labels()).toEqual(['Change…', 'Keep on this device', 'Forget…']);
+    expect(labels()).toEqual([
+      'Change…',
+      'Keep on this device',
+      'Keep in this document…',
+      'Forget…',
+    ]);
+    press('Keep');
+    const places = screen.getAllByRole('menuitem').map(({ textContent }) => textContent);
+    expect(places).toEqual(['On this device', 'In this document…']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'On this device' }));
+    await waitFor(() => expect(mockKeep).toHaveBeenCalledWith('API_KEY'));
+    expect(screen.queryByRole('menu')).toBeNull();
+    press('Keep');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'In this document…' }));
+    expect(mockInDocument).toHaveBeenCalledWith('keep', 'API_KEY');
+  });
+
+  it('has the device alone on its button where the document’s block is a newer one', async () => {
+    show();
+    act(() => takeDocumentSecrets({ state: 'newer', names: new Set(['API_KEY']) }));
+    act(() => setSecret('API_KEY', VALUE));
     press('Keep on this device');
     await waitFor(() => expect(mockKeep).toHaveBeenCalledWith('API_KEY'));
   });
@@ -304,7 +344,11 @@ describe('with the secrets of this device', () => {
     read('ready', ['id-1'], VALUE);
     expect(container.textContent).toContain('Kept on this device');
     expect(container.innerHTML).not.toContain(VALUE);
-    expect(labels()).toEqual(['Type another value…', 'Don’t use it here']);
+    expect(labels()).toEqual([
+      'Type another value…',
+      'Keep in this document…',
+      'Don’t use it here',
+    ]);
   });
 
   it('offers one that this document may not use yet, with the field to type in', async () => {
@@ -347,5 +391,90 @@ describe('with the secrets of this device', () => {
     expect(mockAsk.mock.calls[0][0]).toMatchObject({
       content: 'Then the value kept on this device is used.',
     });
+  });
+});
+
+describe('with the secrets that the document keeps', () => {
+  const labels = () => mockMenu?.map(({ label }) => label);
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const names = new Set(['API_KEY']);
+  const locked = () => act(() => takeDocumentSecrets({ state: 'locked', names }));
+  const opened = () => act(() => openDocumentSecrets(new Map([['API_KEY', VALUE]])));
+  const keptOnDevice = () =>
+    act(() =>
+      takeDeviceSecrets({
+        state: 'ready',
+        ids: new Map([['API_KEY', 'id-1']]),
+        allowed: new Set(['id-1']),
+        values: new Map([['API_KEY', 'kept']]),
+      })
+    );
+  beforeEach(() => mockInDocument.mockReset());
+
+  it('offers to keep a typed value in it, on the node where there is no device to keep it on', () => {
+    show();
+    act(() => setSecret('API_KEY', VALUE));
+    expect(labels()).toEqual(['Change…', 'Keep in this document…', 'Forget…']);
+    press('Keep in this document…');
+    expect(mockInDocument).toHaveBeenCalledWith('keep', 'API_KEY');
+  });
+
+  it('locked, it has the field and Unlock…', () => {
+    const { container } = show();
+    locked();
+    expect(container.textContent).toContain('Kept in this document, locked');
+    expect(screen.getByLabelText('The value of API_KEY')).toBeInTheDocument();
+    expect(labels()).toEqual(['Take it out of the document…', 'Change the document’s password…']);
+    press('Unlock…');
+    expect(mockInDocument).toHaveBeenCalledWith('unlock');
+  });
+
+  it('open, it says so, and can take it out', () => {
+    const { container } = show();
+    locked();
+    opened();
+    expect(container.textContent).toContain('Kept in this document');
+    expect(container.innerHTML).not.toContain(VALUE);
+    expect(labels()).toEqual([
+      'Type another value…',
+      'Take it out of the document…',
+      'Change the document’s password…',
+    ]);
+    choose('Take it out of the document…');
+    expect(mockInDocument).toHaveBeenCalledWith('take', 'API_KEY');
+  });
+
+  it('another value typed over it can take its place, or be forgotten for it', async () => {
+    const { container } = show();
+    locked();
+    opened();
+    act(() => setSecret('API_KEY', 'other'));
+    expect(container.textContent).toContain('Kept until you close');
+    expect(labels()).toContain('Keep in this document…');
+    mockAsk.mockResolvedValue(true);
+    choose('Forget…');
+    await waitFor(() => expect(secretOf('API_KEY')).toBe(VALUE));
+    expect(mockAsk.mock.calls[0][0]).toMatchObject({
+      content: 'Then the value kept in this document is used.',
+    });
+  });
+
+  it('one line says that it’s on this device as well', () => {
+    const { container } = show();
+    locked();
+    keptOnDevice();
+    expect(container.textContent).toContain('Kept on this device and in this document');
+    expect(screen.queryByRole('button', { name: 'Unlock…' })).toBeNull();
+  });
+
+  it.each([
+    ['damaged', true],
+    ['newer', false],
+  ] as const)('a block that is %s says so', (state, canReplace) => {
+    const { container } = show();
+    act(() => takeDocumentSecrets({ state, names }));
+    expect(container.textContent).toMatch(state === 'damaged' ? /are damaged/ : /newer version/);
+    act(() => setSecret('API_KEY', VALUE));
+    expect(labels()?.includes('Keep in this document…')).toBe(canReplace);
   });
 });

@@ -16,6 +16,8 @@ const DOCUMENT = 'the bytes of files and entries, which hold no value of a secre
 const LIFE = 'the engine’s own life: no node’s value is in it';
 const STATUS = 'a covered node’s state alone, its secrets, a share and its error without values';
 
+const PASSWORD = 'the values a document keeps, for its password or while it is open with it';
+
 const COMMANDS: Record<string, string> = {
   request: REFUSED,
   valueWrite: REFUSED,
@@ -41,15 +43,19 @@ const COMMANDS: Record<string, string> = {
   docInfo: DOCUMENT,
   docCheck: DOCUMENT,
   docClose: DOCUMENT,
+  secretsOpen: PASSWORD,
+  secretsSeal: 'the encrypted form of the values that come with it',
+  secretsLock: 'gives nothing',
 };
 
 /** The web engine's functions */
 const EXPORTS: Record<string, string> = {
   bm_request: REFUSED,
   bm_write: REFUSED,
+  bm_secrets: 'secretsOpen and secretsSeal, above',
   bm_command: 'a session’s commands, above',
   bm_status: STATUS,
-  bm_take: 'the answers to bm_request and bm_write; a refused one has no window',
+  bm_take: 'the answers to bm_request, bm_write and bm_secrets; a refused one has no window',
   bm_window_ptr: 'where bm_window_copy put a window',
   bm_window_copy: 'the window of an answered request',
   bm_last: 'the last reply again',
@@ -91,6 +97,9 @@ const METHODS: Record<string, string> = {
   docCheck: DOCUMENT,
   docInfo: DOCUMENT,
   docClose: DOCUMENT,
+  secretsOpen: PASSWORD,
+  secretsSeal: 'the encrypted form of the values that come with it',
+  secretsLock: 'gives nothing',
   fileQuick: DOCUMENT,
   fileStamp: DOCUMENT,
   fileWrite: DOCUMENT,
@@ -234,6 +243,10 @@ test('a server for an agent shows no secret and reads no variable', () => {
   // The only two places: what the script asks is no part of either
   expect([...host.matchAll(/request\.shown/g)]).toHaveLength(1);
   expect(host).toContain('if (!guard_.active()) request.shown = cover.shown;');
+  expect(host).toContain(
+    `if (guard_.active() && cmd.value("cmd", "").starts_with("secrets"))
+            throw std::runtime_error("a server opens no secrets");`
+  );
   expect([...host.matchAll(/\bGetEnvironmentVariableW?\(|\bgetenv\(/g)]).toHaveLength(3);
   expect(host).toContain(
     'if (host.guard().active()) throw std::runtime_error("a server reads no environment variable");'

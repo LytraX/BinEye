@@ -1381,7 +1381,11 @@ std::string ScriptHost::command(const std::string& text) {
                 shared_.insert(id);
             }
         }
-        reply = engine.command(json::parse(text));
+        const json cmd = json::parse(text);
+        // An agent has no password of a document, and gets none of the values it opens
+        if (guard_.active() && cmd.value("cmd", "").starts_with("secrets"))
+            throw std::runtime_error("a server opens no secrets");
+        reply = engine.command(cmd);
         reply["ok"] = true;
     } catch (const std::exception&) {
         reply = bitsmixer::caughtErrorReply();

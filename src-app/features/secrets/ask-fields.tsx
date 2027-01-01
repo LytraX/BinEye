@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Box from '@mui/joy/Box';
 import FormControl from '@mui/joy/FormControl';
 import FormLabel from '@mui/joy/FormLabel';
+import Link from '@mui/joy/Link';
 import Typography from '@mui/joy/Typography';
 import i18n from 'i18next';
 import { ask } from '@shared/ui/dialog-system/ask';
@@ -32,6 +33,8 @@ interface AskFieldsConfig<Name extends string> {
   /** A switch under the fields */
   choice?: { label: string; isOn: boolean };
   note?: string;
+  /** Another way out, under the fields: the dialog closes, unanswered, and this is heard of */
+  other?: { label: string; onChoose: () => void };
   confirm: string;
   /** The work of the main button, once all fields have a text; a problem keeps the dialog */
   run: (
@@ -67,7 +70,12 @@ function Fields<Name extends string>({
   }, [isReady]);
   // Joy's dialog gives a level inside it the dialog's own size
   const line = (text: string) => (
-    <Typography level="body-sm" fontSize="sm" textColor="text.tertiary">
+    <Typography
+      level="body-sm"
+      fontSize="sm"
+      textColor="text.tertiary"
+      sx={{ whiteSpace: 'pre-line' }}
+    >
       {text}
     </Typography>
   );
@@ -105,6 +113,24 @@ function Fields<Name extends string>({
         </FormControl>
       )}
       {config.note && line(config.note)}
+      {config.other && (
+        <Link
+          component="button"
+          type="button"
+          level="body-sm"
+          fontSize="sm"
+          textColor="text.secondary"
+          underline="always"
+          disabled={isRunning}
+          onClick={() => {
+            config.other?.onChoose();
+            useDialogStore.getState().closeDialog();
+          }}
+          sx={{ justifySelf: 'start' }}
+        >
+          {config.other.label}
+        </Link>
+      )}
     </Box>
   );
 }

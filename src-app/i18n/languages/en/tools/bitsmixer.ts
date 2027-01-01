@@ -444,7 +444,7 @@ export default {
     secret: {
       title: 'Secret',
       description:
-        'A password, a key or a token you type. The document keeps its name, never its value',
+        'A password, a key or a token you type. The document saves its name, and its value only when you ask',
       output: 'The secret’s value',
       form: 'Read as',
       forms: { text: 'Text', hex: 'Hex', base64: 'Base64' },
@@ -455,6 +455,8 @@ export default {
       set: '{{name}} has a value',
       none: 'no value',
       kept: 'Kept until you close the document',
+      // A button that opens the places: `device.keepHere`, `document.keepHere`
+      keep: 'Keep',
       notHex: 'This isn’t hex: use digits 0 to 9 and letters A to F, two for each byte.',
       notBase64: 'This isn’t Base64.',
       change: 'Change…',
@@ -469,7 +471,7 @@ export default {
         title: 'Make this a secret',
         name: 'Name',
         keep: 'Keep it on this device',
-        note: 'After the next Save it’s no longer in this document. Older copies of the file still have it. You can’t undo this, or any step before it.',
+        note: 'After the next Save it’s no longer in this document.\nOlder copies of the file still have it.\nYou can’t undo this, or any step before it.',
         confirm: 'Make it a secret',
         tooLong: 'The value is too long for a secret.',
         unread: 'The value can’t be read right now.',
@@ -479,6 +481,7 @@ export default {
       // Its value kept on this device, on the desktop (the rest: ui.secrets)
       device: {
         keep: 'Keep on this device',
+        keepHere: 'On this device',
         kept: 'Kept on this device',
         locked: 'Kept on this device, locked',
         unlock: 'Unlock…',
@@ -493,6 +496,42 @@ export default {
         replaceText:
           '{{name}} is already kept on this device.\nOther documents that use it get the new value.',
         replaceConfirm: 'Replace',
+      },
+      // Its value kept in the document, with a password
+      document: {
+        keep: 'Keep in this document…',
+        keepHere: 'In this document…',
+        kept: 'Kept in this document',
+        keptOnBoth: 'Kept on this device and in this document',
+        locked: 'Kept in this document, locked',
+        damaged: 'The secrets in this document are damaged',
+        newer: 'Kept in this document by a newer version of BinEye',
+        forgetText: 'Then the value kept in this document is used.',
+        password: 'The document’s password',
+        setTitle: 'Set a password for this document',
+        setConfirm: 'Keep',
+        replacesDamaged: 'The secrets in this document are damaged.\nThis one takes their place.',
+        unlockTitle: 'Unlock the document’s secrets',
+        changePassword: 'Change the document’s password…',
+        changePasswordTitle: 'Change the document’s password',
+        take: 'Take it out of the document…',
+        takeTitle: 'Take {{name}} out of this document?',
+        takeText:
+          'After the next Save it’s no longer in it.\nOlder copies of the file still have it.',
+        takeConfirm: 'Take it out',
+        removeAll: 'Remove all secrets from this document…',
+        removeAllTitle: 'Remove all secrets from this document?',
+        removeAllText:
+          'You can’t undo this.\nAfter the next Save their values are no longer in the document.',
+        removeAllConfirm: 'Remove all',
+        errors: {
+          wrongPassword: 'This isn’t the document’s password.',
+          damaged: 'The secrets in this document are damaged.',
+          newer: 'A newer version of BinEye keeps these secrets. This one can’t open them.',
+          noMemory: 'There isn’t enough memory for this right now.',
+          tooLarge: 'A document keeps at most {{size}} KB of secrets.',
+          failed: 'The document’s secrets can’t be used right now.',
+        },
       },
       // Its value from a file of the user's own, on the desktop
       env: {
@@ -2613,6 +2652,11 @@ export default {
     ownEmptied: '{{name}} is empty until you save it again.',
     chosenRemoved: '{{name}} was left empty, so BinEye removed it.',
     partWritten: '{{name}} holds only part of the document.',
+    // After a Save of a document whose secrets are locked
+    secretsLeft_one:
+      'This document also keeps {{names}}, which no Secret uses. Unlock it to take it out.',
+    secretsLeft_other:
+      'This document also keeps {{names}}, which no Secret uses. Unlock it to take them out.',
     // After a Save that couldn't write the file anew
     oldLeft:
       'Saved, but what you removed is still in the file. Use Save as… to make a file without it.',

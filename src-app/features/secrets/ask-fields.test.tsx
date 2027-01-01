@@ -41,3 +41,27 @@ it('takes the text and the switch as they are when the button is pressed', async
   expect(await answer).toBe(true);
   expect(run).toHaveBeenLastCalledWith({ name: 'SECOND' }, false, expect.any(AbortSignal));
 });
+
+it('another way out closes it without an answer', async () => {
+  render(<DialogSystem />);
+  const run = jest.fn();
+  const onChoose = jest.fn();
+  let answer: Promise<boolean> | undefined;
+  await act(async () => {
+    answer = askFields({
+      title: 'A question',
+      fields: [{ name: 'name', label: 'Name' }],
+      other: { label: 'Something else…', onChoose },
+      confirm: 'Do it',
+      run,
+    });
+    await Promise.resolve();
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Something else…' }));
+    await Promise.resolve();
+  });
+  expect(await answer).toBe(false);
+  expect(onChoose).toHaveBeenCalledTimes(1);
+  expect(run).not.toHaveBeenCalled();
+});

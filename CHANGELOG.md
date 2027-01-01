@@ -30,13 +30,15 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   certificates as PEM, with a list of what is in the file. It also reads the older files that Windows and Java
   wrote.
 
-- BitsMixer: **Secret** holds a password, a key or a token that you type and the document doesn't save. What is made
-  with it is covered on the sheet, in Reports and in pictures until you press *Show* in a view. The desktop app can keep
-  a secret on your device, encrypted, for the documents that you let use it. Settings has a new section, *Secrets*, with
-  the list, and you choose whether your computer opens it or a master password. *Make this a secret…* on an Input takes
-  a key out of a document that has it. A document can also take its secrets from your project's `.env` file, and
-  `bineye-cli run` takes them from such a file or from environment variables. The new example *Webhook signature* checks
-  a message with one, and the guide *Secrets* says how it works.
+- BitsMixer: **Secret** holds a password, a key or a token that you type, and the document doesn't save it
+  unless you ask. What is made with it is covered on the sheet, in Reports and in pictures until you press *Show* in a
+  view. The desktop app can keep a secret on your device, encrypted, for the documents that you let use it. Settings has a
+  new section, *Secrets*, with the list, and you choose whether your computer opens it or a master password.
+  *Make this a secret…* on an Input takes a key out of a document that has it. *Keep in this document…* saves a secret
+  in the document itself, encrypted with a password you choose, so it goes with the file to another computer, the
+  browser and VS Code. In the desktop app a document can also take its secrets from your project's `.env` file.
+  `bineye-cli run` takes them from such a file, from environment variables, or from the document with its password. The
+  new example *Webhook signature* checks a message with one, and the guide *Secrets* says how it works.
 - The desktop app: a click on the document's name, beside the toolbar's buttons, shows where its file is, with
   *Copy path* and *Show in folder*.
 

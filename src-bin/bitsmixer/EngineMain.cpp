@@ -276,7 +276,7 @@ private:
         }
     }
 
-    void command(uint64_t id, const json& j) {
+    void command(uint64_t id, json& j) {
         auto it = j.find("cmd");
         if (it == j.end() || !it->is_string()) {
             reply(id, errorReply("bad-command", "a command is { cmd: <name> }"));
@@ -290,6 +290,10 @@ private:
         if (cmd == "valueWrite") {
             // Answered when it's written, as a request is when its window is there
             session_->write(id, j, id);
+            return;
+        }
+        if (cmd == "secretsOpen" || cmd == "secretsSeal") {
+            session_->secrets(id, j, id);
             return;
         }
         if (cmd == "cancel") {
@@ -551,6 +555,14 @@ private:
     }
 
     void complete(bineye::bitsmixer::Completion& c) {
+        if (c.secrets) {
+            json r = bineye::bitsmixer::secretsReply(c);
+            std::string text = r.dump();
+            ch_.write(Kind::Reply, c.rid, text);
+            std::fill(text.begin(), text.end(), '\0');
+            bineye::bitsmixer::wipeTexts(r);
+            return;
+        }
         if (c.isWrite) {
             reply(c.rid, bineye::bitsmixer::writeReply(c));
             return;

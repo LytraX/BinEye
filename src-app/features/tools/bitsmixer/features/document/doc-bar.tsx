@@ -24,6 +24,7 @@ import { FlatButton } from '@ui/controls/flat-button/flat-button';
 import { closeDocument } from './close-document';
 import { docErrorText } from './document-errors';
 import { documents } from './document';
+import { lockedLeftovers, unlockDocument } from '@/bitsmixer/features/secrets/in-document';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { isWindowOf } from '@features/node-canvas/monitor-sidebar/sidebar-window-state';
 import { useCopyCommands } from '@features/node-canvas/ui/use-copy-commands';
@@ -74,7 +75,7 @@ function useLines() {
   const { t } = useTranslation();
   const progress = useDocStore(s => s.progress);
   const message = useDocStore(s => s.message);
-  const { waiting, discards } = message ?? {};
+  const { waiting, discards, unlocks } = message ?? {};
   const askDiscard = useDiscardQuestion();
   const confirmLeave = useConfirmLeave();
   const libraryFailed = useLibraryStore(s => s.failed);
@@ -98,7 +99,19 @@ function useLines() {
           text={message.text}
           actions={
             waiting === undefined
-              ? []
+              ? unlocks
+                ? [
+                    {
+                      label: t('ui.secrets.unlock.open'),
+                      onClick: run(async () => {
+                        await unlockDocument();
+                        // Unlocked, or removed: a line about them is no longer true
+                        if (!lockedLeftovers().length)
+                          useDocStore.getState().set({ message: null });
+                      }),
+                    },
+                  ]
+                : []
               : [
                   {
                     label: t('tools.bitsmixer.document.openKept'),

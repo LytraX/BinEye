@@ -125,12 +125,29 @@ first.done();
 put('webhook.bitsmixer.bineye', containerBytes(JSON.parse(read(WEBHOOK))));
 put('.env', 'WEBHOOK_KEY=blue-kettle-42\n');
 const secrets = guide('secrets', 'bitsmixer');
-output('secrets', run(secrets.take('secret-checks')), '', secrets.take('secret-checks-output'));
+const passes = secrets.take('secret-checks-output');
+output('secrets', run(secrets.take('secret-checks')), '', passes);
 const covered = secrets.take('covered-result');
 output('a covered result', run(covered, 1), '', secrets.take('covered-result-output'));
 const show = `${covered} --show-secret "Signature of the message"`;
 const signature = key => createHmac('sha256', key).update(MESSAGE).digest('hex');
 assert.equal(run(show).stdout, signature('blue-kettle-42'));
+// The same document, with the key in it
+const KEPT = {
+  version: 1,
+  key: {
+    ...{ derivation: 'argon2id', memory: 65536, passes: 3, lanes: 4 },
+    salt: 'GT3r3/F22/WDKSSZfNp3TQ==',
+    check: 'I4zRvgCr9aDxfZpAF4ej2Q==',
+  },
+  names: ['WEBHOOK_KEY'],
+  nonce: 'gjx34+RDnHrFTOp6',
+  values:
+    'dCqAmjHkx8pr1BhsC8wLaZkqJHMTEyffvC+T3bPGKoaeflrIaqH7/0/xgoiBSHR3NivRBMmT6HmR//Yl5z4eEuFlwcvPkmvDm6TqIUxNEUjekKHnHVWL99nFbkFuIaGzOPdJf8w+633Q1vu4K+W2hwYgQwE/fgOiREhphJoXlQajmpv5vA669YsiAfp2MWnOH0xPskJtFbbHvtiVobrsOnjMGXtAII9GGM2I1+9Ujd5Etbl61H/zV6yxc6mYGYbznEEkJzfPin0ODZdKm7JtYspBV15+U1aAbJw9FZrBNoHhom20Cef/t4ILJ3QuPs2nw1uudtWZpgSpEL2d5DPhxghX2YYRz4MtY2YCu6XQp80=',
+};
+put('kept.bitsmixer.bineye', containerBytes({ ...JSON.parse(read(WEBHOOK)), secrets: KEPT }));
+const opened = secrets.take('document-password').replace('webhook.', 'kept.');
+output('a password', run(`DOC_PASSWORD='a long password' ${opened}`), '', passes);
 // Each name of the guide's own file, in the place of the example's
 put('.env', secrets.take('env-file'));
 for (const [name, value] of [

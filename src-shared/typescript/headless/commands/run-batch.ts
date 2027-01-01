@@ -174,7 +174,7 @@ export async function runBatch(
     for (const files of into.values()) refuseReadFiles(files.values(), reads);
   }
   const seconds = secondsIn(given);
-  const warnings = giveSecrets(secrets, opened, [...asked, ...(checks ?? [])]);
+  const warnings = await giveSecrets(secrets, opened, [...asked, ...(checks ?? [])]);
   await giveInputs(openValues(set), opened);
   if (seconds !== undefined) bineyeHost.setDeadline(seconds);
   const replace = given.has('overwrite');

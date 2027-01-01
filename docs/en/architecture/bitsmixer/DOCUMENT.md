@@ -65,7 +65,8 @@ On the web that is both halves: the copy, then its way into the chosen file. VS 
 **The desktop's Save** appends only what's new, in one step without a *Cancel*. It writes the file anew
 instead (`saveOver`), as a Save As does:
 
-- when something was taken out that has to be gone (`leaveNothingOld`, which *Make this a secret…* calls);
+- when something was taken out that has to be gone (`leaveNothingOld`, which *Make this a secret…* calls,
+  and so does a secret or a password that the document no longer has);
 - when what nothing uses would pass 25 % of the file or 256 MiB after an append. Up to 64 KiB it never does:
   in a small document each old manifest is more than 25 %, and an ordinary Save would take three times as long
   (44 ms for 13 ms, most of it the disk's flushes).
@@ -82,7 +83,8 @@ in the file and that *Save as…* makes a file without it.
 called. It then leaves the working copy, which is written anew in the same way, and the container that keeps
 what the undo steps need. The working copy's manifest says so until the next Save (`saveAnew`; never in the
 user's file), so a BinEye that ended before it goes on with it: whichever of the two files a start reads, the
-removed value doesn't come back from the other.
+removed value doesn't come back from the other. On the web, whose working copy stays after a Save, the Save writes that
+one anew too (`webWorkAnew`): into a file beside it, and from there back into its own. VS Code's files are written whole.
 
 **A source that no node uses** isn't written into the file by a save. It stays in the page, where undo
 can bring back a node that uses it, and in the working copy. On the desktop, whose sheet reads its
@@ -248,8 +250,8 @@ the app rounds and clamps. An op's `params` are the op's (below).
     has two opens and saves as it is.
   - An earlier build keeps `name` as a field it doesn't know. UI.md, "Names", has the app's side.
 - **A Secret** is `{ "id": "n5", "type": "secret", "x": 40, "y": 60, "name": "API_KEY", "form": "text" }`,
-  without a source: no value of it is ever in the document, the undo steps, the working copy or the
-  session.
+  without a source: no value of it is ever in the undo steps or the session, nor in the document and its working
+  copy, but for the encrypted ones in `secrets` (below) that the user asked for.
   - `form` is `text` (the value is a text), `hex` or `base64` (bytes).
   - `name` is required, and stricter than another node's: letters, digits and `_`, no digit first, 1
     to 64 characters. All Secrets of one name, on every sheet, are one secret; two on one sheet are
@@ -258,6 +260,9 @@ the app rounds and clamps. An op's `params` are the op's (below).
     document to document.
   - A build before it keeps the node as one it doesn't know (UI.md, "Opaque nodes"), with its wires,
     and saves it unchanged.
+- **`secrets`** (optional): the values of Secrets that the user keeps in the document, encrypted with a password
+  ([Secrets in a document](../formats/DOCUMENT_SECRETS.md)). Only its names and settings can be read. It's written back as it
+  came, also when it's damaged or newer.
 - **`activeSheet`** (optional): the id of the sheet shown when the document opens.
 
   ```jsonc
@@ -1494,6 +1499,14 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   - Save As copies it. Opening keeps it while the document has a Secret, else it's pruned. _Don't use the .env file_
     removes it.
   - The path is in this file only: not in the manifest, the working copy, the session, a Report, a picture or a log.
+- **The secrets kept in the document** are encrypted with a password of the user's
+  ([the format](../formats/DOCUMENT_SECRETS.md)). Whoever has the file can try passwords on it for as long as they like, so
+  the password alone protects them; its key takes 64 MiB and a while each time. An older copy of the file still opens with the password it had.
+  - The page has the values once the password was given, and writes the block before each write of a manifest
+    (`features/secrets/in-document.ts`). It has the values of the Secrets there are, so a deleted Secret's is left out,
+    and comes back with an undo. While it's locked the block is written as it is.
+  - Keeping one, taking one out and another password mark the document as changed and are no steps of undo.
+  - The session, the undo steps and the working copy's own fields have nothing of it but the block.
 - **The secrets on this device that a document may use** (desktop only) are in the same map under `secrets:device`:
   the secrets' ids, separated by spaces, and neither a name nor a value. The secrets themselves are in a file for all
   documents ([HOST.md](HOST.md#secrets-on-this-device)).

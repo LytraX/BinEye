@@ -24,6 +24,8 @@ nlohmann::json completionReply(const Completion& c, uint64_t capacity);
 // A write's (Session::write): { ok, outcome, state, written, size?, cut?, error? }, or the refusal
 // of its file ({ ok: false }, as a command's)
 nlohmann::json writeReply(const Completion& c);
+// The reply to a finished command of the secrets (Session::secrets)
+nlohmann::json secretsReply(const Completion& c);
 
 // `reply` when reading its window threw: the error instead of the value; call it where the
 // exception is caught

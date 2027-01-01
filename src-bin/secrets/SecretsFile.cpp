@@ -1,10 +1,8 @@
 #include "SecretsFile.h"
 
-#include "../infrastructure/Base64.h"
-#include "JsonText.h"
+#include "../../src-shared/cpp/bineye/secrets/json_text.h"
 
 #include <algorithm>
-#include <initializer_list>
 #include <optional>
 
 namespace bineye::secrets {
@@ -17,44 +15,20 @@ bool isId(std::string_view id) {
     return id.size() == 32 && id.find_first_not_of("0123456789abcdef") == std::string_view::npos;
 }
 
-// Base64 with one way to write its bytes, so that no changed character goes unseen
-std::optional<std::string> bytesOf(const std::string& text) {
-    std::string bytes;
-    if (!Base64::decode(text, bytes) || Base64::encode(bytes) != text) return std::nullopt;
-    return bytes;
-}
-
-// The members whose names aren't in `known`, as they are written again
-template <typename To>
-To restOf(const std::vector<json::Member>& members, std::initializer_list<const char*> known) {
-    To rest;
-    const auto put = [&](std::string_view text) {
-        rest.insert(rest.end(), text.begin(), text.end());
-    };
-    for (const auto& [name, value] : members) {
-        if (std::find(known.begin(), known.end(), name) != known.end()) continue;
-        put(", ");
-        json::putText(rest, name);
-        put(": ");
-        put(value);
-    }
-    return rest;
-}
-
 bool readKeeper(std::string_view text, Keeper& out) {
     const auto key = json::members(text);
     if (!key) return false;
     const auto by = json::getText(*key, "by");
     if (by == "system") {
         out.system = json::getText(*key, "system");
-        const auto blob = bytesOf(json::getText(*key, "blob"));
+        const auto blob = fromBase64(json::getText(*key, "blob"));
         if (out.system.empty() || !blob) return false;
         out.blob = *blob;
         return true;
     }
     if (by != "password" || json::getText(*key, "derivation") != "argon2id") return false;
     out.isPassword = true;
-    const auto salt = bytesOf(json::getText(*key, "salt"));
+    const auto salt = fromBase64(json::getText(*key, "salt"));
     const auto setting = [&](const char* name) -> uint32_t {
         const auto value = json::number(json::get(*key, name));
         return value && *value <= kMostMemory ? static_cast<uint32_t>(*value) : 0;
@@ -81,7 +55,7 @@ bool readEntries(std::string_view text, std::vector<Entry>& out) {
             std::any_of(out.begin(), out.end(), isSame))
             return false;
         entry.changed = *changed;
-        entry.rest = restOf<std::string>(*one, {"id", "name", "changed"});
+        entry.rest = json::restOf<std::string>(*one, {"id", "name", "changed"});
         out.push_back(std::move(entry));
     }
     return true;
@@ -98,15 +72,6 @@ std::string newId() {
     return id;
 }
 
-bool isSecretName(std::string_view name) {
-    const auto isLetter = [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
-    };
-    const auto isDigit = [](char c) { return c >= '0' && c <= '9'; };
-    return !name.empty() && name.size() <= 64 && isLetter(name.front()) &&
-           std::all_of(name.begin(), name.end(), [&](char c) { return isLetter(c) || isDigit(c); });
-}
-
 FileState readSecretsFile(std::string_view text, SecretsFile& out) {
     out = {};
     const auto file = json::members(text);
@@ -115,14 +80,15 @@ FileState readSecretsFile(std::string_view text, SecretsFile& out) {
     if (!version || *version == 0) return FileState::damaged;
     if (*version > kVersion) return FileState::newer;
     out.id = json::getText(*file, "id");
-    const auto nonce = bytesOf(json::getText(*file, "nonce"));
-    const auto sealed = bytesOf(json::getText(*file, "values"));
+    const auto nonce = fromBase64(json::getText(*file, "nonce"));
+    const auto sealed = fromBase64(json::getText(*file, "values"));
     // The associated data ends where the values begin, so nothing may come after them
     if (file->back().name != "values" || !isId(out.id) || !nonce || nonce->size() != kNonceBytes ||
         !sealed || sealed->size() < kTagBytes || !readKeeper(json::get(*file, "key"), out.keeper) ||
         !readEntries(json::get(*file, "secrets"), out.entries))
         return FileState::damaged;
-    out.rest = restOf<std::string>(*file, {"version", "id", "key", "secrets", "nonce", "values"});
+    out.rest =
+        json::restOf<std::string>(*file, {"version", "id", "key", "secrets", "nonce", "values"});
     const auto begin = static_cast<size_t>(file->back().value.data() - text.data()) + 1;
     out.associated = std::string(text.substr(0, begin));
     out.nonce = *nonce;
@@ -140,7 +106,7 @@ Opened openValues(const SecretsFile& file, std::string_view key, Values& out) {
         const auto one = json::members(text);
         auto value = one ? json::text(json::get(*one, "value")) : std::nullopt;
         if (!value) return Opened::damaged;
-        out[id] = {std::move(*value), restOf<SecretBytes>(*one, {"value"})};
+        out[id] = {std::move(*value), json::restOf<SecretBytes>(*one, {"value"})};
     }
     const auto hasValue = [&](const Entry& entry) { return out.count(entry.id) > 0; };
     return std::all_of(file.entries.begin(), file.entries.end(), hasValue) ? Opened::ok
@@ -157,13 +123,13 @@ std::string writeSecretsFile(const SecretsFile& file, std::string_view key, cons
                 std::to_string(keeper.password.memory) +
                 ", \"passes\": " + std::to_string(keeper.password.passes) +
                 ", \"lanes\": " + std::to_string(keeper.password.lanes) + ", \"salt\": ";
-        json::putText(text, Base64::encode(keeper.password.salt));
+        json::putText(text, toBase64(keeper.password.salt));
     } else {
         text += R"({"by": "system", "system": )";
         json::putText(text, keeper.system);
         if (!keeper.blob.empty()) {
             text += ", \"blob\": ";
-            json::putText(text, Base64::encode(keeper.blob));
+            json::putText(text, toBase64(keeper.blob));
         }
     }
     text += "},\n  \"secrets\": [";
@@ -188,9 +154,9 @@ std::string writeSecretsFile(const SecretsFile& file, std::string_view key, cons
     text += file.entries.empty() ? "]" : "\n  ]";
     const std::string nonce = randomBytes(kNonceBytes);
     text += file.rest + ",\n  \"nonce\": ";
-    json::putText(text, Base64::encode(nonce));
+    json::putText(text, toBase64(nonce));
     text += ",\n  \"values\": \"";
-    return text + Base64::encode(seal(key, nonce, text, view(plain))) + "\"\n}\n";
+    return text + toBase64(seal(key, nonce, text, view(plain))) + "\"\n}\n";
 }
 
 } // namespace bineye::secrets

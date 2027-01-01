@@ -6,7 +6,7 @@
 //   folder, never writes over it.
 // - None of the calls may run on the window's thread: a system can take seconds, and its question
 //   as long as the user does.
-#include "SecretCrypto.h"
+#include "../../src-shared/cpp/bineye/secrets/crypto.h"
 
 #include <atomic>
 #include <memory>

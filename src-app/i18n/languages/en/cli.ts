@@ -142,6 +142,10 @@ export default {
           value: 'NAME[=VARIABLE]',
           help: 'Takes the value of the secret NAME from the environment variable of that name, or from VARIABLE. It is used where the file has the name too. describe shows the names',
         },
+        'password-env': {
+          value: 'VARIABLE',
+          help: 'Opens the secrets that the document keeps itself, with the password in this environment variable. --secret-env and --secrets-file go before them',
+        },
         'show-secret': {
           value: 'NAME',
           help: 'Gives this result though it is made with a secret, by its name or its id',
@@ -185,7 +189,7 @@ export default {
       notes: {
         saved: 'An input you don’t set keeps the value saved in the document.',
         secret:
-          'What you type in a command stays in the shell’s history, and other programs can see it. Give a Secret’s value with --secret-env or --secrets-file, and a key that goes into an input as NAME=@FILE or NAME=-.',
+          'What you type in a command stays in the shell’s history, and other programs can see it. Give a Secret’s value with --secret-env or --secrets-file, the document’s password with --password-env, and a key that goes into an input as NAME=@FILE or NAME=-.',
         covered:
           'A result made with a secret isn’t given: run names the secret and ends with 1, and the other results are given. --show-secret gives one all the same. A Report has (covered) in place of such a value. A Check says whether it passed, and never the value.',
         names:
@@ -287,7 +291,7 @@ export default {
       'There is no option --secret, as a value typed in a command stays in the shell’s history. Name an environment variable with --secret-env NAME, or a file with --secrets-file FILE.',
     noCommand: 'The command’s name is missing, such as run, or there is a word too many before it.',
     extraArgument:
-      'There is a word too many. --secret-env takes a variable’s name and --secrets-file a file’s, never a value.',
+      'There is a word too many. --secret-env and --password-env take a variable’s name and --secrets-file a file’s, never a value.',
     unknown: 'The document has no secret with that name.',
     noneInDocument: 'It has no secrets.',
     noInput:
@@ -315,6 +319,21 @@ export default {
     fileValueNotBase64: 'Its value in {{file}} isn’t Base64.',
     linesNotRead_one: 'Line {{lines}} couldn’t be read.',
     linesNotRead_other: 'Lines {{lines}} couldn’t be read.',
+    // The secrets that the document keeps itself, and --password-env
+    keptInDocument:
+      'It is kept in the document. Give the document’s password with --password-env NAME, or a value with --secret-env {{name}}.',
+    keepsNone: 'The document keeps no secrets, so it has no password.',
+    noPassword:
+      'There is no environment variable with the name given to --password-env, which takes a variable’s name and never the password.',
+    passwordEmpty: 'The environment variable for the document’s password is empty.',
+    passwordNotText:
+      'The environment variable for the document’s password isn’t text that can be read.',
+    wrongPassword: 'The secrets in the document don’t open with this password.',
+    damaged: 'The secrets in the document are damaged and can’t be read.',
+    newer: 'The secrets in the document were made by a newer BinEye. Update to open them.',
+    noMemory: 'There isn’t enough memory to open the secrets in the document.',
+    keptValueNotHex: 'Its value in the document isn’t hex.',
+    keptValueNotBase64: 'Its value in the document isn’t Base64.',
     // --show-secret
     showsCheck: '“{{name}}” is a Check: it says whether it passed, and never the value.',
     showsNotAsked: '“{{name}}” isn’t among the results asked for. Add {{option}}.',
@@ -544,6 +563,9 @@ export default {
     inputs: 'Inputs, set with --in NAME=VALUE',
     inputsById: 'Inputs without a name of their own, set with --in-id ID=VALUE',
     secrets: 'Secrets, given with --secret-env NAME or --secrets-file FILE',
+    secretsKept:
+      'Secrets, given with --secret-env NAME, --secrets-file FILE or, where the document keeps them, --password-env NAME',
+    inDocument: 'in the document',
     outputs: 'Outputs, given with --out NAME',
     outputsById: 'Other outputs, given with --out-id ID',
     notRun: 'Not run here',
@@ -561,6 +583,7 @@ export default {
       sheet: 'SHEET',
       kind: 'WHAT',
       form: 'READ AS',
+      kept: 'KEPT',
     },
     types: {
       unknown: 'nothing wired',

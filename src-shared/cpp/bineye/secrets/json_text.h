@@ -2,9 +2,11 @@
 // JSON read and written as text, for what has secrets in it: json-c keeps copies of every text, in
 // buffers that nobody wipes. A value is the slice of the text it stands in, so that one nobody here
 // knows is written again as it was read. C++17
-#include "SecretCrypto.h"
+#include "crypto.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -49,6 +51,24 @@ void putText(To& to, std::string_view text) {
         }
     }
     to.push_back('"');
+}
+
+/// The members whose names aren't in `known`, as text to write behind others: `, "name": value` for
+/// each
+template <typename To>
+To restOf(const std::vector<Member>& members, std::initializer_list<std::string_view> known) {
+    To rest;
+    const auto put = [&](std::string_view text) {
+        rest.insert(rest.end(), text.begin(), text.end());
+    };
+    for (const auto& [name, value] : members) {
+        if (std::find(known.begin(), known.end(), name) != known.end()) continue;
+        put(", ");
+        putText(rest, name);
+        put(": ");
+        put(value);
+    }
+    return rest;
 }
 
 } // namespace bineye::secrets::json

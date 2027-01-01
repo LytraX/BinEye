@@ -103,6 +103,14 @@ import {
   moveSecretsFile,
   openSecretsFile,
 } from '@/bitsmixer/features/secrets/secrets-file';
+import {
+  isBlockOld,
+  lockedLeftovers,
+  onDocumentSecrets,
+  renewBlock,
+  secretsBlock,
+  showDocumentSecrets,
+} from '@/bitsmixer/features/secrets/in-document';
 import { clearSecrets } from '@/bitsmixer/stores/secrets';
 import { allSheets, onBeforeSwitch, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { type DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
@@ -316,6 +324,13 @@ type WorkManifest = ManifestDoc & { saveAnew?: boolean };
 const isWasteful = (dead: number, size: number): boolean =>
   dead > DEAD_MAX || dead > size * DEAD_RATIO;
 
+/** The manifest gets the block of the document's secrets as it is now */
+function withSecrets(manifest: ManifestDoc): void {
+  const block = secretsBlock();
+  if (block) manifest.secrets = block;
+  else delete manifest.secrets;
+}
+
 /** A container is no document: reading it again gives the same. A failed read of it isn't that */
 const isDamaged = (error: unknown): boolean =>
   error instanceof BmError && error.code === 'document' && error.reason !== 'ioError';
@@ -413,6 +428,10 @@ export class Documents {
   private keepHistory = false;
   /** What was taken out has to be gone from the file: the next Save writes it anew */
   private saveAnew = false;
+  /** The secrets' block that the last save wrote */
+  private savedSecrets: ReturnType<typeof secretsBlock> = null;
+  /** The names in it that the user was told no Secret uses */
+  private toldLeftovers = '';
   private pending = new Map<string, PendingEmbed>();
   /** The web: the user's file's handle (Chromium) */
   private fileHandle: FileSystemFileHandle | null = null;
@@ -640,6 +659,7 @@ export class Documents {
     installFocusChecks(async () => {
       await Promise.all([checkLinkedDocuments(), checkSecretsFile(), checkDeviceSecrets()]);
     });
+    onDocumentSecrets(isOldGone => this.secretsChanged(isOldGone));
     if (this.host === 'desktop') watchWordsLinks(() => this.loading > 0 || this.retired);
     if (this.host === 'vscode') {
       let tokens: string[] = [];
@@ -789,6 +809,26 @@ export class Documents {
       .catch(again)
       .catch(again)
       .catch(error => this.fail(error));
+  }
+
+  /**
+   * What the document keeps of its secrets is another one now, which no step undoes. `isOldGone`:
+   * something in the block before it must not stay in the file
+   */
+  private secretsChanged(isOldGone: boolean): void {
+    if (this.retired || this.waits || this.hostOff) return;
+    markHistorySaved(undefined);
+    this.changed();
+    if (this.host === 'vscode') void vs.request({ op: 'unsaved' }).catch(error => this.fail(error));
+    if (isOldGone) void this.leaveNothingOld();
+  }
+
+  /**
+   * The block of the document's secrets as the nodes have them now. No other work may come between
+   * this and `current()`: hence the loop at each, and not a wait for this alone
+   */
+  private async renewSecrets(): Promise<void> {
+    if (await renewBlock()) this.saveAnew = true;
   }
 
   /** Looking around offers Save and keeps the view once it settles. */
@@ -1027,6 +1067,7 @@ export class Documents {
         coverAllViews();
         void this.releaseHistoryArchive().catch(error => console.warn(error));
       }
+      showDocumentSecrets(m.secrets, this.keepHistory);
       const read = fromManifest(shown);
       const sources: Record<string, SourceRuntime> = {};
       for (const ref of read.sources) sources[ref.id] = this.runtimeOf(ref);
@@ -1372,6 +1413,8 @@ export class Documents {
     const chains = chainsForManifest(this.openedChains);
     if (chains) manifest.chains = chains;
     else delete manifest.chains;
+    withSecrets(manifest);
+    if (target === 'save') this.savedSecrets = secretsBlock();
     return { manifest, add };
   }
 
@@ -1413,6 +1456,7 @@ export class Documents {
     const chains = chainsForManifest(this.openedChains);
     if (chains) manifest.chains = chains;
     else delete manifest.chains;
+    withSecrets(manifest);
     const files = Object.values(entries).flatMap(place =>
       'container' in place ? [place.container] : 'file' in place ? [place.file] : []
     );
@@ -1551,6 +1595,7 @@ export class Documents {
     // This write takes the latest view along with the edits.
     this.cancelViewWrite();
     await this.checks.compare();
+    while (isBlockOld()) await this.renewSecrets();
     const { manifest, add } = this.current(fold);
     const archive = this.historyArchive?.container.doc;
     if (archive) {
@@ -1623,11 +1668,13 @@ export class Documents {
    */
   leaveNothingOld(): Promise<void> {
     return this.run(async () => {
-      if (this.host !== 'desktop' || this.waits || this.retired) return;
+      // VS Code's files are written whole, and its working copy goes with each Save
+      if (this.host === 'vscode' || this.waits || this.retired) return;
       this.saveAnew = true;
       if (this.timer) clearTimeout(this.timer);
       this.timer = null;
       await this.persist();
+      if (this.host === 'web') return;
       await this.releaseHistoryArchive();
       await this.workAnew().catch((error: unknown) =>
         console.warn('bitsmixer: the working copy goes with the next Save only', error)
@@ -1659,6 +1706,49 @@ export class Documents {
     this.homed(entries, doc);
     this.revalue();
     await this.closeContainer(work);
+  }
+
+  /**
+   * The web's working copy, which stays after a Save, written anew in its place once the user's file
+   * has everything
+   */
+  private async webWorkAnew(): Promise<void> {
+    if (!this.saveAnew || !this.work) return;
+    this.saveAnew = false;
+    await this.persist();
+    const { work } = this;
+    const client = await this.client();
+    const names = (await client.docInfo(work.doc)).entries.map(({ name }) => name);
+    const manifest = serializeManifest(this.manifest);
+    const drop = unreferencedEntries(names, this.manifest);
+    const scratch = `${this.docId}.save.${Date.now()}.bitsmixer.bineye`;
+    const through: Container = { doc: this.nextId('out'), file: '', writable: true };
+    try {
+      const h = await web.scratchHandle(scratch);
+      through.file = (await client.openFile(h, { writable: true })).file;
+      await client.docCompact(work.doc, through.doc, through.file, { manifest, drop });
+      this.homed((await client.docInfo(through.doc)).entries, through.doc);
+      this.revalue();
+      this.work = through;
+      await this.closeContainer(work, work.file);
+      const again: Container = { doc: this.nextId('work'), file: work.file, writable: true };
+      await client.docCompact(through.doc, again.doc, again.file, { manifest });
+      this.homed((await client.docInfo(again.doc)).entries, again.doc);
+      this.revalue();
+      this.work = again;
+      await this.closeContainer(through);
+    } finally {
+      // Still the working copy where the second step failed
+      if (this.work !== through) await web.removeEntry(scratch);
+    }
+  }
+
+  /** What a Save on the web leaves in the browser */
+  private async tidyWebWork(): Promise<void> {
+    await this.webWorkAnew().catch((error: unknown) => {
+      this.saveAnew = true;
+      console.warn('bitsmixer: the browser’s copy is not written anew', error);
+    });
   }
 
   /** Sources whose bytes just went into an entry: they read from it now, with their hash */
@@ -2581,7 +2671,7 @@ export class Documents {
               : null,
             lastWrite: { to: 'work', bytes: opened.fileSize, ms },
           });
-          await this.showOpened(kept ?? parsed.manifest);
+          await this.showOpened(kept ? this.fromWork(kept) : parsed.manifest);
         });
         wf = null;
         made = null;
@@ -2684,7 +2774,9 @@ export class Documents {
 
   private recordSave(snapshot: HistorySnapshot): Partial<DocState> {
     this.sayUnsaved();
-    markHistorySaved(snapshot);
+    this.sayLeftovers();
+    // Kept in the document, or taken out, while the save wrote
+    markHistorySaved(this.savedSecrets === secretsBlock() ? snapshot : undefined);
     flushHistory();
     return { dirty: historyDirty(), ...(isNumberNewer() && { viewChanged: true }) };
   }
@@ -2705,6 +2797,19 @@ export class Documents {
       useDocStore
         .getState()
         .set({ message: { kind: 'error', text: lostValueText(lost, 'saved') } });
+  }
+
+  /** What a locked document keeps for no Secret any more, said once for the names */
+  private sayLeftovers(): void {
+    const names = lockedLeftovers();
+    const told = JSON.stringify([this.docId, names]);
+    if (!names.length || told === this.toldLeftovers || useDocStore.getState().message) return;
+    this.toldLeftovers = told;
+    const text = i18n.t('tools.bitsmixer.document.secretsLeft', {
+      count: names.length,
+      names: names.join(', '),
+    });
+    useDocStore.getState().set({ message: { kind: 'info', text, unlocks: true } });
   }
 
   /** Resolves once a save under way has ended, whether it wrote the file or not */
@@ -2834,6 +2939,7 @@ export class Documents {
 
   /** Whether the file would have too much in it that nothing uses, after a save appended to it */
   private async isAnewDue(base: Container): Promise<boolean> {
+    if (isBlockOld()) await this.renewSecrets();
     if (this.saveAnew) return true;
     const { entries, dead, fileSize } = await (await this.client()).docInfo(base.doc);
     const names = entries.map(({ name }) => name);
@@ -2867,6 +2973,7 @@ export class Documents {
   /** What's new appended to the user's file, the working copy's entries copied in */
   private async append(base: Container): Promise<void> {
     const client = await this.client();
+    while (isBlockOld()) await this.renewSecrets();
     const checkpoint = historySnapshot();
     const { manifest, add: waiting } = this.current('all', 'save');
     await this.preserveHistoryEntries(manifest);
@@ -3029,6 +3136,7 @@ export class Documents {
     own?: string
   ): Promise<void> {
     const client = await this.client();
+    while (isBlockOld()) await this.renewSecrets();
     // Links relative to the new folder, before the manifest is written (2.2)
     this.withoutEdits(() => {
       const sources = useSourceStore.getState().sources;
@@ -3149,6 +3257,7 @@ export class Documents {
     try {
       const h = await web.scratchHandle(scratch);
       ({ file } = await client.openFile(h, { writable: true }));
+      while (isBlockOld()) await this.renewSecrets();
       // A patch made since the folds before the save is folded into the saved copy only: the
       // working copy keeps it (its pending writes are this copy's, not the working copy's)
       const checkpoint = historySnapshot();
@@ -3253,6 +3362,7 @@ export class Documents {
         });
         this.dropSessionView();
         this.writeSession();
+        await this.tidyWebWork();
       } finally {
         await web.removeEntry(scratch);
       }
@@ -3330,6 +3440,7 @@ export class Documents {
       });
       this.dropSessionView();
       this.writeSession();
+      await this.tidyWebWork();
     } finally {
       useDocStore.getState().set({ busy: null, progress: null });
     }
@@ -3711,6 +3822,7 @@ export class Documents {
     await this.foldAll();
     const client = await this.client();
     if (!this.base && !this.work) await this.persist();
+    while (isBlockOld()) await this.renewSecrets();
     const checkpoint = historySnapshot();
     const cover = historyStanding();
     const { manifest, add: waiting } = this.current('all', 'save');

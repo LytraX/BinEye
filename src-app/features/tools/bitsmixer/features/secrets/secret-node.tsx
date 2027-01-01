@@ -3,10 +3,18 @@
  * the sheet doesn't have (stores/secrets.ts). Its field shows dots; a value that is set shows a
  * fixed row of them, whatever its length.
  */
-import React, { memo, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import React, {
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { LuEye, LuEyeOff } from 'react-icons/lu';
+import { LuChevronDown, LuEye, LuEyeOff } from 'react-icons/lu';
 import type { TranslationKey } from '@i18n';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { ask } from '@shared/ui/dialog-system/ask';
@@ -26,6 +34,7 @@ import { KEPT_IN } from '@ui/controls/dialog-field/kept-in';
 import { EdgeField } from '@ui/controls/edge-field/edge-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
+import { ContextMenu } from '@ui/menu';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { inputHeader } from '@/bitsmixer/features/nodes/input-header';
 import { glyphOf } from '@/bitsmixer/features/nodes/port-glyph';
@@ -39,6 +48,7 @@ import {
   setSecret,
   useSecrets,
   type DeviceNote,
+  type DocumentNote,
   type SecretNote,
   type SecretsFile,
 } from '@/bitsmixer/stores/secrets';
@@ -48,6 +58,7 @@ import { goToSettings } from '@features/agents/agent-navigation';
 import { unlockDevice } from '@features/secrets/device-dialogs';
 import { stopWaiting, useDeviceSecrets } from '@features/secrets/device-store';
 import { canKeepOnDevice, keepTyped, leaveOnDocument, allowOnDocument } from './device';
+import { changeDocumentPassword, keepInDocument, takeOut, unlockDocument } from './in-document';
 import { chooseSecretsFile, leaveSecretsFile } from './secrets-file';
 import styles from './secret-node.module.scss';
 
@@ -155,7 +166,7 @@ function fileText(
   t: Translate,
   name: string,
   file: SecretsFile,
-  note: Exclude<SecretNote, 'typed' | 'device'>
+  note: Exclude<SecretNote, 'typed' | 'device' | 'document'>
 ): string {
   const E = `${K}.env` as const;
   const values = { name, file: file.name };
@@ -167,13 +178,47 @@ function fileText(
   return t(`${E}.${note}`, values);
 }
 
-/** A line under the value, with what can be done about it */
-const KeptLine = ({ children, act }: { children: ReactNode; act?: [string, () => void] }) => (
+type Act = [label: string, run: () => void];
+
+/** A line under the value, with what can be done about it: a button, or one that opens several */
+const KeptLine = ({ children, act }: { children: ReactNode; act?: Act | ReactElement }) => (
   <div className={styles.kept}>
     <span className={styles.words}>{children}</span>
-    {act && <NodeActionButton onClick={act[1]}>{act[0]}</NodeActionButton>}
+    {Array.isArray(act) ? <NodeActionButton onClick={act[1]}>{act[0]}</NodeActionButton> : act}
   </div>
 );
+
+function KeepButton({ places }: { places: readonly Act[] }) {
+  const { t } = useTranslation();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const close = () => setAnchor(null);
+  return (
+    <>
+      <NodeActionButton
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        onClick={event => setAnchor(event.currentTarget)}
+      >
+        {t(`${K}.keep`)}
+        <LuChevronDown aria-hidden />
+      </NodeActionButton>
+      {anchor && (
+        <ContextMenu open anchorEl={anchor} triggerEl={anchor} onClose={close}>
+          {places.map(([label, run]) => (
+            <ContextMenu.Item
+              key={label}
+              label={label}
+              onAction={() => {
+                close();
+                run();
+              }}
+            />
+          ))}
+        </ContextMenu>
+      )}
+    </>
+  );
+}
 
 /** What this device has for the name, where nothing before it gives a value */
 function OnDevice({
@@ -210,12 +255,32 @@ function OnDevice({
   }
 }
 
+/** What the document keeps for the name, where it isn't said with the device's */
+function InDocument({ note }: { note: DocumentNote }) {
+  const { t } = useTranslation();
+  const D = `${K}.document` as const;
+  switch (note) {
+    case 'locked':
+      return (
+        <KeptLine act={[t(`${K}.device.unlock`), () => void unlockDocument()]}>
+          {t(`${D}.locked`)}
+        </KeptLine>
+      );
+    case 'damaged':
+    case 'newer':
+      return <KeptLine>{t(`${D}.${note}`)}</KeptLine>;
+    default:
+      return <KeptLine>{t(`${D}.kept`)}</KeptLine>;
+  }
+}
+
 /** Where the value is from and how long it's there */
 function Kept({ name }: { name: string }) {
   const { t } = useTranslation();
   const file = useSecrets(s => s.file);
   const note = useSecrets(s => s.notes[name]);
   const onDevice = useSecrets(s => s.device[name]);
+  const inDocument = useSecrets(s => s.document[name]);
   const isWaiting = useDeviceSecrets(s => s.isWaiting);
   const [isAsked, setAsked] = useState(false);
   const run = (work: () => Promise<unknown>) => {
@@ -229,20 +294,32 @@ function Kept({ name }: { name: string }) {
         {t('ui.secrets.waiting')}
       </KeptLine>
     );
-  if (note === 'typed')
-    return (
-      <KeptLine
-        act={
-          canKeepOnDevice() ? [t(`${K}.device.keep`), () => run(() => keepTyped(name))] : undefined
-        }
-      >
-        {t(`${K}.kept`)}
-      </KeptLine>
-    );
+  if (note === 'typed') {
+    const onThisDevice = () => run(() => keepTyped(name));
+    const inIt = () => void keepInDocument(name);
+    const canKeepInIt = inDocument !== 'newer';
+    let act: Act | ReactElement | undefined;
+    if (canKeepOnDevice() && canKeepInIt)
+      act = (
+        <KeepButton
+          places={[
+            [t(`${K}.device.keepHere`), onThisDevice],
+            [t(`${K}.document.keepHere`), inIt],
+          ]}
+        />
+      );
+    else if (canKeepOnDevice()) act = [t(`${K}.device.keep`), onThisDevice];
+    else if (canKeepInIt) act = [t(`${K}.document.keep`), inIt];
+    return <KeptLine act={act}>{t(`${K}.kept`)}</KeptLine>;
+  }
   const isElsewhere = note === 'file' || note === 'reading';
+  const hasIt = inDocument === 'open' || inDocument === 'other';
+  if (onDevice === 'ready' && !isElsewhere && (hasIt || inDocument === 'locked'))
+    return <KeptLine>{t(`${K}.document.keptOnBoth`)}</KeptLine>;
+  const isOffered = onDevice === 'offered' && !!inDocument;
   return (
     <>
-      {file && note && note !== 'device' && (
+      {file && note && note !== 'device' && note !== 'document' && (
         <div className={styles.kept} data-bm-secret-file>
           <span className={styles.file}>
             {fileText(t, name, file, note)}
@@ -250,8 +327,9 @@ function Kept({ name }: { name: string }) {
           </span>
         </div>
       )}
-      {onDevice && !isElsewhere && <OnDevice name={name} note={onDevice} run={run} />}
-      {!onDevice && !(file && note) && <KeptLine>{t(`${K}.kept`)}</KeptLine>}
+      {onDevice && !isElsewhere && !isOffered && <OnDevice name={name} note={onDevice} run={run} />}
+      {inDocument && (hasIt || !isElsewhere) && <InDocument note={inDocument} />}
+      {!onDevice && !inDocument && !(file && note) && <KeptLine>{t(`${K}.kept`)}</KeptLine>}
     </>
   );
 }
@@ -260,7 +338,9 @@ function Kept({ name }: { name: string }) {
 function forgetText(t: Translate, name: string): string {
   if (isInSecretsFile(name))
     return t(`${K}.env.forgetText`, { file: useSecrets.getState().file?.name });
-  return t(isOnDevice(name) ? `${K}.device.forgetText` : `${K}.forgetText`);
+  if (isOnDevice(name)) return t(`${K}.device.forgetText`);
+  const isKept = useSecrets.getState().document[name] === 'other';
+  return t(isKept ? `${K}.document.forgetText` : `${K}.forgetText`);
 }
 
 function SecretNodeComponent(props: BmNodeProps<SecretNodeModel>) {
@@ -272,6 +352,7 @@ function SecretNodeComponent(props: BmNodeProps<SecretNodeModel>) {
   const value = useSecrets(s => s.values[name]);
   const note = useSecrets(s => s.notes[name]);
   const onDevice = useSecrets(s => s.device[name]);
+  const inDocument = useSecrets(s => s.document[name]);
   const isTyped = note === 'typed';
   const hasFile = useSecrets(s => s.file !== null);
   // The name whose value is being changed: another name, or another document's, is another value
@@ -298,13 +379,27 @@ function SecretNodeComponent(props: BmNodeProps<SecretNodeModel>) {
     deviceItems.push({ label: t(`${K}.device.use`), onAction: () => void allowOnDocument(name) });
   else if (onDevice && onDevice !== 'offered' && !isTyped && note !== 'file')
     deviceItems.push({ label: t(`${K}.device.leave`), onAction: () => void leaveOnDocument(name) });
+  const canKeep = isSet && inDocument !== 'open' && inDocument !== 'newer';
+  const isKept = inDocument === 'open' || inDocument === 'other' || inDocument === 'locked';
   const menuItems = [
     ...(isSet ? [{ label: t(`${K}.${isTyped ? 'change' : 'another'}`), onAction: change }] : []),
     ...(isTyped && canKeepOnDevice()
       ? [{ label: t(`${K}.device.keep`), onAction: () => void keepTyped(name) }]
       : []),
+    ...(canKeep
+      ? [{ label: t(`${K}.document.keep`), onAction: () => void keepInDocument(name) }]
+      : []),
     ...(isTyped ? [{ label: t(`${K}.forget`), onAction: () => void forget() }] : []),
     ...deviceItems,
+    ...(isKept
+      ? [
+          { label: t(`${K}.document.take`), onAction: () => void takeOut(name) },
+          {
+            label: t(`${K}.document.changePassword`),
+            onAction: () => void changeDocumentPassword(),
+          },
+        ]
+      : []),
     ...(documents.host === 'desktop'
       ? [
           {

@@ -1,12 +1,14 @@
 /**
- * The values of the document's secrets: typed by the user, read from their `.env` file, or kept on
- * this device, and in the document's part of the page only here. They go with the document
- * (`clearSecrets`) and with the page. Nothing else in the page keeps one: the sheet, its history
- * and what is saved have the name alone, and the engine gets the value with its graph.
+ * The values of the document's secrets: typed by the user, read from their `.env` file, kept on
+ * this device, or kept in the document with a password, and in the document's part of the page only
+ * here. They go with the document (`clearSecrets`) and with the page. Nothing else in the page keeps
+ * one: the sheet, its history and what is saved have the name alone, and the engine gets the value
+ * with its graph. Those kept in the document are saved encrypted (features/secrets/in-document.ts).
  *
- * What is typed for a secret comes first, then what the file has, then what the device keeps. The
- * last two are known by names alone, as they are themselves: a node has what they have for the name
- * it has now.
+ * What is typed for a secret comes first, then what the file has, then what the device keeps, then
+ * what the document keeps. The file's and the device's are known by names alone, as they are
+ * themselves: a node has what they have for the name it has now. One that is kept in the document is
+ * its node's, as a typed one is, from when it's unlocked: until then the document has it by its name.
  *
  * A node's secret is known by the node itself, not by its name, which others can have before and
  * after it: the history puts the very nodes of a step back, so an undo gives each its own again.
@@ -20,6 +22,10 @@ import type { Dotenv, DotenvRefusal } from '@shared/utils/dotenv';
 interface Secret {
   /** The one typed for it */
   value?: string;
+  /** The one the document keeps for it, once it's unlocked */
+  inDocument?: string;
+  /** The name it has in the document's block, which is another one once its node was renamed */
+  sealedAs?: string;
   /** Every name it has had */
   names: Set<string>;
 }
@@ -63,11 +69,22 @@ export interface DeviceSecrets {
   values: ReadonlyMap<string, string>;
 }
 
+/** What a document keeps, as it can be read without its password */
+export interface DocumentSecrets {
+  state: 'locked' | DocumentProblem;
+  /** None where not even they can be read */
+  names: ReadonlySet<string>;
+}
+
+/** Why the secrets kept in the document can't be opened */
+export type DocumentProblem = 'damaged' | 'newer';
+
 /** Where a secret's value is from, or why the file has none for it */
 export type SecretNote =
   | 'typed'
   | 'file'
   | 'device'
+  | 'document'
   | 'reading'
   | 'notInFile'
   | 'empty'
@@ -75,6 +92,9 @@ export type SecretNote =
 
 /** What the device has for a name. `offered`: it's there, and this document may not use it yet */
 export type DeviceNote = 'ready' | 'reading' | 'offered' | 'locked' | DeviceProblem;
+
+/** What the document has for a name. `other`: another value than the one that is used */
+export type DocumentNote = 'open' | 'other' | 'locked' | DocumentProblem;
 
 interface SecretsState {
   /** The values of the secrets that the sheets have now, by name */
@@ -84,6 +104,8 @@ interface SecretsState {
   file: SecretsFile | null;
   /** By name, also where another value comes first; none for a name that the device doesn't have */
   device: Readonly<Record<string, DeviceNote>>;
+  /** By name, also where another value comes first; none for a name that the document doesn't keep */
+  document: Readonly<Record<string, DocumentNote>>;
 }
 
 export const useSecrets = create<SecretsState>(() => ({
@@ -91,6 +113,7 @@ export const useSecrets = create<SecretsState>(() => ({
   notes: {},
   file: null,
   device: {},
+  document: {},
 }));
 
 /** Those that the sheets have now, by name */
@@ -112,6 +135,11 @@ let device: DeviceSecrets | null = null;
 /** The names in use when the device was last read, or asked to be */
 let deviceAskedFor: ReadonlySet<string> = new Set();
 let askDevice: () => void = () => undefined;
+
+/** What the document keeps, while it's locked or can't be opened; null once it's open, or without any */
+let closed: DocumentSecrets | null = null;
+/** The values it was opened with whose names no node has had since, by name */
+const unplaced = new Map<string, string>();
 
 /** Asked for a reading of the file when a name comes into use that it wasn't read for */
 export function setSecretsReader(read: () => void): void {
@@ -141,10 +169,22 @@ function deviceNoteOf(name: string): DeviceNote | undefined {
   return values.has(name) ? 'ready' : 'reading';
 }
 
+function documentNoteOf(
+  name: string,
+  { inDocument }: Secret,
+  used: string | undefined
+): DocumentNote | undefined {
+  if (inDocument !== undefined) return used === undefined || used === inDocument ? 'open' : 'other';
+  if (!closed) return undefined;
+  const { state, names } = closed;
+  // One whose names can't be read may have any
+  return names.has(name) || (state !== 'locked' && !names.size) ? state : undefined;
+}
+
 /** What the file says, unless the value is another's; undefined without a file and a value */
 function noteOf(
   name: string,
-  typed: string | undefined,
+  { value: typed, inDocument }: Secret,
   file: SecretsFile | null
 ): SecretNote | undefined {
   if (typed !== undefined) return 'typed';
@@ -152,7 +192,9 @@ function noteOf(
   if (typeof said === 'string' && said) return 'file';
   // A file that is still being read may have a value, which comes before the device's
   if (said === undefined && !file?.problem) return 'reading';
-  if (deviceNoteOf(name) === 'ready') return 'device';
+  const onDevice = deviceNoteOf(name);
+  if (onDevice === 'ready') return 'device';
+  if (inDocument !== undefined && onDevice !== 'reading') return 'document';
   if (!file) return undefined;
   if (said === undefined) return 'reading';
   if (said === null) return 'notInFile';
@@ -170,23 +212,27 @@ function publish(file = useSecrets.getState().file): void {
   const values: Record<string, string> = {};
   const notes: Record<string, SecretNote> = {};
   const deviceNotes: Record<string, DeviceNote> = {};
-  for (const [name, { value }] of inUse) {
+  const documentNotes: Record<string, DocumentNote> = {};
+  for (const [name, secret] of inUse) {
     const onDevice = deviceNoteOf(name);
     if (onDevice) deviceNotes[name] = onDevice;
-    const note = noteOf(name, value, file);
-    if (!note) continue;
-    notes[name] = note;
+    const note = noteOf(name, secret, file);
     let found: string | RefusedLine | null | undefined;
-    if (note === 'typed') found = value;
+    if (note === 'typed') found = secret.value;
+    else if (note === 'document') found = secret.inDocument;
     else if (note === 'file') found = ofFile.get(name);
     else if (note === 'device') found = device?.values.get(name);
+    if (note) notes[name] = note;
     if (typeof found === 'string') values[name] = found;
+    const inDocument = documentNoteOf(name, secret, values[name]);
+    if (inDocument) documentNotes[name] = inDocument;
   }
   const isValuesSame = isSame(values, now.values);
   if (
     isValuesSame &&
     file === now.file &&
-    JSON.stringify([notes, deviceNotes]) === JSON.stringify([now.notes, now.device])
+    JSON.stringify([notes, deviceNotes, documentNotes]) ===
+      JSON.stringify([now.notes, now.device, now.document])
   )
     return;
   useSecrets.setState({
@@ -194,6 +240,7 @@ function publish(file = useSecrets.getState().file): void {
     notes,
     file,
     device: deviceNotes,
+    document: documentNotes,
   });
 }
 
@@ -288,9 +335,134 @@ export function forgetSecret(name: string): void {
   publish();
 }
 
+// ---- kept in the document -------------------------------------------------------------------------
+
+/**
+ * What the document has kept until now is no more than a value that was typed for a secret: another
+ * one that comes before it stays before it
+ */
+function onlyTyped(secret: Secret): void {
+  const name = [...inUse].find(([, one]) => one === secret)?.[0];
+  if (name === undefined || useSecrets.getState().notes[name] === 'document')
+    secret.value ??= secret.inDocument;
+  delete secret.inDocument;
+}
+
+/**
+ * The document shown, and what it keeps; null when nothing. Also when it's read from its file again:
+ * a value that this one doesn't keep, and that a step may bring back, is as a typed one then
+ */
+export function takeDocumentSecrets(read: DocumentSecrets | null): void {
+  for (const secret of all) {
+    if (secret.inDocument === undefined) continue;
+    if ([...secret.names].some(name => read?.names.has(name))) delete secret.inDocument;
+    else onlyTyped(secret);
+  }
+  unplaced.clear();
+  closed = read;
+  publish();
+}
+
+/** Those whose name a node has go to it, unless it has one already */
+function placeOpened(): void {
+  for (const [name, secret] of inUse) {
+    if (secret.inDocument !== undefined || !unplaced.has(name)) continue;
+    secret.inDocument = unplaced.get(name);
+    secret.sealedAs = name;
+    unplaced.delete(name);
+  }
+}
+
+/** The document is unlocked, and these are the values it keeps */
+export function openDocumentSecrets(values: ReadonlyMap<string, string>): void {
+  closed = null;
+  unplaced.clear();
+  for (const [name, value] of values)
+    if (inUse.get(name)?.inDocument === undefined) unplaced.set(name, value);
+  placeOpened();
+  publish();
+}
+
+/** Every name that a node has now, with a value or without */
+export const secretNamesInUse = (): ReadonlySet<string> => new Set(inUse.keys());
+
+/** A value that the document keeps. `was`: the name the block has it by, where it's another */
+export interface DocumentSecret {
+  name: string;
+  value: string;
+  was?: string;
+}
+
+/** What an unlocked document keeps now: nothing whose name no node has any more */
+export const documentSecrets = (): DocumentSecret[] =>
+  [...inUse].flatMap(([name, { inDocument: value, sealedAs }]) => {
+    if (value === undefined) return [];
+    const isRenamed = sealedAs !== undefined && sealedAs !== name;
+    return [{ name, value, ...(isRenamed && { was: sealedAs }) }];
+  });
+
+/** The block has these now, by the names they were given with */
+export function sealedDocumentSecrets(sealed: readonly DocumentSecret[]): void {
+  for (const secret of all) delete secret.sealedAs;
+  for (const { name, value } of sealed) {
+    const secret = inUse.get(name);
+    if (secret?.inDocument === value) secret.sealedAs = name;
+  }
+}
+
+/** Kept in the document from now on. What was typed is no typed value any more, unless it's another */
+export function keepDocumentSecret(name: string, value: string): void {
+  closed = null;
+  const secret = inUse.get(name);
+  if (!secret) return;
+  secret.inDocument = value;
+  if (secret.value === value) delete secret.value;
+  unplaced.delete(name);
+  publish();
+}
+
+/**
+ * It's kept in the document no more, nor what only an undo brings back of its name, or any copy of
+ * it. The last one that a node has takes along all that is left: there is no password then
+ */
+export function takeOutOfDocument(name: string): void {
+  const out = inUse.get(name);
+  const value = out?.inDocument;
+  if (!out || value === undefined) return;
+  onlyTyped(out);
+  unplaced.delete(name);
+  const used = new Set(inUse.values());
+  const isLast = !documentSecrets().length;
+  if (isLast) unplaced.clear();
+  for (const secret of all)
+    if (
+      !used.has(secret) &&
+      secret.inDocument !== undefined &&
+      (isLast || secret.names.has(name) || secret.inDocument === value)
+    )
+      onlyTyped(secret);
+  publish();
+}
+
+/** The document can't be written with what `isKept` refuses: those are as typed ones */
+export function untieFromDocument(isKept: (name: string, value: string) => boolean): void {
+  for (const [name, secret] of inUse)
+    if (secret.inDocument !== undefined && !isKept(name, secret.inDocument)) onlyTyped(secret);
+  publish();
+}
+
+/** Whether the document has a value of its own for a name that no node had until now */
+const isWaitingInDocument = (name: string): boolean =>
+  unplaced.has(name) || !!closed?.names.has(name);
+
 export function clearSecrets(): void {
-  for (const secret of all) delete secret.value;
+  for (const secret of all) {
+    delete secret.value;
+    delete secret.inDocument;
+  }
   all.clear();
+  closed = null;
+  unplaced.clear();
   inUse = new Map();
   ownOf = new WeakMap();
   device = null;
@@ -311,8 +483,9 @@ function secretsIn(nodes: readonly BmUiNode[]): readonly SecretNode[] {
   return secrets;
 }
 
-function newSecret(value?: string): Secret {
-  const secret: Secret = { names: new Set(), value };
+function newSecret(like?: Secret): Secret {
+  const { value, inDocument, sealedAs }: Partial<Secret> = like ?? {};
+  const secret: Secret = { names: new Set(), value, inDocument, sealedAs };
   all.add(secret);
   return secret;
 }
@@ -343,19 +516,20 @@ export function secretsFollower(): (sheets: Sheets) => void {
     });
     const taken = new Set(now.values());
     const hasFile = !!useSecrets.getState().file;
-    const isElsewhere = (name: string) => hasFile || !!device?.ids.has(name);
+    const isElsewhere = (name: string) =>
+      hasFile || !!device?.ids.has(name) || isWaitingInDocument(name);
     for (const { node, old } of others) {
       const last = old && ownOf.get(old);
       let secret = now.get(node.name);
-      // Under another name the file or the device has another value, so only a typed one stays the
-      // same secret
+      // Under another name the file, the device or the document has another value, so only a typed
+      // one stays the same secret
       const isFound = isElsewhere(node.name) || (!!old && isElsewhere(old.name));
       const isKept = !secret && (!isFound || last?.secret.value !== undefined);
       const mark = last && isKept ? last.mark : ++marks;
       // A new name: the secret goes along, or a copy of it while another node still has it
       if (!secret) {
         const own = last?.secret;
-        secret = own && !taken.has(own) ? own : newSecret(own?.value);
+        secret = own && !taken.has(own) ? own : newSecret(own);
         now.set(node.name, secret);
         taken.add(secret);
       }
@@ -363,6 +537,7 @@ export function secretsFollower(): (sheets: Sheets) => void {
     }
     for (const [name, secret] of now) secret.names.add(name);
     inUse = now;
+    placeOpened();
     followFile();
     followDevice();
     publish();

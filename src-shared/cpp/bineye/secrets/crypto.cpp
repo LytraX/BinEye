@@ -1,12 +1,16 @@
-#include "SecretCrypto.h"
+#include "secrets/crypto.h"
 
 #include "cipher/evp.h"
 #include "hash/argon2.h"
 #include "hash/digest.h"
 
+#include <openssl/evp.h>
 #include <openssl/rand.h>
 
+#include <algorithm>
+#include <climits>
 #include <stdexcept>
+#include <utility>
 
 namespace bineye::secrets {
 
@@ -84,8 +88,11 @@ bool isWithinBounds(const PasswordSettings& s) {
            s.salt.size() <= 64;
 }
 
-SecretBytes keyOfPassword(std::string_view password, const PasswordSettings& settings,
-                          const std::function<bool()>& stopped) {
+struct PasswordKey::Work {
+    hash::Argon2 argon2;
+};
+
+PasswordKey::PasswordKey(std::string_view password, const PasswordSettings& settings) {
     if (!isWithinBounds(settings)) throw std::invalid_argument("Argon2id's settings");
     std::vector<uint8_t> given = copyOf(password);
     struct Wiped {
@@ -97,26 +104,77 @@ SecretBytes keyOfPassword(std::string_view password, const PasswordSettings& set
     s.passes = settings.passes;
     s.lanes = settings.lanes;
     s.length = kKeyBytes;
-    hash::Argon2 argon2(s, given, copyOf(settings.salt), {}, {});
-    // Some milliseconds' work between two looks
-    while (!argon2.run(16 * 1024))
-        if (stopped && stopped()) return {};
-    std::vector<uint8_t> tag = argon2.tag();
+    work_ = std::unique_ptr<Work>(new Work{{s, given, copyOf(settings.salt), {}, {}}});
+}
+PasswordKey::~PasswordKey() = default;
+
+bool PasswordKey::run(uint32_t kib) {
+    return work_->argon2.run(kib);
+}
+
+SecretBytes PasswordKey::key() const {
+    std::vector<uint8_t> tag = work_->argon2.tag();
     SecretBytes key(tag.begin(), tag.end());
     wipe(tag.data(), tag.size());
     return key;
 }
 
+SecretBytes keyOfPassword(std::string_view password, const PasswordSettings& settings,
+                          const std::function<bool()>& stopped) {
+    PasswordKey made(password, settings);
+    // Some milliseconds' work between two looks
+    while (!made.run(16 * 1024))
+        if (stopped && stopped()) return {};
+    return made.key();
+}
+
 SecretBytes keyOfBytes(std::string_view material, std::string_view salt, std::string_view info) {
     static_assert(kKeyBytes == 32, "one block of HMAC-SHA-256 is the whole key");
-    SecretBytes extracted(kKeyBytes), key(kKeyBytes);
+    // Room for the largest digest: a compiler can't tell which one a name stands for, and GCC 12
+    // refuses a smaller buffer
+    SecretBytes extracted(EVP_MAX_MD_SIZE), key(EVP_MAX_MD_SIZE);
     hash::Hmac extract("SHA2-256", bytesOf(salt), salt.size());
     extract.mac(bytesOf(material), material.size(), reinterpret_cast<uint8_t*>(extracted.data()));
+    extracted.resize(kKeyBytes);
     hash::Hmac expand("SHA2-256", reinterpret_cast<const uint8_t*>(extracted.data()),
                       extracted.size());
     const std::string block = std::string(info) + '\x01';
     expand.mac(bytesOf(block), block.size(), reinterpret_cast<uint8_t*>(key.data()));
+    key.resize(kKeyBytes);
     return key;
+}
+
+std::string toBase64(std::string_view bytes) {
+    // With the zero that OpenSSL ends it with
+    std::string text(4 * ((bytes.size() + 2) / 3) + 1, '\0');
+    EVP_EncodeBlock(reinterpret_cast<uint8_t*>(text.data()), bytesOf(bytes),
+                    static_cast<int>(bytes.size()));
+    text.pop_back();
+    return text;
+}
+
+std::optional<std::string> fromBase64(std::string_view text) {
+    if (text.size() % 4 || text.size() > INT_MAX) return std::nullopt;
+    std::string bytes(text.size() / 4 * 3, '\0');
+    const int size = EVP_DecodeBlock(reinterpret_cast<uint8_t*>(bytes.data()), bytesOf(text),
+                                     static_cast<int>(text.size()));
+    if (size < 0) return std::nullopt;
+    // It counts the padding's bytes too
+    const auto end = text.find_last_not_of('=');
+    const size_t padding = text.size() - (end == std::string_view::npos ? 0 : end + 1);
+    if (padding > 2) return std::nullopt;
+    bytes.resize(static_cast<size_t>(size) - padding);
+    if (toBase64(bytes) != text) return std::nullopt;
+    return bytes;
+}
+
+bool isSecretName(std::string_view name) {
+    const auto isLetter = [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+    };
+    const auto isDigit = [](char c) { return c >= '0' && c <= '9'; };
+    return !name.empty() && name.size() <= 64 && isLetter(name.front()) &&
+           std::all_of(name.begin(), name.end(), [&](char c) { return isLetter(c) || isDigit(c); });
 }
 
 } // namespace bineye::secrets

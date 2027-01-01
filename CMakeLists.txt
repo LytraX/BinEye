@@ -355,29 +355,23 @@ if(BINEYE_ENGINE)
   target_link_libraries(BinEye PRIVATE bineye_json_check)
 
   # The secrets on this device (src-bin/secrets, HOST.md): C++17 like the app, but for what they are
-  # encrypted with, on the engine's OpenSSL
+  # encrypted with (bineye_secrets)
   find_package(OpenSSL REQUIRED)
-  add_library(bineye_secret_crypto STATIC src-bin/secrets/SecretCrypto.cpp)
-  target_compile_features(bineye_secret_crypto PRIVATE cxx_std_20)
-  set_target_properties(bineye_secret_crypto PROPERTIES CXX_EXTENSIONS OFF)
-  target_compile_options(bineye_secret_crypto PRIVATE ${BM_COMPILE_OPTIONS})
-  target_link_libraries(bineye_secret_crypto PRIVATE bineye_shared OpenSSL::Crypto)
   set(BINEYE_SECRETS_SOURCES
     src-bin/secrets/DeviceSecrets.cpp
-    src-bin/secrets/JsonText.cpp
     src-bin/secrets/SecretsFile.cpp
   )
   if(WIN32)
     list(APPEND BINEYE_SECRETS_SOURCES src-bin/secrets/SystemKeyWin.cpp)
-    set(BINEYE_SECRETS_LIBRARIES bineye_secret_crypto crypt32)
+    set(BINEYE_SECRETS_LIBRARIES bineye_secrets crypt32)
   elseif(APPLE)
     list(APPEND BINEYE_SECRETS_SOURCES src-bin/secrets/SystemKeyMac.cpp)
-    set(BINEYE_SECRETS_LIBRARIES bineye_secret_crypto "-framework Security" "-framework CoreFoundation")
+    set(BINEYE_SECRETS_LIBRARIES bineye_secrets "-framework Security" "-framework CoreFoundation")
   else()
     list(APPEND BINEYE_SECRETS_SOURCES src-bin/secrets/SystemKeyLinux.cpp)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0 gio-unix-2.0)
-    set(BINEYE_SECRETS_LIBRARIES bineye_secret_crypto PkgConfig::GIO)
+    set(BINEYE_SECRETS_LIBRARIES bineye_secrets PkgConfig::GIO)
   endif()
   target_sources(BinEye PRIVATE ${BINEYE_SECRETS_SOURCES})
   target_link_libraries(BinEye PRIVATE ${BINEYE_SECRETS_LIBRARIES})

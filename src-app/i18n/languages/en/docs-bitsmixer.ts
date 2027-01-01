@@ -144,7 +144,8 @@ const texts: BitsmixerDocsTexts = {
     },
     secret: {
       about: [
-        'For a password, a key or a token that a document needs and shouldn’t hold. The document has the secret’s name and how it’s read, never the value: you type that each time you open it.',
+        'For a password, a key or a token that a document needs. The document has the secret’s name and how it’s read. The value you type is there until you close the document, and is saved in it only when you ask, encrypted with a password.',
+        'In the desktop app a secret can also be kept on your device, or come from your project’s .env file.',
         'What is made with a secret is covered: a view says so, and shows the value when you press Show. See the guide about secrets.',
       ],
       inputs: [],
@@ -159,7 +160,14 @@ const texts: BitsmixerDocsTexts = {
         form: 'How the value is read: Text, Hex or Base64.',
         show: 'Shows what you type.',
         change: 'Types another value in the place of this one.',
-        forget: 'Takes the value away, after a question. What needs it waits for a new one.',
+        forget:
+          'Takes the typed value away, after a question. One that is kept is used then, or what needs it waits for a new one.',
+        onDevice:
+          'Keeps the value on this device, encrypted, for the documents that you let use it. Only in the desktop app.',
+        inDocument: 'Keeps the value in the document, encrypted with the document’s password.',
+        takeOut: 'The value is no longer in the document after the next Save.',
+        password: 'Sets another password for the secrets that the document keeps.',
+        env: 'Takes the values of the document’s secrets from a .env file. Only in the desktop app.',
       },
       limits: [
         'A name has letters, digits and _, starts with no digit and has at most 64 characters. Two Secrets with one name have one value.',

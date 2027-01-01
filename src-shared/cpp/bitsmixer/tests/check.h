@@ -65,6 +65,8 @@ void runSessionTests(Tally& t, const std::string& spillRoot);
 // The cover (engine/cover.h) against a model of random graphs, and the ways a value leaves a
 // session (cover_tests.cpp)
 void runCoverTests(Tally& t, const std::string& spillRoot);
+// The secrets that a document keeps with a password (secrets_tests.cpp)
+void runSecretsTests(Tally& t, const std::string& spillRoot, const std::string& opsDir);
 // A session's writes of a value into a file (value_write_tests.cpp)
 void runValueWriteTests(Tally& t, const std::string& spillRoot);
 // The patched input (patch_tests.cpp): the vectors in tests/patch-vectors.json, found from the ops

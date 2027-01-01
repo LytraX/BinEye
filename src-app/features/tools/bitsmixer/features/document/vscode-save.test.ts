@@ -5,7 +5,9 @@ import { isEmbedded } from '@shared/format/bitsmixer';
 import { flushHistory } from '@/bitsmixer/stores/history';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { setSecret, useSecrets } from '@/bitsmixer/stores/secrets';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { keepInDocument, takeOut } from '@/bitsmixer/features/secrets/in-document';
 import type * as Containers from './container-test-utils';
 import { containerOf } from './container-test-utils';
 import { Documents } from './document';
@@ -29,7 +31,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => {
 });
 jest.mock('./vscode-host', () => ({
   connect: jest.fn(),
-  request: () => Promise.resolve({}),
+  request: jest.fn(() => Promise.resolve({})),
   onAsk: jest.fn(),
   onEvent: jest.fn(),
   serve: jest.fn(),
@@ -40,6 +42,18 @@ jest.mock('./web-storage', () => ({
   removeEditorEntry: (name: string) => Promise.resolve(mockFolder.delete(name)),
   sweepEditors: () => Promise.resolve(),
 }));
+
+jest.mock('@shared/ui/dialog-system/ask', () => ({ ask: () => Promise.resolve(true) }));
+jest.mock('@features/secrets/ask-fields', () => ({
+  askFields: async (config: {
+    run: (typed: Record<string, string>, isOn: boolean, signal: AbortSignal) => Promise<unknown>;
+  }) => {
+    const typed = { password: 'pw-lamp', again: 'pw-lamp' };
+    return (await config.run(typed, false, new AbortController().signal)) === null;
+  },
+}));
+
+afterEach(() => jest.clearAllMocks());
 
 it('a Report’s picture added while VS Code writes the file is in the next save', async () => {
   jest.mocked(host.connect).mockResolvedValue({
@@ -81,5 +95,57 @@ it('a Report’s picture added while VS Code writes the file is in the next save
   const { ref } = useSourceStore.getState().sources['src-1'];
   const { entries } = containerOf(await save());
   expect(entries.get(isEmbedded(ref) ? ref.entry : '')).toBe('picture');
+  doc.retire();
+});
+
+it('the secrets that the document keeps are in the saved file and in the backup, as a block', async () => {
+  jest.mocked(host.connect).mockResolvedValue({
+    name: 'Untitled-2.bitsmixer.bineye',
+    path: '/sheets/Untitled-2.bitsmixer.bineye',
+    untitled: true,
+    trusted: true,
+    platform: 'posix',
+    file: null,
+    backup: null,
+  });
+  const doc = new Documents();
+  doc.start();
+  await waitFor(() => expect(host.onAsk).toHaveBeenCalled());
+  await doc.flush();
+  const [[ask]] = jest.mocked(host.onAsk).mock.calls;
+  const namesIn = (file: unknown) => {
+    const { manifest } = containerOf(mockFolder.get(String(file)) ?? '');
+    return (JSON.parse(manifest) as { secrets?: { names: string[] } }).secrets?.names;
+  };
+  const backedUp = async () => namesIn((await ask({ op: 'backup', have: null })).src);
+  /** The names in what VS Code pulled for its file */
+  async function save(): Promise<string[] | undefined> {
+    const { src } = await ask({ op: 'save', saveAs: false });
+    const names = namesIn(src);
+    await ask({ op: 'saved', src: String(src), saveAs: false, ok: true, size: 1 });
+    await doc.flush();
+    return names;
+  }
+  const marked = () =>
+    jest.mocked(host.request).mock.calls.filter(([{ op }]) => op === 'unsaved').length;
+
+  for (const name of ['API_KEY', 'TOKEN']) {
+    useSheetStore.getState().addNode({ kind: 'secret', name }, { x: 0, y: 0 });
+    flushHistory();
+    setSecret(name, `value-${name}`);
+  }
+  const before = marked();
+  await keepInDocument('API_KEY');
+  await keepInDocument('TOKEN');
+  // No step tells VS Code that the document isn't as its file any more
+  expect(marked()).toBe(before + 2);
+  expect(await backedUp()).toEqual(['API_KEY', 'TOKEN']);
+  expect(await save()).toEqual(['API_KEY', 'TOKEN']);
+  await takeOut('API_KEY');
+  expect(marked()).toBe(before + 3);
+  expect(await backedUp()).toEqual(['TOKEN']);
+  expect(await save()).toEqual(['TOKEN']);
+  expect(useSecrets.getState().notes).toEqual({ API_KEY: 'typed', TOKEN: 'document' });
+  expect([...mockFolder.values()].join('\n')).not.toMatch(/value-|pw-/);
   doc.retire();
 });
