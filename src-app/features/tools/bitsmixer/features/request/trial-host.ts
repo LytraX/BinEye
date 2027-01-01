@@ -17,6 +17,7 @@ import {
 } from '@shared/tools/bitsmixer/requests-test-utils';
 import { OTHER_COOKIES } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { readCookieText } from '@shared/tools/bitsmixer/reply-cookies';
+import { hexToBytes } from '@shared/utils/hex';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { coversInto } from '@/bitsmixer/features/secrets/covers';
@@ -192,7 +193,10 @@ function isForeign(): boolean {
     .some(node => {
       if (node.kind !== 'input' || node.name !== SWITCH) return false;
       const value = sources[node.source]?.value;
-      return !!value && 'text' in value && value.text.trim().toLowerCase() === 'yes';
+      if (!value) return false;
+      const bytes = 'hex' in value ? hexToBytes(value.hex) : null;
+      const text = 'text' in value ? value.text : bytes && new TextDecoder().decode(bytes);
+      return text?.trim().toLowerCase() === 'yes';
     });
 }
 
