@@ -313,7 +313,7 @@ export function estimatedSize(
       return { width: 300, height: 162 };
     case 'secret':
       return { width: 300, height: 167 };
-    case 'request':
+    case 'request.http':
       return {
         width: REQUEST_WIDTH,
         height: REQUEST_HEIGHT + ('address' in node ? requestNames(node).length * REQUEST_ROW : 0),

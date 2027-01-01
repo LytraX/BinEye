@@ -619,7 +619,7 @@ export function BitsMixerSheet() {
         return <ListInputNode key={key} {...common} node={node} />;
       case 'secret':
         return <SecretNode key={key} {...common} node={node} />;
-      case 'request':
+      case 'request.http':
         return <RequestNode key={key} {...common} node={node} />;
       case 'reroute':
         return <RerouteNodeView key={key} {...common} node={node} />;

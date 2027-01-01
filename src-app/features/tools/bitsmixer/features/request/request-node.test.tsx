@@ -31,7 +31,9 @@ let host: FakeRequests;
 let answer: FakeReply;
 
 function Shown() {
-  const node = useSheetStore(s => s.nodes.find((n): n is RequestModel => n.kind === 'request'));
+  const node = useSheetStore(s =>
+    s.nodes.find((n): n is RequestModel => n.kind === 'request.http')
+  );
   const props = { node } as BmNodeProps<RequestModel>;
   return node ? <RequestNode {...props} /> : null;
 }
@@ -54,7 +56,7 @@ beforeEach(() => {
   act(() => {
     clearReplies();
     useSheetStore.getState().reset();
-    useSheetStore.getState().addNode({ kind: 'request' }, { x: 0, y: 0 });
+    useSheetStore.getState().addNode({ kind: 'request.http' }, { x: 0, y: 0 });
     flushHistory();
     resetHistory();
   });

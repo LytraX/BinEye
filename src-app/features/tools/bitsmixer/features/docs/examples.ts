@@ -121,7 +121,7 @@ export const EXAMPLES = {
     },
   ],
   secret: [],
-  request: [],
+  'request.http': [],
   reroute: [
     {
       id: 'split',

@@ -1,4 +1,5 @@
 /** A node's colour and title: an op's from its category and texts, the other kinds' own */
+import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import i18n from 'i18next';
 import { themeCssColor } from '@shared/theme/theme';
 import { cardCategory, cardColour } from '@shared/format/bitsmixer/schema';
@@ -46,10 +47,10 @@ export function nodeAccent(node: BmUiNode): string {
     node.kind === 'input' ||
     node.kind === 'input.number' ||
     node.kind === 'input.list' ||
-    node.kind === 'secret' ||
-    node.kind === 'request'
+    node.kind === 'secret'
   )
     return categoryColor('input');
+  if (isRequestNode(node)) return categoryColor('request');
   if (node.kind === 'opaque') return themeCssColor('nodeCanvas.nodes.unknown');
   // The Reroute: the dot carries no category colour, just the sheet's line
   if (node.kind === 'reroute') return themeCssColor('tools.bitsmixer.nodes.line');

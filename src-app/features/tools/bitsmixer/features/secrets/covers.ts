@@ -2,6 +2,7 @@
  * What the engine covers (ENGINE.md, "The cover") as the page says it: which outputs are made with
  * which secrets, their names, and the views that the user chose to show.
  */
+import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import i18n from 'i18next';
@@ -81,7 +82,7 @@ const requestOf = (id: string): RequestNode | undefined => {
   const owner = replyOwner(id) ?? id;
   return useSheetStore
     .getState()
-    .nodes.find((n): n is RequestNode => n.id === owner && n.kind === 'request');
+    .nodes.find((n): n is RequestNode => n.id === owner && isRequestNode(n));
 };
 
 /**

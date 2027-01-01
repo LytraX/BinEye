@@ -209,7 +209,7 @@ export interface RequestNode extends NamedNode, RequestFields {
   id: string;
   x: number;
   y: number;
-  kind: 'request';
+  kind: 'request.http';
   /** The rows of the inputs that nothing is wired into are shown */
   advanced?: boolean;
   extra?: Record<string, unknown>;

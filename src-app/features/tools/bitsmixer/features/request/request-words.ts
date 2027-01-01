@@ -4,6 +4,7 @@ import type { HttpReply, ReplyTimes } from '@shared/format/bitsmixer/request';
 import { portLabel } from '@shared/tools/bitsmixer/port-names';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import {
+  isRequestNode,
   requestNames,
   type RequestInput,
   type RequestFields,
@@ -119,7 +120,7 @@ export function lackText(node: RequestNode, lack: Lack): string {
   const { nodes, edges } = useSheetStore.getState();
   const from = edges.find(({ to }) => to.node === node.id && to.port === at)?.from;
   const source = from && nodes.find(({ id }) => id === from.node);
-  if (source?.kind === 'request' && !replyOf(source.id))
+  if (isRequestNode(source) && !replyOf(source.id))
     return i18n.t(`${K}.off.${from?.port === 'replyCookies' ? 'cookies' : 'first'}`, {
       name: nodeTitle(source),
     });

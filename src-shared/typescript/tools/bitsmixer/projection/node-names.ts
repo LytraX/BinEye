@@ -14,7 +14,7 @@ const NAMEABLE = [
   'input.number',
   'input.list',
   'secret',
-  'request',
+  'request.http',
   'monitor.hex',
   'monitor.text',
   'monitor.tree',

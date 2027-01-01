@@ -41,7 +41,7 @@ const HOLDS = new Set<BmUiNode['kind']>([
   'input.number',
   'input.list',
   'secret',
-  'request',
+  'request.http',
   'chainInput',
 ]);
 

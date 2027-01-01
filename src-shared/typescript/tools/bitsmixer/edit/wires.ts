@@ -322,7 +322,8 @@ export function wireRefusal(
   if (left) return noList(left, a);
   const carried = outputTypeOf(sheet, from);
   if (!inputTakes(inp, carried)) {
-    if (b.kind === 'request' && inp.scalarOnly && isList(carried)) return { kind: 'requestList' };
+    if (b.kind === 'request.http' && inp.scalarOnly && isList(carried))
+      return { kind: 'requestList' };
     if (b.kind === 'tree' && inp.scalarOnly && isList(carried)) return { kind: 'treeKeyList' };
     if (
       (itemOf(carried) ?? carried) === 'image' &&
@@ -444,7 +445,7 @@ export function sourceBeforeConverter(
     const { node, port } = diffOutputEnd(from.id, edge.from.port);
     return { resultId: node, port, first: port === 'out', type, pin: null };
   }
-  if (from?.kind === 'request') {
+  if (from?.kind === 'request.http') {
     const { node, port } = replyEnd(from.id, edge.from.port);
     return { resultId: node, port, first: true, type, pin: null };
   }

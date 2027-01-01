@@ -31,7 +31,7 @@ const SITE = 'https://api.example.com/items';
 const KEY = { name: 'X-API-Key', value: '{{API_KEY}}' };
 
 const request = (fields: Partial<RequestFields> = {}, id = 'req'): Fields => ({
-  ...{ id, type: 'request', kindVersion: 0, ...xy },
+  ...{ id, type: 'request.http', kindVersion: 0, ...xy },
   request: { ...newRequest(), ...fields },
 });
 const secret = (name = 'API_KEY', id = 'key'): Fields => ({
@@ -52,7 +52,7 @@ const connect = (node: string, port: string) =>
 async function send(answer?: RequestAnswer, id = 'req'): Promise<RequestQuestion | null> {
   const { nodes, edges } = store();
   const node = nodes.find(n => n.id === id);
-  if (node?.kind !== 'request') throw new Error('no Request');
+  if (node?.kind !== 'request.http') throw new Error('no Request');
   await tellOwn();
   const isWired = (port: string) => edges.some(({ to }) => to.node === id && to.port === port);
   const call = {
@@ -190,7 +190,7 @@ describe('what came with the file asks once', () => {
     edit({ address: SITE });
     const other = sheetWith([request({ address: 'https://theirs.example.net/' }, 'theirs')]);
     await addCopies({ document: other, isHere: false }, 'paste', {});
-    const pasted = store().nodes.find(n => n.kind === 'request' && n.id !== 'req');
+    const pasted = store().nodes.find(n => n.kind === 'request.http' && n.id !== 'req');
     expect(pasted).toMatchObject({ address: 'https://theirs.example.net/' });
     expect(await send(undefined, pasted?.id)).not.toBeNull();
     expect(await send()).toBeNull();

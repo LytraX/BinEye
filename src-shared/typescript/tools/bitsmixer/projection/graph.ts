@@ -42,7 +42,7 @@ import {
 } from './hidden-ids';
 import { numberInputHex } from './number-input';
 import { secretInput, type SecretOf } from './secret';
-import { replyEnd } from './request';
+import { isRequestNode, replyEnd } from './request';
 import { addReply, addSentTexts, type ReplyValues } from './request-graph';
 import { listIndexOf } from './list-index';
 import { edgeTo, nodeIn } from './lookup';
@@ -273,7 +273,7 @@ export function graphProjection(specOf: OpLookup) {
           };
       } else if (n.kind === 'secret') {
         nodes[n.id] = secretInput(n, secretOf(n.name));
-      } else if (n.kind === 'request') {
+      } else if (isRequestNode(n)) {
         const reply = replyOf(n.id);
         if (reply) addReply(nodes, wires, n.id, withoutUnused(sheet, n.id, reply), specOf);
       } else if (n.kind === 'monitor.report') {
@@ -732,7 +732,7 @@ export function graphProjection(specOf: OpLookup) {
     }
     // What a Request sends in the place of each text wired into it, and its records' JSON
     for (const n of sheet.nodes) {
-      if (n.kind !== 'request') continue;
+      if (!isRequestNode(n)) continue;
       const wired = sheet.edges.filter(e => e.to.node === n.id);
       const isRecord = (e: BmEdge) => outputTypeOf(sheet, e.from) === 'record';
       addSentTexts(nodes, wires, n, wired, isRecord, intoEnd, specOf);
@@ -817,7 +817,7 @@ export function graphProjection(specOf: OpLookup) {
           ? (specOf(n.op)?.outputs ?? []).filter(p => !p.internal && p.id !== 'comments')
           : n.kind === 'chain'
             ? chainPorts(n.definition).outputs.map(p => ({ id: p.port, type: p.valueType }))
-            : n.kind === 'request'
+            : isRequestNode(n)
               ? portsOf(n).filter(p => p.direction === 'out')
               : [];
       for (const p of ports) {
@@ -1062,7 +1062,7 @@ export function graphProjection(specOf: OpLookup) {
     if (node?.kind === 'monitor.check') return checkOutputEnd(node.id, cur.port);
     // The Diff monitor's outputs are its pick's (the diff that ran), and its patch's
     if (node?.kind === 'monitor.diff') return diffOutputEnd(node.id, cur.port);
-    if (node?.kind === 'request') return replyEnd(node.id, cur.port);
+    if (isRequestNode(node)) return replyEnd(node.id, cur.port);
     if (node?.kind === 'monitor.report' && cur.port === REPORT_HTML)
       return { node: node.id, port: 'out' };
     return cur;

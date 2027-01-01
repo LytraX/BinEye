@@ -223,7 +223,7 @@ function fieldsFromDoc(n: NodeDoc, chains?: ChainRead, definition = false): BmUi
       ...(entry ? { chainOutputs: opaqueOutputTypes(entry.raw) } : {}),
     };
   }
-  if (n.type === 'request' && raw.kindVersion === 0 && isPlainObject(raw.request)) {
+  if (n.type === 'request.http' && raw.kindVersion === 0 && isPlainObject(raw.request)) {
     const extra = extraOf(raw, KNOWN.request);
     return {
       ...newRequest(),
@@ -231,7 +231,7 @@ function fieldsFromDoc(n: NodeDoc, chains?: ChainRead, definition = false): BmUi
       id: n.id,
       x: n.x,
       y: n.y,
-      kind: 'request',
+      kind: 'request.http',
       ...(typeof raw.advanced === 'boolean' ? { advanced: raw.advanced } : {}),
       ...(extra ? { extra } : {}),
     };

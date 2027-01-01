@@ -19,6 +19,7 @@
  *   once the document isn't busy: a save's (a first save, a Save As) takes the session's pins
  *   there; an open's or a start's comes with the document's load, which reads them instead.
  */
+import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import type {
   BmUiNode,
   InputNode,
@@ -48,7 +49,7 @@ export function isSidebarMonitor(node: BmUiNode | undefined): boolean {
 
 /** A node that a tab can edit: an Input, a List or a Request */
 export function isSidebarInput(node: BmUiNode): node is InputNode | ListInputNode | RequestNode {
-  return node.kind === 'input' || node.kind === 'input.list' || node.kind === 'request';
+  return node.kind === 'input' || node.kind === 'input.list' || isRequestNode(node);
 }
 
 /** The panel's tabs */

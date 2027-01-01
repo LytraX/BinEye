@@ -20,8 +20,8 @@ import {
 import { REPORT_HTML } from './projection/report-markdown';
 import type { CATEGORIES } from './op-spec';
 
-/** What gives a node its colour: an op category, or the inputs', the views' or a chain's */
-export type NodeCategory = (typeof CATEGORIES)[number] | 'input' | 'monitor' | 'chain';
+/** What gives a node its colour: an op category, or the inputs', the requests', the views' or a chain's */
+export type NodeCategory = (typeof CATEGORIES)[number] | 'input' | 'request' | 'monitor' | 'chain';
 
 /** The kinds with an entry of their own: an op and a chain have theirs from their definitions */
 export type EntryKind = Exclude<BmNodeKind, 'op' | 'chain' | 'opaque'>;
@@ -43,7 +43,7 @@ export interface NodeEntry {
   descriptionKey: TranslationKey;
   aliases: readonly string[];
   /** Its group in the picker */
-  group: 'inputs' | 'wiring' | 'monitors' | 'record';
+  group: 'inputs' | 'requests' | 'wiring' | 'monitors' | 'record';
   /** By which it has its colour */
   category: NodeCategory;
   inputs: readonly NodeEntryPort[];
@@ -115,12 +115,25 @@ export const NODE_ENTRIES: Record<EntryKind, NodeEntry> = {
     only: 'sheet',
     page: 'secret',
   },
-  request: {
+  'request.http': {
     titleKey: 'tools.bitsmixer.nodes.request.title',
     descriptionKey: 'tools.bitsmixer.nodes.request.description',
-    aliases: ['http', 'https', 'api', 'url', 'fetch', 'get', 'post', 'rest', 'download', 'webhook'],
-    group: 'inputs',
-    category: 'input',
+    aliases: [
+      'request',
+      'http',
+      'https',
+      'rest',
+      'api',
+      'url',
+      'fetch',
+      'curl',
+      'get',
+      'post',
+      'web',
+      'download',
+    ],
+    group: 'requests',
+    category: 'request',
     inputs: [
       { id: 'address', type: 'text', nameKey: 'tools.bitsmixer.nodes.request.inputs.address' },
       {
@@ -151,7 +164,7 @@ export const NODE_ENTRIES: Record<EntryKind, NodeEntry> = {
     ],
     // What it sends and when is the user's, at the sheet
     only: 'sheet',
-    page: 'request',
+    page: 'http-request',
   },
   reroute: {
     titleKey: 'tools.bitsmixer.nodes.reroute.title',

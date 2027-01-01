@@ -54,7 +54,8 @@ export function portHeight(node: BmUiNode, height: number, wired?: Wired): NodeS
   return (port, side) => {
     const row = rowOf(port, side);
     if (header) return header.top + row * header.row;
-    if (node.kind === 'request' && side === 'in' && row > 0) return NAMES_TOP + row * REQUEST_ROW;
+    if (node.kind === 'request.http' && side === 'in' && row > 0)
+      return NAMES_TOP + row * REQUEST_ROW;
     if (side === 'in')
       return (
         (VIEWS.has(node.kind) && node.kind !== 'monitor.save' ? VIEW_IN_TOP : IN_TOP) + row * IN_ROW

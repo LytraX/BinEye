@@ -7,7 +7,7 @@ import { samePort } from '../../../domain/edges';
 import type { PortRef } from '../../../format/words';
 import type { RequestPiece, RequestPlace } from '../requests';
 import { OTHER_COOKIES, replyPartId, requestTextId } from './hidden-ids';
-import { hasCookies } from './request';
+import { isRequestNode, hasCookies } from './request';
 import { builtRequest } from './request-build';
 import type { BmEdge, BmUiNode, RequestNode } from './sheet';
 
@@ -45,7 +45,7 @@ function secretsBehind({ nodes, edges }: Sheet, to: PortRef): { id: string; name
     const node = nodes.find(n => n.id === id);
     if (node?.kind === 'secret') found.set(id, node.name);
     // A reply isn't made of what was sent
-    else if (node?.kind === 'request') {
+    else if (isRequestNode(node)) {
       if (hasCookies(port)) found.set(replyPartId(id, port), node.name ?? '');
     } else if (!seen.has(id))
       follow.push(...edges.filter(edge => edge.to.node === id).map(({ from }) => from));

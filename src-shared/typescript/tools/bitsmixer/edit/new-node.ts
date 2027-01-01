@@ -42,7 +42,7 @@ export type NewNode =
   | { kind: 'input.number' }
   | { kind: 'input.list' }
   | { kind: 'secret'; name?: string; form?: SecretForm }
-  | { kind: 'request' }
+  | { kind: 'request.http' }
   // The Reroute: a dot on the sheet — its sides are all it is
   | { kind: 'reroute' }
   | { kind: 'monitor.hex' }
@@ -145,8 +145,8 @@ export function newNodeOf(
   } else if (node.kind === 'secret') {
     const { name = newSecretName(nodes), form = 'text' } = node;
     created = { id, x: at.x, y: at.y, kind: 'secret', name, form };
-  } else if (node.kind === 'request') {
-    created = { id, x: at.x, y: at.y, kind: 'request', ...newRequest() };
+  } else if (node.kind === 'request.http') {
+    created = { id, x: at.x, y: at.y, kind: 'request.http', ...newRequest() };
   } else if (node.kind === 'chainInput' || node.kind === 'chainOutput') {
     const raw = boundary(node.kind, nodes);
     if (!raw) return null;

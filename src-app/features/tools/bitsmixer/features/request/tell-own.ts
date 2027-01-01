@@ -2,6 +2,7 @@
  * Tells the host what of the document's Requests the user put in themselves, which it then sends
  * without a question: before each Send, and with each Save, so that it holds next week too.
  */
+import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import {
   ownOf,
   requestGoal,
@@ -33,7 +34,7 @@ function goesThere(sheet: Sheet, { id }: PlacedSecret, server: string): boolean 
   const { kept } = factsOf(owner);
   if (kept) return areFor(kept.cookies, hostname);
   const from = sheet.nodes.find(node => node.id === owner);
-  const its = from?.kind === 'request' ? requestGoal(sheet, from) : null;
+  const its = isRequestNode(from) ? requestGoal(sheet, from) : null;
   return !!its?.server && !its.isFromValue && new URL(its.server).hostname === hostname;
 }
 
@@ -53,7 +54,7 @@ export function ownCall(
   let fromValues = false;
   for (const sheet of allSheets())
     for (const node of sheet.nodes) {
-      if (node.kind !== 'request') continue;
+      if (!isRequestNode(node)) continue;
       const goal = requestGoal(sheet, node);
       const { isServerOwn, secrets } = ownOf(marksOf(node, goal), goal);
       if (!isServerOwn) continue;

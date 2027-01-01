@@ -1,3 +1,5 @@
+import { createManifest, parseManifest, serializeManifest } from '../../../format/bitsmixer';
+import { sheetFromDoc, sheetToDoc } from '../edit/manifest-glue';
 import { portRules } from './ports';
 import { graphProjection } from './graph';
 import {
@@ -13,7 +15,7 @@ import type { BmEdge, BmUiNode, RequestNode } from './sheet';
 
 const request = (fields: Partial<RequestFields> = {}): RequestNode => ({
   id: 'r',
-  kind: 'request',
+  kind: 'request.http',
   x: 0,
   y: 0,
   ...newRequest(),
@@ -284,4 +286,22 @@ it.each([
   ['', false],
 ])('%s goes to another computer without encryption: %s', (address, isPlain) => {
   expect(isPlainAddress(address)).toBe(isPlain);
+});
+
+it('a Request in a document opens, and is written back as it was', () => {
+  const { method, address, parked, signIn: key, headers, body: sent, options } = newRequest();
+  const node = {
+    ...{ id: 'r', type: 'request.http', kindVersion: 0, x: 1, y: 2 },
+    request: { method, address, parked, signIn: key, headers, body: sent, options },
+    later: { a: 1 },
+  };
+  const document = JSON.parse(serializeManifest(createManifest('doc-a'))) as {
+    sheets: { nodes: unknown[] }[];
+  };
+  document.sheets[0].nodes = [node];
+  const parsed = parseManifest(JSON.stringify(document));
+  if (!parsed.success) throw new Error('refused');
+  const sheet = sheetFromDoc(parsed.manifest.sheets[0]);
+  expect(sheet.nodes[0]).toMatchObject({ kind: 'request.http', method, address });
+  expect(sheetToDoc(sheet, parsed.manifest.sheets[0]).nodes).toEqual([node]);
 });

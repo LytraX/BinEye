@@ -201,7 +201,7 @@ export function placedCopies(
     while (taken.has(`n${nextId}`)) nextId++;
     const id = isSave
       ? `save-${crypto.randomUUID()}`
-      : node.kind === 'request'
+      : node.kind === 'request.http'
         ? `request-${crypto.randomUUID()}`
         : `n${nextId++}`;
     ids.set(node.id, id);

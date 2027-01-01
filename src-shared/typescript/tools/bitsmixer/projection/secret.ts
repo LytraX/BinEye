@@ -4,7 +4,7 @@ import { base64ToBytes } from '../../../utils/base64';
 import { bytesToHex, hexToBytes, parseHexInput } from '../../../utils/hex';
 import type { BmNode } from '../client/types';
 import type { FlowSheet } from './ports';
-import { hasCookies } from './request';
+import { isRequestNode, hasCookies } from './request';
 import type { BmUiNode } from './sheet';
 
 const SECRET_NAME_MAX = 64;
@@ -26,7 +26,7 @@ export function madeWithSecrets(
   { nodes, edges }: FlowSheet,
   isReplyCovered: (request: string) => boolean = () => false
 ): ReadonlySet<string> {
-  const requests = new Set(nodes.filter(({ kind }) => kind === 'request').map(({ id }) => id));
+  const requests = new Set(nodes.filter(isRequestNode).map(({ id }) => id));
   const made = new Set([
     ...nodes.filter(({ kind }) => kind === 'secret').map(({ id }) => id),
     ...[...requests].filter(isReplyCovered),

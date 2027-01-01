@@ -3,6 +3,7 @@
  * twin socket or its result strip. *Show in sidebar* opens the value in its view; *Show in sidebar
  * as…* lists the other views that take it.
  */
+import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
@@ -60,7 +61,7 @@ export function OutputMenu({ menu, engine, onClose }: OutputMenuProps) {
           ))}
         </ContextMenu.Item>
       )}
-      {request?.kind === 'request' &&
+      {isRequestNode(request) &&
         menu.from.port === 'replyCookies' &&
         !readOnly &&
         kept?.cookies.length && (

@@ -98,6 +98,10 @@ export type RequestInput = (typeof REQUEST_INPUTS)[number];
 /** The reply's parts that are ports of their own, beside its body (`FILE_OUT`) */
 export const REPLY_PARTS = ['status', 'replyHeaders', 'replyCookies', 'reply', 'raw'] as const;
 export type ReplyPart = (typeof REPLY_PARTS)[number];
+/** Whether it sends something, by whatever protocol */
+export const isRequestNode = (node: { kind: string } | undefined): node is RequestNode =>
+  node?.kind === 'request.http';
+
 /** The outputs that bring a reply's cookies, which are secrets too */
 export const hasCookies = (port: string): boolean => port === 'replyCookies' || port === 'raw';
 const isReplyPart = (port: string): port is ReplyPart =>

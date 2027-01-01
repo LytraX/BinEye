@@ -9,5 +9,5 @@ export function dropsWire(
 ): boolean {
   const { nodes, edges } = useSheetStore.getState();
   const node = nodes.find(n => n.id === id);
-  return node?.kind === 'request' && changedRequest(node, change(node), edges).removed > 0;
+  return node?.kind === 'request.http' && changedRequest(node, change(node), edges).removed > 0;
 }

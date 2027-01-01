@@ -55,6 +55,7 @@ const texts: BitsmixerDocsTexts = {
   groups: {
     inputs:
       'Where values come from: a file, bytes or text you type, a number, a list, and a chain’s own ports.',
+    requests: 'What goes out for a value, when you press Send.',
     wiring: 'What bends a wire and splits it.',
     monitors: 'What shows a value, compares it, checks it, reports it or writes it to a file.',
     record: 'Put a record together from names and values.',
@@ -175,7 +176,7 @@ const texts: BitsmixerDocsTexts = {
       ],
       captions: {},
     },
-    request: {
+    'request.http': {
       about: [
         'Sends a request to an address when you press Send, and gives the reply to what is wired to it.',
         'A name in double braces, such as {{id}}, in any of its texts is an input: wire a value into it.',

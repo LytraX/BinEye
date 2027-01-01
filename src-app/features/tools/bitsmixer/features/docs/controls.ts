@@ -38,7 +38,7 @@ export const CONTROLS = {
     kind: ['node', 'tools.bitsmixer.nodes.numberInput.kind'],
     width: ['node', 'tools.bitsmixer.nodes.numberInput.width'],
   },
-  request: {
+  'request.http': {
     method: ['node', 'tools.bitsmixer.nodes.request.method'],
     send: ['node', 'tools.bitsmixer.nodes.request.send'],
     edit: ['menu', 'tools.bitsmixer.sidebar.edit'],

@@ -2,6 +2,7 @@
  * Sends a Request: by the press of its Send and by nothing else. An edit, a run of the sheet, Open,
  * undo and paste never come here.
  */
+import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import { base64ToBytes } from '@shared/utils/base64';
 import { bytesToHex } from '@shared/utils/hex';
 import type { HttpReply, ReplyHeader } from '@shared/format/bitsmixer/request';
@@ -51,7 +52,7 @@ export function requestKey(node: RequestNode, edges: readonly BmEdge[]): string 
 
 function requestNode(id: string): RequestNode | undefined {
   const node = useSheetStore.getState().nodes.find(n => n.id === id);
-  return node?.kind === 'request' ? node : undefined;
+  return isRequestNode(node) ? node : undefined;
 }
 
 /** A name that came twice is a list */

@@ -1080,6 +1080,10 @@
           "dark": "#e2e8f0",
           "light": "#f4f7fa"
         },
+        "request": {
+          "dark": "#f237db",
+          "light": "#fba0e9"
+        },
         "monitor": {
           "dark": "#3f4a5c",
           "light": "#dbe2ea"
@@ -1181,6 +1185,10 @@
         "input": {
           "dark": "#e2e8f0",
           "light": "#5d6b7e"
+        },
+        "request": {
+          "dark": "#f237db",
+          "light": "#b321a2"
         },
         "monitor": {
           "dark": "#3f4a5c",

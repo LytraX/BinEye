@@ -112,7 +112,7 @@ function useParts(
       const edited = byId.get(editedNode(id) ?? '');
       if (edited && isSidebarInput(edited)) {
         const place = tabs === windowTabs ? 'window' : 'panel';
-        return edited.kind === 'request' ? (
+        return edited.kind === 'request.http' ? (
           <RequestTab node={edited} place={place} />
         ) : (
           <InputTab node={edited} place={place} />

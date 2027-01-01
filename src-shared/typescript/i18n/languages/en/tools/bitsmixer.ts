@@ -53,6 +53,7 @@ export default {
     pick: '{{operation}} · {{op}}',
     groups: {
       inputs: 'Inputs',
+      requests: 'Requests',
       wiring: 'Wiring',
       monitors: 'Monitors',
       chains: 'Chains',
@@ -442,7 +443,7 @@ export default {
         'Each line is an item, so a text with a line break in it can’t be typed here: type it as one text in an Input and Split it',
     },
     request: {
-      title: 'Request',
+      title: 'HTTP request',
       description: 'Sends a request to an address when you press Send, and gives the reply',
       method: 'Method',
       send: 'Send',

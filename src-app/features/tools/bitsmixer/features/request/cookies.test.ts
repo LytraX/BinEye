@@ -48,7 +48,7 @@ const SITE = 'https://api.example.com';
 const COOKIES = replyPartId('login', 'replyCookies');
 
 const request = (id: string, name: string, fields: Partial<RequestFields> = {}): Fields => ({
-  ...{ id, type: 'request', kindVersion: 0, ...xy, name },
+  ...{ id, type: 'request.http', kindVersion: 0, ...xy, name },
   request: { ...newRequest(), address: `${SITE}/${id}`, ...fields },
 });
 const cookieWire = (from: string, to: string) => ({
@@ -61,7 +61,7 @@ let answers: Record<string, FakeReply>;
 const store = () => useSheetStore.getState();
 const nodeOf = (id: string) => {
   const node = store().nodes.find(n => n.id === id);
-  if (node?.kind !== 'request') throw new Error('no Request');
+  if (node?.kind !== 'request.http') throw new Error('no Request');
   return node;
 };
 const lackNow = (id: string) => {

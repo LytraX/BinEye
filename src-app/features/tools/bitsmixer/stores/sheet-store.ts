@@ -402,7 +402,8 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     if (!editable('addNode')) return '';
     // Save destinations follow the node id across a document, including its other sheets.
     // So do a Request's replies
-    const own = node.kind === 'monitor.save' ? 'save' : node.kind === 'request' ? 'request' : null;
+    const own =
+      node.kind === 'monitor.save' ? 'save' : node.kind === 'request.http' ? 'request' : null;
     const id = own ? `${own}-${crypto.randomUUID()}` : `n${get().nextId}`;
     // An Input's or a List input's bytes: an inline data source, empty, typed as text (an Input
     // asked for in hex: as hex)
@@ -594,7 +595,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
 
   editRequest(id, change) {
     const node = get().nodes.find(n => n.id === id);
-    if (node?.kind !== 'request' || !editable('editRequest', id)) return;
+    if (node?.kind !== 'request.http' || !editable('editRequest', id)) return;
     const { edges, node: next, removed } = changedRequest(node, change, get().edges);
     if (removed) requestRemovedWires.set(next, removed);
     set({ nodes: mapNode(get().nodes, id, () => next), edges });
@@ -939,7 +940,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     if (!editable('setAdvanced', id)) return;
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
-        n.kind === 'op' || n.kind === 'request' ? { ...n, advanced: shown } : n
+        n.kind === 'op' || n.kind === 'request.http' ? { ...n, advanced: shown } : n
       ),
     }));
   },

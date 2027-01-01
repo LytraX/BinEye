@@ -44,7 +44,7 @@ export function portLabel(node: BmUiNode, port: BmPort): string | undefined {
   if (node.kind === 'op') {
     return opText(node.op, port.param ? `params.${port.id}.label` : `ports.${port.id}.label`);
   }
-  if (node.kind === 'request') {
+  if (node.kind === 'request.http') {
     const side = port.direction === 'in' ? 'inputs' : 'outputs';
     return i18n.t(`tools.bitsmixer.nodes.request.${side}.${port.id}` as TranslationKey);
   }

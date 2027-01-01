@@ -43,7 +43,7 @@ export function PortMark({ port }: { port: PortMarkSpec }) {
 
 /** With more of them than this a row has no room for its name: the first of each side then */
 const MOST = 10;
-const MOST_OF_SIDE = 3;
+const MOST_OF_SIDE = 1;
 
 /** An entry's signature in its row: its inputs, an arrow, its outputs */
 export function PortMarks({

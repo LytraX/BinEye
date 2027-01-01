@@ -54,7 +54,7 @@ export function putInSecret({
   const used = secret ?? newSecret(request, meant);
   const store = useSheetStore.getState();
   const node = store.nodes.find(n => n.id === request);
-  if (!used || node?.kind !== 'request') return;
+  if (!used || node?.kind !== 'request.http') return;
   if (!secret && typed) setSecret(used.name, typed);
   const names = requestNames(node);
   const from = { node: used.id, port: FILE_OUT };
