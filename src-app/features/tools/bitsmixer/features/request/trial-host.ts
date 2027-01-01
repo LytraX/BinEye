@@ -15,6 +15,9 @@ import {
   type FakeReply,
   type FakeValue,
 } from '@shared/tools/bitsmixer/requests-test-utils';
+import { OTHER_COOKIES } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { readCookieText } from '@shared/tools/bitsmixer/reply-cookies';
+import { runtime } from '@/bitsmixer/engine/runtime';
 import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { coversInto } from '@/bitsmixer/features/secrets/covers';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
@@ -24,6 +27,11 @@ import { readOutput } from './read-output';
 import { ownCall } from './tell-own';
 
 const SLOW_MS = 20_000;
+
+/** The one that is being sent: the stand-in shows a server the names of secrets, never their values */
+let sending = { id: '', cookies: '' };
+/** The large replies' */
+const bodies = new Map<string, Uint8Array>();
 
 const json = (value: unknown, status = 200, reason = 'OK'): FakeReply => ({
   status,
@@ -71,8 +79,55 @@ function echo({ method, address, headers, body }: SentRequest): FakeReply {
   });
 }
 
+/** The sessions that `/login` gave, and whose they are */
+const sessions = new Set<string>();
+
+const ORDERS = {
+  orders: [
+    { id: 5001, item: 'Lantern', amount: 2 },
+    { id: 5002, item: 'Anchor', amount: 1 },
+  ],
+};
+
+/** The part of the trial that knows its users by a cookie */
+function signedIn(path: string): FakeReply | undefined {
+  if (path === '/login') {
+    const sid = crypto.randomUUID().replace(/-/g, '');
+    sessions.add(sid);
+    const reply = json({ welcome: 'Ada' });
+    const set = [`sid=${sid}; Path=/; Secure; HttpOnly`, 'theme=dark; Path=/; Max-Age=86400'];
+    return { ...reply, headers: { ...reply.headers, 'Set-Cookie': set } };
+  }
+  const given = readCookieText(sending.cookies, '').find(({ name }) => name === 'sid')?.value;
+  const isKnown = given !== undefined && sessions.has(given);
+  if (!['/me', '/orders', '/session', '/logout'].includes(path)) return undefined;
+  if (!isKnown) return json({ error: 'Sign in first' }, 401, 'Unauthorized');
+  if (path === '/me') return json({ id: 7, name: 'Ada', language: 'en' });
+  if (path === '/orders') return json(ORDERS);
+  // A secret that comes back
+  if (path === '/session') return { ...json({ session: given }), covered: [] };
+  sessions.delete(given);
+  const reply = json({ goodbye: 'Ada' });
+  return { ...reply, headers: { ...reply.headers, 'Set-Cookie': 'sid=; Path=/; Max-Age=0' } };
+}
+
+/** As many MiB as the address says, each line another */
+function large(mib: number): FakeReply {
+  const line = new TextEncoder().encode('0123456789abcdef'.repeat(4).slice(1));
+  const body = new Uint8Array(mib << 20).fill(10);
+  for (let at = 0; at < body.length; at += 64) body.set(line, at);
+  return { headers: { 'Content-Type': 'text/plain', Server: 'trial' }, body };
+}
+
 function answer(request: SentRequest): FakeReply {
-  const { hostname, pathname } = new URL(request.address);
+  const reply = replyTo(request);
+  const { id } = sending;
+  if (reply.body instanceof Uint8Array) bodies.set(id, reply.body);
+  return reply;
+}
+
+function replyTo(request: SentRequest): FakeReply {
+  const { hostname, pathname, searchParams } = new URL(request.address);
   if (hostname.startsWith('gone.')) return { error: { code: 'noConnection', wasSent: false } };
   if (hostname.startsWith('slow.'))
     return { ...json(ITEMS), until: new Promise(resolve => setTimeout(resolve, SLOW_MS)) };
@@ -83,8 +138,9 @@ function answer(request: SentRequest): FakeReply {
       headers: { 'Content-Type': 'text/html; charset=utf-8', Server: 'trial' },
       body: PAGE,
     };
+  if (pathname === '/large') return large(Math.min(Number(searchParams.get('mib')) || 1, 256));
   const isList = request.method === 'GET' && pathname === '/items';
-  const reply = isList ? json(ITEMS) : echo(request);
+  const reply = signedIn(pathname) ?? (isList ? json(ITEMS) : echo(request));
   // As long as a near server takes, so that the node is seen sending
   return { ...reply, until: new Promise(resolve => setTimeout(resolve, 350)) };
 }
@@ -96,6 +152,12 @@ const wiredIn = (pieces: readonly RequestPiece[]): Wired[] =>
 const values = new Map<string, FakeValue>();
 const keyOf = (node: string, port: string) => `${node} ${port}`;
 const fake = fakeRequests({ answer, nodeValue: (node, port) => values.get(keyOf(node, port)) });
+
+function plainText(piece: RequestPiece): string {
+  if ('text' in piece) return piece.text;
+  const value = 'node' in piece ? values.get(keyOf(piece.node, piece.port))?.value : '';
+  return value instanceof Uint8Array ? new TextDecoder().decode(value) : (value ?? '');
+}
 
 /** As a near server's: all that isn't the reply's wait takes no longer than this */
 function withTimes(reply: HttpReply): HttpReply {
@@ -162,17 +224,29 @@ export function trialHost(request = ''): RequestsHost {
     bmRequests: async call => {
       await readSwitch();
       fake.onBmRequestProgress = progress => host.onBmRequestProgress?.(progress);
+      if (call.op === 'file') {
+        const opened = await fake.bmRequests(call);
+        const bytes = bodies.get(call.id);
+        if (isRequestRefused(opened) || !bytes) return opened;
+        const client = await runtime.ensureClient();
+        const { file } = await client.openFile(new File([bytes as Uint8Array<ArrayBuffer>], ''));
+        return { file, size: bytes.length };
+      }
+      if (call.op === 'drop') bodies.delete(call.id);
       if (call.op === 'send') {
         const { address, headers, body = [] } = call.request;
         const pieces = [address, ...headers.map(({ value }) => value), body].flatMap(wiredIn);
         const madeWith = [...coversInto(request)];
         for (const { node, port } of pieces) {
           const sent = node.startsWith(`${request}~sent~`);
-          const to = sent ? node.slice(`${request}~sent~`.length).replace('~', ':') : 'body';
+          const port_ = sent ? node.slice(`${request}~sent~`.length).replace('~', ':') : 'body';
+          const to = port_ === OTHER_COOKIES ? 'cookies' : port_;
           const secrets = [...coversInto(request, { node: request, port: to })];
           const value = await readOutput(node, port, madeWith);
           values.set(keyOf(node, port), { value, madeWith: secrets });
         }
+        const cookie = headers.find(({ name }) => name.toLowerCase() === 'cookie');
+        sending = { id: call.id, cookies: (cookie?.value ?? []).map(plainText).join('') };
       }
       const result = await fake.bmRequests(call);
       return 'reply' in result ? { ...result, reply: withTimes(result.reply) } : result;

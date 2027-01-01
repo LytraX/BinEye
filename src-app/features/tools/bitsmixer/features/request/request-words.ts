@@ -10,12 +10,16 @@ import {
   type RequestRow,
 } from '@shared/tools/bitsmixer/projection/request';
 import { parametersOf } from '@shared/tools/bitsmixer/projection/request-address';
-import type { RequestLack } from '@shared/tools/bitsmixer/projection/request-build';
 import type { RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { templatePortId } from '@shared/tools/bitsmixer/projection/template';
 import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
 import type { RequestError } from '@shared/tools/bitsmixer/requests';
 import { formatSize } from '@shared/utils/format-size';
 import { clockText, daysAgo } from '@utils/when';
+import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { replyOf } from '@/bitsmixer/stores/replies';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import type { Lack } from './request-wires';
 
 const K = 'tools.bitsmixer.nodes.request';
 
@@ -95,11 +99,19 @@ export function errorText(node: RequestNode | undefined, error: RequestError): s
 }
 
 /** Why Send is off */
-export function lackText(node: RequestNode, lack: RequestLack): string {
+export function lackText(node: RequestNode, lack: Lack): string {
   if (lack.kind === 'address' || lack.kind === 'body') return i18n.t(`${K}.off.${lack.kind}`);
-  const port = lack.kind === 'port' && portsOf(node).find(({ id }) => id === lack.port);
+  const at = lack.kind === 'slot' ? templatePortId(lack.name) : lack.port;
+  const { nodes, edges } = useSheetStore.getState();
+  const from = edges.find(({ to }) => to.node === node.id && to.port === at)?.from;
+  const source = from && nodes.find(({ id }) => id === from.node);
+  if (source?.kind === 'request' && !replyOf(source.id))
+    return i18n.t(`${K}.off.${from?.port === 'replyCookies' ? 'cookies' : 'first'}`, {
+      name: nodeTitle(source),
+    });
+  const port = lack.kind !== 'slot' && portsOf(node).find(({ id }) => id === lack.port);
   const name = lack.kind === 'slot' ? slotText(lack.name) : port && portLabel(node, port);
-  return i18n.t(`${K}.off.value`, { name });
+  return i18n.t(`${K}.off.${lack.kind === 'covered' ? 'covered' : 'value'}`, { name });
 }
 
 const utf8 = new TextEncoder();
@@ -119,6 +131,7 @@ export function holdsText(fields: RequestFields, isWired: (port: RequestInput) =
     ...counted('parameters', parameters.length),
     ...(signIn.kind === 'none' ? [] : [i18n.t(`${K}.signIns.${signIn.kind}`)]),
     ...counted('headers', on(headers)),
+    ...fromWire('cookies'),
   ];
   if (isWired('body')) parts.push(...fromWire('body'));
   else if (body.kind === 'text')

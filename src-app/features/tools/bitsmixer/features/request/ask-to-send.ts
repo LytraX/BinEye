@@ -16,6 +16,8 @@ const placeText = (place: RequestPlace): string =>
 /** In `window`, where Send was pressed. Null: not sent */
 export function askToSend(
   question: RequestQuestion,
+  /** The names in it that are of a reply's cookies, each with its Request's */
+  cookies: ReadonlyMap<string, string>,
   window: Window
 ): Promise<RequestAnswer | null> {
   const { target, method, address, size, secrets, files, asks } = question;
@@ -23,7 +25,10 @@ export function askToSend(
     `${method} ${address}`,
     ...(size === undefined ? [] : [i18n.t(`${K}.size`, { size: formatSize(size) })]),
     ...secrets.map(({ secret, place }) =>
-      i18n.t(`${K}.secret`, { name: secret, place: placeText(place) })
+      i18n.t(`${K}.${cookies.has(secret) ? 'cookies' : 'secret'}`, {
+        name: cookies.get(secret) ?? secret,
+        place: placeText(place),
+      })
     ),
     ...files.map(name => i18n.t(`${K}.file`, { name })),
   ];

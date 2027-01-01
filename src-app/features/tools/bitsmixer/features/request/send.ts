@@ -6,6 +6,9 @@ import { base64ToBytes } from '@shared/utils/base64';
 import { bytesToHex } from '@shared/utils/hex';
 import type { HttpReply, ReplyHeader } from '@shared/format/bitsmixer/request';
 import { builtRequest, type RequestWires } from '@shared/tools/bitsmixer/projection/request-build';
+import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import { replyOwner, replyPartId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { cookieBytes, cookiesAfter, type KeptCookie } from '@shared/tools/bitsmixer/reply-cookies';
 import type { ReplyValues } from '@shared/tools/bitsmixer/projection/request-graph';
 import type { BmEdge, RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
 import {
@@ -18,9 +21,16 @@ import {
   type SendRequest,
 } from '@shared/tools/bitsmixer/requests';
 import { flushInputs } from '@/bitsmixer/features/document/input-flush';
-import { coversInto } from '@/bitsmixer/features/secrets/covers';
+import { closeUnread } from '@/bitsmixer/engine/close-unread';
+import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import {
+  cookiesName,
+  coversInto,
+  namesText,
+  secretNames,
+} from '@/bitsmixer/features/secrets/covers';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import { factsOf, setFacts, type RequestFacts } from '@/bitsmixer/stores/replies';
+import { factsOf, setFacts, useReplies, type RequestFacts } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { askToSend } from './ask-to-send';
 import { lackOf, readWires } from './request-wires';
@@ -53,14 +63,36 @@ function headerRecord(headers: readonly ReplyHeader[]): Record<string, string | 
   );
 }
 
+/** From this size on a body is a file for the engine, and no text in its graph */
+export const FILE_FROM = 1 << 20;
+/** All of a reply has its cookies in it, which are never on the disk: it's only ever that text */
+export const RAW_MOST = 64 << 20;
+
+const ALL = ['body', 'headers', 'reply', 'cookies', 'raw'] as const;
+
+function coveredOf(reply: HttpReply, cookies: readonly KeptCookie[]): ReplyValues['covered'] {
+  // Also without a name: then it's a cookie that a redirect set
+  if (reply.covered !== undefined) return ALL;
+  return ALL.filter(
+    part => (part === 'cookies' && cookies.length) || (part === 'raw' && reply.raw.covered?.length)
+  );
+}
+
 /** The reply's parts, as its ports give them */
-function valuesOf(reply: HttpReply, body: Uint8Array, raw: Uint8Array): ReplyValues {
+function valuesOf(
+  reply: HttpReply,
+  body: BmInputValue,
+  raw: BmInputValue | undefined,
+  cookies: readonly KeptCookie[]
+): ReplyValues {
   const { status, reason, http, size, sentAt, tookMs, times } = reply;
   const { address, ip, redirects, request } = reply;
   const headers = headerRecord(reply.headers);
   return {
-    body: { hex: bytesToHex(body) },
-    raw: { hex: bytesToHex(raw) },
+    body,
+    ...(raw && { raw }),
+    cookies: { hex: bytesToHex(cookieBytes(cookies)), valueType: 'text' },
+    covered: coveredOf(reply, cookies),
     status,
     headers: JSON.stringify(headers),
     reply: JSON.stringify({
@@ -85,7 +117,7 @@ async function readBytes(
   { id, part }: { id: string; part?: 'raw' },
   size: number,
   win: unknown
-): Promise<Uint8Array | null> {
+): Promise<BmInputValue | null> {
   const all = new Uint8Array(size);
   for (let offset = 0; offset < size; offset += BODY_PIECE) {
     const length = Math.min(BODY_PIECE, size - offset);
@@ -94,19 +126,55 @@ async function readBytes(
     if (!bytes) return null;
     all.set(bytes, offset);
   }
-  return all;
+  return { hex: bytesToHex(all) };
 }
+
+async function readBody(id: string, reply: HttpReply, win: unknown): Promise<BmInputValue | null> {
+  if (reply.size >= FILE_FROM && reply.covered === undefined) {
+    const opened = await requests({ op: 'file', id }, win);
+    return opened && !isRequestRefused(opened) ? { file: opened.file } : null;
+  }
+  return readBytes({ id }, reply.size, win);
+}
+
+const fileOf = (facts: RequestFacts | undefined): string | undefined => {
+  const body = facts?.kept?.values.body;
+  return body && 'file' in body ? body.file : undefined;
+};
+useReplies.subscribe(({ byNode }, { byNode: before }) => {
+  if (byNode === before) return;
+  for (const [node, facts] of Object.entries(before)) {
+    const file = fileOf(facts);
+    if (file && fileOf(byNode[node]) !== file) void closeUnread(file);
+  }
+});
 
 const FAILED: RequestError = { code: 'failed', wasSent: false };
 
-/** The secrets that go into it, by their nodes: what the host may find in its values */
-function secretsOf(id: string): Record<string, string> {
+/** The secrets that go into it, by what the engine has them by: what the host may find in its values */
+function secretsOf(request: string): {
+  secrets: Record<string, string>;
+  cookies: string[];
+  /** The Requests that cookies are of, by the name they go under */
+  from: ReadonlyMap<string, string>;
+} {
   const { nodes } = useSheetStore.getState();
-  const ids = coversInto(id);
-  return Object.fromEntries(
-    nodes.flatMap(n => (n.kind === 'secret' && ids.includes(n.id) ? [[n.id, n.name]] : []))
-  );
+  const ids = coversInto(request);
+  const from = new Map<string, string>();
+  for (const id of ids) {
+    const node = nodes.find(n => n.id === replyOwner(id));
+    if (node) from.set(cookiesName(node), nodeTitle(node));
+  }
+  return {
+    secrets: Object.fromEntries(ids.map(id => [id, namesText(secretNames([id]))])),
+    cookies: ids.filter(id => id === replyPartId(replyOwner(id) ?? '', 'replyCookies')),
+    from,
+  };
 }
+
+/** Where the request went at first: what was wired in without a server is for this one */
+const firstHost = ({ redirects, address }: HttpReply): string =>
+  new URL(redirects?.[0]?.address ?? address).hostname;
 
 /** `from`: the window of the button, where its question is asked */
 export async function send(node: string, from: Window): Promise<void> {
@@ -133,12 +201,15 @@ export async function send(node: string, from: Window): Promise<void> {
     const win = trialHost(node);
     const { docId: doc, path } = useDocStore.getState();
     const key = requestKey(typed, useSheetStore.getState().edges);
+    const wires = await readWires(typed);
+    const { secrets, cookies: given, from: cookiesFrom } = secretsOf(node);
     const call: Omit<SendRequest, 'op'> = {
       id,
       doc,
       docPath: path ?? '',
-      request: builtRequest(typed, await readWires(typed)),
-      secrets: secretsOf(node),
+      request: builtRequest(typed, wires),
+      secrets,
+      ...(given.length && { cookies: given }),
       files: [],
     };
     await tellOwn();
@@ -155,15 +226,20 @@ export async function send(node: string, from: Window): Promise<void> {
       if ('error' in result) return settle({ kept: before.kept, error: result.error });
       if ('reply' in result) {
         const { reply } = result;
-        const body = await readBytes({ id }, reply.size, win);
-        const raw = await readBytes({ id, part: 'raw' }, reply.raw.size, win);
+        const body = await readBody(id, reply, win);
+        const isRaw = reply.raw.size <= RAW_MOST;
+        const raw = isRaw && (await readBytes({ id, part: 'raw' }, reply.raw.size, win));
         void requests({ op: 'drop', id }, win);
-        if (!body || !raw)
+        if (!body || raw === null)
           return settle({ kept: before.kept, error: { ...FAILED, wasSent: true } });
-        return settle({ kept: { reply, values: valuesOf(reply, body, raw), key } });
+        const host = firstHost(reply);
+        const came = wires.cookies.map(one => (one.host ? one : { ...one, host }));
+        const cookies = cookiesAfter(came, reply.cookies);
+        const values = valuesOf(reply, body, raw || undefined, cookies);
+        return settle({ kept: { reply, values, cookies, key } });
       }
       settle({ ...before, sending: { ...sending, state: 'asking' } });
-      const allow = await askToSend(result.ask, from);
+      const allow = await askToSend(result.ask, cookiesFrom, from);
       // Not sent: all is as it was before the press
       if (!allow) return settle(before);
       answer = { question: result.ask.id, allow };

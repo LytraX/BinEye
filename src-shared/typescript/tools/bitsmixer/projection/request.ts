@@ -1,4 +1,5 @@
 /** The Request node: its fields, its ports, and the texts that its `{{name}}` are read from */
+import { cookieNames } from '../reply-cookies';
 import { keptSlotNames } from './text-slots';
 import { editedRows, type AddressParts, type RowEdit } from './request-address';
 import { requestSlotNames } from './request-slots';
@@ -85,11 +86,20 @@ export const newRequest = (): RequestFields => ({
 });
 
 /** The ports that take the whole of something, beside one for each `{{name}}` */
-export const REQUEST_INPUTS = ['address', 'parameters', 'headers', 'fields', 'body'] as const;
+export const REQUEST_INPUTS = [
+  'address',
+  'parameters',
+  'headers',
+  'cookies',
+  'fields',
+  'body',
+] as const;
 export type RequestInput = (typeof REQUEST_INPUTS)[number];
 /** The reply's parts that are ports of their own, beside its body (`FILE_OUT`) */
-export const REPLY_PARTS = ['status', 'replyHeaders', 'reply', 'raw'] as const;
+export const REPLY_PARTS = ['status', 'replyHeaders', 'replyCookies', 'reply', 'raw'] as const;
 export type ReplyPart = (typeof REPLY_PARTS)[number];
+/** The outputs that bring a reply's cookies, which are secrets too */
+export const hasCookies = (port: string): boolean => port === 'replyCookies' || port === 'raw';
 const isReplyPart = (port: string): port is ReplyPart =>
   (REPLY_PARTS as readonly string[]).includes(port);
 
@@ -130,6 +140,12 @@ export const requestNames = (fields: RequestFields): string[] =>
 /** Those that it can't be sent without */
 export const sentNames = (fields: RequestFields): string[] =>
   requestSlotNames(requestTexts(fields, false));
+
+/** The names in its `Cookie` rows, which come before those a wire brings; null without such a row */
+export function typedCookies({ headers }: Pick<RequestFields, 'headers'>): string[] | null {
+  const rows = headers.filter(({ name, off }) => !off && name.toLowerCase() === 'cookie');
+  return rows.length ? cookieNames(rows.map(({ value }) => value)) : null;
+}
 
 /** The rows of a header or form table with one change */
 export const editRows = (rows: readonly RequestRow[], edit: RowEdit): RequestRow[] =>

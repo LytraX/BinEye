@@ -15,6 +15,8 @@ const HOLDERS: Record<string, string> = {
   'engine/runtime.ts': 'a Check’s pass or fail',
   'features/check/use-failures-count.ts': 'how many of a Check’s rows failed',
   'features/nodes/result-strip.tsx': 'names the secrets, asks for nothing',
+  'features/request/request-wires.ts':
+    'the cookies wired in, at the press of Send: they go on in an output that is covered',
   'features/request/send.ts':
     'names the secrets to the host at the press of Send, asks for nothing',
   'features/request/trial-host.ts': 'the trial’s own: reads what a Send takes, answers with names',

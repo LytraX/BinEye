@@ -127,11 +127,13 @@ export function portRules(specOf: OpLookup) {
           })),
           { id: 'parameters', ...rows },
           { id: 'headers', ...rows },
+          { id: 'cookies', ...text, accepts: [...AS_TEXT, 'record'] },
           { id: 'fields', ...rows },
           { id: 'body', direction: 'in', type: 'bytes', accepts: ['text'], scalarOnly: true },
           { id: FILE_OUT, direction: 'out', type: 'bytes' },
           { id: 'status', direction: 'out', type: 'number' },
           { id: 'replyHeaders', direction: 'out', type: 'record' },
+          { id: 'replyCookies', direction: 'out', type: 'text' },
           { id: 'reply', direction: 'out', type: 'record' },
           { id: 'raw', direction: 'out', type: 'bytes' },
         ];

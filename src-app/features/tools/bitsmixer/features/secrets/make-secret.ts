@@ -7,16 +7,12 @@
  */
 import i18n from 'i18next';
 import { newSecretRefusal } from '@shared/tools/bitsmixer/edit/node-name';
-import { exactText } from '@shared/tools/bitsmixer/edit/input-value';
 import { DEFAULT_ENCODING } from '@shared/tools/bitsmixer/encodings/encodings';
 import { DEVICE_SECRET_MAX } from '@shared/tools/bitsmixer/device-secrets';
 import { lookOf, type InputLook } from '@shared/tools/bitsmixer/input-look';
-import { secretNameFrom, type SecretForm } from '@shared/tools/bitsmixer/projection/secret';
+import { secretNameFrom } from '@shared/tools/bitsmixer/projection/secret';
 import type { InputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { bytesToHex } from '@shared/utils/hex';
-import { showSnack } from '@shared/ui/snack';
-import { askFields } from '@features/secrets/ask-fields';
-import { isTooLong } from '@features/secrets/device-dialogs';
 import { documents } from '@/bitsmixer/features/document/document';
 import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { readValue } from '@/bitsmixer/features/document/read-value';
@@ -28,8 +24,8 @@ import { setSecret } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { makeInputsSecret, nodesOfOtherSheets } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
-import { canKeepOnDevice, checkDeviceSecrets, keepOnDevice, untypeKept } from './device';
-import { keepInDocument } from './in-document';
+import { canKeepOnDevice } from './device';
+import { askForNewSecret, typedValue, type TypedValue } from './new-secret';
 
 const K = 'tools.bitsmixer.nodes.secret.make';
 
@@ -40,17 +36,11 @@ export function canBeSecret(source: SourceRuntime | undefined): boolean {
   return typed <= DEVICE_SECRET_MAX;
 }
 
-interface TypedValue {
-  form: SecretForm;
-  value: string;
-}
-
-/** The bytes as a secret's typed value: text only where it gives the very same bytes */
-function typedOf(bytes: Uint8Array, look: InputLook): TypedValue {
-  const isText = look.mode === 'text' && look.encoding === DEFAULT_ENCODING;
-  const text = isText ? exactText(bytes, look.encoding) : null;
-  return text === null ? { form: 'hex', value: bytesToHex(bytes) } : { form: 'text', value: text };
-}
+/** As it's typed in the Input */
+const typedOf = (bytes: Uint8Array, { mode, encoding }: InputLook): TypedValue =>
+  mode === 'text' && encoding === DEFAULT_ENCODING
+    ? typedValue(bytes)
+    : { form: 'hex', value: bytesToHex(bytes) };
 
 /** What an Input's source has at the moment this answers; null when it can't be read */
 async function valueOf(source: string): Promise<TypedValue | null> {
@@ -97,52 +87,16 @@ function become(node: InputNode, name: string, { form, value }: TypedValue): voi
   documents.changedForGood(true);
 }
 
-async function keepAndBecome(node: InputNode, name: string, typed: TypedValue): Promise<void> {
-  if (!(await keepOnDevice(name, typed.value))) return;
-  if (!(await isAsItWas(node, name, typed))) {
-    void showSnack(i18n.t(`${K}.onlyKept`, { name }), { variant: 'warning' });
-    return;
-  }
-  become(node, name, typed);
-  await checkDeviceSecrets();
-  untypeKept(name, typed.value);
-}
-
 export async function makeSecret(node: InputNode): Promise<void> {
-  let toKeep: { name: string; typed: TypedValue } | undefined;
-  let inDocument: string | undefined;
-  const canBeHere = canKeepOnDevice();
-  // Without either it stays until the document is closed
-  await askFields<'name'>({
+  await askForNewSecret({
     title: i18n.t(`${K}.title`),
-    fields: [
-      {
-        name: 'name',
-        label: i18n.t(`${K}.name`),
-        text: secretNameFrom(node.name ?? '', name => refusalOf(name, node.id) !== null),
-      },
-    ],
-    choice: { label: i18n.t(`${K}.${canBeHere ? 'keep' : 'keepInDocument'}`), isOn: true },
-    note: i18n.t(`${K}.${canBeHere ? 'note' : 'noteInDocument'}`),
+    name: secretNameFrom(node.name ?? '', name => refusalOf(name, node.id) !== null),
+    note: i18n.t(`${K}.${canKeepOnDevice() ? 'note' : 'noteInDocument'}`),
     confirm: i18n.t(`${K}.confirm`),
-    run: async (typed, isKept, signal) => {
-      const problem = (text: string) => ({ field: 'name' as const, text });
-      const name = typed.name.trim();
-      const refused = refusalOf(name, node.id);
-      if (refused) return problem(i18n.t(refused.key, refused.values));
-      const value = await valueOf(node.source);
-      if (signal.aborted) return null;
-      if (!value) return problem(i18n.t(`${K}.unread`));
-      if (isTooLong(value.value)) return problem(i18n.t(`${K}.tooLong`));
-      // What is asked to keep it takes the place of this dialog
-      if (isKept && canBeHere) toKeep = { name, typed: value };
-      else {
-        become(node, name, value);
-        if (isKept) inDocument = name;
-      }
-      return null;
-    },
+    refusalOf: name => refusalOf(name, node.id),
+    valueOf: async () => (await valueOf(node.source)) ?? i18n.t(`${K}.unread`),
+    isAsItWas: (name, typed) => isAsItWas(node, name, typed),
+    become: (name, typed) => become(node, name, typed),
+    onlyKept: name => i18n.t(`${K}.onlyKept`, { name }),
   });
-  if (toKeep) await keepAndBecome(node, toKeep.name, toKeep.typed);
-  if (inDocument !== undefined) await keepInDocument(inDocument);
 }

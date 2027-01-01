@@ -15,7 +15,6 @@ import { portLabel } from '@shared/tools/bitsmixer/port-names';
 import type { BmPort } from '@shared/tools/bitsmixer/projection/ports';
 import { requestRemovedWires } from '@shared/tools/bitsmixer/projection/request';
 import { isPlainAddress } from '@shared/tools/bitsmixer/projection/request-build';
-import type { ReplyValues } from '@shared/tools/bitsmixer/projection/request-graph';
 import {
   FILE_OUT,
   type RequestNode as RequestModel,
@@ -40,10 +39,11 @@ import { WireNotice } from '@/bitsmixer/features/nodes/template-slots';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { editInSidebar, editInWindow } from '@/bitsmixer/features/sidebar/edit-input';
 import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
-import { useRequestFacts } from '@/bitsmixer/stores/replies';
+import { useRequestFacts, type KeptReply } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { AddressField } from './address-field';
-import { keepCopy, replyHex } from './keep-copy';
+import { keepCookies } from './keep-cookies';
+import { canKeepCopy, keepCopy } from './keep-copy';
 import { holdsText } from './request-words';
 import { SendRow } from './send-row';
 import styles from './request.module.scss';
@@ -54,12 +54,20 @@ const K = 'tools.bitsmixer.nodes.request';
 const FIRST_LINE = 160;
 
 /** What an output's row says of the reply, a record as the Tree view says it; its body has a strip */
-function partText(port: string, { status, headers, reply, raw }: ReplyValues): string {
+function partText(port: string, { reply: whole, values, cookies }: KeptReply): string {
+  const { status, headers, reply, raw, covered } = values;
+  const coveredWord = i18n.t('tools.bitsmixer.covered.word');
   if (port === 'status') return String(status);
+  if (port === 'replyCookies')
+    return cookies.length
+      ? `${i18n.t(`${K}.cookies`, { count: cookies.length })} · ${coveredWord}`
+      : i18n.t(`${K}.noCookies`);
   if (port === 'raw') {
+    if (!raw) return i18n.t(`${K}.rawTooLarge`);
+    const size = formatSize(whole.raw.size);
+    if (covered.includes('raw')) return `${size} · ${coveredWord}`;
     const hex = ('hex' in raw && raw.hex) || '';
-    const { text } = firstLine(hexToBytes(hex.slice(0, FIRST_LINE)), null);
-    return `${formatSize(hex.length / 2)} · ${text}`;
+    return `${size} · ${firstLine(hexToBytes(hex.slice(0, FIRST_LINE)), null).text}`;
   }
   const record: object = JSON.parse(port === 'replyHeaders' ? headers : reply);
   const count = Object.keys(record).length;
@@ -112,10 +120,12 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
     [portIds, ports, types, node, isJoined]
   );
   const removed = requestRemovedWires.get(node);
-  const menuItems =
-    replyHex(values) && !readOnly
-      ? [{ label: t(`${K}.keepCopy`), onAction: () => void keepCopy(node) }]
-      : undefined;
+  const menuItems = [
+    ...(canKeepCopy(kept) ? [{ label: t(`${K}.keepCopy`), onAction: () => keepCopy(node) }] : []),
+    ...(kept?.cookies.length
+      ? [{ label: t(`${K}.keepCookies.openOnNode`), onAction: () => keepCookies(node) }]
+      : []),
+  ];
 
   const inputRow = (port: BmPort) => (
     <div
@@ -145,7 +155,7 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
       node={node}
       {...inputHeader(node)}
       width={REQUEST_WIDTH}
-      menuItems={menuItems}
+      menuItems={readOnly || !menuItems.length ? undefined : menuItems}
       connectionDefinitions={definitions}
       anchorRefs={anchors}
     >
@@ -219,7 +229,7 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
               data-bm-result-port={port.id}
             >
               <span className={nodeStyles.stripName}>{portLabel(node, port)}</span>
-              <span className={styles.outputValue}>{values && partText(port.id, values)}</span>
+              <span className={styles.outputValue}>{kept && partText(port.id, kept)}</span>
             </div>
           ))}
       </div>

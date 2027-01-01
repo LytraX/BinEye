@@ -184,6 +184,11 @@ const texts: BitsmixerDocsTexts = {
         { id: 'address', name: 'Address', text: 'The address, in the place of the one typed.' },
         { id: 'parameters', name: 'Parameters', text: 'A record whose keys become parameters.' },
         { id: 'headers', name: 'Headers', text: 'A record whose keys become headers.' },
+        {
+          id: 'cookies',
+          name: 'Cookies',
+          text: 'The cookies of another request, or a record of names and values.',
+        },
         { id: 'fields', name: 'Form fields', text: 'A record whose keys become fields of a form.' },
         { id: 'body', name: 'Body', text: 'What is sent as the body, as it is.' },
       ],
@@ -191,6 +196,11 @@ const texts: BitsmixerDocsTexts = {
         { id: 'out', name: 'Body', text: 'The bytes that came back.' },
         { id: 'status', name: 'Status', text: 'The status, such as 200.' },
         { id: 'replyHeaders', name: 'Headers', text: 'The reply’s headers.' },
+        {
+          id: 'replyCookies',
+          name: 'Cookies',
+          text: 'The cookies for the next request. They are never saved in the document.',
+        },
         { id: 'reply', name: 'Reply', text: 'All that is known of the reply, as a record.' },
         { id: 'raw', name: 'Raw', text: 'The whole reply in bytes, with its status and headers.' },
       ],

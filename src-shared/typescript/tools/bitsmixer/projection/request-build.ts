@@ -5,10 +5,12 @@
  */
 import type { PortRef } from '../../../format/words';
 import type { HttpRequest, RequestHeader, RequestPiece } from '../requests';
-import { requestTextId } from './hidden-ids';
+import { OTHER_COOKIES, requestTextId } from './hidden-ids';
 import {
   BODY_TEXTS,
+  REQUEST_INPUTS,
   sentNames,
+  typedCookies,
   type BodyText,
   type RequestFields,
   type RequestRow,
@@ -19,7 +21,7 @@ import { FILE_OUT, type RequestNode } from './sheet';
 import { templatePortId } from './template';
 
 /** The ports that take a whole table, as names and values */
-export type RowsPort = 'parameters' | 'headers' | 'fields';
+export type RowsPort = 'parameters' | 'headers' | 'cookies' | 'fields';
 export type WiredRows = readonly (readonly [name: string, value: string])[];
 
 export interface RequestWires {
@@ -29,6 +31,8 @@ export interface RequestWires {
   /** The body's place in the engine */
   body: PortRef | null;
   rows: Partial<Record<RowsPort, WiredRows>>;
+  /** The text wired into Cookies has none */
+  hasNoCookies?: boolean;
 }
 
 /** What is still missing: a slot's or an input's port, or the address */
@@ -37,8 +41,6 @@ export type RequestLack =
   | { kind: 'body' }
   | { kind: 'slot'; name: string }
   | { kind: 'port'; port: string };
-
-const PORTS = ['address', 'parameters', 'headers', 'fields', 'body'] as const;
 
 export function requestLack(
   fields: RequestFields,
@@ -49,7 +51,7 @@ export function requestLack(
   const sent = isWired('body') ? { ...typed, body: { ...fields.body, text: '', form: [] } } : typed;
   const name = sentNames(sent).find(slot => !has(templatePortId(slot)));
   if (name !== undefined) return { kind: 'slot', name };
-  const port = PORTS.find(id => isWired(id) && !has(id));
+  const port = REQUEST_INPUTS.find(id => isWired(id) && !has(id));
   if (port) return { kind: 'port', port };
   return fields.body.kind === 'bytes' && !isWired('body') ? { kind: 'body' } : null;
 }
@@ -165,12 +167,39 @@ function bodyOf(
   };
 }
 
+/** The `Cookie` header with what is wired into Cookies: one typed in a row comes before it */
+function withCookies(
+  node: RequestNode,
+  headers: readonly RequestHeader[],
+  { isWired, rows, hasNoCookies }: RequestWires
+): readonly RequestHeader[] {
+  if (!isWired('cookies')) return headers;
+  const names = typedCookies(node);
+  const header = headers.find(sameName('Cookie'));
+  const text = (value: string): RequestPiece[] => (value ? [{ text: value }] : []);
+  let wired: RequestPiece[];
+  if (rows.cookies) {
+    const others = rows.cookies.filter(([name]) => !names?.includes(name));
+    const pairs = others.map(([name, value]) => `${name}=${value}`).join('; ');
+    wired = text(pairs && header ? `; ${pairs}` : pairs);
+  } else if (hasNoCookies) wired = [];
+  else {
+    const port = names ? OTHER_COOKIES : 'cookies';
+    wired = [{ node: requestTextId(node.id, port), port: FILE_OUT }];
+    if (header && !names) wired.unshift({ text: '; ' });
+  }
+  if (!wired.length) return headers;
+  if (!header) return [...headers, { name: 'Cookie', value: wired }];
+  return headers.map(one => (one === header ? { ...one, value: [...one.value, ...wired] } : one));
+}
+
 export function builtRequest(node: RequestNode, wires: RequestWires): HttpRequest {
   const { id, method, signIn, headers: typed, options } = node;
-  const headers: RequestHeader[] = [
+  const given: RequestHeader[] = [
     ...sentRows(typed).map(({ name, value }) => ({ name, value: pieces(id, value) })),
     ...(wires.rows.headers ?? []).map(([name, value]) => ({ name, value: [{ text: value }] })),
   ];
+  const headers = withCookies(node, given, wires);
   const { body, type } = bodyOf(node, wires);
   const first: RequestHeader[] = [];
   const name = signInHeader(signIn);

@@ -50,6 +50,7 @@ describe('a Request’s {{name}}', () => {
       'slot:n',
       'parameters',
       'headers',
+      'cookies',
       'fields',
       'body',
     ]);
@@ -171,6 +172,64 @@ describe('what a Request sends', () => {
   });
 });
 
+const reply = {
+  body: { hex: '7b7d' },
+  status: 200,
+  headers: '{}',
+  reply: '{}',
+  cookies: { hex: '613d31', valueType: 'text' as const },
+  raw: { hex: '48' },
+  covered: ['cookies', 'raw'] as const,
+};
+
+describe('the Cookies input', () => {
+  const nodes: BmUiNode[] = [request(), { ...request(), id: 'next' }];
+  const edges: BmEdge[] = [
+    { from: { node: 'r', port: 'replyCookies' }, to: { node: 'next', port: 'cookies' } },
+  ];
+  const next = (fields: Partial<RequestFields>) => ({ ...request(fields), id: 'next' });
+  const wired = { has: () => true, isWired: (port: string) => port === 'cookies', body: null };
+  const cookie = (fields: Partial<RequestFields>, more: Partial<RequestWires> = {}) =>
+    builtRequest(next(fields), { ...wired, rows: {}, ...more }).headers;
+  const own = { headers: [{ name: 'cookie', value: 'theme=light; lang={{lang}}' }] };
+  const typed = [{ text: 'theme=light; lang=' }, { node: 'next~sent~slot~lang', port: 'out' }];
+
+  it('is the header, behind what is typed in a row of that name', () => {
+    expect(cookie({})).toEqual([
+      { name: 'Cookie', value: [{ node: 'next~sent~cookies', port: 'out' }] },
+    ]);
+    expect(cookie({}, { hasNoCookies: true })).toEqual([]);
+    expect(cookie(own)).toEqual([
+      { name: 'cookie', value: [...typed, { node: 'next~sent~cookies~others', port: 'out' }] },
+    ]);
+    expect(cookie(own, { hasNoCookies: true })).toEqual([{ name: 'cookie', value: typed }]);
+  });
+
+  it('takes a record of names and values, where the row wins too', () => {
+    const rows = {
+      cookies: [
+        ['theme', 'dark'],
+        ['sid', '1'],
+      ] as const,
+    };
+    expect(cookie({}, { rows })[0].value).toEqual([{ text: 'theme=dark; sid=1' }]);
+    expect(cookie(own, { rows })[0].value).toEqual([...typed, { text: '; sid=1' }]);
+  });
+
+  it('leaves out of a wired text what the row has', () => {
+    const { projectGraph } = graphProjection(specOf);
+    const sheet = { nodes: [nodes[0], next(own)], edges };
+    const made = projectGraph(sheet, () => null, { replyOf: () => reply });
+    expect(made.nodes['next~sent~cookies~others']).toMatchObject({
+      op: 'text.regex.replace',
+      params: { pattern: '; *(?:theme|lang) *=[^;]*|; *$', with: '' },
+    });
+    const plain = projectGraph({ nodes, edges }, () => null, { replyOf: () => reply });
+    expect(plain.nodes['next~sent~cookies']).toBeDefined();
+    expect(plain.nodes['next~sent~cookies~others']).toBeUndefined();
+  });
+});
+
 describe('a reply on the sheet', () => {
   const { projectGraph } = graphProjection(specOf);
   const nodes: BmUiNode[] = [
@@ -184,13 +243,6 @@ describe('a reply on the sheet', () => {
     { from: { node: 'r', port: 'out' }, to: { node: 'j', port: 'in' } },
     { from: { node: 'r', port: 'status' }, to: { node: 'v', port: 'in' } },
   ];
-  const reply = {
-    body: { hex: '7b7d' },
-    status: 200,
-    headers: '{}',
-    reply: '{}',
-    raw: { hex: '48' },
-  };
 
   it('is the value of its ports, and there is none before', () => {
     const project = (has: boolean) =>
@@ -204,7 +256,13 @@ describe('a reply on the sheet', () => {
       type: 'input',
       value: { text: '200', valueType: 'number' },
     });
-    expect(after.nodes['r~reply~raw']).toEqual({ type: 'input', value: { hex: '48' } });
+    // What has cookies in it is covered as a Secret's value is
+    expect(after.nodes['r~reply~raw']).toEqual({
+      type: 'input',
+      value: { hex: '48' },
+      secret: true,
+    });
+    expect(after.nodes['r~reply~replyCookies']).toMatchObject({ secret: true });
     // What goes in the place of a slot is there to be read, a reply or none
     for (const graph of [before, after]) expect(graph.nodes['r~sent~slot~id']).toBeDefined();
   });

@@ -728,10 +728,11 @@ export function graphProjection(specOf: OpLookup) {
     for (const n of sheet.nodes) {
       if (n.kind !== 'request') continue;
       const wired = sheet.edges.filter(e => e.to.node === n.id);
-      addSentTexts(nodes, wires, wired, intoEnd, specOf);
+      const isRecord = (e: BmEdge) => outputTypeOf(sheet, e.from) === 'record';
+      addSentTexts(nodes, wires, n, wired, isRecord, intoEnd, specOf);
       for (const e of wired) {
         const from = startOf(e);
-        if (from && outputTypeOf(sheet, e.from) === 'record') recordJson(from);
+        if (from && isRecord(e)) recordJson(from);
       }
     }
     // A Query field completing: the prefix's query, from the Query's own record

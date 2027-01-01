@@ -6,7 +6,8 @@
 import { samePort } from '../../../domain/edges';
 import type { PortRef } from '../../../format/words';
 import type { RequestPiece, RequestPlace } from '../requests';
-import { requestTextId } from './hidden-ids';
+import { OTHER_COOKIES, replyPartId, requestTextId } from './hidden-ids';
+import { hasCookies } from './request';
 import { builtRequest } from './request-build';
 import type { BmEdge, BmUiNode, RequestNode } from './sheet';
 
@@ -39,15 +40,16 @@ type Sheet = Readonly<{ nodes: readonly BmUiNode[]; edges: readonly BmEdge[] }>;
 function secretsBehind({ nodes, edges }: Sheet, to: PortRef): { id: string; name: string }[] {
   const found = new Map<string, string>();
   const seen = new Set<string>();
-  const follow = edges.filter(edge => samePort(edge.to, to)).map(({ from }) => from.node);
-  for (const id of follow) {
-    if (seen.has(id)) continue;
-    seen.add(id);
+  const follow = edges.filter(edge => samePort(edge.to, to)).map(({ from }) => from);
+  for (const { node: id, port } of follow) {
     const node = nodes.find(n => n.id === id);
     if (node?.kind === 'secret') found.set(id, node.name);
     // A reply isn't made of what was sent
-    else if (node?.kind !== 'request')
-      follow.push(...edges.filter(edge => edge.to.node === id).map(({ from }) => from.node));
+    else if (node?.kind === 'request') {
+      if (hasCookies(port)) found.set(replyPartId(id, port), node.name ?? '');
+    } else if (!seen.has(id))
+      follow.push(...edges.filter(edge => edge.to.node === id).map(({ from }) => from));
+    seen.add(id);
   }
   return [...found].map(([id, name]) => ({ id, name }));
 }
@@ -92,6 +94,7 @@ export function requestGoal(sheet: Sheet, node: RequestNode): RequestGoal {
   const into = sheet.edges.filter(({ to }) => to.node === node.id);
   const isWired = (port: string) => into.some(({ to }) => to.port === port);
   const ports = new Map(into.map(({ to: { port } }) => [requestTextId(node.id, port), port]));
+  if (isWired('cookies')) ports.set(requestTextId(node.id, OTHER_COOKIES), 'cookies');
   const body = into.find(({ to }) => to.port === 'body')?.from ?? null;
   const built = builtRequest(node, { has: isWired, isWired, body, rows: {} });
   const { method, address, headers } = built;

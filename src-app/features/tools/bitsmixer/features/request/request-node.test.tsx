@@ -98,7 +98,7 @@ describe('sending', () => {
     render(<Shown />);
     await press('Send');
     const values = factsOf(idOf()).kept?.values;
-    const hex = values && 'hex' in values.raw ? (values.raw.hex ?? '') : '';
+    const hex = values?.raw && 'hex' in values.raw ? (values.raw.hex ?? '') : '';
     expect(new TextDecoder().decode(hexToBytes(hex))).toBe(
       'HTTP/1.1 200 OK\r\nX-Case: As It Is\r\nSet-Cookie: a=1\r\n\r\nhi'
     );

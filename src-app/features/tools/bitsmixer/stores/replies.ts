@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand';
 import type { HttpReply } from '@shared/format/bitsmixer/request';
+import type { KeptCookie } from '@shared/tools/bitsmixer/reply-cookies';
 import type { ReplyValues } from '@shared/tools/bitsmixer/projection/request-graph';
 import type { RequestError, RequestProgress } from '@shared/tools/bitsmixer/requests';
 
@@ -12,6 +13,8 @@ export interface KeptReply {
   reply: HttpReply;
   /** As the engine gets them */
   values: ReplyValues;
+  /** For the next request */
+  cookies: readonly KeptCookie[];
   /** What was sent, to say that the node has changed since (`requestKey`) */
   key: string;
 }

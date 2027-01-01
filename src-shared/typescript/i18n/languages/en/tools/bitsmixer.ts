@@ -452,6 +452,7 @@ export default {
         address: 'Address',
         parameters: 'Parameters',
         headers: 'Headers',
+        cookies: 'Cookies',
         fields: 'Form fields',
         body: 'Body',
       },
@@ -459,9 +460,15 @@ export default {
         out: 'Body',
         status: 'Status',
         replyHeaders: 'Headers',
+        replyCookies: 'Cookies',
         reply: 'Reply',
         raw: 'Raw',
       },
+      // What the row of Cookies says, never the cookies themselves
+      cookies_one: '{{count}} cookie',
+      cookies_other: '{{count}} cookies',
+      noCookies: 'None',
+      rawTooLarge: 'The reply is too large for this output',
       // The port's hover, after what it gives
       rawJoined: 'The body came in chunks, and is here in one piece.',
       address: 'Address',
@@ -485,6 +492,17 @@ export default {
       noneNote: 'Press Send to get the reply',
       noReply: 'No reply yet',
       keepCopy: 'Keep a copy of the reply',
+      // Its cookies as a Secret's value
+      keepCookies: {
+        open: 'Keep as a secret…',
+        openOnNode: 'Keep the cookies as a secret…',
+        title: 'Keep the cookies as a secret',
+        note: 'What is wired to Cookies gets the secret from then on.\nA later login doesn’t change it.',
+        confirm: 'Keep as a secret',
+        gone: 'The cookies changed meanwhile. Try again.',
+        onlyKept:
+          'The cookies are kept on this device as {{name}}. The document changed meanwhile, so no Secret was added.',
+      },
       states: {
         asking: 'Waiting for your answer',
         connecting: 'Connecting…',
@@ -522,6 +540,9 @@ export default {
       off: {
         address: 'Type an address first',
         value: '{{name}} has no value yet',
+        first: 'Send {{name}} first',
+        cookies: 'Send {{name}} first, for its cookies',
+        covered: 'A record with a secret in it can’t go into {{name}}',
         body: 'Wire a value into Body first',
       },
       errors: {
@@ -562,6 +583,7 @@ export default {
         },
         size: 'It sends {{size}}.',
         secret: 'It sends the secret {{name}} in {{place}}.',
+        cookies: 'It sends the cookies of {{name}} in {{place}}.',
         places: { header: 'the header {{name}}', body: 'the body', address: 'the address' },
         file: 'It sends the file {{name}}.',
         once: 'Send once',
@@ -2299,6 +2321,7 @@ export default {
   covered: {
     word: 'Covered',
     madeWith: 'Covered: made with {{names}}',
+    cookiesOf: 'Cookies of {{name}}',
     two: '{{first}} and {{second}}',
     more: '{{first}}, {{second}} and {{more}} more',
     show: 'Show',
@@ -2308,6 +2331,8 @@ export default {
     saveTitle: 'Save to a file?',
     saveText: 'This was made with the secret {{names}}. Save it to a file?',
     saveTextMany: 'This was made with the secrets {{names}}. Save it to a file?',
+    // Of the cookies of a reply too, whose name says what they are
+    saveTextCookies: 'This was made with {{names}}. Save it to a file?',
     save: 'Save',
   },
   strip: {

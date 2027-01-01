@@ -19,7 +19,7 @@ import {
   type SignIn,
 } from '@shared/tools/bitsmixer/projection/request';
 import { editParameters, parametersOf } from '@shared/tools/bitsmixer/projection/request-address';
-import { signInHeader } from '@shared/tools/bitsmixer/projection/request-build';
+import { signInHeader, type RowsPort } from '@shared/tools/bitsmixer/projection/request-build';
 import { requestSlots } from '@shared/tools/bitsmixer/projection/request-slots';
 import { headerNames, headerValues } from '@shared/tools/bitsmixer/request-headers';
 import type { RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -61,10 +61,7 @@ interface PartProps {
 const Words = ({ children }: { children: ReactNode }) => <p className={styles.words}>{children}</p>;
 
 /** Sign-ins and headers go with the request, also those that a wire brings */
-function WiredToo({
-  port,
-  isWired,
-}: { port: 'parameters' | 'headers' | 'fields' } & Pick<PartProps, 'isWired'>) {
+function WiredToo({ port, isWired }: { port: RowsPort } & Pick<PartProps, 'isWired'>) {
   const { t } = useTranslation();
   if (!isWired(port)) return null;
   return <Words>{t(`${K}.rows.wired`, { name: t(`${K}.inputs.${port}`) })}</Words>;
@@ -119,6 +116,7 @@ function Headers({ node, isWired, set }: PartProps) {
         }
       />
       <WiredToo port="headers" isWired={isWired} />
+      <WiredToo port="cookies" isWired={isWired} />
     </>
   );
 }

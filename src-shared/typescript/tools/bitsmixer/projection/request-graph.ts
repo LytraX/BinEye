@@ -1,8 +1,9 @@
 /** What the engine's graph has of a Request: the reply it got, and the texts that it would send */
 import type { BmInputValue, BmNode, BmWire } from '../client/types';
-import { replyPartId, requestTextId } from './hidden-ids';
+import { OTHER_COOKIES, replyPartId, requestTextId } from './hidden-ids';
 import type { OpLookup } from './ports';
-import { FILE_OUT, type BmEdge } from './sheet';
+import { typedCookies } from './request';
+import { FILE_OUT, type BmEdge, type RequestNode } from './sheet';
 import {
   slotsParam,
   TEMPLATE_OP,
@@ -20,8 +21,12 @@ export interface ReplyValues {
   /** As JSON texts: the engine makes records of them */
   headers: string;
   reply: string;
-  /** All of it as it came, from the status line on */
-  raw: BmInputValue;
+  /** As the `Cookie` header has them, for the next request */
+  cookies: BmInputValue;
+  /** All of it as it came, from the status line on. Absent when it's too large for that */
+  raw?: BmInputValue;
+  /** Those of it that are covered as a Secret's value is: all of it when a secret came back */
+  covered: readonly ('body' | 'headers' | 'reply' | 'cookies' | 'raw')[];
 }
 
 type Nodes = Record<string, BmNode>;
@@ -36,45 +41,69 @@ export function addReply(
   nodes: Nodes,
   wires: BmWire[],
   request: string,
-  { body, status, headers, reply, raw }: ReplyValues,
+  { body, status, headers, reply, cookies, raw, covered }: ReplyValues,
   specOf: OpLookup
 ): void {
-  nodes[request] = { type: 'input', value: body };
-  nodes[replyPartId(request, 'raw')] = { type: 'input', value: raw };
+  const input = (value: BmInputValue, part: ReplyValues['covered'][number]): BmNode => ({
+    type: 'input',
+    value,
+    ...(covered.includes(part) && { secret: true }),
+  });
+  nodes[request] = input(body, 'body');
+  nodes[replyPartId(request, 'replyCookies')] = input(cookies, 'cookies');
+  if (raw) nodes[replyPartId(request, 'raw')] = input(raw, 'raw');
   nodes[replyPartId(request, 'status')] = {
     type: 'input',
     value: { text: String(status), valueType: 'number' },
   };
-  for (const [part, text] of [
-    ['replyHeaders', headers],
-    ['reply', reply],
-  ]) {
+  for (const [part, text, of] of [
+    ['replyHeaders', headers, 'headers'],
+    ['reply', reply, 'reply'],
+  ] as const) {
     const id = replyPartId(request, part);
-    nodes[`${id}~text`] = { type: 'input', value: { text, valueType: 'bytes' } };
+    nodes[`${id}~text`] = input({ text, valueType: 'bytes' }, of);
     nodes[id] = op(PARSE_JSON_OP, {}, specOf);
     wires.push({ from: `${id}~text.${FILE_OUT}`, to: `${id}.in` });
   }
 }
 
-const TEXT = {
-  template: slotWord('value'),
+const textOp = (template: string) => ({
+  template,
   slots: slotsParam([{ name: 'value', bytes: 'text' }]),
-};
+});
+const TEXT = textOp(slotWord('value'));
+const AFTER_OTHERS = textOp(`; ${slotWord('value')}`);
+
+const REPLACE_OP = 'text.regex.replace';
+const escaped = (name: string) => name.replace(/[!-/:-@[-^`{-~]/g, '\\$&');
 
 /** A number or bytes as the text that stands in its place, by the op that writes a Template's */
 export function addSentTexts(
   nodes: Nodes,
   wires: BmWire[],
+  request: RequestNode,
   wired: readonly BmEdge[],
+  isRecord: (edge: BmEdge) => boolean,
   startOf: (edge: BmEdge) => string | null,
   specOf: OpLookup
 ): void {
+  const write = (id: string, from: string, params: typeof TEXT) => {
+    nodes[id] = op(TEMPLATE_OP, params, specOf);
+    wires.push({ from, to: `${id}.${templateEnginePort(params, templatePortId('value'))}` });
+  };
   for (const edge of wired) {
-    const { node, port } = edge.to;
-    const from = port === 'address' || templateSlotOf(port) !== null ? startOf(edge) : null;
+    const { port } = edge.to;
+    const isText = port === 'address' || port === 'cookies' || templateSlotOf(port) !== null;
+    const from = isText && !isRecord(edge) ? startOf(edge) : null;
     if (!from) continue;
-    const id = requestTextId(node, port);
-    nodes[id] = op(TEMPLATE_OP, TEXT, specOf);
-    wires.push({ from, to: `${id}.${templateEnginePort(TEXT, templatePortId('value'))}` });
+    write(requestTextId(request.id, port), from, TEXT);
+    const typed = port === 'cookies' ? typedCookies(request) : null;
+    if (!typed) continue;
+    const id = requestTextId(request.id, OTHER_COOKIES);
+    write(`${id}~all`, from, AFTER_OTHERS);
+    const names = typed.map(escaped).join('|');
+    const pattern = names ? `; *(?:${names}) *=[^;]*|; *$` : '; *$';
+    nodes[id] = op(REPLACE_OP, { pattern, with: '' }, specOf);
+    wires.push({ from: `${id}~all.${FILE_OUT}`, to: `${id}.in` });
   }
 }
