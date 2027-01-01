@@ -301,6 +301,17 @@ describe('choosing one', () => {
     ]);
   });
 
+  it.each([
+    ['output', 'operation.div', { x: 300, y: 130 }, false],
+    ['output', 'operation.div', { x: 420, y: 130 }, true],
+    ['input', 'switch', { x: 700, y: 670 }, false],
+    ['input', 'switch', { x: 580, y: 670 }, true],
+  ] as const)('from a side, %s: steep is on the other edge (%#)', (from, entry, origin, other) => {
+    addTo(dropFrom(from === 'output' ? 'n' : 'm', from, { origin }), paletteOf(entry), null);
+    const [edge] = sheet().edges;
+    expect(from === 'output' ? edge.toTwin : edge.fromTwin).toBe(other ? true : undefined);
+  });
+
   it('a Reroute has no twin to land on', () => {
     const drop = dropFrom('n', 'output', { origin: { x: 500, y: 100 } });
     addTo(drop, paletteOf('reroute'), null);

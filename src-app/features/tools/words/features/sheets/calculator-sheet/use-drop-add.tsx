@@ -8,7 +8,6 @@ import type { Point } from '@shared/domain/geometry';
 import { useTranslation } from '@i18n';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import {
-  dropDirection,
   heldCorner,
   landingSocket,
   placeLanding,
@@ -69,8 +68,7 @@ export function addAt(
   // Asked again: the sheet may have changed while the popover was open
   const [wire] = wiresTo(getCalculatorNodes(), currentEdges(), drop, node);
   if (!wire) return;
-  const twin =
-    landingSocket(drop.origin, world, dropDirection(drop), node.type !== 'reroute') === 'twin';
+  const twin = landingSocket(drop, world, node.type !== 'reroute') === 'twin';
   const release = holdHistory();
   // A node that is never drawn is never placed
   const unplaced = setTimeout(release, PLACE_WAIT);

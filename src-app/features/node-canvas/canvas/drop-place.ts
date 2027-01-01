@@ -18,20 +18,27 @@ export function dropDirection(drop: DropOnEmpty): DropDirection {
 }
 
 /**
- * Choose the new node's socket from the release direction in world coordinates: a wire drawn more
- * down than right lands on a top twin, one drawn backwards more up than left on a bottom twin.
+ * How many times as far down as right a wire goes before it lands on a top twin. One from a side
+ * socket leaves sideways, so it turns to come in from above: that is for a node nearly under it
+ */
+const STEEP = { side: 3, twin: 1 };
+
+/**
+ * Choose the new node's socket from the release direction in world coordinates: a wire drawn steeply
+ * down lands on a top twin, one drawn backwards steeply up on a bottom twin.
  */
 export function landingSocket(
-  dragged: Point | null,
+  { origin, port }: Pick<DropOnEmpty, 'origin' | 'port'>,
   release: Point,
-  direction: DropDirection,
   hasTwin: boolean
 ): 'side' | 'twin' {
-  if (!hasTwin || !dragged) return 'side';
-  const dx = release.x - dragged.x;
-  const dy = release.y - dragged.y;
-  if (direction === 'output') return dy > 0 && dx <= dy ? 'twin' : 'side';
-  return dy < 0 && dx >= dy ? 'twin' : 'side';
+  if (!hasTwin || !origin) return 'side';
+  // Backwards it's the same wire seen from its other end
+  const way = port.type === 'transmitter' ? 1 : -1;
+  const right = (release.x - origin.x) * way;
+  const down = (release.y - origin.y) * way;
+  const steep = STEEP[port.twin ? 'twin' : 'side'];
+  return down > 0 && right * steep <= down ? 'twin' : 'side';
 }
 
 /** The corner of a new node held at `at` by its header, as a drag from the sidebar holds it */

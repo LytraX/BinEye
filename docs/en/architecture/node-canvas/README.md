@@ -982,8 +982,9 @@ the new wire will connect to) on the drop point. Until the node is measured the 
 draws must have its size by then: a bitmap drawn in a later effect is measured at the browser's own
 300 × 150, and the port ends up off the point.
 
-`canvas/drop-place.ts` is the rest of it, for every tool: `landingSocket` (a wire drawn more down than
-right lands on a top twin, one drawn backwards more up than left on a bottom one, else the side),
+`canvas/drop-place.ts` is the rest of it, for every tool: `landingSocket` (a wire drawn steeply
+down lands on a top twin, one drawn backwards steeply up on a bottom one, else the side; steeply is three
+times as far down as right from a side socket, and as far from a twin),
 `heldCorner` (where the node is put until it's measured), `socketsOfDrop` (the dragged end keeps its
 socket), and `placeLanding`, which puts the socket on the point and then calls the tool with the exact
 place, for its own copy. So a tool's document changes twice: the node with its wire, then its place.

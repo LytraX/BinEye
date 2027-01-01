@@ -1564,10 +1564,12 @@ here are the canvas's, the same in Words (`canvas/drop-place.ts`); `place-new.ts
 The dragged end keeps its socket. The new end follows the release direction from that socket,
 in world coordinates:
 
-- From an output, use the new input's top twin when the release is below the dragged socket and
-  goes at most as far right as it goes down. Otherwise use the left socket.
-- From an empty input, use the new output's bottom twin when the release is above the dragged
-  socket and goes at most as far left as it goes up. Otherwise use the right socket.
+- From an output's side socket, use the new input's top twin when the release is below the dragged
+  socket and goes at least three times as far down as right, or to the left. Otherwise use the left
+  socket. From its bottom twin, the top one already when it goes at most as far right as down.
+- From an empty input's side socket, use the new output's bottom twin when the release is above the
+  dragged socket and goes at least three times as far up as left, or to the right. Otherwise use the
+  right socket. From its top twin, the bottom one already when it goes at most as far left as up.
 - If the landing port has only a side socket, as on a Tree record node or a Reroute, use it.
 
 Undo removes the node and wire in one step. If the connection fails, the candidate node is removed.
