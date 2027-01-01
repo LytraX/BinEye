@@ -20,7 +20,10 @@ export type RequestPiece =
   | { text: string }
   /** In Base64 */
   | { bytes: string }
-  /** What the engine has at a node's output: bytes, or text as UTF-8. A Secret is one too */
+  /**
+   * What the engine has at a node's output: bytes, or text as UTF-8. A Secret is one too. Never a
+   * list's, which the page knows by its type and the host doesn't
+   */
   | { node: string; port: string }
   /** These, written so. `percent`: a space is %20; `form`: a space is + */
   | { as: 'base64' | 'percent' | 'form' | 'json' | 'xml'; of: RequestPiece[] };
@@ -160,8 +163,6 @@ export type RequestErrorCode =
   | 'ownHeader'
   /** A node's value isn't there, failed, or is no bytes and no text. With the `node` and the `place` */
   | 'noValue'
-  /** A list is at a node's output. With the `node` and the `place` */
-  | 'isList'
   | 'tooLargeToSend'
   /** With the `secrets` */
   | 'secretInAddress'

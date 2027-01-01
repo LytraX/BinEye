@@ -41,7 +41,10 @@ export interface SentRequest {
   method: string;
   /** Whole, as it went out. No secret can be in one: the host refuses it */
   address: string;
-  /** All of them in their order, also those that BinEye added */
+  /**
+   * All of them in their order, also those that BinEye added. `Content-Length` has the secrets'
+   * names when one is in the body: it tells something of it
+   */
   headers: SentHeader[];
   body?: SentBody;
 }
@@ -64,9 +67,9 @@ export interface ReplyRedirect {
 }
 
 /**
- * Why the last redirect wasn't followed though the request said so: no approval for its address, or
- * none for a secret or a file that would go along; no encryption there; five were followed; or its
- * `Location` is no address
+ * Why the last redirect wasn't followed though the request said so: no approval for its address or
+ * for a file, or a secret in the body (a header with a secret that isn't allowed there stays behind,
+ * as a sign-in does); no encryption there; five were followed; or its `Location` is no address
  */
 export type RedirectStop = 'notAllowed' | 'plain' | 'tooMany' | 'badAddress';
 
