@@ -1,6 +1,6 @@
 /**
- * `URL` for the program's engine, which has none: what a Report's links need of it, an http, https
- * or mailto address parsed and written as the URL Standard writes it. A host of other letters than
+ * `URL` for the program's engine, which has none: what a Report's links and a Request need of it, an
+ * http, https or mailto address parsed and written as the URL Standard writes it. A host of other letters than
  * ASCII, which a browser writes in Punycode, isn't taken: the link stays text
  */
 
@@ -60,6 +60,16 @@ function afterPath(text: string, pathSet: ReadonlySet<string>, hierarchical = fa
 export class HostURL {
   readonly protocol: string;
   readonly href: string;
+  readonly host: string = '';
+
+  static canParse(input: string): boolean {
+    try {
+      new HostURL(input);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   constructor(input: string) {
     // Leading and trailing C0 controls and spaces go, as do tabs and line breaks anywhere
@@ -81,13 +91,14 @@ export class HostURL {
     const hostPort = at < 0 ? authority : authority.slice(at + 1);
     const port = /:(\d*)$/.exec(hostPort);
     const host = (port ? hostPort.slice(0, port.index) : hostPort).toLowerCase();
-    if (!host || !/^(?:[a-z\d.-]|%[\da-f]{2})+$|^\[[\da-f:.]+\]$/.test(host))
+    if (!host || !/^(?:[\w.~!$&'()*+,;=-]|%[\da-f]{2})+$|^\[[\da-f:.]+\]$/.test(host))
       throw new TypeError('Invalid URL');
     const number = port?.[1] ? String(Number(port[1])) : '';
     if (number && Number(number) > 65535) throw new TypeError('Invalid URL');
     const shownPort = number && number !== DEFAULT_PORT[this.protocol] ? `:${number}` : '';
     const user = userInfo ? `${encoded(userInfo, PATH)}@` : '';
-    this.href = `${this.protocol}//${user}${host}${shownPort}${afterPath(tail, PATH, true)}`;
+    this.host = host + shownPort;
+    this.href = `${this.protocol}//${user}${this.host}${afterPath(tail, PATH, true)}`;
   }
 }
 

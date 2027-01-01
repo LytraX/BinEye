@@ -19,6 +19,7 @@ import {
   utf8,
   viewNode,
 } from './test-documents';
+import { HostURL } from './url';
 
 const SAVED = 'tools.bitsmixer.nodes.request.saved';
 
@@ -28,6 +29,8 @@ const request = (id: string, source?: string) => ({
 });
 // The program's texts are made by its host
 installHost({});
+// As in the program, whose engine has none of its own
+globalThis.URL = HostURL as unknown as typeof URL;
 const made = stored(reply());
 
 /** A Request, and a view of one of its outputs */
