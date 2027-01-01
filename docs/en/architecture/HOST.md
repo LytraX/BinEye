@@ -206,8 +206,8 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `showOpenDialog` | `filterName?`, `filterExtensions?` (`'*.words.bineye;*.bineye'`), `folder?` (where it starts), `many?` (several files) | `{ success, path? }`, with `many` `{ success, paths? }` | `user-cancelled`, `unsupported-platform` |
 | `showFolderDialog` | `folder?`: where it starts | `{ success, path? }`: a folder; Settings, Agents adds it | `user-cancelled`, `unsupported-platform` |
 | `showSaveDialog` | `suggestedName?`, `filterName?`, `filterExtensions?`, `defaultExt?` (no dot: `'words.bineye'`) | `{ success, path? }`; its name ends in `defaultExt` unless another ending was typed, or an existing `.bineye` file was picked (`SaveName.h`), and the dialog asks before replacing that file | `user-cancelled`, `unsupported-platform` |
-| `readFile` | `path` | `{ success, data? }`: the bytes as a string, no newline translation | `invalid-arguments`, `file-not-found` (also any file that can't be opened), `file-read-failed` |
-| `writeFile` | `path`, `content` | `{ success, path? }`: the string's bytes, binary mode (no newline translation); what a failed write leaves: see [Writing a file](#writing-a-file) | `invalid-arguments`, `file-write-failed`, `file-read-only`, `folder-read-only`, `save-file-open`, `disk-full`, `save-stage-kept` (with `path`) |
+| `readFile` | `path` | `{ success, data?, mark? }`: the bytes as a string, no newline translation, and what the file was (`FileMark.h`) | `invalid-arguments`, `file-not-found` (also any file that can't be opened), `file-read-failed` |
+| `writeFile` | `path`, `content`, `was` (may be left out: the mark the page knows the file by) | `{ success, path?, mark? }`: the string's bytes, binary mode (no newline translation); what a failed write leaves: see [Writing a file](#writing-a-file) | `invalid-arguments`, `file-write-failed`, `file-read-only`, `folder-read-only`, `save-file-open`, `disk-full`, `save-stage-kept` (with `path`), `file-changed` (with the `mark` of what is there now) |
 | `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success, path? }`, as `writeFile` | `invalid-arguments` (also invalid base64), and those of `writeFile` |
 | `openExternalUrl` | `url` (`http://`, `https://` or `mailto:` only) | `null` | **rejects** `{ error }` on an invalid URL or a failure to open it; see [Opening an external URL](#opening-an-external-url) |
 | `writeStorage` | `json`: the whole storage object as a string, `since?`: the change stamp the file must still have | `{ success, data }`: the new stamp; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed`, `file-changed` (another stamp than `since`: nothing is written) |
@@ -330,7 +330,7 @@ the two lists differ.
 | `file-read-only`, `folder-read-only`, `disk-full` | why it couldn't, where the system says it (`FileWrite.h`) |
 | `save-file-open` | another program holds the file open (Windows), or another BinEye |
 | `save-stage-kept` | the chosen file is missing, or holds part of the data; the whole data is in the file at `path` |
-| `file-changed` | another window wrote the storage file since this one read it |
+| `file-changed` | another window wrote the storage file since this one read it; for `writeFile`, another program changed the file since `was` |
 | `unsupported-platform` | no dialog on this platform |
 | `would-replace`, `refused` | a file that BinEye didn't write would be replaced; there's nothing to add or remove ([The applications menu](#the-applications-menu)) |
 | `offline`, `timeout`, `http`, `invalid` | why the update check has no version ([Updates](UPDATES.md#the-request)) |
@@ -346,7 +346,8 @@ parts (`AtomicFile.h`):
 2. The file that's there is opened for writing and closed, so one that is read-only or held is refused
    before anything is written.
 3. The bytes go into a new file beside it, onto the disk, and that file takes its place, with what belongs
-   to the old one: its owner, its rights, its attributes and tags.
+   to the old one: its owner, its rights, its attributes and tags. Right before that the file is compared with
+   `was` ([BitsMixer's documents](bitsmixer/DOCUMENT.md), "A Save when another program has changed the file").
 4. A file that can be written but not replaced, or that would lose some of that or its other names, gets the bytes copied in. A copy that stops midway keeps the
    new file and says where it is (`save-stage-kept`).
 

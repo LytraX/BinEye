@@ -92,19 +92,33 @@ entries in the file, a save first copies such a source's entry into the containe
 undo steps need. A source that a node of a newer version
 names anywhere, or whose kind this version doesn't know, counts as used.
 
-**The desktop's Save when the file isn't the one that was opened.** The host keeps the file open, so another
-program that puts a new file in its place, or removes it, leaves BinEye with one that nobody would find.
-A Save asks the host first what the path has (`sameFile`'s `at`):
+**A Save when another program has changed the file.** BinEye remembers what the file was when it read or last
+wrote it, its **mark**: the size, the time and a hash. A Save of either tool compares it with the file just
+before it writes:
 
-- its own file: the save goes into it;
-- nothing: the whole document is written there, as a Save As does, and nothing is asked;
-- another program's file: *Replace*, *Save as…* or *Cancel* (`changed-outside.ts`), and nothing is written
-  before the answer. An agent's save is refused instead;
+- the same size and time, or another time with the same contents: the save goes on;
+- other contents, whether written into the file or brought by a new one in its place: *Replace*, *Save as…* or
+  *Cancel* (`features/tools/ask-about-changed.ts`), and nothing is written before the answer. *Cancel* leaves
+  the document as it was, still unsaved. An agent's save is refused instead;
+- no file: the whole document is written there, as a Save As does, and nothing is asked;
 - it can't be told, as when the drive or the share is gone: the save fails with the words of a file that
   can't be written.
 
-A change of the bytes in the same file isn't looked for: Windows lets no other program write a file that is
-open here; elsewhere the next save appends to what is there.
+| | The mark | Who compares, and when | Kept for a restart |
+| --- | --- | --- | --- |
+| the desktop | FNV-1a 64 by the host (`FileMark.h`): all of a Words document; of a BitsMixer one the first, the middle and the last 64 KiB, as a document can be gigabytes | the page before it asks, and the host again right before the file takes its place or is appended to (`was`) | the note beside the working copy |
+| the web | SHA-256 by the page (`file-mark.ts`), over the same parts | the page, before it opens the file for writing and again before it closes it | IndexedDB, `<slot>\n$mark` |
+| VS Code | the same, by the extension | the extension, when VS Code asks for the save and again before the rename. The question is VS Code's own ([VSCODE.md](VSCODE.md), "Saving") | `vscodeBase` in the working copy |
+
+- The contents are read only where the time or the size says that there is something to compare. A change that
+  keeps the size and is outside the three parts of a BitsMixer document isn't seen.
+- While a save runs no mark is kept: a BinEye that ended in the middle would take its own file for another
+  program's. Without one nothing is asked, which is also so for what a BinEye from before marks kept.
+- macOS and Linux let another program write into the file that is open here, over the entries the sheet reads.
+  After *Replace* the document is written anew from what BinEye has; an embedded value whose bytes are gone is
+  left out, and the message says which. If the file can't be replaced, the save fails: what was written there
+  isn't a document to append to. Windows refuses such a program while the document is open.
+- No file is watched, and nothing is read again or merged.
 
 **A Save As that fails** leaves no empty file. The desktop: it goes into a file beside the chosen
 one, which it replaces when whole, as a node's *Save* does (HOST.md), so a file that was there keeps
@@ -1427,8 +1441,9 @@ flush this record synchronously through `pagehide`.
     working copy with no note, or one whose new name is taken, stays as it is.
   - **The web: a slot per file** (`web-storage.ts`, "slots"). A browser gives no
     path, but it tells whether two handles are one file (`isSameEntry`). A slot is one file's
-    working copy (`<slot>.bitsmixer.bineye`), its handle (`<slot>\n$doc` in IndexedDB) and whether
-    its working copy has changes the file doesn't (`<slot>\n$dirty`). A document's first slot is
+    working copy (`<slot>.bitsmixer.bineye`), its handle (`<slot>\n$doc` in IndexedDB), whether
+    its working copy has changes the file doesn't (`<slot>\n$dirty`) and what the file was
+    (`<slot>\n$mark`). A document's first slot is
     its id; another file of the same id gets `<doc id>-<n>`.
     - An Open with a handle takes the slot whose handle is the same file (one with changes
       first), else a free one; a file without a handle (a drop, Firefox's input) always gets a
@@ -1463,6 +1478,9 @@ flush this record synchronously through `pagehide`.
   program". The page tells the two apart by which open was refused (`markDocumentFile`,
   `inUseKey` in `reopen-reason.ts`). POSIX's refusal comes only from BinEye's own flock, and the
   working copies live in BinEye's app data, so their words stay.
+- **A window that is started with a file** opens that one and not the session's document, which another
+  window may be opening at that moment (`waitForFile`). The session's record and working copy stay as they are
+  until the file is open. If it doesn't open, the session's document is shown, with the reason.
 - **A second instance** (or tab) started while another has the session's document can't have it:
   it starts a new, untitled sheet and says once "The last document is open in another BinEye
   window" (tab, on the web; "…window or another program" on Windows when the refused open was

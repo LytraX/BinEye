@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **BinEye is light or dark as VS Code's theme is**, and follows a change at once.
+- **Fixes:** Save asks first when another program has changed a BitsMixer file while it was open, and no longer asks
+  when the file has only another time.
 
 ## 4.4.0
 

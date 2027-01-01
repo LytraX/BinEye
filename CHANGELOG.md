@@ -80,6 +80,13 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: an exported picture of a Report could miss the line under a table's last row.
 - Windows: what you typed into BinEye's fields, keys and passwords too, was also kept in the form history of the web
   view that BinEye is shown in, on your computer. It isn't any more, and what was there is cleared at the first start.
+- Save asks first when another program, such as git or a sync, has changed the document's file: *Replace*, *Save as…*
+  or *Cancel*. It often replaced the other version without a word, in Words and in BitsMixer, and on macOS and Linux
+  the BitsMixer file could be damaged by it.
+- Windows: BinEye ended in the middle of a save, as by a power cut, could leave no file with the document's name. The
+  new file now takes the old one's place in one step.
+- The desktop app: of two windows started right after one another, each with a BitsMixer document, one could come up
+  empty.
 
 ## 4.4.0 – 2026-12-30
 
