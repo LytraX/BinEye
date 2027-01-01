@@ -1,8 +1,9 @@
 /** What is added to the sheet between VS Code's request for a save and its word that it's written */
 import '@i18n';
 import { waitFor } from '@testing-library/react';
+import en from '@shared/i18n/languages/en/tools/bitsmixer';
 import { isEmbedded } from '@shared/format/bitsmixer';
-import { flushHistory } from '@/bitsmixer/stores/history';
+import { flushHistory, historySequence } from '@/bitsmixer/stores/history';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { setSecret, useSecrets } from '@/bitsmixer/stores/secrets';
@@ -207,8 +208,14 @@ it.each([
   // The control: it's in the document's file and in the backup's
   expect(withValue()).toHaveLength(2);
 
+  const step = historySequence();
   await makeSecret(input());
   await doc.flush();
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const { outcome } = await ask({ op: 'history', direction: 'undo', step });
+  expect(outcome).toBe('missing');
+  const { beforeSecret: text } = en.history;
+  expect(useDocStore.getState().message).toEqual({ kind: 'info', text });
   expect(jest.mocked(host.request)).toHaveBeenCalledWith({ op: 'unsaved' });
   const have = { gen: String(before.gen), size: Number(before.size) };
   const after = await ask({ op: 'backup', have });

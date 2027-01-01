@@ -89,6 +89,7 @@ function become(node: InputNode, name: string, { form, value }: TypedValue): voi
   resetHistory();
   // The history keeps the last one it gave, which a save took
   historySnapshot();
+  documents.stepsGone();
   documents.changedForGood(true);
 }
 

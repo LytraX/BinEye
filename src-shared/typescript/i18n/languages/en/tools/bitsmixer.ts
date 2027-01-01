@@ -2433,6 +2433,7 @@ export default {
       'Older steps were dropped: the inputs they kept passed the {{limit}} the history may hold.',
     notRestored:
       'The history could not follow VS Code to that step, so the document stays unsaved.',
+    beforeSecret: 'You can’t undo steps from before an Input became a secret.',
     actions: {
       restore: 'Restore unsaved changes',
       edit: 'Edit',

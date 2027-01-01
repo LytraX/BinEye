@@ -143,6 +143,7 @@ import {
   historyDirty,
   historyEntries,
   historyStanding,
+  historySequence,
   historySnapshot,
   isHistoryHeld,
   isHistoryStepOpen,
@@ -473,6 +474,8 @@ export class Documents {
   private vsWorkName = '';
   /** VS Code: the working copy's generation (one per working copy) and size: what a backup mirrors */
   private vsWorkGen = '';
+  /** VS Code's list keeps the steps up to this one, which no undo brings back any more */
+  private vsLostStep = 0;
   private vsWorkSize = 0;
   /** VS Code: working copies that others took the place of, until no backup can be reading them */
   private readonly vsOldWork: string[] = [];
@@ -829,6 +832,11 @@ export class Documents {
     this.changed();
     if (this.host === 'vscode') void vs.request({ op: 'unsaved' }).catch(error => this.fail(error));
     if (isOldGone) void this.leaveNothingOld();
+  }
+
+  /** An Input became a secret, and every step before it is gone */
+  stepsGone(): void {
+    this.vsLostStep = historySequence();
   }
 
   /**
@@ -3821,8 +3829,12 @@ export class Documents {
 
   private historyRefused(direction: string, step: number, outcome: string): void {
     console.warn(`bitsmixer: VS Code asked to ${direction} step ${step}: ${outcome}`);
+    const isGone = step <= this.vsLostStep;
     useDocStore.getState().set({
-      message: { kind: 'error', text: i18n.t('tools.bitsmixer.history.notRestored') },
+      message: {
+        kind: isGone ? 'info' : 'error',
+        text: i18n.t(`tools.bitsmixer.history.${isGone ? 'beforeSecret' : 'notRestored'}`),
+      },
     });
   }
 
