@@ -1,8 +1,8 @@
 # vcpkg overlay ports of BitsMixer's engine
 
 `vcpkg-configuration.json` names this folder in `overlay-ports`, so vcpkg builds the ports here
-instead of its own. Two ports of vcpkg's are here, `openssl` and `zstd`, each with one block added, and
-two of our own, `libwebp-trimmed` and `zxing-cpp`.
+instead of its own. Three ports of vcpkg's are here, `openssl`, `zstd` and `curl`, each with one block
+added, and two of our own, `libwebp-trimmed` and `zxing-cpp`.
 
 ## openssl: trimmed to BitsMixer's algorithms
 
@@ -68,12 +68,15 @@ vcpkg_list(APPEND CONFIGURE_OPTIONS
   speed-up on gcc and clang) are vcpkg's defaults that go. The second stayed out when EC came back:
   a token is one signature, so the curves' speed doesn't matter here, and the build stays the same
   on every compiler.
+- **The feature `tls`** is ours, in `vcpkg.json` and in the block: TLS and sockets come back with it,
+  for the app's requests on macOS and Linux (`curl` below). On Windows nobody asks for it, and never
+  the web engine. Without it the library is what it was.
 - Nothing else differs: no patch, no version. `.gitattributes` keeps git from changing the files'
   line endings (vcpkg's patches are whitespace-exact).
 
 `scripts/bitsmixer/check-vcpkg-overlays.mjs` holds it to that, and the engine's workflow runs it:
 it fails when the overlay's version isn't the baseline's openssl, when any file but `portfile.cmake`
-differs from vcpkg's, when the overlay has a file vcpkg's port doesn't, or when `portfile.cmake`
+differs from vcpkg's (in `vcpkg.json` only what the script's `MANIFESTS` names may), when the overlay has a file vcpkg's port doesn't, or when `portfile.cmake`
 differs outside the block.
 
 ### When the baseline moves
@@ -144,6 +147,30 @@ version-bump check, which reads zstd's version from the baseline, still sees a n
 **When the baseline moves:** as for OpenSSL above, with `ports/zstd`: replace `zstd/` with vcpkg's
 port at the new baseline, put the block back before `vcpkg_cmake_configure`, run the check, build
 and test, and measure.
+
+## curl: HTTP/1.1 and HTTPS alone
+
+**Why:** the desktop app sends the requests a user writes in a document with libcurl
+(`src-bin/requests`, HOST.md, "Requests"). It needs HTTP/1.1 and TLS, and none of the rest: what isn't
+built can't be reached by an address or a server's answer, and isn't in the installer. Only the app
+asks for it (the manifest's feature `requests`): the engine, `bineye-cli` and the web have none.
+
+**What's dropped:** every protocol but HTTP and HTTPS, with HTTP/2 and WebSockets; what keeps or reads
+something beside the request (cookies, `.netrc`, HSTS, Alt-Svc); signing in, as BinEye writes the
+headers itself; decompression, as a reply is shown as it came; forms, DNS over HTTPS, the progress
+meter, Unix sockets, libidn2, libpsl and libssh2.
+
+**TLS:** Schannel on Windows, and OpenSSL elsewhere (this folder's, with the feature `tls`), which asks
+the system about a certificate on macOS. On Linux no place of the certificates is built in: the
+build's computer isn't the user's, so the app looks for it where it runs.
+
+### The diff against vcpkg's port
+
+`curl/` is vcpkg's `ports/curl` at the baseline (curl 8.23.0), with one block added to
+`portfile.cmake` after the port's own options, so that the block's win, and without `zlib` in
+`vcpkg.json`: the block turns it off, and it would be built for nobody. The same check holds it to
+that, and a new baseline is followed as `openssl`'s is. Then look at what the new curl turned on by
+default, and run `requests-tests` on every system.
 
 ## libwebp-trimmed: a port of our own, with two patches
 

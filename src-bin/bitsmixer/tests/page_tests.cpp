@@ -291,7 +291,8 @@ int main(int argc, char** argv) {
     check(ok(r) && r.find("18") != std::string::npos, "the last gives the file: " + r);
     check(left() == 1, "which has no name on the disk");
     const std::string file = field(r, "file");
-    check(host.pathOf(file).empty(), "nor a path for anyone");
+    check(host.pathOf(file) == "" && !host.pathOf("f0"),
+          "nor a path for anyone, which isn't the same as an id nobody knows");
     const std::string quick = command("{\"cmd\":\"fileQuick\",\"file\":\"" + file + "\"}");
     check(ok(quick) && quick.find("\"size\"") != std::string::npos &&
               quick.find("18") != std::string::npos,
@@ -304,8 +305,32 @@ int main(int argc, char** argv) {
     r = take("\"data\":\"\",\"last\":true}");
     check(ok(r) && left() == 0, "an empty file is a file: " + r);
     check(ok(docFile("{\"op\":\"close\",\"file\":\"" + file + "\"}")), "it closes as any other");
+    r = host.giveBytes(std::string_view("a\0b", 3));
+    const std::string given =
+        command("{\"cmd\":\"fileQuick\",\"file\":\"" + field(r, "file") + "\"}");
+    check(ok(r) && left() == 0 && ok(given) && given.find("\"size\":3") != std::string::npos,
+          "the host's own bytes are such a file too: " + given);
     check(ok(take("\"data\":\"eHh4\"}")) && left() == 1, "one is half taken");
     check(ok(docFile("{\"op\":\"page\"}")) && left() == 0, "the next page's start gives it up");
+
+    // Who follows the page and its documents
+    int pages = 0;
+    std::string savedAs;
+    host.setFollowers([&] { ++pages; }, [&](const std::string& from,
+                                            const std::string& to) { savedAs = from + "|" + to; });
+    check(ok(docFile("{\"op\":\"page\"}")) && pages == 1, "a page's start is told");
+    const std::string saved = u8s(dir / "B.bitsmixer.bineye");
+    const std::string follow =
+        "{\"op\":\"approvalsCopy\",\"doc\":\"" + doc + "\",\"to\":\"" + esc(saved) + "\"}";
+    check(!ok(docFile(follow)) && savedAs.empty(), "a file nobody chose gets no approvals");
+    host.approveSavePath(saved);
+    check(ok(docFile(follow)) &&
+              savedAs == host.documentOwner(doc, "") + "|" + host.documentOwner(doc, saved) &&
+              host.documentOwner(doc, "") != host.documentOwner(doc, saved),
+          "the one the user saved it to does: " + savedAs);
+    check(host.documentOwner(doc, u8s(dir / "C.bitsmixer.bineye")).empty(),
+          "and a file nobody chose is nobody's");
+    host.setFollowers({}, {});
 
     // A file's bytes for the page: a link's only once it's allowed, a picked file's at once
     const fs::path words = dir / "keys.words.bineye";

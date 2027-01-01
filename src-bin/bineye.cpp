@@ -223,6 +223,7 @@ int main(int argc, char* argv[]) {
         auto origin = url.substr(0, url.find('/', url.find("://") + 3));
         for (auto& c : origin) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
         bmOptions.appOrigin = origin;
+        bmOptions.version = pkg.version();
         bmOptions.serverOrigin = "http://localhost:" + std::to_string(Server::serverPort);
     }
     BitsMixerBindings::prepareScheme(bmOptions);

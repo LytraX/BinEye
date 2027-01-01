@@ -22,8 +22,9 @@ const files = spawnSync(
     '--exclude-standard',
     'src-shared/cpp',
     'src-shared/ops',
-    // The desktop host's BitsMixer code
+    // The desktop host's BitsMixer code, and its requests
     'src-bin/bitsmixer',
+    'src-bin/requests',
     'src-cli',
   ],
   { cwd: REPO, encoding: 'utf8' }

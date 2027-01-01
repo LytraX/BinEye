@@ -1,0 +1,332 @@
+#include "Answers.h"
+
+#include "../../src-shared/cpp/bineye/record/json_check.h"
+#include "../../src-shared/cpp/bineye/secrets/json_text.h"
+#include "Going.h"
+#include "Ready.h"
+
+#include <openssl/evp.h>
+
+#include <algorithm>
+#include <filesystem>
+
+namespace bineye::requests {
+
+namespace json = secrets::json;
+using secrets::view;
+
+namespace {
+
+// What a document keeps of a body that was sent
+constexpr size_t kSentBodyMax = 64 << 10;
+
+void putName(std::string& to, const char* name) {
+    if (to.back() != '{' && to.back() != '[') to += ",";
+    json::putText(to, name);
+    to += ":";
+}
+
+void put(std::string& to, const char* name, std::string_view text) {
+    putName(to, name);
+    json::putText(to, text);
+}
+void put(std::string& to, const char* name, int64_t number) {
+    putName(to, name);
+    to += std::to_string(number);
+}
+void putTrue(std::string& to, const char* name) {
+    putName(to, name);
+    to += "true";
+}
+
+template <typename All, typename Put>
+void putAll(std::string& to, const char* name, const All& all, const Put& putOne) {
+    putName(to, name);
+    to += "[";
+    for (const auto& one : all) {
+        if (to.back() != '[') to += ",";
+        putOne(one);
+    }
+    to += "]";
+}
+
+void putPlace(std::string& to, const char* name, const std::string& place) {
+    putName(to, name);
+    if (place.rfind(kHeader, 0) == 0) {
+        to += "{\"in\":\"header\"";
+        put(to, "name", std::string_view(place).substr(kHeader.size()));
+        to += "}";
+    } else {
+        to += "{";
+        put(to, "in", place);
+        to += "}";
+    }
+}
+
+void putTarget(std::string& to, const Target& target) {
+    putName(to, "target");
+    to += "{";
+    put(to, "scheme", target.scheme);
+    put(to, "host", target.host);
+    put(to, "port", target.port);
+    to += "}";
+}
+
+const char* nameOf(NetworkPlace place) {
+    return place == NetworkPlace::computer ? "computer" : "network";
+}
+
+const char* nameOf(CertificateFault fault) {
+    switch (fault) {
+    case CertificateFault::expired:
+        return "expired";
+    case CertificateFault::notYetValid:
+        return "notYetValid";
+    case CertificateFault::otherName:
+        return "otherName";
+    case CertificateFault::untrusted:
+        return "untrusted";
+    case CertificateFault::revoked:
+        return "revoked";
+    default:
+        return "other";
+    }
+}
+
+std::string sha256(std::string_view bytes) {
+    unsigned char digest[EVP_MAX_MD_SIZE];
+    unsigned size = 0;
+    EVP_Digest(bytes.data(), bytes.size(), digest, &size, EVP_sha256(), nullptr);
+    std::string out;
+    for (unsigned k = 0; k < size; ++k)
+        for (const int digit : {digest[k] >> 4, digest[k] & 15}) out += "0123456789abcdef"[digit];
+    return out;
+}
+
+// As UTF-8: `bytes` read byte for byte when they aren't that. Whether they weren't
+bool readText(std::string_view bytes, std::string& out) {
+    if (record::isUtf8(bytes)) {
+        out = bytes;
+        return false;
+    }
+    for (const char c : bytes) {
+        const auto byte = static_cast<unsigned char>(c);
+        if (byte < 0x80) {
+            out += c;
+        } else {
+            out += static_cast<char>(0xc0 | (byte >> 6));
+            out += static_cast<char>(0x80 | (byte & 0x3f));
+        }
+    }
+    return true;
+}
+
+// Linked files by their names: where they are is nobody's business in a question
+void putNames(std::string& to, const char* name, const std::vector<std::string>& paths) {
+    putAll(to, name, paths, [&](const std::string& path) {
+        json::putText(to, std::filesystem::u8path(path).filename().u8string());
+    });
+}
+
+void putUses(std::string& to, const std::vector<SecretUse>& uses) {
+    putAll(to, "secrets", uses, [&](const SecretUse& use) {
+        to += "{";
+        put(to, "secret", use.secret);
+        putPlace(to, "place", use.place);
+        to += "}";
+    });
+}
+
+void putParts(std::string& to, const char* name, const Made& made) {
+    putAll(to, name, made.stretches, [&](const Stretch& one) {
+        if (!one.madeWith.empty()) {
+            to += "{";
+            putAll(to, "secrets", one.madeWith,
+                   [&](const std::string& secret) { json::putText(to, secret); });
+            to += "}";
+            return;
+        }
+        const auto bytes = view(made.bytes).substr(one.from, one.size);
+        to += "{";
+        if (record::isUtf8(bytes))
+            put(to, "text", bytes);
+        else
+            put(to, "bytes", secrets::toBase64(bytes));
+        to += "}";
+    });
+}
+
+void putSent(std::string& to, const Going& going, const Ready& ready) {
+    putName(to, "request");
+    to += "{\"version\":1";
+    put(to, "method", going.method);
+    put(to, "address", going.address.text);
+    std::vector<Header> headers = going.headers;
+    const bool hasSecret = going.hasBody && !ready.bodySecrets.empty();
+    if (needsLength(going)) {
+        const size_t size = going.hasBody ? ready.body->bytes.size() : 0;
+        Header length{"Content-Length", madeOf(std::to_string(size)), {}};
+        // A length tells something of a secret
+        if (hasSecret) length.value.stretches.front().madeWith = ready.bodySecrets;
+        headers.push_back(std::move(length));
+    }
+    putAll(to, "headers", headers, [&](const Header& header) {
+        to += "{";
+        put(to, "name", header.name);
+        putParts(to, "value", header.value);
+        to += "}";
+    });
+    if (going.hasBody) {
+        putName(to, "body");
+        to += "{";
+        if (!hasSecret) {
+            put(to, "size", static_cast<int64_t>(ready.body->bytes.size()));
+            put(to, "sha256", sha256(view(ready.body->bytes)));
+        }
+        size_t open = 0;
+        for (const auto& one : ready.body->stretches)
+            if (one.madeWith.empty()) open += one.size;
+        if (open <= kSentBodyMax) putParts(to, "parts", *ready.body);
+        to += "}";
+    }
+    to += "}";
+}
+
+void putHeaders(std::string& to, const char* name, const std::vector<RawHeader>& headers) {
+    putAll(to, name, headers, [&](const RawHeader& header) {
+        std::string itsName, value;
+        readText(header.name, itsName);
+        const bool isLatin1 = readText(header.value, value);
+        to += "{";
+        put(to, "name", itsName);
+        put(to, "value", value);
+        if (isLatin1) putTrue(to, "isLatin1");
+        if (isListed("|set-cookie|set-cookie2|", header.name)) putTrue(to, "isCovered");
+        to += "}";
+    });
+}
+
+} // namespace
+
+std::string refused(const char* why) {
+    return std::string("{\"refused\":\"") + why + "\"}";
+}
+
+std::optional<Target> targetOf(std::string_view text) {
+    const auto object = json::members(text);
+    const auto port = object ? json::number(json::get(*object, "port")) : std::nullopt;
+    if (!port || *port > 65535) return std::nullopt;
+    return Target{json::getText(*object, "scheme"), json::getText(*object, "host"),
+                  static_cast<int>(*port)};
+}
+
+std::string textOf(const Problem& problem) {
+    std::string out = "{\"error\":{";
+    put(out, "code", problem.code);
+    putName(out, "wasSent");
+    out += problem.wasSent ? "true" : "false";
+    if (!problem.place.empty()) putPlace(out, "place", problem.place);
+    if (!problem.node.empty()) put(out, "node", problem.node);
+    if (!problem.secrets.empty())
+        putAll(out, "secrets", problem.secrets,
+               [&](const std::string& name) { json::putText(out, name); });
+    if (problem.certificate) {
+        put(out, "fault", nameOf(problem.certificate->fault));
+        if (problem.certificate->at) put(out, "faultAt", *problem.certificate->at);
+    }
+    if (problem.ms) put(out, "ms", *problem.ms);
+    if (problem.isConnecting) putTrue(out, "isConnecting");
+    if (problem.limit) put(out, "limit", static_cast<int64_t>(*problem.limit));
+    return out + "}}";
+}
+
+std::string questionText(const std::string& id, const Ready& ready, const Asking& asking,
+                         const std::string& ip, std::optional<NetworkPlace> place) {
+    std::string out = "{\"ask\":{";
+    put(out, "id", id);
+    putTarget(out, ready.address.target);
+    put(out, "method", ready.method);
+    put(out, "address", ready.address.text);
+    if (ready.body) put(out, "size", static_cast<int64_t>(ready.body->bytes.size()));
+    putUses(out, ready.uses);
+    putNames(out, "files", ready.files);
+    putName(out, "asks");
+    out += "{";
+    if (asking.isNewHost) putTrue(out, "isNewHost");
+    if (!asking.secrets.empty()) putUses(out, asking.secrets);
+    if (!asking.files.empty()) putNames(out, "files", asking.files);
+    if (asking.isNear) {
+        putName(out, "near");
+        out += "{";
+        put(out, "ip", ip);
+        put(out, "place", nameOf(*place));
+        out += "}";
+    }
+    if (asking.isPlain) putTrue(out, "isPlain");
+    out += "}";
+    putName(out, "canAlways");
+    out += asking.canAlways() ? "true" : "false";
+    return out + "}}";
+}
+
+std::string progressText(const std::string& id, Step step, int64_t done, int64_t total) {
+    std::string out = "{";
+    put(out, "id", id);
+    put(out, "state",
+        step == Step::connecting ? "connecting"
+        : step == Step::sending  ? "sending"
+        : step == Step::waiting  ? "waiting"
+                                 : "receiving");
+    put(out, "done", done);
+    if (total >= 0) put(out, "total", total);
+    return out + "}";
+}
+
+std::string textOf(const Replied& replied) {
+    std::string out = "{\"reply\":{\"version\":1";
+    put(out, "http", replied.reply.http);
+    put(out, "status", replied.reply.status);
+    std::string reason;
+    readText(replied.reply.reason, reason);
+    put(out, "reason", reason);
+    putHeaders(out, "headers", replied.reply.headers);
+    if (!replied.reply.trailers.empty()) putHeaders(out, "trailers", replied.reply.trailers);
+    put(out, "size", static_cast<int64_t>(replied.reply.body.size()));
+    put(out, "sentAt", replied.sentAt);
+    put(out, "tookMs", replied.tookMs);
+    put(out, "address", replied.last.address.text);
+    if (!replied.reply.ip.empty()) put(out, "ip", replied.reply.ip);
+    if (replied.reply.isProxied) putTrue(out, "isProxied");
+    if (!replied.redirects.empty())
+        putAll(out, "redirects", replied.redirects, [&](const auto& one) {
+            out += "{";
+            put(out, "status", one.first);
+            put(out, "address", one.second);
+            out += "}";
+        });
+    if (replied.stop) put(out, "stoppedAt", replied.stop);
+    if (!replied.reply.certificates.empty())
+        putAll(out, "certificates", replied.reply.certificates,
+               [&](const std::string& one) { json::putText(out, secrets::toBase64(one)); });
+    putSent(out, replied.last, replied.ready);
+    if (!replied.covered.empty())
+        putAll(out, "covered", replied.covered,
+               [&](const std::string& one) { json::putText(out, one); });
+    return out + "}}";
+}
+
+std::string approvalsText(const std::vector<Approval>& approvals) {
+    std::string out = "{";
+    putAll(out, "approvals", approvals, [&](const Approval& one) {
+        out += "{";
+        putTarget(out, one.target);
+        putUses(out, one.secrets);
+        putAll(out, "files", one.files, [&](const std::string& path) { json::putText(out, path); });
+        putAll(out, "near", one.nearby,
+               [&](NetworkPlace place) { json::putText(out, nameOf(place)); });
+        out += "}";
+    });
+    return out + "}";
+}
+
+} // namespace bineye::requests

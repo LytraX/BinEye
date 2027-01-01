@@ -62,6 +62,14 @@
         "text": "vcpkg/cpp-httplib.txt"
       },
       {
+        "name": "curl",
+        "version": "8.23.0",
+        "license": "curl AND ISC AND BSD-3-Clause",
+        "ships": "desktop",
+        "home": "https://curl.se",
+        "text": "vcpkg/curl.txt"
+      },
+      {
         "name": "fast-float",
         "version": "8.3.1",
         "license": "Apache-2.0 OR BSL-1.0 OR MIT",

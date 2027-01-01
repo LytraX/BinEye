@@ -41,7 +41,10 @@ export interface SentRequest {
   method: string;
   /** Whole, as it went out. No secret can be in one: the host refuses it */
   address: string;
-  /** All of them in their order, also those that BinEye added */
+  /**
+   * All of them in their order, also those that BinEye added. `Content-Length` has the secrets'
+   * names when one is in the body: it tells something of it
+   */
   headers: SentHeader[];
   body?: SentBody;
 }
@@ -64,11 +67,51 @@ export interface ReplyRedirect {
 }
 
 /**
- * Why the last redirect wasn't followed though the request said so: no approval for its address, or
- * none for a secret or a file that would go along; no encryption there; five were followed; or its
- * `Location` is no address
+ * Why the last redirect wasn't followed though the request said so: no approval for its address or
+ * for a file, or a secret in the body (a header with a secret that isn't allowed there stays behind,
+ * as a sign-in does); no encryption there; five were followed; or its `Location` is no address
  */
 export type RedirectStop = 'notAllowed' | 'plain' | 'tooMany' | 'badAddress';
+
+/**
+ * Where the time of a reply went, in milliseconds, with thousandths: of its last request alone,
+ * after the redirects. They follow one another, and one that didn't happen is absent
+ */
+export interface ReplyTimes {
+  /** Asking the system for its proxy, which can run a script of the network's */
+  proxy?: number;
+  /** Looking up the name, the proxy's when there is one. None for an address in numbers */
+  name?: number;
+  /** To the server; by a proxy also from there on, but with SOCKS and HTTPS that is in `tls` */
+  connect: number;
+  /** Agreeing on the encryption. Over HTTPS only */
+  tls?: number;
+  send: number;
+  /** For the first byte, also of a 1xx before the reply */
+  wait: number;
+  /** From the first byte to the last */
+  receive: number;
+}
+
+/**
+ * The bytes of a reply as they came: the status line, the headers with their capitals, spaces and
+ * line ends, the empty line, the body, which is in its chunks with the trailers when it came so. Of
+ * the last reply only: no 1xx, and not what a proxy said to a `CONNECT`. A header folded over more
+ * lines is on one, the only thing in it that isn't as it came
+ */
+export interface RawReply {
+  size: number;
+  /**
+   * The stretches of it that are never saved, `[from, size]` in their order: the values of the
+   * covered headers. Their names and line ends aren't in them
+   */
+  covered?: [from: number, size: number][];
+  /**
+   * The body came in so many small chunks that it's here as one: without their sizes and without
+   * the trailers
+   */
+  isJoined?: true;
+}
 
 /** A reply that came whole. One that broke off is an error and leaves nothing */
 export interface HttpReply {
@@ -84,10 +127,12 @@ export interface HttpReply {
   trailers?: ReplyHeader[];
   /** The body's bytes, as they came: also packed, when the request asked for that */
   size: number;
+  raw: RawReply;
   /** When it was sent, in milliseconds since 1970 */
   sentAt: number;
-  /** From then to the last byte, in milliseconds, with the redirects */
+  /** From then to the last byte, in whole milliseconds, with the redirects */
   tookMs: number;
+  times: ReplyTimes;
   /** The one that answered, after the redirects */
   address: string;
   /** The IP address it had; a proxy's when `isProxied` */

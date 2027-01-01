@@ -369,8 +369,8 @@ void bind(webview::webview& w, InstallKind::Kind kind) {
         const int64_t id = json_object_get_int64(arguments.at(0, json_type_int));
         std::map<std::string, std::string> files;
         for (const std::string& file : arguments.textsAt(2)) {
-            const std::string path = bineye::bitsmixer::host::EngineHost::instance().pathOf(file);
-            if (!path.empty()) files[file] = path;
+            const auto path = bineye::bitsmixer::host::EngineHost::instance().pathOf(file);
+            if (path && !path->empty()) files[file] = *path;
         }
         state().agents().answer(static_cast<uint64_t>(id), arguments.textAt(1), files);
         return done;

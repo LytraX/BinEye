@@ -267,9 +267,10 @@ function update(data, vcpkg, installed) {
   const own = names(manifest.dependencies);
   const engine = names(manifest.features.engine.dependencies);
   const headless = names(manifest.features.headless.dependencies);
+  const requests = names(manifest.features.requests.dependencies);
   // The app has the headless library too: what that library needs is in both programs
   const ships = name =>
-    engine.has(name) || !(own.has(name) || headless.has(name))
+    engine.has(name) || !(own.has(name) || headless.has(name) || requests.has(name))
       ? 'engine'
       : headless.has(name)
         ? 'headless'

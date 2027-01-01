@@ -1,0 +1,474 @@
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#endif
+
+#include "RequestService.h"
+
+#include "../../src-shared/cpp/bineye/secrets/json_text.h"
+#include "Going.h"
+#include "Proxy.h"
+
+#include <algorithm>
+#include <chrono>
+#include <condition_variable>
+#include <map>
+#include <mutex>
+
+namespace bineye::requests {
+
+namespace json = secrets::json;
+using secrets::SecretBytes;
+using Clock = std::chrono::steady_clock;
+
+namespace {
+
+constexpr uint64_t kBodyPiece = 3ull << 20;
+constexpr size_t kMostQuestions = 64;
+constexpr size_t kMostRedirects = 5;
+constexpr auto kProgressPause = std::chrono::milliseconds(100);
+
+const char* nameOf(Fault fault) {
+    switch (fault) {
+    case Fault::unknownHost:
+        return "unknownHost";
+    case Fault::noConnection:
+        return "noConnection";
+    case Fault::timeout:
+        return "timeout";
+    case Fault::tls:
+        return "tls";
+    case Fault::certificate:
+        return "certificate";
+    case Fault::noTrustList:
+        return "noTrustList";
+    case Fault::proxy:
+        return "proxy";
+    case Fault::proxySignIn:
+        return "proxySignIn";
+    case Fault::brokenOff:
+        return "brokenOff";
+    case Fault::badReply:
+        return "badReply";
+    case Fault::replyTooLarge:
+        return "replyTooLarge";
+    case Fault::cancelled:
+        return "cancelled";
+    default:
+        return "failed";
+    }
+}
+
+// Whether this computer has a way out at all. Nothing is sent: a UDP socket's connect only looks
+// for the way, here to an address that documentation has (RFC 5737, RFC 3849)
+bool isOffline() {
+    const auto hasWay = [](const char* text, int family) {
+        sockaddr_storage to{};
+        socklen_t size = 0;
+        if (family == AF_INET) {
+            auto* v4 = reinterpret_cast<sockaddr_in*>(&to);
+            v4->sin_family = AF_INET;
+            v4->sin_port = htons(443);
+            inet_pton(AF_INET, text, &v4->sin_addr);
+            size = sizeof(sockaddr_in);
+        } else {
+            auto* v6 = reinterpret_cast<sockaddr_in6*>(&to);
+            v6->sin6_family = AF_INET6;
+            v6->sin6_port = htons(443);
+            inet_pton(AF_INET6, text, &v6->sin6_addr);
+            size = sizeof(sockaddr_in6);
+        }
+        const auto made = socket(family, SOCK_DGRAM, 0);
+#ifdef _WIN32
+        if (made == INVALID_SOCKET) return false;
+        const bool is = connect(made, reinterpret_cast<sockaddr*>(&to), size) == 0;
+        closesocket(made);
+#else
+        if (made < 0) return false;
+        const bool is = connect(made, reinterpret_cast<sockaddr*>(&to), size) == 0;
+        close(made);
+#endif
+        return is;
+    };
+    return !hasWay("192.0.2.1", AF_INET) && !hasWay("2001:db8::1", AF_INET6);
+}
+
+Problem problemOf(const HopReply& reply, const Ready& ready) {
+    Problem problem{nameOf(reply.fault)};
+    const bool isNoWay = reply.fault == Fault::unknownHost || reply.fault == Fault::noConnection ||
+                         reply.fault == Fault::proxy;
+    if (isNoWay && !ready.place && isOffline()) problem.code = "offline";
+    if (reply.fault == Fault::certificate) problem.certificate = reply.certificate;
+    if (reply.fault == Fault::timeout) {
+        problem.ms = reply.isConnecting ? std::min(ready.timeoutMs, kConnectMs) : ready.timeoutMs;
+        problem.isConnecting = reply.isConnecting;
+    }
+    if (reply.fault == Fault::replyTooLarge) problem.limit = ready.replyLimit;
+    return problem;
+}
+
+struct Question {
+    std::string owner;
+    std::string method;
+    std::string address;
+    Given allows;
+};
+
+} // namespace
+
+struct RequestService::Work {
+    Work(const std::filesystem::path& file, Surroundings with)
+        : approvals(file), around(std::move(with)) {}
+
+    Approvals approvals;
+    const Surroundings around;
+
+    struct Kept {
+        std::shared_ptr<const std::string> body;
+        bool isCovered = false;
+    };
+    std::mutex mutex;
+    std::condition_variable isIdle;
+    bool hasEnded = false;
+    std::map<std::string, std::shared_ptr<Cancel>> running;
+    int count = 0; // also those of a page that is gone
+    std::map<std::string, Kept> bodies;
+    std::map<std::string, Question> questions;
+    std::vector<std::string> order; // the questions', the oldest first
+    uint64_t page = 0;
+
+    /// A question is answered once
+    std::optional<Question> take(const std::string& name) {
+        const std::lock_guard lock(mutex);
+        const auto found = questions.find(name);
+        if (found == questions.end()) return std::nullopt;
+        std::optional<Question> out = std::move(found->second);
+        questions.erase(found);
+        order.erase(std::find(order.begin(), order.end(), name));
+        return out;
+    }
+
+    void cancelAll() {
+        for (const auto& [id, cancel] : running) cancel->now();
+    }
+
+    std::string send(const std::vector<json::Member>& call);
+    std::string sendNow(const std::vector<json::Member>& call, const std::string& id,
+                        uint64_t itsPage, Cancel& cancel);
+    std::string other(const std::string& op, const std::vector<json::Member>& call);
+    std::string body(const std::vector<json::Member>& call);
+};
+
+std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
+                                          const std::string& id, uint64_t itsPage, Cancel& cancel) {
+    const std::string owner =
+        around.owner(json::getText(call, "doc"), json::getText(call, "docPath"));
+    if (owner.empty()) return textOf(Problem{"notApproved"});
+    Ready ready;
+    SecretSearch search;
+    const auto value = [&](const std::string& node, const std::string& port, uint64_t most) {
+        return around.value(node, port, most, cancel);
+    };
+    if (const auto problem = readReady(call, value, around.pathOf, ready, search))
+        return textOf(*problem);
+
+    const auto kept = approvals.of(owner, ready.address.target);
+    std::optional<Given> given;
+    std::optional<Approval> always;
+    if (const auto text = json::get(call, "answer"); !text.empty()) {
+        const auto answer = json::members(text);
+        const std::string allow = answer ? json::getText(*answer, "allow") : "";
+        if (allow != "once" && allow != "always") return textOf(Problem{"badRequest"});
+        const auto question = take(json::getText(*answer, "question"));
+        if (!question || question->owner != owner || question->method != ready.method ||
+            question->address != ready.address.text)
+            return textOf(Problem{"badAnswer"});
+        given = question->allows;
+        if (allow == "always") {
+            always = given->allows;
+            auto& uses = always->secrets;
+            uses.erase(std::remove_if(uses.begin(), uses.end(),
+                                      [](const SecretUse& use) { return use.place == kInBody; }),
+                       uses.end());
+        }
+    }
+
+    const auto ask = [&](const Asking& asking, const std::string& ip,
+                         std::optional<NetworkPlace> place) {
+        Given allows;
+        allows.isPlain = asking.isPlain || (given && given->isPlain);
+        allows.allows.target = ready.address.target;
+        for (const auto& use : ready.uses) allows.allows.secrets.push_back(keyOf(use));
+        allows.allows.files = ready.files;
+        if (place) allows.allows.nearby.push_back(*place);
+        const std::string name = "q" + secrets::toBase64(secrets::randomBytes(18));
+        const std::lock_guard lock(mutex);
+        if (itsPage != page || hasEnded) return textOf(Problem{"cancelled"});
+        if (order.size() == kMostQuestions) {
+            questions.erase(order.front());
+            order.erase(order.begin());
+        }
+        order.push_back(name);
+        questions.emplace(name,
+                          Question{owner, ready.method, ready.address.text, std::move(allows)});
+        return questionText(name, ready, asking, ip, place);
+    };
+    if (const Asking asking = askingFor(ready, kept, given, ready.place); asking.isSome()) {
+        // An answer doesn't reach to what came into the request after it
+        if (given) return textOf(Problem{"badAnswer"});
+        return ask(asking, ready.ip ? textOf(*ready.ip) : "", ready.place);
+    }
+    // One that can't be kept only asks again
+    if (always) approvals.add(owner, *always);
+
+    const auto begun = Clock::now();
+    const int64_t sentAt = std::chrono::duration_cast<std::chrono::milliseconds>(
+                               std::chrono::system_clock::now().time_since_epoch())
+                               .count();
+    const auto msSince = [&] {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - begun).count();
+    };
+    std::optional<Step> lastStep;
+    Clock::time_point lastTold{};
+    int64_t lastDone = -1;
+    const auto tell = [&](Step step, int64_t done, int64_t total) {
+        const auto at = Clock::now();
+        const bool isWhole = total >= 0 && done == total;
+        if (lastStep == step && (done == lastDone || (!isWhole && at - lastTold < kProgressPause)))
+            return;
+        lastStep = step;
+        lastDone = done;
+        lastTold = at;
+        around.onProgress(progressText(id, step, done, total));
+    };
+
+    const SecretBytes nothing;
+    Going going = firstOf(ready, around.userAgent), before;
+    HopReply reply;
+    std::vector<std::pair<int, std::string>> redirects;
+    const char* stop = nullptr;
+    bool wasSent = false;
+    std::vector<NetworkPlace> nearby = kept ? kept->nearby : std::vector<NetworkPlace>{};
+    if (given)
+        nearby.insert(nearby.end(), given->allows.nearby.begin(), given->allows.nearby.end());
+
+    for (;;) {
+        const Target target = going.address.target;
+        const bool isHere = isLocalhost(target.host);
+        const bool isSecret = hasSecret(going, ready);
+        std::optional<NetworkPlace> found;
+        Hop hop;
+        hop.method = going.method;
+        hop.address = going.address;
+        for (const auto& header : going.headers)
+            hop.headers.emplace_back(header.name, header.value.bytes);
+        if (needsLength(going)) hop.body = going.hasBody ? &ready.body->bytes : &nothing;
+        hop.replyLimit = ready.replyLimit;
+        hop.onProgress = tell;
+        hop.mayConnect = [&](const IpBytes& ip) {
+            const NetworkPlace place = whereIs(ip);
+            // What is meant for this computer stays on it, and so does what isn't encrypted
+            const bool isOnlyHere = isHere || (isSecret && target.scheme == "http");
+            if (isOnlyHere && place != NetworkPlace::computer) return false;
+            if (place == NetworkPlace::internet ||
+                std::find(nearby.begin(), nearby.end(), place) != nearby.end())
+                return true;
+            if (!found) found = place;
+            return false;
+        };
+
+        tell(Step::connecting, 0, -1);
+        const int64_t left = ready.timeoutMs - msSince();
+        FoundProxy proxy;
+        if (around.proxyOf)
+            proxy.address = around.proxyOf(going.address);
+        else if (left > 0)
+            proxy = findProxy(going.address, std::min(left, kConnectMs), cancel);
+        hop.proxy = proxy.address;
+        hop.timeoutMs = ready.timeoutMs - msSince();
+
+        HopReply next;
+        if (proxy.is == FoundProxy::Is::cancelled) {
+            next.fault = Fault::cancelled;
+        } else if (proxy.is == FoundProxy::Is::timeout || hop.timeoutMs <= 0) {
+            next.fault = Fault::timeout;
+            next.isConnecting = true;
+        } else {
+            next = requests::send(hop, cancel);
+        }
+        if (next.fault == Fault::nearby && !redirects.empty()) {
+            // The redirect is the reply
+            redirects.pop_back();
+            going = std::move(before);
+            stop = "notAllowed";
+            break;
+        }
+        if (next.fault == Fault::nearby && found)
+            return ask(askingFor(ready, approvals.of(owner, target), given, found), next.ip, found);
+        if (next.fault == Fault::nearby) next.fault = Fault::noConnection;
+        wasSent = wasSent || next.wasSent;
+        if (next.fault != Fault::none) {
+            Problem problem = problemOf(next, ready);
+            problem.wasSent = wasSent;
+            return textOf(problem);
+        }
+        reply = std::move(next);
+
+        if (!ready.isFollowing) break;
+        Redirected redirected = redirectOf(
+            going, reply, ready, [&](const Target& to) { return approvals.of(owner, to); });
+        if (!redirected.is) break;
+        stop = !redirected.stop && redirects.size() == kMostRedirects ? "tooMany" : redirected.stop;
+        if (stop) break;
+        if (redirected.allowed) nearby = redirected.allowed->nearby;
+        redirects.emplace_back(reply.status, going.address.text);
+        before = std::move(going);
+        going = std::move(redirected.to);
+    }
+
+    const int64_t tookMs = msSince();
+    std::vector<std::string> covered;
+    search.in(reply.body, covered);
+    search.in(reply.reason, covered);
+    for (const auto* headers : {&reply.headers, &reply.trailers})
+        for (const auto& header : *headers) {
+            search.in(header.name, covered);
+            search.in(header.value, covered);
+        }
+    search.in(going.address.text, covered);
+    for (const auto& redirect : redirects) search.in(redirect.second, covered);
+
+    const std::string out =
+        textOf(Replied{reply, going, ready, redirects, stop, sentAt, tookMs, covered});
+    const std::lock_guard lock(mutex);
+    if (itsPage != page || hasEnded) return textOf(Problem{"cancelled", wasSent});
+    bodies[id] = {std::make_shared<const std::string>(std::move(reply.body)), !covered.empty()};
+    return out;
+}
+
+std::string RequestService::Work::send(const std::vector<json::Member>& call) {
+    const std::string id = json::getText(call, "id");
+    const auto cancel = std::make_shared<Cancel>();
+    uint64_t itsPage = 0;
+    {
+        const std::lock_guard lock(mutex);
+        if (id.empty() || hasEnded || !running.emplace(id, cancel).second)
+            return textOf(Problem{hasEnded ? "cancelled" : "badRequest"});
+        bodies.erase(id);
+        itsPage = page;
+        ++count;
+    }
+    std::string out;
+    try {
+        out = sendNow(call, id, itsPage, *cancel);
+    } catch (const std::exception&) { // no memory for it
+        out = textOf(Problem{"failed", true});
+    }
+    const std::lock_guard lock(mutex);
+    const auto its = running.find(id);
+    if (its != running.end() && its->second == cancel) running.erase(its);
+    --count;
+    isIdle.notify_all();
+    return out;
+}
+
+std::string RequestService::Work::body(const std::vector<json::Member>& call) {
+    const auto offset = json::number(json::get(call, "offset"));
+    const auto length = json::number(json::get(call, "length"));
+    if (!offset || !length || *length > kBodyPiece) return refused("badRequest");
+    std::shared_ptr<const std::string> bytes;
+    {
+        const std::lock_guard lock(mutex);
+        const auto found = bodies.find(json::getText(call, "id"));
+        if (found == bodies.end()) return refused("notThere");
+        bytes = found->second.body;
+    }
+    const auto from = static_cast<size_t>(std::min<uint64_t>(*offset, bytes->size()));
+    return "{\"base64\":\"" +
+           secrets::toBase64(std::string_view(*bytes).substr(from, static_cast<size_t>(*length))) +
+           "\"}";
+}
+
+std::string RequestService::Work::other(const std::string& op,
+                                        const std::vector<json::Member>& call) {
+    static const std::string kDone = "{\"ok\":true}";
+    const std::string id = json::getText(call, "id");
+    if (op == "cancel") {
+        const std::lock_guard lock(mutex);
+        if (const auto found = running.find(id); found != running.end()) found->second->now();
+        return kDone;
+    }
+    if (op == "body") return body(call);
+    if (op == "drop") {
+        const std::lock_guard lock(mutex);
+        bodies.erase(id);
+        return kDone;
+    }
+    if (op == "file") {
+        Kept kept;
+        {
+            const std::lock_guard lock(mutex);
+            const auto found = bodies.find(id);
+            if (found == bodies.end()) return refused("notThere");
+            kept = found->second;
+        }
+        if (kept.isCovered) return refused("isCovered");
+        const std::string given = around.giveFile(*kept.body);
+        return given.empty() ? refused("failed") : given;
+    }
+    if (op != "approvals" && op != "forget") return refused("badRequest");
+    const std::string owner =
+        around.owner(json::getText(call, "doc"), json::getText(call, "docPath"));
+    if (owner.empty()) return refused("notApproved");
+    if (op == "forget") {
+        const auto target = targetOf(json::get(call, "target"));
+        if (!target) return refused("badRequest");
+        return approvals.forget(owner, *target) ? kDone : refused("failed");
+    }
+    return approvalsText(approvals.of(owner));
+}
+
+RequestService::RequestService(const std::filesystem::path& approvals, Surroundings surroundings)
+    : work_(std::make_unique<Work>(approvals, std::move(surroundings))) {}
+RequestService::~RequestService() {
+    end();
+}
+
+std::string RequestService::answer(std::string_view call) {
+    const auto object = json::members(call);
+    if (!object) return refused("badRequest");
+    const std::string op = json::getText(*object, "op");
+    if (op == "send") return work_->send(*object);
+    try {
+        return work_->other(op, *object);
+    } catch (const std::exception&) { // no memory for it, a full disk
+        return refused("failed");
+    }
+}
+
+void RequestService::startPage() {
+    const std::lock_guard lock(work_->mutex);
+    work_->cancelAll();
+    work_->running.clear();
+    work_->bodies.clear();
+    work_->questions.clear();
+    work_->order.clear();
+    ++work_->page;
+}
+
+void RequestService::end() {
+    std::unique_lock lock(work_->mutex);
+    work_->hasEnded = true;
+    work_->cancelAll();
+    work_->isIdle.wait_for(lock, std::chrono::seconds(2), [&] { return work_->count == 0; });
+}
+
+void RequestService::copyApprovals(const std::string& from, const std::string& to) {
+    work_->approvals.copy(from, to);
+}
+
+} // namespace bineye::requests

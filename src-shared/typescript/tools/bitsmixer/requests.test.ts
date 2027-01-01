@@ -133,6 +133,25 @@ describe('requests', () => {
     expect(await requests(piece, host)).toEqual({ refused: 'notThere' });
   });
 
+  it('gives the reply as it came, and says where its cookies are', async () => {
+    const answer = () => ({ body: 'hi', headers: { 'X-A': 'é', 'Set-Cookie': 'a=1' } });
+    const host = fakeRequests({ answer });
+    const request = simpleRequest('https://example.com/');
+    const ask = asked(await sendRequest(call(request), {}, host));
+    const result = await sendRequest(
+      call(request, { answer: { question: ask.id, allow: 'once' } }),
+      {},
+      host
+    );
+    if (!result || !('reply' in result)) throw new Error('no reply');
+    const { raw } = result.reply;
+    const piece = { op: 'body', id: 'r1', part: 'raw', offset: 0, length: raw.size } as const;
+    const got = (await requests(piece, host)) as { base64: string };
+    const text = atob(got.base64);
+    expect(text).toBe('HTTP/1.1 200 OK\r\nX-A: \xc3\xa9\r\nSet-Cookie: a=1\r\n\r\nhi');
+    expect(raw.covered?.map(([from, size]) => text.slice(from, from + size))).toEqual(['a=1']);
+  });
+
   it('is nothing where no host sends', async () => {
     const request = simpleRequest('https://example.com/');
     expect(await sendRequest(call(request), {}, {})).toBeUndefined();

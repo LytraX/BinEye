@@ -20,10 +20,25 @@ src-bin/bitsmixer/
   Links.*           paths: refused kinds, network paths, real paths; the approvals file
   WorkCopies.*      the working copies' names by owner (the id and the file), old names moved
   Library.*         the chain library: its files, the lock, the revision check, Removed
+  EngineValue.*     a node's value for a request, and the Secrets it's made with
+  RequestsBinding.* `bmRequests`, between the page, the engine and src-bin/requests
 src-bin/secrets/     the secrets kept on this device (below, "Secrets on this device")
   DeviceSecrets.*   what the page asks, the key in memory, several windows
   SecretsFile.*     the file's text (../formats/DEVICE_SECRETS.md)
   SystemKey*        the key with Windows, macOS or the Linux desktop
+src-bin/requests/    the HTTP requests a user sends (below, "Requests"): a library of its own
+  RequestService.*  what the page asks, the questions, the redirects, the replies' bodies
+  Ready.*           a call read and checked, with its values, and what in it isn't allowed yet
+  Pieces.*          what an address, a header or a body is made of
+  Going.*           one request of a send, and what a redirect makes of it
+  Answers.*         the JSON of the answers
+  Approvals.*       what documents may send, on this device
+  Transfer.*        one request with libcurl, and why it failed
+  Certificate.*     what isn't right with a certificate
+  Address.*         an address and its parts
+  NetworkPlace.*    an IP address: out on the internet, in the user's network, or this computer
+  Proxy*            the system's proxy, one file per system
+  SecretSearch.*    the sent secrets in a reply
 src-shared/cpp/bineye/secrets/  for these and for the secrets in a document
   crypto.*          AES-GCM, Argon2id and HKDF, and memory that is wiped
   json_text.*       a file's JSON, read into such memory
@@ -412,6 +427,69 @@ offer ignore it.
 `Links.cpp` classifies paths (refused, network, plain), normalizes them, finds the real path and
 keeps the approvals (`approvals.json`, by document id; a network path's in memory); DOCUMENT.md, "Security".
 
+### Requests
+
+`bmRequests(call)` sends the HTTP requests that a user writes and presses *Send* for. The calls and the answers are typed in
+`src-shared/typescript/tools/bitsmixer/requests.ts`, a reply in `src-shared/typescript/format/bitsmixer/request.ts`; how far one
+is comes as `window.onBmRequestProgress(progress)`, at most ten times a second. An error is a code, never words: what libcurl
+or the system says goes nowhere. A host without the binding sends nothing. Tests and the page's own work have a host of the
+same shape without a network: `requests-test-utils.ts`.
+
+| `op` | What |
+| --- | --- |
+| `send` | answered once the reply is there, or with a question (`ask`), or an error that says whether the server may have it (`wasSent`) |
+| `cancel` | ends one at once |
+| `body` | a piece of a reply's body; `file`: all of it as a file for the engine; `drop`: it goes |
+| `approvals`, `forget` | what the document always may, by where it goes; one of them taken back |
+
+- **The page names the values, and the host reads them** (`EngineValue`), as the last thing before the request goes. The engine refuses
+  a covered value with the ids of its secrets ([ENGINE.md](ENGINE.md), "The cover"), so the host knows what each value is made with,
+  whatever the page says. A secret whose name the page doesn't give is refused. A long value is read in windows: an edit
+  between two of them begins it again, so it's never half of one value and half of another.
+- **Nothing goes out without the user's answer, which the host has itself.** A question is made from what the host found: the address, the
+  secrets and where each goes, the linked files, whether it leads into the user's network or to this computer, whether it's
+  unencrypted. An answer names its question, holds once, for this document, method and address, and for nothing that wasn't in the
+  question. *Always allow* keeps the scheme, host and port with the secrets by their places in
+  `<app data>/BinEye/bitsmixer/request-approvals.json`, by the same owner as [a link's approval](DOCUMENT.md): a copy of the
+  file at another path starts with none, and *Save As* takes them along. The file is read at each send, so what another window takes back counts
+  at once. **Asked each time, and never kept:** a secret in a body, and an unencrypted request to another computer.
+- **A secret is never in an address, and never goes to another computer unencrypted.** Both are refused.
+- **Where it leads** is looked at twice: by libcurl's callback before each connection, with the address it connects to, and once
+  more when it's connected. So a name that is looked up again to somewhere else doesn't get past it. Everything that isn't given out for the internet
+  (`src-shared/iana/`) counts as near and is asked about. `localhost` is always this computer. Behind a proxy the
+  host never learns the address, and only one that is written in numbers is noticed.
+- **Redirects are the host's own**, off unless the request asks for them, and at most five. Another scheme, host or port needs an approval of its own; `Authorization`,
+  `Cookie` and each header with a secret that isn't allowed there stay behind; a secret in the body, a file without
+  approval and the step from HTTPS to HTTP stop it. The redirect is the reply then, with `stoppedAt`. 303, and 301 and 302 after a POST, go on as
+  a GET without the body.
+- **Nothing is sent twice.** Each request has a connection of its own: libcurl sends again by itself on a kept one that turns out
+  closed.
+- **Limits:** TLS 1.2 or newer, HTTP/1.1; 10 s to connect and 60 s for everything (a request can say 1 s to an hour); a reply's body to 16 MiB (to
+  256 MiB); what is sent to 256 MiB, its headers to 256 KiB. A reply that breaks off, or is larger, leaves nothing.
+- **Certificates are the system's matter**: Schannel on Windows, SecTrust on macOS, OpenSSL with the distribution's list on Linux. There
+  is no way past a bad one. Schannel doesn't give the certificate that it refused, so a second connection, which isn't checked and on
+  which nothing is sent, reads it for the sentence and its day.
+- **The proxy is the system's**: WinHTTP's on Windows, CFNetwork's on macOS, GIO's on Linux, scripts too. Never the
+  environment's, never for this computer. One that wants a sign-in is an error.
+- **A reply with a secret in it is covered.** Each secret that was sent, and each value made with one, is looked for in the body, the headers and the
+  addresses: as it is, in hex, Base64 (also within other bytes), percent-encoded and as JSON escapes it, from 8 bytes on. Such a
+  reply isn't given to the engine as a file, as that one is on the disk as it is. A server that changes a secret in another way isn't noticed.
+- **What is kept of a request** is what was sent with the secrets' names in the place of their values. When one is in the body, the
+  size and the hash are left out, which tell something of it. No value goes into a log, an error or a file. libcurl's own memory isn't wiped.
+- **A page's start** cancels what the page before it sent, and its replies and questions go. Closing the app cancels and waits at most 2 s.
+
+`requests-tests` (`src-bin/requests/tests/`) has the service and libcurl against a server on this computer that answers as servers do and as
+they mustn't, and counts what arrives; certificates and names are its own, so nothing leaves the computer:
+
+```
+cmake --build <build> --target requests-tests bm-engine-value-tests
+node src-bin/requests/tests/run.mjs <build>/requests-tests
+<build>/bm-engine-value-tests
+```
+
+`bm-engine-value-tests` reads from a real engine. `node src-bin/requests/tests/server.mjs` is that server by hand, and
+`requests-tests --get <address>` one GET.
+
 ### A page's start
 
 The engine and the host live as long as the app; a page doesn't. A reload of the page (the
@@ -531,6 +609,7 @@ the two always match.
   - 12: `bmChooseSecretsFile`, and `__bmDocFile`'s `secretsFile`, `secretsRead` and `secretsForget`.
   - 13: `bmDeviceSecrets`, and `savePrune`'s `secrets`.
   - 14: `__bmCommand` takes `secretsOpen`, `secretsSeal` and `secretsLock`; `__bmCancel` cancels the first two by their `rid`.
+  - 15: `bmRequests`.
 
 Proven: the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the

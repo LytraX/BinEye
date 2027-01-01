@@ -87,6 +87,12 @@ vcpkg_list(APPEND CONFIGURE_OPTIONS
     no-gost no-async no-afalgeng no-padlockeng no-capieng no-dynamic-engine no-ktls
     no-quic no-multiblock no-rfc3779 no-sm2-precomp
 )
+# The app's requests on macOS and Linux: TLS and the sockets it needs. Never the web engine's, which
+# doesn't ask for the feature
+if("tls" IN_LIST FEATURES)
+    list(REMOVE_ITEM CONFIGURE_OPTIONS no-tls no-sock)
+    vcpkg_list(APPEND CONFIGURE_OPTIONS no-srtp no-nextprotoneg)
+endif()
 # BinEye: end
 
 if(VCPKG_TARGET_IS_WINDOWS AND NOT VCPKG_TARGET_IS_MINGW)
