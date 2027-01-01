@@ -1017,8 +1017,8 @@
           "light": "#dad2fe"
         },
         "token": {
-          "dark": "#fb7185",
-          "light": "#ffc9cd"
+          "dark": "#f237db",
+          "light": "#fba0e9"
         },
         "pki": {
           "dark": "#e879f9",
@@ -1081,8 +1081,8 @@
           "light": "#f4f7fa"
         },
         "request": {
-          "dark": "#f237db",
-          "light": "#fba0e9"
+          "dark": "#fb7185",
+          "light": "#ffb0b8"
         },
         "monitor": {
           "dark": "#3f4a5c",
@@ -1123,8 +1123,8 @@
           "light": "#8e6fe1"
         },
         "token": {
-          "dark": "#fb7185",
-          "light": "#dc546a"
+          "dark": "#f237db",
+          "light": "#b321a2"
         },
         "pki": {
           "dark": "#e879f9",
@@ -1187,8 +1187,8 @@
           "light": "#5d6b7e"
         },
         "request": {
-          "dark": "#f237db",
-          "light": "#b321a2"
+          "dark": "#fb7185",
+          "light": "#dc546a"
         },
         "monitor": {
           "dark": "#3f4a5c",
