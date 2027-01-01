@@ -14,10 +14,10 @@
  *   block with no such byte is read from its start, and an ISO-2022-JP block whose previous one has
  *   no escape is read from ASCII: the one case a CJK block can read differently from the whole.
  * - **Rows:** a newline (LF; a CR before it is drawn as nothing) ends a row; a row longer than the
- *   view's columns wraps; and a block's end ends its last row, which goes on in the next block's
- *   first row (a long line is cut at each block's edge: its next row starts there). Wrapping keeps
- *   every byte reachable by scrolling down, with no sideways scroll, a minified megabyte line
- *   included.
+ *   view's columns wraps. A line that goes over a block's edge belongs whole to the block it starts
+ *   in (`lineAcross`), unless there is more than `EDGE` of it on a side, or no newline ends it: that
+ *   one is cut at the edge, and its next row starts there. Wrapping keeps every byte reachable by
+ *   scrolling down, with no sideways scroll, a minified megabyte line included.
  * - **Line numbers:** a row that starts a line is numbered `1 + newlines before its block (the
  *   engine's line index) + newlines before it in the block`; a row that continues a line has none.
  * - **Cells:** a character is 1 column (2 for East Asian wide characters and emoji), a tab goes to
@@ -67,6 +67,7 @@ export interface BlockLayout {
   /** The bytes its characters cover: [start, end) */
   start: number;
   end: number;
+  /** Newlines in its block up to its end */
   newlines: number;
   /** Laid out without a neighbour's bytes: drawn, but laid out again when they come */
   provisional: boolean;
@@ -130,34 +131,48 @@ export function isWide(cp: number): boolean {
 /** A byte as two hex digits */
 export const hex2 = (b: number) => b.toString(16).padStart(2, '0');
 
+/** How far on each side of a block's edge the ends of a line are sought */
+const EDGE = 4096;
+
+/** How many bytes after a block's edge the line has that starts before it: up to its newline */
+function lineAcross(enc: TextEncoding, before: Uint8Array, after: Uint8Array): number {
+  const { unit } = enc;
+  let back = 0;
+  while (back < EDGE && !isNewlineAt(enc, before, before.length - back)) back += unit;
+  return back > 0 && back < EDGE ? firstLineEnd(enc, after) : 0;
+}
+
+/** After its first newline; 0 when that isn't near */
+function firstLineEnd(enc: TextEncoding, bytes: Uint8Array): number {
+  const most = Math.min(EDGE, bytes.length);
+  for (let end = enc.unit; end <= most; end += enc.unit)
+    if (isNewlineAt(enc, bytes, end)) return end;
+  return 0;
+}
+
 export interface BlockInput {
   enc: TextEncoding;
   block: number;
   /** The block's window */
   bytes: Uint8Array;
-  /**
-   * The previous block's bytes (the UTF encodings read its last 3; the CJK ones its context); null
-   * for block 0, undefined when not here yet
-   */
+  /** The previous block's bytes; null for block 0, undefined when not here yet */
   prevTail: Uint8Array | null | undefined;
-  /** The next block's first bytes (up to 3); null after the value's last block, undefined when not here yet */
-  nextHead: Uint8Array | null | undefined;
+  /** The next block's bytes; null after the value's last block, undefined when not here yet */
+  next: Uint8Array | null | undefined;
   cols: number;
 }
 
-export function layoutBlock({
-  enc,
-  block,
-  bytes,
-  prevTail,
-  nextHead,
-  cols,
-}: BlockInput): BlockLayout {
+export function layoutBlock({ enc, block, bytes, prevTail, next, cols }: BlockInput): BlockLayout {
   const base = block * BLOCK;
   const width = Math.max(8, cols);
-  const head = bytes.subarray(0, 3);
+  const nextHead = next?.subarray(0, EDGE);
+  // A line of the block before. Until that one is here it's taken for one, as most often it is: no
+  // row comes or goes then
+  const across = prevTail ? lineAcross(enc, prevTail, bytes) : block ? firstLineEnd(enc, bytes) : 0;
+  const own = bytes.subarray(across);
+  const over = nextHead ? lineAcross(enc, bytes, nextHead) : 0;
   let skip = 0;
-  let lineStart = block === 0;
+  let lineStart = block === 0 || across > 0;
   // `data` is decoded at `at`; its characters cover [at, at + dataEnd)
   let data: Uint8Array;
   let at: number;
@@ -166,45 +181,48 @@ export function layoutBlock({
   if (enc.decodeRange && enc.contextStart) {
     // A CJK encoding: the block after its context, with the next block's first bytes
     const ctx = prevTail ? prevTail.subarray(enc.contextStart(prevTail)) : new Uint8Array(0);
-    const next = nextHead ?? new Uint8Array(0);
-    const joined = new Uint8Array(ctx.length + bytes.length + next.length);
+    const after = nextHead ?? new Uint8Array(0);
+    const joined = new Uint8Array(ctx.length + bytes.length + after.length);
     joined.set(ctx);
     joined.set(bytes, ctx.length);
-    joined.set(next, ctx.length + bytes.length);
-    const r = enc.decodeRange(joined, ctx.length, ctx.length + bytes.length);
+    joined.set(after, ctx.length + bytes.length);
+    const from = ctx.length + across;
+    const r = enc.decodeRange(joined, from, ctx.length + bytes.length + over);
     skip = r.skip;
-    if (prevTail) lineStart = skip === 0 && isNewlineAt(enc, prevTail, prevTail.length);
-    data = joined.subarray(ctx.length);
-    at = base;
+    if (prevTail && !across) lineStart = skip === 0 && isNewlineAt(enc, prevTail, prevTail.length);
+    data = joined.subarray(from);
+    at = base + across;
     decoded = r.decoded;
     dataEnd = Math.max(r.end, skip);
   } else {
-    if (prevTail) {
-      skip = carryBytes(enc, prevTail, head);
+    if (across) {
+      // A newline ends no character of the block before
+    } else if (prevTail) {
+      skip = carryBytes(enc, prevTail, bytes.subarray(0, 3));
       lineStart = skip === 0 && isNewlineAt(enc, prevTail, prevTail.length);
     } else if (prevTail === undefined && block > 0 && enc.kind === 'utf-8') {
       // Not here yet: continuation bytes at the start most likely end the last block's character
       while (skip < 3 && skip < bytes.length && (bytes[skip] & 0xc0) === 0x80) skip++;
     }
-    const extra = nextHead
-      ? carryBytes(enc, bytes.subarray(Math.max(0, bytes.length - 3)), nextHead)
-      : 0;
-    data = bytes.subarray(skip);
+    const extra =
+      over ||
+      (nextHead ? carryBytes(enc, bytes.subarray(Math.max(0, bytes.length - 3)), nextHead) : 0);
+    data = own.subarray(skip);
     if (extra && nextHead) {
       const joined = new Uint8Array(data.length + extra);
       joined.set(data);
       joined.set(nextHead.subarray(0, extra), data.length);
       data = joined;
     }
-    at = base + skip;
+    at = base + across + skip;
     decoded = enc.decode(data);
     dataEnd = data.length;
   }
-  const first = base + skip;
+  const first = base + across + skip;
 
   const rows: TextRow[] = [];
-  let newlines = 0;
-  let row: TextRow = { start: first, end: first, cells: [], lineStart, newlinesBefore: 0 };
+  let newlines = across ? 1 : 0;
+  let row: TextRow = { start: first, end: first, cells: [], lineStart, newlinesBefore: newlines };
   let col = 0;
   const endRow = (end: number, nextLineStart: boolean) => {
     row.end = end;
@@ -277,7 +295,7 @@ export function layoutBlock({
   const end = at + dataEnd;
   // The block's last row: it goes on in the next block, or it's the value's last line (an empty
   // one after a final newline included)
-  const lastLine = nextHead === null && row.lineStart;
+  const lastLine = next === null && row.lineStart;
   if (row.cells.length > 0 || lastLine || rows.length === 0) {
     row.end = end;
     rows.push(row);
@@ -288,7 +306,7 @@ export function layoutBlock({
     start: first,
     end,
     newlines,
-    provisional: prevTail === undefined || nextHead === undefined,
+    provisional: prevTail === undefined || next === undefined,
   };
 }
 

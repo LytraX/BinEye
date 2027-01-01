@@ -139,7 +139,7 @@ it('Text: the rows and their numbers, not the selection', () => {
     block: 0,
     bytes: BYTES,
     prevTail: null,
-    nextHead: null,
+    next: null,
     cols: 40,
   });
   const view = (selection: { from: number; to: number } | null) => (
@@ -152,6 +152,7 @@ it('Text: the rows and their numbers, not the selection', () => {
       layoutOf={() => layout}
       lastBlock={0}
       extent={BYTES.length}
+      goingTo={null}
       index={{ before: () => 0, counted: 1, total: 2, counting: false }}
       selection={selection}
       version={1}

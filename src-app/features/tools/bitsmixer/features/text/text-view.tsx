@@ -17,6 +17,7 @@ import { ROW_HEIGHT } from '@shared/tools/bitsmixer/hex-layout';
 import { thumbOf } from '@/bitsmixer/features/hex/hex-windows';
 import styles from '@/bitsmixer/features/hex/hex-view.module.scss';
 import { fillBlockElement } from './block-elements';
+import { BLOCK } from '@shared/tools/bitsmixer/line-index';
 import { offsetAtColumn } from './text-layout';
 import { rowsFrom, type Anchor, type LayoutOf, type ShownRow } from './text-rows';
 import type { LineIndex } from './use-line-index';
@@ -182,6 +183,8 @@ interface TextViewProps {
   layoutOf: LayoutOf;
   lastBlock: number;
   extent: number;
+  /** The offset of a jump whose rows aren't here yet */
+  goingTo: number | null;
   index: LineIndex;
   selection: Selection | null;
   /** Changes when any block's layout may have changed: the view draws again */
@@ -205,6 +208,7 @@ function TextViewComponent({
   layoutOf,
   lastBlock,
   extent,
+  goingTo,
   index,
   selection,
   version,
@@ -363,9 +367,9 @@ function TextViewComponent({
 
   // The scrollbar: the first row's offset in the value, and how much of it the rows span
   const track = height;
-  const first = shown.rows[0]?.row.start ?? 0;
-  const last = shown.rows[shown.rows.length - 1]?.row.end ?? first;
-  const span = Math.max(1, last - first);
+  const first = goingTo ?? shown.rows[0]?.row.start ?? anchor.block * BLOCK;
+  const last = shown.rows[shown.rows.length - 1]?.row.end ?? 0;
+  const span = Math.max(1, last - (shown.rows[0]?.row.start ?? 0));
   const scrollable = extent > span;
   const thumb = thumbOf({ firstRow: first, rows: span }, Math.max(extent, span), track);
   const offsetForTop = (top: number) => {

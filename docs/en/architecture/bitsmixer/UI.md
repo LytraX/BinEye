@@ -2726,8 +2726,8 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
   (the selector shows it, locked); a `bytes` value is decoded here, in the page, with the encodings'
   table (`src-shared/typescript/tools/bitsmixer/encodings/`), the engine's table too. A new view is on
   **Auto** ("The Text view's Auto"): the engine's Detect encoding names the encoding.
-- **A block at a time:** the view lays out one 64 KiB block (a window) on its own, with up to 3
-  bytes of each neighbour. A character that starts in a block and ends in the next belongs to the
+- **A block at a time:** the view lays out one 64 KiB block (a window) on its own, with the ends of
+  its neighbours. A character that starts in a block and ends in the next belongs to the
   block it starts in: that block reads the next one's first bytes, and the next block starts after
   them (`carryBytes` in `encodings.ts`: a UTF-8 sequence still incomplete at the edge, a UTF-16 high
   surrogate as the last unit). So a character split by the windows decodes once, whole. **A CJK
@@ -2738,7 +2738,9 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
   neighbour's window is here, the block is laid out _provisionally_ (drawn, and laid out again when
   it comes).
 - **Rows:** a newline (LF, its CR before it drawn as nothing) ends a row; a row wraps at the view's
-  columns; a block's end ends its last row, which goes on in the next block's first row. **Long
+  columns. A line over a block's edge belongs whole to the block it starts in: both blocks look for its
+  ends within 4 KiB of the edge. A longer one, and the value's last line when no newline ends it, is cut
+  at the edge: it goes on in the next block's first row. **Long
   lines wrap, never scroll sideways:** a minified file or a 10 MB log line is one line, and with
   wrapping every byte of it is reached by scrolling down, with no horizontal position to keep across
   windows (finding column N of a line would mean decoding the line from its start). A row that goes
@@ -2751,7 +2753,8 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
   are asked for, so a scroll never waits long). At the value's end the anchor moves up so the last
   rows fill the view. The scrollbar's thumb stands for the first row's **byte offset** in the value
   (the rows of a value aren't counted, so its offset is what's known); a drag on it or a click on the
-  track jumps to an offset, and the row holding it comes first.
+  track jumps to an offset, and the row holding it comes first. Until that row's block is here the
+  thumb stands for the offset itself.
 - **The bar:** the size and the lines (`42874 lines`, or `Counting lines… 3 MiB of 10 MiB`), the
   encoding, Go to line (the edit popper: a line number, or `0x…` for a byte offset), Start, End and
   Copy. The node's size is the corner handle's, as the hex monitor's (`TEXT_MONITOR_MIN_SIZE`): the
