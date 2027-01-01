@@ -39,6 +39,16 @@ it('shows a state after a tenth of a second and help after half a second', () =>
   expect(shown()).toEqual(['What it does']);
 });
 
+it('doesn’t come after a press in the moment the pointer arrives', () => {
+  const { inner } = draw({ state: null }, { state: 'What it is' });
+  act(() => {
+    inner.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    inner.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+  });
+  wait(HELP_DELAY_MS);
+  expect(shown()).toEqual([]);
+});
+
 it('says the state first, and only the state with the switch off', () => {
   const { inner } = draw({ state: null }, { help: 'What it does', state: 'What it is' });
   fireEvent.mouseOver(inner);

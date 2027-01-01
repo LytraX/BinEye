@@ -41,7 +41,18 @@ export function warningAt(mark: HTMLElement | undefined) {
   } else if (warned && current === warned) activate(null);
 }
 
+/** Listens from the hover on: a press can come before the hint's own effects have run */
+let endPresses: (() => void) | undefined;
+
 function activate(next: ActiveHint | null) {
+  endPresses?.();
+  endPresses = undefined;
+  if (next) {
+    const win = ownerWindowOf(next.anchor);
+    const press = () => activate(null);
+    win.addEventListener('pointerdown', press, true);
+    endPresses = () => win.removeEventListener('pointerdown', press, true);
+  }
   current = next;
   for (const listener of listeners) listener(next);
 }
@@ -82,7 +93,7 @@ export function HintHost() {
     listeners.add(setActive);
     return () => {
       listeners.delete(setActive);
-      if (!listeners.size) current = null;
+      if (!listeners.size) activate(null);
     };
   }, []);
   return active && <ActiveOverlay active={active} />;
@@ -123,7 +134,6 @@ function ActiveOverlay({ active }: { active: ActiveHint }) {
     const leave = focus ? 'focusout' : 'mouseleave';
     anchor.addEventListener(leave, hide);
     win.addEventListener('blur', hide);
-    win.addEventListener('pointerdown', hide, true);
     win.addEventListener('wheel', hide, true);
     if (focus) win.addEventListener('mousemove', moved, true);
     return () => {
@@ -131,7 +141,6 @@ function ActiveOverlay({ active }: { active: ActiveHint }) {
       win.clearTimeout(timer);
       anchor.removeEventListener(leave, hide);
       win.removeEventListener('blur', hide);
-      win.removeEventListener('pointerdown', hide, true);
       win.removeEventListener('wheel', hide, true);
       win.removeEventListener('mousemove', moved, true);
     };
