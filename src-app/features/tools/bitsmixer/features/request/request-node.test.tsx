@@ -9,7 +9,6 @@ import {
   type FakeReply,
   type FakeRequests,
 } from '@shared/tools/bitsmixer/requests-test-utils';
-import type { RequestsHost } from '@shared/tools/bitsmixer/requests';
 import type { BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
 import { clearReplies, factsOf } from '@/bitsmixer/stores/replies';
@@ -24,7 +23,6 @@ jest.mock('@/bitsmixer/features/nodes/result-strip', () => ({ ResultStrip: () =>
 const mockAsk = jest.fn();
 jest.mock('@shared/ui/dialog-system/ask', () => ({ ask: (...a: unknown[]) => mockAsk(...a) }));
 
-const page: RequestsHost = globalThis;
 let host: FakeRequests;
 let answer: FakeReply;
 
@@ -47,7 +45,7 @@ const said = () => screen.getByRole('status').textContent;
 beforeEach(() => {
   answer = { body: '{"ok":true}', headers: { 'Content-Type': 'application/json' } };
   host = fakeRequests({ answer: () => answer });
-  page.bmRequests = call => host.bmRequests(call);
+  Object.assign(globalThis, host);
   mockAsk.mockReset().mockResolvedValue('once');
   act(() => {
     clearReplies();
@@ -58,7 +56,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  delete page.bmRequests;
+  Reflect.deleteProperty(globalThis, 'bmRequests');
 });
 
 describe('sending', () => {
