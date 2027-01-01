@@ -462,7 +462,7 @@ export default {
         reply: 'Reply',
         raw: 'Raw',
       },
-      // After the port's hover
+      // The port's hover, after what it gives
       rawJoined: 'The body came in chunks, and is here in one piece.',
       address: 'Address',
       addressPlaceholder: 'https://example.com/items',

@@ -293,6 +293,15 @@
   align-self: stretch;
   justify-content: space-between;
   gap: 6px;
+  container-type: inline-size;
+}
+
+// The narrowest sidebar has the kinds and the dropdown on one row
+@container (max-width: 300px) {
+  .kinds [role='radio'] {
+    padding: 0 3px;
+    font-size: 0.75rem;
+  }
 }
 
 .words {

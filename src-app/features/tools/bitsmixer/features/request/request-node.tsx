@@ -70,7 +70,9 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
   const { id, advanced = false } = node;
   const readOnly = useShownReadOnly();
   const { wired, types } = useNodePortWiring(id);
-  const values = useRequestFacts(id).kept?.values;
+  const { kept } = useRequestFacts(id);
+  const values = kept?.values;
+  const isJoined = kept?.reply.raw.isJoined;
   const ports = useMemo(() => portsOf(node), [node]);
   const isWired = (port: string) => wired.has(port);
   const inputs = ports.filter(p => p.direction === 'in' && p.id !== 'address');
@@ -101,10 +103,12 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
           (at + 1) / (portIds.length + 1),
           def.type,
           carried,
-          portDescription(portLabel(node, def) ?? port)
+          port === 'raw' && isJoined
+            ? { key: `${K}.rawJoined` }
+            : portDescription(portLabel(node, def) ?? port)
         );
       }),
-    [portIds, ports, types, node]
+    [portIds, ports, types, node, isJoined]
   );
   const removed = requestRemovedWires.get(node);
   const menuItems =
