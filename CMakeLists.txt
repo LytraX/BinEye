@@ -377,6 +377,42 @@ if(BINEYE_ENGINE)
   target_sources(BinEye PRIVATE ${BINEYE_SECRETS_SOURCES})
   target_link_libraries(BinEye PRIVATE ${BINEYE_SECRETS_LIBRARIES})
 
+  # The HTTP requests a user sends (src-bin/requests, HOST.md, "Requests"): libcurl, and nothing of
+  # the window or the engine, so that the tests have all of it
+  find_package(CURL CONFIG REQUIRED)
+  add_library(bineye_requests STATIC
+    src-bin/requests/Address.cpp
+    src-bin/requests/Answers.cpp
+    src-bin/requests/Approvals.cpp
+    src-bin/requests/Certificate.cpp
+    src-bin/requests/Going.cpp
+    src-bin/requests/NetworkPlace.cpp
+    src-bin/requests/Pieces.cpp
+    src-bin/requests/Proxy.cpp
+    src-bin/requests/Ready.cpp
+    src-bin/requests/RequestService.cpp
+    src-bin/requests/SecretSearch.cpp
+    src-bin/requests/Transfer.cpp
+  )
+  target_link_libraries(bineye_requests
+    PUBLIC bineye_secrets bineye_running
+    PRIVATE bineye_json_check CURL::libcurl OpenSSL::Crypto)
+  if(WIN32)
+    target_sources(bineye_requests PRIVATE src-bin/requests/ProxyWin.cpp)
+    target_link_libraries(bineye_requests PRIVATE winhttp ws2_32)
+    target_compile_definitions(bineye_requests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00)
+  elseif(APPLE)
+    target_sources(bineye_requests PRIVATE src-bin/requests/ProxyMac.cpp)
+    target_link_libraries(bineye_requests PRIVATE "-framework CFNetwork" "-framework CoreFoundation")
+    # Apple clang looks in /usr/local/include before an -isystem folder: a Homebrew's headers there
+    # aren't those of the libraries here
+    set_target_properties(bineye_requests PROPERTIES NO_SYSTEM_FROM_IMPORTED ON)
+  else()
+    target_sources(bineye_requests PRIVATE src-bin/requests/ProxyLinux.cpp)
+    target_link_libraries(bineye_requests PRIVATE PkgConfig::GIO)
+  endif()
+  target_link_libraries(BinEye PRIVATE bineye_requests)
+
   # The self-test page (BinEye --bm-selftest): the client, the script and what they import as ES
   # modules, built by Node's type stripping into the build folder and embedded; never in dist/, so
   # never on the web. The script lists the files, and one that changes configures again: it may
@@ -450,7 +486,7 @@ target_link_libraries(BinEye
 )
 
 if(BINEYE_WARNINGS_AS_ERRORS AND NOT MSVC)
-  foreach(target BinEye bineye_bm_engine bineye_agents)
+  foreach(target BinEye bineye_bm_engine bineye_agents bineye_requests)
     if(TARGET ${target})
       target_compile_options(${target} PRIVATE -Werror)
     endif()
@@ -600,6 +636,22 @@ if(BINEYE_ENGINE)
   target_link_libraries(device-secrets-tests PRIVATE ${BINEYE_SECRETS_LIBRARIES})
   target_compile_definitions(device-secrets-tests PRIVATE
     DEVICE_SECRETS_FILES="${CMAKE_SOURCE_DIR}/src-bin/secrets/tests/files")
+endif()
+
+# The requests a user sends: against a server of the test's own on this computer, never another.
+# Built only when asked for (`--target requests-tests`), run by src-bin/requests/tests/run.mjs, never
+# shipped
+if(BINEYE_ENGINE)
+  add_executable(requests-tests EXCLUDE_FROM_ALL
+    src-bin/requests/tests/requests_tests.cpp
+    src-bin/requests/tests/test_certificates.cpp
+    src-bin/infrastructure/AtomicFile.cpp
+    src-bin/infrastructure/FileLock.cpp
+    src-bin/infrastructure/InstallKind.cpp
+  )
+  target_link_libraries(requests-tests PRIVATE bineye_requests OpenSSL::Crypto)
+  target_compile_definitions(requests-tests PRIVATE
+    REQUESTS_IANA="${CMAKE_SOURCE_DIR}/src-shared/iana")
 endif()
 
 # A document's file open for writing has one writer: Windows' sharing mode, POSIX's
