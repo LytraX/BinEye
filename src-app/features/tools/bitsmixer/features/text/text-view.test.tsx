@@ -3,7 +3,6 @@ import '@i18n';
 import { render } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { BLOCK } from '@shared/tools/bitsmixer/line-index';
-import styles from '@/bitsmixer/features/hex/hex-view.module.scss';
 import { TextView } from './text-view';
 
 jest.mock('@ui/canvas/canvas-scale', () => ({
@@ -29,7 +28,7 @@ it.each([
   ['the offset it goes to', 50.9 * BLOCK, 50.9],
 ])('the thumb stands for %s', (_, goingTo, percent) => {
   const { container } = render(<TextView {...props} goingTo={goingTo} />);
-  const thumb = container.querySelector<HTMLElement>(`.${styles.thumb}`);
+  const thumb = container.querySelector<HTMLElement>('canvas + div > div');
   const { top = '', height = '' } = thumb?.style ?? {};
   expect(parseFloat(top) / (120 - parseFloat(height))).toBeCloseTo(percent / 100, 3);
 });
