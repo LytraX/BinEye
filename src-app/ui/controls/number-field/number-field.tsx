@@ -276,7 +276,6 @@ export function NumberField({
         label={label}
         disabled={disabled}
         className={cc([styles.value, className])}
-        chips={() => null}
         frameProps={frameProps}
         keyStep={(e, shown) => {
           const a = keyAction(e);
