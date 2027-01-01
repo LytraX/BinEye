@@ -455,6 +455,8 @@ export default {
       set: '{{name}} has a value',
       none: 'no value',
       kept: 'Kept until you close the document',
+      // VS Code's Restricted Mode (VSCODE.md, "Trust")
+      restricted: 'No kept or .env values in Restricted Mode',
       // A button that opens the places: `device.keepHere`, `document.keepHere`
       keep: 'Keep',
       notHex: 'This isn’t hex: use digits 0 to 9 and letters A to F, two for each byte.',
@@ -465,20 +467,23 @@ export default {
       forgetText: 'What needs it waits until you type it again.',
       forgetConfirm: 'Forget',
       another: 'Type another value…',
-      // An Input made one, on the desktop
+      // An Input made one
       make: {
         open: 'Make this a secret…',
         title: 'Make this a secret',
         name: 'Name',
         keep: 'Keep it on this device',
+        keepInDocument: 'Keep it in this document, with a password',
         note: 'After the next Save it’s no longer in this document.\nOlder copies of the file still have it.\nYou can’t undo this, or any step before it.',
+        noteInDocument:
+          'After the next Save it’s no longer in this document as plain text.\nOlder copies of the file still have it.\nYou can’t undo this, or any step before it.',
         confirm: 'Make it a secret',
         tooLong: 'The value is too long for a secret.',
         unread: 'The value can’t be read right now.',
         onlyKept:
           'The value is kept on this device as {{name}}. The document changed meanwhile, so the Input isn’t a secret yet.',
       },
-      // Its value kept on this device, on the desktop (the rest: ui.secrets)
+      // Its value kept on this device, on the desktop and in VS Code (the rest: ui.secrets)
       device: {
         keep: 'Keep on this device',
         keepHere: 'On this device',
@@ -533,7 +538,7 @@ export default {
           failed: 'The document’s secrets can’t be used right now.',
         },
       },
-      // Its value from a file of the user's own, on the desktop
+      // Its value from a file of the user's own
       env: {
         take: 'Take it from a .env file…',
         changeFile: 'Change the .env file…',
@@ -541,6 +546,7 @@ export default {
         failed: 'The .env file can’t be used right now.',
         forgetText: 'Then the value in {{file}} is used.',
         from: 'From {{file}}',
+        fromHeld: 'From {{file}}, until you close the document',
         reading: 'Reading {{file}}…',
         notInFile: '{{name}} isn’t in {{file}}',
         notInFileUnread: '{{name}} isn’t in {{file}}, and line {{line}} can’t be read',
@@ -556,6 +562,8 @@ export default {
             'A snap can’t read hidden files straight in your home folder: move {{file}} into a project’s folder',
           tooLarge: '{{file}} is larger than 1 MB',
           notUtf8: '{{file}} isn’t UTF-8 text',
+          permission: 'The browser needs your permission to read {{file}} again',
+          changed: '{{file}} has changed: choose it again',
         },
       },
     },
@@ -2427,6 +2435,7 @@ export default {
       'Older steps were dropped: the inputs they kept passed the {{limit}} the history may hold.',
     notRestored:
       'The history could not follow VS Code to that step, so the document stays unsaved.',
+    beforeSecret: 'You can’t undo steps from before an Input became a secret.',
     actions: {
       restore: 'Restore unsaved changes',
       edit: 'Edit',

@@ -28,7 +28,6 @@ jest.mock('./links', () => ({
   installFocusChecks: jest.fn(),
   parentDir: jest.fn(() => '/sheets'),
   resolveAll: jest.fn(),
-  setTrusted: jest.fn(),
 }));
 jest.mock('./vscode-host', () => ({
   ...jest.requireActual<object>('./vscode-host'),

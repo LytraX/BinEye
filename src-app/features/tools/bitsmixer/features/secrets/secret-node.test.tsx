@@ -8,6 +8,7 @@ import type { BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import type { NodeMenuItem } from '@/bitsmixer/features/nodes/node-menu';
 import {
   clearSecrets,
+  forgetSecret,
   secretOf,
   openDocumentSecrets,
   setSecret,
@@ -17,6 +18,7 @@ import {
   type DeviceSecrets,
   type SecretsFile,
 } from '@/bitsmixer/stores/secrets';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { SecretNode } from './secret-node';
 
@@ -35,10 +37,25 @@ const mockKeep = jest.fn();
 const mockAllow = jest.fn();
 let mockHasDevice = false;
 jest.mock('./device', () => ({
-  canKeepOnDevice: () => mockHasDevice,
+  useCanKeepOnDevice: () => mockHasDevice,
   keepTyped: (...a: unknown[]) => Promise.resolve(mockKeep(...a)),
   allowOnDocument: (...a: unknown[]) => Promise.resolve(mockAllow(...a)),
   leaveOnDocument: jest.fn(),
+}));
+
+const mockPermit = jest.fn();
+jest.mock('./secrets-file', () => ({
+  chooseSecretsFile: jest.fn(),
+  leaveSecretsFile: jest.fn(),
+  permitSecretsFile: () => Promise.resolve(mockPermit()),
+}));
+let mockHost = 'vscode';
+jest.mock('@/bitsmixer/features/document/document', () => ({
+  documents: {
+    get host() {
+      return mockHost;
+    },
+  },
 }));
 
 const mockInDocument = jest.fn();
@@ -51,6 +68,8 @@ jest.mock('./in-document', () => ({
 }));
 
 const VALUE = 'zq#7Vk';
+const TAKE = 'Take it from a .env file…';
+const CHANGE = 'Change the .env file…';
 
 const secret = (form: SecretForm, name = 'API_KEY'): SecretNodeModel => ({
   id: name,
@@ -91,7 +110,7 @@ beforeEach(() => {
 
 it('takes the value on Enter, and then shows a row of dots of one length', () => {
   const { container } = show();
-  expect(mockMenu).toEqual([]);
+  expect(mockMenu?.map(({ label }) => label)).toEqual([TAKE]);
   type(VALUE);
   expect(secretOf('API_KEY')).toBeUndefined();
   press('Enter');
@@ -218,6 +237,7 @@ describe('with a .env file', () => {
     expect(labels()).toEqual([
       'Type another value…',
       'Keep in this document…',
+      CHANGE,
       'Don’t use the .env file',
     ]);
     choose('Type another value…');
@@ -229,6 +249,7 @@ describe('with a .env file', () => {
       'Change…',
       'Keep in this document…',
       'Forget…',
+      CHANGE,
       'Don’t use the .env file',
     ]);
   });
@@ -250,11 +271,47 @@ describe('with a .env file', () => {
     [{ ...FILE, unreadLine: 7 }, 'API_KEY isn’t in .env, and line 7 can’t be read'],
     [{ ...FILE, problem: 'gone' }, '.env isn’t there any more'],
     [{ ...FILE, problem: 'notUtf8' }, '.env isn’t UTF-8 text'],
+    [{ name: '.env', isOnlyHeld: true, problem: 'changed' }, '.env has changed: choose it again'],
   ] satisfies [SecretsFile, string][])('without a value there is the field: %j', (file, says) => {
     const { container } = show();
     read({}, file);
     expect(container.textContent).toContain(says);
     expect(screen.getByLabelText('The value of API_KEY')).toBeTruthy();
+  });
+
+  it('says how long a value is there only once there is one', () => {
+    const { container } = show();
+    expect(container.textContent).not.toContain('Kept until');
+    act(() => setSecret('API_KEY', VALUE));
+    expect(container.textContent).toContain('Kept until you close the document');
+    act(() => forgetSecret('API_KEY'));
+    expect(container.textContent).not.toContain('Kept until');
+  });
+
+  it('says how long a file is there that the browser can’t find again', () => {
+    const { container } = show();
+    read({ API_KEY: VALUE }, { name: '.env', isOnlyHeld: true });
+    expect(container.textContent).toContain('From .env, until you close the document');
+  });
+
+  it('asks the browser for its permission by a press', () => {
+    const { container } = show();
+    act(() => takeSecretsFile({ name: '.env', problem: 'permission' }));
+    expect(container.textContent).toContain('The browser needs your permission to read .env again');
+    expect(mockPermit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Grant' }));
+    expect(mockPermit).toHaveBeenCalledTimes(1);
+  });
+
+  it('in Restricted Mode there is none to take, and the node says so until a value is typed', () => {
+    act(() => useDocStore.getState().set({ isTrusted: false }));
+    const { container } = show();
+    expect(container.textContent).toContain('No kept or .env values in Restricted Mode');
+    expect(labels()).toEqual([]);
+    act(() => setSecret('API_KEY', VALUE));
+    expect(container.textContent).not.toContain('Restricted Mode');
+    act(() => useDocStore.getState().set({ isTrusted: true }));
+    expect(labels()).toContain(TAKE);
   });
 
   it('names the line that it doesn’t fill in, and not its text', () => {
@@ -319,6 +376,7 @@ describe('with the secrets of this device', () => {
       'Keep on this device',
       'Keep in this document…',
       'Forget…',
+      TAKE,
     ]);
     press('Keep');
     const places = screen.getAllByRole('menuitem').map(({ textContent }) => textContent);
@@ -348,6 +406,7 @@ describe('with the secrets of this device', () => {
       'Type another value…',
       'Keep in this document…',
       'Don’t use it here',
+      TAKE,
     ]);
   });
 
@@ -356,7 +415,7 @@ describe('with the secrets of this device', () => {
     read('locked', []);
     expect(container.textContent).toContain('API_KEY is kept on this device');
     expect(screen.getByLabelText('The value of API_KEY')).toBeTruthy();
-    expect(labels()).toEqual(['Use it here']);
+    expect(labels()).toEqual(['Use it here', TAKE]);
     press('Use it here');
     await waitFor(() => expect(mockAllow).toHaveBeenCalledWith('API_KEY'));
   });
@@ -368,7 +427,12 @@ describe('with the secrets of this device', () => {
     expect(screen.getByRole('button', { name: 'Unlock…' })).toBeInTheDocument();
     read('keyLost', ['id-1']);
     expect(container.textContent).toContain('can’t be opened');
+    // Only the desktop's Settings have them
+    expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
+    mockHost = 'desktop';
+    read('failed', ['id-1']);
     expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
+    mockHost = 'vscode';
   });
 
   it('says why the file has none, and what the device has', () => {
@@ -414,7 +478,7 @@ describe('with the secrets that the document keeps', () => {
   it('offers to keep a typed value in it, on the node where there is no device to keep it on', () => {
     show();
     act(() => setSecret('API_KEY', VALUE));
-    expect(labels()).toEqual(['Change…', 'Keep in this document…', 'Forget…']);
+    expect(labels()).toEqual(['Change…', 'Keep in this document…', 'Forget…', TAKE]);
     press('Keep in this document…');
     expect(mockInDocument).toHaveBeenCalledWith('keep', 'API_KEY');
   });
@@ -424,7 +488,11 @@ describe('with the secrets that the document keeps', () => {
     locked();
     expect(container.textContent).toContain('Kept in this document, locked');
     expect(screen.getByLabelText('The value of API_KEY')).toBeInTheDocument();
-    expect(labels()).toEqual(['Take it out of the document…', 'Change the document’s password…']);
+    expect(labels()).toEqual([
+      'Take it out of the document…',
+      'Change the document’s password…',
+      TAKE,
+    ]);
     press('Unlock…');
     expect(mockInDocument).toHaveBeenCalledWith('unlock');
   });
@@ -439,6 +507,7 @@ describe('with the secrets that the document keeps', () => {
       'Type another value…',
       'Take it out of the document…',
       'Change the document’s password…',
+      TAKE,
     ]);
     choose('Take it out of the document…');
     expect(mockInDocument).toHaveBeenCalledWith('take', 'API_KEY');

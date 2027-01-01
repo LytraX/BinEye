@@ -2,7 +2,7 @@
 title: BinEye in VS Code
 description: Make and open BinEye documents as files of the editor, and see what works differently there.
 order: 7
-words: VS Code, Visual Studio Code, extension, editor, command palette, documentation, workspace, Documents view, Restricted Mode, trust, git, text editor, VSIX
+words: VS Code, Visual Studio Code, extension, editor, command palette, secrets, documentation, workspace, Documents view, Restricted Mode, trust, git, text editor, VSIX
 ---
 
 The extension opens Words and BitsMixer documents in the editor's own tabs. The sheets, nodes and operations are the
@@ -42,6 +42,7 @@ in the tab's title, or with your mouse's buttons for it.
 | **Export** of a picture, and saving a view's data | through VS Code's save dialog |
 | The monitor sidebar of BitsMixer and of a calculator | in the editor only, without a window of its own |
 | The library of chains | the extension has one of its own, not the desktop app's |
+| [Secrets](/help/en/guides/bitsmixer/secrets) on this device | in VS Code's own store, apart from the desktop app's. **BinEye: Secrets on This Device** lists and deletes them |
 | Light or dark | as VS Code's theme is |
 
 ## A Words document is text
@@ -57,7 +58,7 @@ again. It has one editor at a time: splitting it shows the one that is open.
 A BitsMixer document can link to files on your disk. It asks before it reads a link that you didn't make yourself.
 
 In a folder that you haven't trusted, VS Code is in Restricted Mode. The document opens, and what is in it works, but no linked
-file is read until you trust the folder.
+file is read until you trust the folder. A Secret gets no value from this device or from a `.env` file until then.
 
 VS Code's documents keep the full paths of the files you choose, as the desktop app's do:
 [What a document holds](/help/en/guides/app/what-a-document-holds).

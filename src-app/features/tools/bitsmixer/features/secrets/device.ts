@@ -14,6 +14,7 @@ import {
   type DeviceSecretsRefusal,
   type DeviceSecretsValues,
 } from '@shared/tools/bitsmixer/device-secrets';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { ask } from '@shared/ui/dialog-system/ask';
 import { showSnack } from '@shared/ui/snack';
 import {
@@ -51,8 +52,19 @@ interface Reader {
 
 let reader: Reader | null = null;
 
-/** Whether this host keeps secrets */
-export const canKeepOnDevice = (): boolean => hasDeviceSecrets();
+/** Whether this host keeps secrets, and gives them: in Restricted Mode VS Code doesn't */
+const hasDevice = () => hasDeviceSecrets() && useDocStore.getState().isTrusted;
+
+/** Whether one can be kept on this device now, or by what the user does for it */
+export function canKeepOnDevice(list = useDeviceSecrets.getState().list): boolean {
+  const { available = true, isOnlyWay } = list?.system ?? {};
+  return hasDevice() && (available || !isOnlyWay);
+}
+
+export function useCanKeepOnDevice(): boolean {
+  useDocStore(s => s.isTrusted);
+  return useDeviceSecrets(s => canKeepOnDevice(s.list));
+}
 
 const place = ({ doc, docPath }: Reader) => ({ doc, docPath });
 
@@ -86,7 +98,7 @@ async function readAll(of: Reader): Promise<void> {
 
 async function read(): Promise<void> {
   const of = reader;
-  if (!of || !canKeepOnDevice()) return;
+  if (!of || !hasDevice()) return;
   of.isWanted = true;
   of.reading ??= readAll(of).finally(() => (of.reading = undefined));
   await of.reading;
@@ -162,7 +174,8 @@ async function keep(name: string, value: string): Promise<string | null> {
     } else if (
       // Known only once it was tried
       reply.error === 'noSystem' &&
-      useDeviceSecrets.getState().list?.state === 'none'
+      useDeviceSecrets.getState().list?.state === 'none' &&
+      canKeepOnDevice()
     ) {
       if (!(await askPasswordInstead())) return null;
     } else {

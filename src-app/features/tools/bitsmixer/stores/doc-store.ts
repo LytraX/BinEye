@@ -61,6 +61,8 @@ export interface DocState {
    * question is about it any more
    */
   closing: boolean;
+  /** False in VS Code's Restricted Mode, where no link and no secret of this computer's is read */
+  isTrusted: boolean;
   set(p: Partial<DocState>): void;
 }
 
@@ -104,6 +106,7 @@ export const useDocStore = create<DocState>()(set => ({
   reopen: null,
   hostMatch: 'same',
   closing: false,
+  isTrusted: true,
   set(p) {
     // The file has everything now (a save), or another document is shown: no view change left
     set(p.dirty === false && p.viewChanged === undefined ? { ...p, viewChanged: false } : p);
