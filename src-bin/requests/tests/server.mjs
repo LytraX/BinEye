@@ -95,7 +95,9 @@ const ANSWERS = {
     'a redirect to ?at=<address> with a session',
     (s, { url }) => {
       const at = `Location: ${url.searchParams.get('at') ?? '/ok'}`;
-      s.write(reply(302, 'In', [at, 'Set-Cookie: sid=s%3Aab12cd34ef56gh78.ij90; HttpOnly; Path=/']));
+      s.write(
+        reply(302, 'In', [at, 'Set-Cookie: sid=s%3Aab12cd34ef56gh78.ij90; HttpOnly; Path=/'])
+      );
     },
   ],
   '/early': ['the status of ?code=417, before the body is read', () => undefined],
