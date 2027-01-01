@@ -3862,6 +3862,8 @@ covered by the engine (ENGINE.md, "The cover").
   tabs from again. The eye beside it shows the letters. Copy, cut and drag do nothing until it does.
   It's taken on Enter or on leaving the field. One that isn't in the chosen form is said under the
   field, without repeating it. Set, it's a row of dots of one length for every value.
+  The line under it says where the value is from and how long it's there. Without a value and with
+  nothing to offer it's empty, and keeps its place: the node is as high before the value is read as after.
 - **The node's menu** has _Change…_, where Escape keeps the old value, and _Forget…_, which asks.
 - **From a `.env` file** (every host, `features/secrets/secrets-file.ts` and HOST.md): the menu has _Take it from a .env
   file…_, one file for the document. The hint line says where the value is from or why the file has none, with the file's

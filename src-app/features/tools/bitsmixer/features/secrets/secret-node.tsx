@@ -344,8 +344,9 @@ function Kept({ name }: { name: string }) {
       )}
       {onDevice && !isElsewhere && !isOffered && <OnDevice name={name} note={onDevice} run={run} />}
       {inDocument && (hasIt || !isElsewhere) && <InDocument note={inDocument} />}
+      {/* There is no value yet: the line's place is empty, so the node stays as high once it says something */}
       {!onDevice && !inDocument && !(file && note) && (
-        <KeptLine>{t(isTrusted ? `${K}.kept` : `${K}.restricted`)}</KeptLine>
+        <KeptLine>{isTrusted ? null : t(`${K}.restricted`)}</KeptLine>
       )}
     </>
   );

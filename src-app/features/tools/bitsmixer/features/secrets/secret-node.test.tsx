@@ -8,6 +8,7 @@ import type { BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import type { NodeMenuItem } from '@/bitsmixer/features/nodes/node-menu';
 import {
   clearSecrets,
+  forgetSecret,
   secretOf,
   openDocumentSecrets,
   setSecret,
@@ -276,6 +277,15 @@ describe('with a .env file', () => {
     read({}, file);
     expect(container.textContent).toContain(says);
     expect(screen.getByLabelText('The value of API_KEY')).toBeTruthy();
+  });
+
+  it('says how long a value is there only once there is one', () => {
+    const { container } = show();
+    expect(container.textContent).not.toContain('Kept until');
+    act(() => setSecret('API_KEY', VALUE));
+    expect(container.textContent).toContain('Kept until you close the document');
+    act(() => forgetSecret('API_KEY'));
+    expect(container.textContent).not.toContain('Kept until');
   });
 
   it('says how long a file is there that the browser can’t find again', () => {
