@@ -8,10 +8,12 @@ export const SEVERAL_LINES = 'data-several-lines';
  * lines. Returns the end of it
  */
 export function watchLines(text: HTMLElement): (() => void) | undefined {
-  if (typeof ResizeObserver === 'undefined') return undefined;
+  const win = ownerWindowOf(text);
+  // None where nothing is laid out (jsdom)
+  if (!('ResizeObserver' in win)) return undefined;
   // Told before the first paint too, with the content's height, so nothing is laid out twice
-  const observer = new ResizeObserver(([{ contentRect }]) => {
-    const line = parseFloat(ownerWindowOf(text).getComputedStyle(text).lineHeight);
+  const observer = new win.ResizeObserver(([{ contentRect }]) => {
+    const line = parseFloat(win.getComputedStyle(text).lineHeight);
     text.toggleAttribute(SEVERAL_LINES, contentRect.height > line * 1.5);
   });
   observer.observe(text);

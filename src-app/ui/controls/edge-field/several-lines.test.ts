@@ -7,7 +7,7 @@ test('a text at rest is marked while it takes more than one line', () => {
     constructor(tell: (entries: { contentRect: { height: number } }[]) => void) {
       told = height => tell([{ contentRect: { height } }]);
     }
-    observe() {}
+    observe = jest.fn();
     disconnect = disconnect;
   }
   Object.assign(globalThis, { ResizeObserver: Observer });
