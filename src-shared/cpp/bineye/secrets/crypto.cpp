@@ -130,13 +130,17 @@ SecretBytes keyOfPassword(std::string_view password, const PasswordSettings& set
 
 SecretBytes keyOfBytes(std::string_view material, std::string_view salt, std::string_view info) {
     static_assert(kKeyBytes == 32, "one block of HMAC-SHA-256 is the whole key");
-    SecretBytes extracted(kKeyBytes), key(kKeyBytes);
+    // Room for the largest digest: a compiler can't tell which one a name stands for, and GCC 12
+    // refuses a smaller buffer
+    SecretBytes extracted(EVP_MAX_MD_SIZE), key(EVP_MAX_MD_SIZE);
     hash::Hmac extract("SHA2-256", bytesOf(salt), salt.size());
     extract.mac(bytesOf(material), material.size(), reinterpret_cast<uint8_t*>(extracted.data()));
+    extracted.resize(kKeyBytes);
     hash::Hmac expand("SHA2-256", reinterpret_cast<const uint8_t*>(extracted.data()),
                       extracted.size());
     const std::string block = std::string(info) + '\x01';
     expand.mac(bytesOf(block), block.size(), reinterpret_cast<uint8_t*>(key.data()));
+    key.resize(kKeyBytes);
     return key;
 }
 
