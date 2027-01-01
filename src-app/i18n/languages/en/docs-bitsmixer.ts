@@ -145,7 +145,7 @@ const texts: BitsmixerDocsTexts = {
     secret: {
       about: [
         'For a password, a key or a token that a document needs. The document has the secret’s name and how it’s read. The value you type is there until you close the document, and is saved in it only when you ask, encrypted with a password.',
-        'In the desktop app a secret can also be kept on your device, or come from your project’s .env file.',
+        'It can also come from your project’s .env file. In the desktop app and in VS Code it can be kept on your device.',
         'What is made with a secret is covered: a view says so, and shows the value when you press Show. See the guide about secrets.',
       ],
       inputs: [],
@@ -163,11 +163,11 @@ const texts: BitsmixerDocsTexts = {
         forget:
           'Takes the typed value away, after a question. One that is kept is used then, or what needs it waits for a new one.',
         onDevice:
-          'Keeps the value on this device, encrypted, for the documents that you let use it. Only in the desktop app.',
+          'Keeps the value on this device, encrypted, for the documents that you let use it. Not in the browser.',
         inDocument: 'Keeps the value in the document, encrypted with the document’s password.',
         takeOut: 'The value is no longer in the document after the next Save.',
         password: 'Sets another password for the secrets that the document keeps.',
-        env: 'Takes the values of the document’s secrets from a .env file. Only in the desktop app.',
+        env: 'Takes the values of the document’s secrets from a .env file.',
       },
       limits: [
         'A name has letters, digits and _, starts with no digit and has at most 64 characters. Two Secrets with one name have one value.',

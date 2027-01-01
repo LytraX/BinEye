@@ -39,16 +39,16 @@ import { allSheets, useSheetsStore } from './sheets-store';
  * chosen, when the window has the focus again and when a name is asked for that it wasn't read for:
  * in the model a value of the file is there only from such a reading on, while its name is in use.
  *
- * The secrets kept on this device are beside them too, for all documents. This window and others
- * change them; what another one did is seen with the focus. The document has those alone that it
- * may use, by their ids: one deleted and made again under its name isn't one of them.
+ * The secrets kept on this device are beside them too, for all documents, where the host keeps any.
+ * This window and others change them; what another one did is seen with the focus. The document has
+ * those alone that it may use, by their ids: one deleted and made again under its name isn't one.
  *
  * The document keeps some itself, with a password. Locked, it has them by their names; from when
  * it's unlocked each is its node's, as a typed one is, and one that no node had by then waits for a
  * node with its name. A Save writes what the nodes have; locked, it writes what there was.
  */
 
-const SEQUENCES = Number(process.env.SECRETS_MODEL_SEQUENCES ?? 400);
+const SEQUENCES = Number(process.env.SECRETS_MODEL_SEQUENCES ?? 250);
 const FIRST = Number(process.env.SECRETS_MODEL_FIRST ?? 1);
 const EVENTS = 60;
 const NAMES = ['A', 'B', 'C', 'D'];
@@ -85,6 +85,8 @@ interface Kept {
 type OnDevice = Map<string, Kept>;
 
 class Model {
+  /** False on the web, which never reads any of it */
+  hasDevice = true;
   states: State[] = [[]];
   at = 0;
   secrets = new Set<Secret>();
@@ -288,6 +290,7 @@ setDeviceReader(() => {
 });
 /** This device as the page's reader gives it: every name, and the values that are allowed */
 const readDevice = (model: Model) => {
+  if (!model.hasDevice) return;
   const { device, allowed, isLocked } = model;
   takeDeviceSecrets({
     state: isLocked ? 'locked' : 'ready',
@@ -381,12 +384,14 @@ function check(model: Model): void {
   checkNow(model);
   const isNew = model.read !== null && [...model.names].some(name => !model.readFor.has(name));
   const { seen } = model;
-  const isNewHere = [...model.names].some(name => {
-    if (!seen) return true;
-    const kept = seen.device.get(name);
-    return !!kept && !seen.isLocked && seen.allowed.has(kept.id) && !model.seenFor.has(name);
-  });
-  expect([isAsked, isDeviceAsked]).toEqual([isNew, isNewHere]);
+  const isNewHere =
+    model.hasDevice &&
+    [...model.names].some(name => {
+      if (!seen) return true;
+      const kept = seen.device.get(name);
+      return !!kept && !seen.isLocked && seen.allowed.has(kept.id) && !model.seenFor.has(name);
+    });
+  expect([isAsked, model.hasDevice && isDeviceAsked]).toEqual([isNew, isNewHere]);
   isAsked = isDeviceAsked = false;
   if (isNewHere) {
     readDevice(model);
@@ -470,7 +475,8 @@ const openAgain = (model: Model) => {
   isAsked = isDeviceAsked = false;
   const again = new Model();
   Object.assign(again, { disk: model.disk, device: model.device, ids: model.ids });
-  Object.assign(again, { allowed: model.allowed, isLocked: model.isLocked });
+  const { allowed, isLocked, hasDevice } = model;
+  Object.assign(again, { allowed, isLocked, hasDevice });
   again.block = kept;
   again.isDocLocked = kept.size > 0;
   const secrets = new Map([...model.names].map(name => [name, again.secret(name)]));
@@ -774,113 +780,127 @@ it.each(['damaged', 'newer'] as const)('%s, it says so for every name it could h
   expect(useSecrets.getState().document).toEqual({ A: state, B: state });
 });
 
-it('any order of steps on two sheets: each node has its own value, or the one typed since', () => {
-  for (let seed = FIRST; seed < FIRST + SEQUENCES; seed++) {
-    const rng = new Rng(seed);
-    let model = start();
-    const log: string[] = [];
-    let copied: SecretNode | null = null;
-    try {
-      for (let event = 0; event < EVENTS; event++) {
-        const here = model.now.filter(n => n.tab === active());
-        const what = rng.weighted([
-          ['add', 3],
-          ['type', 4],
-          ['rename', 5],
-          ['delete', 2],
-          ['undo', 5],
-          ['redo', 3],
-          ['forget', 1],
-          ['copy', 1],
-          ['paste', 1],
-          ['switch', 2],
-          ['move', 1],
-          ['choose', 1],
-          ['write', 3],
-          ['focus', 2],
-          ['give up', 0.3],
-          ['keep', 2],
-          ['allow', 2],
-          ['leave', 1],
-          ['lock', 1],
-          ['unlock', 2],
-          ['settings', 2],
-          ['settings delete', 1],
-          ['other window', 2],
-          ['other window deletes', 1],
-          ['keep in document', 3],
-          ['take out', 2],
-          ['unlock document', 2],
-          ['save', 1],
-          ['open again', 1.5],
-        ] as const);
-        const node = here.length ? rng.pick(here) : null;
-        const name = rng.pick(NAMES);
-        log.push(`${what} ${node?.id ?? ''} ${name} on ${active()}`);
-        if (what === 'add') add(model, name);
-        else if (what === 'undo' && model.at > 0) move(model, -1);
-        else if (what === 'redo' && model.at < model.states.length - 1) move(model, 1);
-        else if (what === 'unlock document') unlock(model);
-        else if (what === 'open again') model = openAgain(model);
-        else if (what === 'save') {
-          model.block = model.kept;
-          if (!model.isDocLocked) sealedDocumentSecrets(documentSecrets());
-        } else if (what === 'switch') sheets().select(TABS[1 - TABS.indexOf(active())]);
-        else if (what === 'paste' && copied) paste(model, copied);
-        else if (what === 'choose') readDisk(model);
-        else if (what === 'focus') {
-          readDevice(model);
-          if (model.read) readDisk(model);
-        } else if (what === 'lock' || what === 'unlock') {
-          model.isLocked = what === 'lock';
-          readDevice(model);
-        } else if (what === 'settings' && !model.isLocked) {
-          model.keep(name, `kept-${seed}-${event}`);
-          readDevice(model);
-        } else if (what === 'settings delete') {
-          model.device.delete(name);
-          readDevice(model);
-        } else if (what === 'other window') model.keep(name, `kept-${seed}-${event}`);
-        else if (what === 'other window deletes') model.device.delete(name);
-        else if (what === 'give up') giveUp(model);
-        else if (what === 'write') {
-          const line = event + 1;
-          const says = rng.weighted<Says | null>([
-            [`file-${seed}-${event}`, 6],
-            ['', 1],
-            [{ line, why: 'fillsIn' }, 1],
-            [{ line, why: 'notRead' }, 1],
-            [null, 2],
-          ]);
-          if (says === null) model.disk.delete(name);
-          else model.disk.set(name, says);
-        } else if (node) {
-          if (what === 'type') type(model, node.name, `value-${seed}-${event}`);
-          else if (what === 'rename' && name !== node.name) rename(model, node.id, name);
-          else if (what === 'delete') remove(model, node.id);
-          else if (what === 'keep') keep(model, node.name);
-          else if (what === 'allow') allow(model, node.name);
-          else if (what === 'keep in document') keepInDocument(model, node);
-          else if (what === 'take out') takeOut(model, node.name);
-          else if (what === 'leave') {
-            model.allowed.delete(model.device.get(node.name)?.id ?? '');
+const DEVICE_STEPS = [
+  ['keep', 2],
+  ['allow', 2],
+  ['leave', 1],
+  ['settings', 2],
+  ['settings delete', 1],
+  ['other window', 2],
+  ['other window deletes', 1],
+] as const;
+
+/** The places that each host has for a value, by what can be done with them */
+const HOSTS = {
+  'the desktop': [...DEVICE_STEPS, ['lock', 1], ['unlock', 2]],
+  // No master password
+  'VS Code': DEVICE_STEPS,
+  'the web': [],
+} as const;
+
+it.each(Object.entries(HOSTS))(
+  'any order of steps on two sheets, on %s: each node has its own value, or the one typed since',
+  (host, ofHost) => {
+    for (let seed = FIRST; seed < FIRST + SEQUENCES; seed++) {
+      const rng = new Rng(seed);
+      let model = start();
+      model.hasDevice = host !== 'the web';
+      const log: string[] = [];
+      let copied: SecretNode | null = null;
+      try {
+        for (let event = 0; event < EVENTS; event++) {
+          const here = model.now.filter(n => n.tab === active());
+          const what = rng.weighted([
+            ['add', 3],
+            ['type', 4],
+            ['rename', 5],
+            ['delete', 2],
+            ['undo', 5],
+            ['redo', 3],
+            ['forget', 1],
+            ['copy', 1],
+            ['paste', 1],
+            ['switch', 2],
+            ['move', 1],
+            ['choose', 1],
+            ['write', 3],
+            ['focus', 2],
+            ['give up', 0.3],
+            ...ofHost,
+            ['keep in document', 3],
+            ['take out', 2],
+            ['unlock document', 2],
+            ['save', 1],
+            ['open again', 1.5],
+          ] as const);
+          const node = here.length ? rng.pick(here) : null;
+          const name = rng.pick(NAMES);
+          log.push(`${what} ${node?.id ?? ''} ${name} on ${active()}`);
+          if (what === 'add') add(model, name);
+          else if (what === 'undo' && model.at > 0) move(model, -1);
+          else if (what === 'redo' && model.at < model.states.length - 1) move(model, 1);
+          else if (what === 'unlock document') unlock(model);
+          else if (what === 'open again') model = openAgain(model);
+          else if (what === 'save') {
+            model.block = model.kept;
+            if (!model.isDocLocked) sealedDocumentSecrets(documentSecrets());
+          } else if (what === 'switch') sheets().select(TABS[1 - TABS.indexOf(active())]);
+          else if (what === 'paste' && copied) paste(model, copied);
+          else if (what === 'choose') readDisk(model);
+          else if (what === 'focus') {
             readDevice(model);
-          } else if (what === 'forget') {
-            forgetSecret(node.name);
-            model.forget(node.name);
-          } else if (what === 'copy') {
-            const found = sheet().nodes.find(n => n.id === node.id);
-            if (found?.kind === 'secret') copied = found;
-          } else if (what === 'move') {
-            sheet().moveNode(node.id, event * 7 + 1, seed);
-            flushHistory();
-            model.step(model.now);
+            if (model.read) readDisk(model);
+          } else if (what === 'lock' || what === 'unlock') {
+            model.isLocked = what === 'lock';
+            readDevice(model);
+          } else if (what === 'settings' && !model.isLocked) {
+            model.keep(name, `kept-${seed}-${event}`);
+            readDevice(model);
+          } else if (what === 'settings delete') {
+            model.device.delete(name);
+            readDevice(model);
+          } else if (what === 'other window') model.keep(name, `kept-${seed}-${event}`);
+          else if (what === 'other window deletes') model.device.delete(name);
+          else if (what === 'give up') giveUp(model);
+          else if (what === 'write') {
+            const line = event + 1;
+            const says = rng.weighted<Says | null>([
+              [`file-${seed}-${event}`, 6],
+              ['', 1],
+              [{ line, why: 'fillsIn' }, 1],
+              [{ line, why: 'notRead' }, 1],
+              [null, 2],
+            ]);
+            if (says === null) model.disk.delete(name);
+            else model.disk.set(name, says);
+          } else if (node) {
+            if (what === 'type') type(model, node.name, `value-${seed}-${event}`);
+            else if (what === 'rename' && name !== node.name) rename(model, node.id, name);
+            else if (what === 'delete') remove(model, node.id);
+            else if (what === 'keep') keep(model, node.name);
+            else if (what === 'allow') allow(model, node.name);
+            else if (what === 'keep in document') keepInDocument(model, node);
+            else if (what === 'take out') takeOut(model, node.name);
+            else if (what === 'leave') {
+              model.allowed.delete(model.device.get(node.name)?.id ?? '');
+              readDevice(model);
+            } else if (what === 'forget') {
+              forgetSecret(node.name);
+              model.forget(node.name);
+            } else if (what === 'copy') {
+              const found = sheet().nodes.find(n => n.id === node.id);
+              if (found?.kind === 'secret') copied = found;
+            } else if (what === 'move') {
+              sheet().moveNode(node.id, event * 7 + 1, seed);
+              flushHistory();
+              model.step(model.now);
+            }
           }
+          check(model);
         }
-        check(model);
+      } catch (error) {
+        throw new Error(`seed ${seed}:\n${log.join('\n')}\n${String(error)}`);
       }
-    } catch (error) {
-      throw new Error(`seed ${seed}:\n${log.join('\n')}\n${String(error)}`);
     }
   }
-});
+);

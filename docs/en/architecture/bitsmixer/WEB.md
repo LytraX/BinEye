@@ -311,6 +311,19 @@ tab; a file of a newer version listed with its words and not written over. A sta
 one tab, removed and added again in the other, then written) answered `changed` with the new chain's
 token, and the new chain stayed. The other tab was told 10 ms after a write.
 
+## A document's .env file
+
+The `.env` file of a document's secrets (`onWeb` in `features/secrets/secrets-file-hosts.ts`; DOCUMENT.md, "Security") is chosen
+in the browser's picker, without a filter: Chrome can't name a type without an ending.
+
+- **With file handles** (Chrome and Edge) the handle is kept under the document's entry in the map of the next section, as
+  `secrets:file`. When the document opens again, the page reads the file if the browser lets it. If the browser wants to ask the
+  user first, which takes a press, the Secret has a button _Grant_.
+- **Without them** (Firefox and Safari) a file input gives a `File`, which the page holds until the document is closed. What was
+  read stays. Once the file changed on the disk, the browser doesn't read it any more, and it has to be chosen again.
+
+Nothing that was read in it is written to the browser's storage.
+
 ## Save to file
 
 Chromium stores the Save picker's `FileSystemFileHandle` in `bineye-bitsmixer` IndexedDB under

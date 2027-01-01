@@ -7,12 +7,14 @@ import {
 } from '@shared/tools/bitsmixer/device-secrets-test-utils';
 import type { DeviceSecretsRequest } from '@shared/tools/bitsmixer/device-secrets';
 import { changeDevice, useDeviceSecrets } from '@features/secrets/device-store';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { nameNode } from '@/bitsmixer/stores/node-name';
 import { clearSecrets, secretOf, setSecret, useSecrets } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import {
   allowOnDocument,
+  canKeepOnDevice,
   checkDeviceSecrets,
   keepOnDevice,
   keepTyped,
@@ -255,4 +257,30 @@ it('one that is kept but not allowed stays typed', async () => {
   await expect(keepOnDevice('API_KEY', 'blue')).resolves.toBe(false);
   expect(useSecrets.getState().notes.API_KEY).toBe('typed');
   expect(mockSnack).toHaveBeenCalledTimes(1);
+});
+
+it('where only the system can keep them and doesn’t, it isn’t offered and no password is asked for', async () => {
+  disk.system = { available: false, why: 'noService', isOnlyWay: true };
+  await open(DOC, 'API_KEY');
+  expect(canKeepOnDevice()).toBe(false);
+  setSecret('API_KEY', 'blue');
+  await keepTyped('API_KEY');
+  expect(mockAsked).toEqual([]);
+  expect(useSecrets.getState().notes.API_KEY).toBe('typed');
+  expect(mockSnack).toHaveBeenCalledTimes(1);
+});
+
+it('in Restricted Mode nothing is asked of the host, and it is read once the folder is trusted', async () => {
+  await open(DOC, 'API_KEY');
+  await keepOnDevice('API_KEY', 'blue');
+  asked.length = 0;
+  useDocStore.getState().set({ isTrusted: false });
+  await open(DOC, 'API_KEY');
+  await checkDeviceSecrets();
+  expect(canKeepOnDevice()).toBe(false);
+  expect(asked).toEqual([]);
+  expect(useSecrets.getState().device).toEqual({});
+  useDocStore.getState().set({ isTrusted: true });
+  await open(DOC, 'API_KEY');
+  expect(secretOf('API_KEY')).toBe('blue');
 });

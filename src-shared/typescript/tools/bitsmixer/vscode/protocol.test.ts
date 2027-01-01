@@ -42,6 +42,13 @@ describe("the page's requests", () => {
       { op: 'stat', doc: 'doc-1', path: '/a.bin' },
       { op: 'reveal', doc: 'doc-1', path: '/a.bin' },
       { op: 'reveal', doc: 'doc-1', path: '/out', folder: true },
+      { op: 'saveNodePrune', doc: 'doc-1', nodes: [], secrets: ['API_KEY'] },
+      { op: 'deviceSecrets', call: { op: 'list' } },
+      { op: 'secretsFile', doc: 'doc-1' },
+      { op: 'secretsChoose', doc: 'doc-1' },
+      { op: 'secretsForget', doc: 'doc-1' },
+      { op: 'secretsRead', doc: 'doc-1' },
+      { op: 'secretsRead', doc: 'doc-1', known: '1-2-3' },
     ];
     for (const r of ok) expect(parseBmRequest({ type: 'bm', id: 7, ...r })).not.toBeNull();
   });
@@ -52,6 +59,12 @@ describe("the page's requests", () => {
       { op: 'read', token: '../x', offset: 0, length: 1 },
       { op: 'read', token: 'a', offset: -1, length: 1 },
       { op: 'open', what: 'C:\\Windows\\win.ini' },
+      { op: 'saveNodePrune', doc: 'doc-1', nodes: [], secrets: [7] },
+      { op: 'deviceSecrets', call: 'list' },
+      { op: 'deviceSecrets', call: {} },
+      { op: 'secretsFile' },
+      { op: 'secretsChoose', doc: '../x' },
+      { op: 'secretsRead', doc: 'doc-1', known: 7 },
       { op: 'opened' },
       { op: 'opened', from: 'backup' },
       { op: 'opened', from: 'backup', over: { size: '9', mtime: '' } },

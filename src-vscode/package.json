@@ -54,7 +54,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In Restricted Mode BitsMixer sheets open and their embedded data works, but no linked file is read until you trust the folder."
+      "description": "In Restricted Mode BitsMixer sheets open and their embedded data works, but no linked file is read, and no secret comes from this device or a .env file, until you trust the folder."
     }
   },
   "contributes": {
@@ -138,6 +138,12 @@
         "command": "bineye.settings",
         "title": "Settings",
         "category": "BinEye"
+      },
+      {
+        "command": "bineye.secrets",
+        "title": "Secrets on This Device",
+        "category": "BinEye",
+        "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "bineye.openDocumentation",

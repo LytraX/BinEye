@@ -48,7 +48,6 @@ jest.mock('./links', () => ({
   linkedRuntime: jest.fn(),
   relink: jest.fn(),
   resolveAll: jest.fn(() => Promise.resolve()),
-  setTrusted: jest.fn(),
 }));
 jest.mock('./vscode-host', () => ({ request: jest.fn(), onAsk: jest.fn() }));
 jest.mock('./web-storage', () => ({ getHandle: jest.fn() }));

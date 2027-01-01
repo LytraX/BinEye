@@ -60,6 +60,7 @@ import {
 import { LinksHost, platform } from './links-host';
 import { folderKey } from '@shared/tools/bitsmixer/links/save-bindings';
 import { SaveDestinations } from './save-destinations';
+import { SecretsHost } from './secrets-host';
 import { LibraryHost } from './library-host';
 import { changesLibrary, parseLibraryOp } from '@shared/tools/bitsmixer/library/store';
 
@@ -177,6 +178,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
   private readonly links: LinksHost;
   private readonly destinations: SaveDestinations;
   private readonly library: LibraryHost;
+  readonly secrets: SecretsHost;
 
   /** Folders whose side files were swept this session */
   private readonly swept = new Set<string>();
@@ -193,6 +195,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
     this.links = new LinksHost(context.globalStorageUri.fsPath);
     this.destinations = new SaveDestinations(context.globalStorageUri.fsPath);
     this.library = new LibraryHost(context.globalStorageUri.fsPath);
+    this.secrets = new SecretsHost(context, () => this.broadcast({ event: 'secrets' }));
     context.subscriptions.push(
       this.changes,
       {
@@ -217,6 +220,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       | { event: 'focus' }
       | { event: 'sweep' }
       | { event: 'library' }
+      | { event: 'secrets' }
   ): void {
     for (const d of this.documents) d.editor?.channel.event(e);
   }
@@ -495,6 +499,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
           req.nodes,
           doc.file ? req.pins : undefined
         );
+        if (req.secrets) void this.secrets.prune(await this.owner(doc, req.doc), req.secrets);
         return {};
       // The sidebar's pins: reading state, kept in Restricted Mode too (no document or user file is
       // written, only the extension's own map). An untitled document has none in the map: its
@@ -664,6 +669,16 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         if (changesLibrary(op, reply)) this.broadcast({ event: 'library' });
         return { reply };
       }
+      case 'deviceSecrets':
+      case 'secretsFile':
+      case 'secretsRead':
+      case 'secretsForget':
+      case 'secretsChoose':
+        return this.secrets.answer(
+          req,
+          docId => this.owner(doc, docId),
+          doc.file && path.dirname(doc.file)
+        );
     }
   }
 
@@ -844,7 +859,9 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
           if (saveAs && docId) {
             try {
               const from = await this.owner(doc, docId);
-              await this.destinations.copy(from, await this.links.owner(docId, target, ''));
+              const to = await this.links.owner(docId, target, '');
+              await this.secrets.copy(from, to);
+              await this.destinations.copy(from, to);
             } catch (e) {
               bmLog().error('the save destinations could not be updated', e);
             }

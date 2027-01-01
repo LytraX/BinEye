@@ -57,16 +57,6 @@ import { EMBED_CONFIRM_BYTES, EMBED_HARD_MAX_BYTES, QUICK_WHOLE_BYTES } from './
 /** Sources whose links the user chose not to read this session (Don't read) */
 const notRead = new Set<string>();
 
-/** VS Code: whether the workspace is trusted (Restricted Mode reads no link) */
-let trusted = true;
-export function setTrusted(t: boolean): void {
-  trusted = t;
-}
-
-export function isTrusted(): boolean {
-  return trusted;
-}
-
 /** VS Code: each link's copy in the editor's folder (its name), replaced at a Reload */
 const copies = new Map<string, string>();
 /** The engine's files of the copies that went: an undo can bring back a link that read one */
@@ -854,7 +844,13 @@ async function chooseFiles(many: boolean): Promise<ChosenFile[] | null> {
     );
     return read.flatMap(one => (one.status === 'fulfilled' ? [one.value] : []));
   }
-  const files = await new Promise<File[] | null>(resolve => {
+  const files = await chooseFilesAlone(many);
+  return files?.map(file => chosenOnWeb(d, file, null)) ?? null;
+}
+
+/** A browser without the pickers: the files, and no handle that finds one again */
+export function chooseFilesAlone(many: boolean): Promise<File[] | null> {
+  return new Promise(resolve => {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = many;
@@ -862,7 +858,6 @@ async function chooseFiles(many: boolean): Promise<ChosenFile[] | null> {
     input.oncancel = () => resolve(null);
     input.click();
   });
-  return files?.map(file => chosenOnWeb(d, file, null)) ?? null;
 }
 
 /** Locate… and Pick again…: a file for the link, whatever its name; its place is the link's now */
@@ -998,7 +993,7 @@ export async function allow(id: string): Promise<void> {
   const real = s.detail?.startsWith('real:') ? s.detail.slice(5) : undefined;
   if (d.host === 'vscode') {
     // Restricted Mode: Allow is disabled, and the extension refuses it too
-    if (!trusted) return;
+    if (!useDocStore.getState().isTrusted) return;
     await vs.request({
       op: 'allow',
       doc: d.docId,

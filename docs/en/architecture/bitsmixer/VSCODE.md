@@ -15,6 +15,11 @@ src-vscode/src/bitsmixer/
   files.ts                Node fs: files opened for the page, the atomic write, backup writes
   backups.ts              backup records and side files, the sweep
   links-host.ts           links: approvals in global storage, the rules' io, Restricted Mode
+  secrets-host.ts         the documents' secrets: the page's requests, the list and its command
+  device-secrets.ts       those kept on this device, in VS Code's SecretStorage
+  secret-choices.ts       what each document may use of them, and its .env file
+  secrets-file.ts         reads a .env file
+  locked-file.ts          a file of global storage that several windows change
   library-host.ts         the chain library in global storage: the folder, the lock file
   new-sheet.ts            New BitsMixer Sheet
   bm-log.ts               the "BinEye BitsMixer" output channel
@@ -58,16 +63,16 @@ src-app/features/tools/bitsmixer/features/document/
   in it first (`services/vscode/save-key.ts`). VS Code's list of steps and the page's history are the
   same list (see "Document history" below).
 
-## The messages (protocol 5)
+## The messages (protocol 6)
 
 `src-shared/typescript/tools/bitsmixer/vscode/protocol.ts`, beside Words' `tools/words/vscode/protocol.ts`,
 which doesn't change. Every message is a `{ type, ... }` object:
 
 | Kind                       | Shape                                                                             |                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | -------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }`     | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `opened` (what the page shows: a new sheet, the file or a backup), `edit` (step ID, label, and whether the document differs from its file), `unsaved`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export; `pick` with `many` answers `files`, those of them that opened; `pickSave` also with `filter`, the name and the extensions of another file type, for a sheet's SVG or PNG), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal`, `library` |
+| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }`     | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `opened` (what the page shows: a new sheet, the file or a backup), `edit` (step ID, label, and whether the document differs from its file), `unsaved`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export; `pick` with `many` answers `files`, those of them that opened; `pickSave` also with `filter`, the name and the extensions of another file type, for a sheet's SVG or PNG), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal`, `library`, `deviceSecrets`, `secretsFile`, `secretsRead`, `secretsForget`, `secretsChoose` (below, "Secrets") |
 | ask (extension → page)     | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `history` (step ID and direction; answered with whether the page did it, what it did, and whether the document differs from its file), `pull` (a piece of a file the page serves), `release`                                                                                                                                                                                          |
-| event (extension → page)   | `{ type: 'bmEvent', event, ... }`                                                 | `trust`, `focus`, `sweep`, `library`                                                                                                                                                                                                                                                                                                                                                                            |
+| event (extension → page)   | `{ type: 'bmEvent', event, ... }`                                                 | `trust`, `focus`, `sweep`, `library`, `secrets`                                                                                                                                                                                                                                                                                                                                                                            |
 
 - **Hostile input:** each side checks every field before it acts. A malformed request or ask that
   has an id is answered with `bad-request` or `bad-ask`, so nothing waits forever for it. Tokens
@@ -161,7 +166,8 @@ bookkeeping to find the cases where they could differ:
   clean). When the file changed since the backup, the page says so (`unsaved`) and the document
   stays modified.
 - **A request the page can't honour** (a step past its 200 steps or its bytes bound) is logged, tells the user in words, and keeps the document
-  modified until a save or a revert. A new edit that lands on the save point's index does the same.
+  modified until a save or a revert. VS Code has no way to take steps out of its list, so those from before *Make this a
+  secret…* are still in it, and the page says that they can't be undone. A new edit that lands on the save point's index does the same.
   These two cases are the only content changes the extension sends; VS Code's API names one kind of
   event for an editor, and these are the only way to keep a document modified that no edit
   describes.
@@ -225,7 +231,8 @@ extension host runs locally, and a remote host refuses the backup. So a backup i
   file's entries stay in the saved file, named by the manifest. A working copy is only ever
   appended to (DOCUMENT.md, "The container"), so a later backup of the same one appends its new
   bytes: **an embedded entry is written once,** not at every backup. A save starts a new working
-  copy, so a new side file.
+  copy, so a new side file. So does *Make this a secret…* (`vsWorkAnew`): its next backup has another `gen` and
+  takes the place of the one that has the Input's value.
 
 The page writes the base it was made against into the working copy's manifest (`vscodeBase`: the
 file's size, time and mark; never in the user's file). **A restore** copies the side file in as the
@@ -312,6 +319,43 @@ extension never reads or writes pins for an untitled document, whatever the page
 `saveNodePins` answers none, `saveNodeSetPins` is refused (`unsupported`) and a prune's `pins`
 are ignored. After a Save As the old page stores no more pins (`pinsHandedOff`): its editor's
 owner is no longer the document's. No extension command changed.
+
+## Secrets
+
+The page's code for secrets is the desktop's, with the extension as its second host ([HOST.md](HOST.md#secrets-on-this-device)).
+Nothing of it is answered in Restricted Mode (`restricted`).
+
+**Secrets on this device.** `deviceSecrets` carries a `DeviceSecretsRequest` in `call`, and its reply in `reply`. The values are
+in VS Code's `SecretStorage` and nowhere else: VS Code encrypts them with the system's key. There is no master password: a
+`system` that isn't available says `isOnlyWay`, so the page doesn't offer one.
+
+- **Each secret is an entry of its own** (`secret.<id>`: its name, value and time). The store has no transaction, so one
+  entry for all would lose a secret when two windows keep one each at the same moment.
+- **One more entry has the ids** (`secrets`), as VS Code 1.90, the lowest version the extension runs in, can't list an
+  extension's entries. Two windows can overwrite each other's id there. Each window puts back the ids of the entries it knows:
+  those it has seen, those that a document may use, and all of them where `SecretStorage.keys` is there.
+- **`onDidChange`** comes in every window, also the one that wrote. The pages get `secrets` 100 ms after the last and read again.
+- **A system without a keyring.** VS Code then keeps the secrets in memory, each window its own, and tells the extension nothing;
+  it shows a notice of its own. The extension finds out at the next start: a note in `globalState` says that a secret was kept once,
+  and the entry `kept`, which goes with no secret, isn't there. From then on `system.available` is false, and the
+  page offers the document alone. In the first session it says _Kept on this device_ for a value that the next one won't have.
+  Once there is a keyring, that start still says it can't, and writes the entry again, so the next one can.
+- **A list of no values:** *BinEye: Secrets on This Device* (`bineye.secrets`) shows the names and when each was changed, and
+  deletes one after a question. It's off in Restricted Mode.
+
+**What a document may use** is in `<globalStorage>/bitsmixer/secret-choices.json`: for each owner, as in `save-destinations.json`, the
+ids it was allowed and the path of its `.env` file, and no name or value. It's a file of its own, as an extension before this
+one that is still running in another window would put a map it doesn't understand aside. Save As copies an owner's entry, and an
+open drops what the document has no use for.
+
+**The `.env` file** is chosen in VS Code's open dialog, which starts in the document's folder. The page doesn't see another path
+than the chosen one, and names none. `secretsRead` answers as the desktop's does. The dialogs of macOS and Linux may hide names with a dot
+until the user asks for them, and VS Code has no option for that.
+
+**In a remote window** the extension runs where the document is, so the `.env` file is that computer's, while `SecretStorage` is the
+one of the VS Code in front of the user. This is read in VS Code's source and isn't tried.
+
+**What is logged:** the name of a request that failed, never a value, a name or the reason.
 
 ## Exporting a sheet
 
@@ -453,8 +497,10 @@ The extension declares `untrustedWorkspaces: { supported: "limited" }`.
   Restricted Mode: … is read once you trust this folder") and shows _Allow_ disabled; the sheet's
   line says "Restricted Mode: N linked files are read once you trust this folder". The extension
   refuses `allow` and `stat` there too.
+- **A Secret gets no value** from this device or from a `.env` file, and its menu offers neither. One line on the node says
+  so. What is typed works, and so does what the document keeps with its password.
 - **Trusting the workspace lifts it at once,** without reopening: the extension sends `trust`, and
-  the page resolves the links again.
+  the page resolves the links and reads the secrets again.
 
 Proven: a sheet's approved link and a foreign sheet's links waited in an untrusted
 folder; a link to a nonexistent path stayed `awaiting-approval` (a stat would have made it

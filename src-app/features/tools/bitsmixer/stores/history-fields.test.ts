@@ -96,6 +96,7 @@ const docInfo: Record<DataKeys<DocState>, Placed> = {
   reopen: 'view',
   hostMatch: 'view',
   closing: 'view',
+  isTrusted: 'view',
 };
 
 /**

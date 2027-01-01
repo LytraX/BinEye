@@ -173,6 +173,8 @@ dialog passes its result directly to the host's binding store. The page asks for
 forgetting or opening a save target by document owner and node id. Opening requires an exact owner
 match.
 
+### The `.env` file
+
 **A document's `.env` file** has the same owner check, and the same map ([DOCUMENT.md](DOCUMENT.md), "Security").
 `bmChooseSecretsFile(doc, docPath)` opens the dialog and records what was chosen; it starts in the folder of the file in
 use, else of the document. It lists hidden files: `FOS_FORCESHOWHIDDEN` on Windows, `showsHiddenFiles` on macOS. GTK keeps
@@ -187,11 +189,15 @@ about 0.1 s, as an editor that saves replaces it. The page asks when the documen
 and when a Secret gets a name that is new: nothing watches the file. The page takes it apart
 (`src-shared/typescript/utils/dotenv.ts`) and keeps the names that the document has.
 
+The page asks each host through one interface (`features/secrets/secrets-file-hosts.ts`). VS Code's extension answers the same
+([VSCODE.md](VSCODE.md#secrets)). On the web the page reads the file itself ([WEB.md](WEB.md#a-documents-env-file)).
+
 ### Secrets on this device
 
 `bmDeviceSecrets(request)`: the secrets that the user keeps on this computer, one encrypted file for all documents
 ([the format](../formats/DEVICE_SECRETS.md)). The requests and the answers are typed in
-`src-shared/typescript/tools/bitsmixer/device-secrets.ts`; a refusal is `{ error }` and never in words.
+`src-shared/typescript/tools/bitsmixer/device-secrets.ts`; a refusal is `{ error }` and never in words. VS Code's extension
+answers them too, all but those for a master password, from its own store ([VSCODE.md](VSCODE.md#secrets)). The web has no such store.
 
 | `op` | What |
 | --- | --- |

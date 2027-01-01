@@ -69,8 +69,8 @@ export async function openDevice(): Promise<boolean> {
   await readDeviceList();
   const { list } = useDeviceSecrets.getState();
   if (list?.state === 'locked') return unlockDevice();
-  if (list?.state === 'none' && !list.system.available) return askPasswordInstead();
-  return true;
+  if (list?.state !== 'none' || list.system.available || list.system.isOnlyWay) return true;
+  return askPasswordInstead();
 }
 
 /** This computer can't keep the key, and there is no file yet: a password can */

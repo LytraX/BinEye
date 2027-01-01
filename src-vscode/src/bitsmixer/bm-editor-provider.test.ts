@@ -69,7 +69,8 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 function makeProvider(subscriptions: { dispose: () => void }[] = []): BmEditorProvider {
-  const context = { globalStorageUri: uriOf('global'), subscriptions };
+  const secrets = { onDidChange: () => ({ dispose: () => undefined }) };
+  const context = { globalStorageUri: uriOf('global'), subscriptions, secrets };
   return new BmEditorProvider(
     context as unknown as vscode.ExtensionContext,
     {

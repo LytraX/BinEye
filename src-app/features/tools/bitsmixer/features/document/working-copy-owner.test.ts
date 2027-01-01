@@ -36,7 +36,6 @@ jest.mock('./links', () => ({
   linkedRuntime: jest.fn(),
   relink: jest.fn(),
   resolveAll: jest.fn(() => Promise.resolve()),
-  setTrusted: jest.fn(),
   fillChosen: jest.requireActual<typeof Links>('./links').fillChosen,
   parentDir: jest.requireActual<typeof Links>('./links').parentDir,
   SaveFailed: jest.requireActual<typeof Links>('./links').SaveFailed,

@@ -3862,17 +3862,22 @@ covered by the engine (ENGINE.md, "The cover").
   tabs from again. The eye beside it shows the letters. Copy, cut and drag do nothing until it does.
   It's taken on Enter or on leaving the field. One that isn't in the chosen form is said under the
   field, without repeating it. Set, it's a row of dots of one length for every value.
+  The line under it says where the value is from and how long it's there. Without a value and with
+  nothing to offer it's empty, and keeps its place: the node is as high before the value is read as after.
 - **The node's menu** has _Change…_, where Escape keeps the old value, and _Forget…_, which asks.
-- **From a `.env` file** (desktop only, `features/secrets/secrets-file.ts` and HOST.md): the menu has _Take it from a .env
+- **From a `.env` file** (every host, `features/secrets/secrets-file.ts` and HOST.md): the menu has _Take it from a .env
   file…_, one file for the document. The hint line says where the value is from or why the file has none, with the file's
   path in its tooltip. What is typed comes before the file's, which follows the name: a renamed Secret has what the file
   has for the new one, and a view that showed it is covered again. The store keeps the names in use alone. A value that
-  changed in the file is no undo step.
-- **Kept on this device** (desktop only, `features/secrets/device.ts`; `bmDeviceSecrets` in HOST.md): what is typed comes
+  changed in the file is no undo step. In a browser that asks before it reads the file again, the line has a button _Grant_. In one without
+  file handles it says _From .env, until you close the document_: what was read stays, and a name that wasn't read for has the
+  file chosen again once it changed.
+- **Kept on this device** (desktop and VS Code, `features/secrets/device.ts`; `bmDeviceSecrets` in HOST.md, which
+  `vscode-device.ts` gives the page in VS Code): what is typed comes
   first, then the file's, then this device's, then the document's own. The document gets a
   value only after _Keep on this device_ or _Use it here_, which the host records for it. A document whose Secret has a kept name says so in the hint line and asks
   nothing, and so does a locked one: _Unlock…_ is the user's press. While the `.env` file is still being read, the kept
-  value waits. Why the secrets can't be opened is one sentence on the node, whose button opens Settings. The store asks
+  value waits. Why the secrets can't be opened is one sentence on the node, whose button opens Settings on the desktop. In VS Code's Restricted Mode neither is offered, and the line says why. The store asks
   the host again when a Secret with a new name comes, and when the window gets the focus.
 - **Kept in the document** (every host, `features/secrets/in-document.ts`; DOCUMENT.md, "Security"): used where nothing
   is typed, nor in the `.env` file, nor on this device. The button under a typed value is _Keep_, which opens the two
@@ -3886,9 +3891,9 @@ covered by the engine (ENGINE.md, "The cover").
     can be left out alone, as they are encrypted together.
   - A damaged block says so, and the next value kept takes its place under a new password. A newer one is left alone.
   - When a Save can't leave out what no Secret uses, as the document is locked, the toolbar says it once for those names.
-- **An Input made a secret** (desktop only, `features/secrets/make-secret.ts`): _Make this a secret…_ is in the menu of an
+- **An Input made a secret** (`features/secrets/make-secret.ts`): _Make this a secret…_ is in the menu of an
   Input that has a value of at most 1 MiB, not inside a chain. Its dialog has the name, taken from the node's, and
-  _Keep it on this device_, which asks for the master password when it has to. Without an answer, or when the value can't
+  _Keep it on this device_, which asks for the master password when it has to. Where that can't be, it has _Keep it in this document, with a password_. Without an answer, or when the value can't
   be kept, the Input stays as it is. There is no undo of the step, or of one before it. What it takes out of BinEye's
   files is in DOCUMENT.md, "Security".
 
