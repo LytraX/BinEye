@@ -1,7 +1,9 @@
 // A whole file written, and why it couldn't be (FileWrite.h). Built only when asked for
 // (`--target file-write-tests`), never shipped
 #include "../AtomicFile.h"
+#include "../FileMark.h"
 #include "../FileWrite.h"
+#include <chrono>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -368,6 +370,81 @@ static void otherPlaces(const fs::path& dir) {
           writeWhole(link, "y") == Result::done && slurp(real / "target") == "y");
 }
 
+/** Another time, the bytes as they are: what a sync or a backup program does to a file */
+static void touch(const fs::path& path, std::chrono::hours by) {
+    fs::last_write_time(path, fs::last_write_time(path) + by);
+}
+
+/** A file that another program changes while its document is open */
+static void changedMeanwhile(const fs::path& dir) {
+    using FileMark::Read;
+    fs::create_directories(dir);
+    const auto file = dir / "sheet.words.bineye";
+    fileAt(file, kOld);
+    const auto save = [&](const std::string& bytes, const std::string& was) {
+        return writeWhole(file, bytes, nullptr, was);
+    };
+    std::string mark = FileMark::now(file, Read::whole);
+    check("a mark", !mark.empty() && mark == FileMark::of(file, kOld));
+    check("nobody changed it", save("one", mark) == Result::done && slurp(file) == "one");
+    mark = FileMark::of(file, "one");
+    check("the next save", save("two", mark) == Result::done && slurp(file) == "two");
+    mark = FileMark::of(file, "two");
+    // A day back is a clock that was set back, or a backup that came back
+    for (const auto by : {std::chrono::hours(1), std::chrono::hours(-24)}) {
+        touch(file, by);
+        check("another time, the same bytes", save("two", mark) == Result::done);
+        mark = FileMark::of(file, "two");
+    }
+
+    for (const std::string theirs : {"owt", "theirs, and longer"}) {
+        fileAt(file, theirs);
+        touch(file, std::chrono::hours(1));
+        check("changed in place",
+              save("mine", mark) == Result::changed && slurp(file) == theirs && holdsOnly(dir, 1));
+    }
+    fileAt(dir / "new", "replaced");
+    fs::rename(dir / "new", file);
+    check("replaced by another file",
+          save("mine", mark) == Result::changed && slurp(file) == "replaced" && holdsOnly(dir, 1));
+    const auto now = FileMark::now(file, Read::whole);
+    check("the user replaces that one", save("mine", now) == Result::done && slurp(file) == "mine");
+    mark = FileMark::of(file, "mine");
+
+    // Between the look and the replacement
+    AtomicFile::setFillHook([&](uint64_t) {
+        fileAt(file, "late");
+        return true;
+    });
+    check("changed while the new one is written", save("more of mine", mark) == Result::changed &&
+                                                      slurp(file) == "late" && holdsOnly(dir, 1));
+    AtomicFile::setFillHook({});
+
+    fs::remove(file);
+    check("removed: written again", save("mine", mark) == Result::done && slurp(file) == "mine");
+    fileAt(file, "theirs");
+    check("nothing known of it", save("mine", {}) == Result::done && slurp(file) == "mine");
+
+    // A large one is looked at in three places
+    std::string large(1u << 20, 'a');
+    fileAt(file, large);
+    mark = FileMark::now(file, Read::sampled);
+    for (const size_t at : {size_t{0}, large.size() / 2, large.size() - 1}) {
+        auto changed = large;
+        changed[at] = 'b';
+        fileAt(file, changed);
+        touch(file, std::chrono::hours(1));
+        check("a large file changed",
+              FileMark::isChanged(mark, FileMark::now(file, Read::sampled, mark)));
+    }
+    fileAt(file, large);
+    touch(file, std::chrono::hours(1));
+    check("a large file at another time",
+          !FileMark::isChanged(mark, FileMark::now(file, Read::sampled, mark)));
+    check("a file that isn't there",
+          FileMark::now(dir / "no", Read::whole).empty() && !FileMark::isChanged(mark, {}));
+}
+
 #ifndef _WIN32
 // Several windows of a sandboxed app, which all have the same process number. Last: from here on
 // this process is one of them
@@ -500,6 +577,7 @@ int main() {
     check("nothing staged is left", holdsOnly(dir, 1));
     failedWrites(dir / "failed");
     otherPlaces(dir / "other");
+    changedMeanwhile(dir / "changed");
     belongings(dir / "belongings");
 #ifndef _WIN32
     fs::create_directories(dir / "sandboxed");

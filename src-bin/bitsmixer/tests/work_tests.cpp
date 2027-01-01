@@ -94,6 +94,7 @@ int main() {
     n.doc = id;
     n.name = "A.bitsmixer.bineye";
     n.path = A;
+    n.mark = "15:1:0123456789abcdef";
     check(work::writeNote(u8s(note(na)), n), "A's note written");
     check(work::find(D, id, A) == na, "A finds its own working copy");
     check(work::find(D, id, B) == nb, "B (the same id) finds its own name, not A's");
@@ -105,8 +106,9 @@ int main() {
     check(there(wc(na)) && get(wc(na)) == "A's unsaved work", "B's remove leaves A's working copy");
     check(there(note(na)), "and A's note");
     work::Note back;
-    check(work::readNote(u8s(note(na)), back) && back.hasDoc && back.doc == id && back.path == A,
-          "the note names the id and the file");
+    check(work::readNote(u8s(note(na)), back) && back.hasDoc && back.doc == id && back.path == A &&
+              back.mark == n.mark,
+          "the note names the id, the file and what it was");
     check(work::find(D, id, "") == id, "the id's own (no file) is another again");
 
     // ---- a note found by its path when the computed name has no file (the file gone, a junction

@@ -17,6 +17,8 @@ enum class Result {
     heldOpen,
     // The file is missing, or holds part of the bytes: the staged file is the only whole one
     stageKept,
+    // Another program has changed the file since `was` (FileMark.h): it is as it was
+    changed,
 };
 
 /**
@@ -24,10 +26,11 @@ enum class Result {
  * in its place (AtomicFile.h), so a write that fails leaves the old ones. Only in a folder that
  * allows no other file are they written into the file itself. A link stays one: the file it leads
  * to is written. `beside`: where the staged file is, for `stageKept` and for one that couldn't be
- * removed
+ * removed. `was`: what the file was for whoever writes it, compared right before it's replaced;
+ * empty: whatever is there
  */
 Result writeWhole(const std::filesystem::path& path, const std::string& bytes,
-                  std::filesystem::path* beside = nullptr);
+                  std::filesystem::path* beside = nullptr, const std::string& was = {});
 
 } // namespace FileWrite
 

@@ -89,6 +89,7 @@ bool readNote(const std::string& file, Note& note) {
     note.doc = field(o, "doc", &note.hasDoc);
     note.name = field(o, "name");
     note.path = field(o, "path");
+    note.mark = field(o, "mark");
     json_object_put(o);
     return true;
 }
@@ -99,6 +100,8 @@ bool writeNote(const std::string& file, const Note& note) {
     json_object_object_add(o, "name", json_object_new_string(note.name.c_str()));
     if (!note.path.empty())
         json_object_object_add(o, "path", json_object_new_string(note.path.c_str()));
+    if (!note.mark.empty())
+        json_object_object_add(o, "mark", json_object_new_string(note.mark.c_str()));
     const std::string text = json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN);
     json_object_put(o);
     return AtomicFile::write(u8(file), text);

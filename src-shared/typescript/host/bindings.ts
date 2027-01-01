@@ -58,6 +58,8 @@ export interface ReadFileResult
   extends HostResult<'file-not-found' | 'file-read-failed' | 'invalid-arguments'> {
   /** The file's content, when `success` */
   data?: string;
+  /** What the file was (FileMark.h), for the document's next save */
+  mark?: string;
 }
 
 export interface WriteResult
@@ -68,6 +70,7 @@ export interface WriteResult
     | 'save-file-open'
     | 'disk-full'
     | 'save-stage-kept'
+    | 'file-changed'
     | 'invalid-arguments'
   > {
   /**
@@ -75,6 +78,8 @@ export interface WriteResult
    * the written one that couldn't be removed
    */
   path?: string;
+  /** What the file is now, after a success and for `file-changed` */
+  mark?: string;
 }
 
 /**
@@ -307,7 +312,7 @@ export interface DesktopBindings {
   /** The file's bytes as a string (no newline translation) */
   readFile(path: string): Promise<ReadFileResult>;
   /** Writes the string's bytes (binary mode: no newline translation) */
-  writeFile(path: string, content: string): Promise<WriteResult>;
+  writeFile(path: string, content: string, was?: string): Promise<WriteResult>;
   /** Standard base64 (padding required, no line breaks); invalid input is `invalid-arguments` */
   writeBinaryFile(path: string, base64: string): Promise<WriteResult>;
   /**

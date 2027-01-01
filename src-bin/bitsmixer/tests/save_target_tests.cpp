@@ -358,6 +358,44 @@ int main(int argc, char** argv) {
     check(ok(r) && slurp(docPath) == "another program's", "its path is written beside: " + r);
     check(ok(endSave("saveAbort", r)) && slurp(docPath) == "another program's",
           "a save that stops leaves the other program's file");
+
+    // What the page knows the file as: a commit that says so leaves another version alone
+    const auto look = [&](const std::string& was) {
+        return docFile("{\"op\":\"sameFile\",\"file\":\"" + esc(docId) + "\",\"path\":\"" +
+                       esc(doc) + "\",\"was\":\"" + was + "\"}");
+    };
+    const auto isChanged = [](const std::string& reply) {
+        return reply.find("\"changed\":true") != std::string::npos;
+    };
+    const auto markIn = [](const std::string& reply) {
+        const std::string key = "\"mark\":\"";
+        const auto from = reply.find(key) + key.size();
+        return reply.substr(from, reply.find('"', from) - from);
+    };
+    const auto commit = [&](const std::string& opened, const std::string& was) {
+        return docFile("{\"op\":\"saveCommit\",\"file\":\"" + esc(fileId(opened)) +
+                       "\",\"was\":\"" + was + "\"}");
+    };
+    r = look("");
+    const std::string known = markIn(r);
+    check(ok(r) && known.size() > 20 && !isChanged(r), "a file has its mark: " + r);
+    fs::last_write_time(docPath, fs::last_write_time(docPath) - std::chrono::hours(24));
+    r = look(known);
+    check(!isChanged(r) && markIn(r) != known, "another time alone isn't a change: " + r);
+    r = saveOwn();
+    {
+        std::ofstream(docPath, std::ios::binary) << "a version that came meanwhile";
+    }
+    const std::string left = commit(r, known);
+    check(!ok(left) && left.find("file-changed") != std::string::npos &&
+              slurp(docPath) == "a version that came meanwhile",
+          "a version that came while the save wrote stays: " + left);
+    r = look(known);
+    check(isChanged(r), "it's another one: " + r);
+    const std::string theirs = markIn(r);
+    r = saveOwn();
+    check(ok(r) && ok(commit(r, theirs)) && slurp(docPath).empty(),
+          "the user who saw it replaces it: " + r);
     fs::remove(docPath);
     r = saveOwn();
     check(ok(r) && ok(endSave("saveCommit", r)) && fs::exists(docPath), "with nothing there: " + r);
@@ -1222,6 +1260,23 @@ int main(int argc, char** argv) {
         check(ok(docFile("{\"op\":\"workRemove\",\"doc\":\"sheet\",\"docPath\":\"\"}")) &&
                   !fs::exists(workFile),
               "it goes as any other");
+
+#ifndef _WIN32
+        // The file itself gets other bytes while the new one is written: Windows lets nobody
+        write(file, "the document's");
+        r = docFile("{\"op\":\"sameFile\",\"file\":\"" + esc(own) + "\",\"path\":\"" + esc(path) +
+                    "\"}");
+        const auto at = r.find("\"mark\":\"") + 8;
+        const std::string was = r.substr(at, r.find('"', at) - at);
+        r = anew(own);
+        write(file, "another program's in place");
+        const std::string inPlace = docFile("{\"op\":\"saveCommit\",\"file\":\"" + esc(fileId(r)) +
+                                            "\",\"was\":\"" + was + "\"}");
+        check(ok(r) && !ok(inPlace) && inPlace.find("file-changed") != std::string::npos &&
+                  slurp(file) == "another program's in place" && leftBeside() == 0,
+              "it is left alone: " + inPlace);
+        write(file, "");
+#endif
 
         // Another program puts its own file there while the new one is written
         r = anew(own);

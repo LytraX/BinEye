@@ -1,5 +1,6 @@
 #include "FileSystemBindings.h"
 #include "Base64.h"
+#include "FileMark.h"
 #include "FileWrite.h"
 #include "SaveName.h"
 #include "SidebarWindow.h"
@@ -62,6 +63,16 @@ std::string createJsonResponse(bool success, const std::string& data, const std:
     std::string result(json_str);
     json_object_put(jobj);
 
+    return result;
+}
+
+// A response with the file's mark (FileMark.h) beside what it has
+static std::string withMark(const std::string& response, const std::string& mark) {
+    json_object* jobj = mark.empty() ? nullptr : json_tokener_parse(response.c_str());
+    if (!jobj) return response;
+    json_object_object_add(jobj, "mark", json_object_new_string(mark.c_str()));
+    std::string result(json_object_to_json_string(jobj));
+    json_object_put(jobj);
     return result;
 }
 
@@ -904,18 +915,27 @@ static const char* errorOf(FileWrite::Result result) {
         return FSB_ERROR_SAVE_FILE_OPEN;
     case FileWrite::Result::stageKept:
         return FSB_ERROR_SAVE_STAGE_KEPT;
+    case FileWrite::Result::changed:
+        return FSB_ERROR_FILE_CHANGED;
     default:
         return FSB_ERROR_FILE_WRITE_FAILED;
     }
 }
 
-static std::string writeBytes(const std::string& path, const std::string& bytes) {
+// `was`: what the page knows the file as. The answer has what it is now: for a change, what a write
+// that replaces it all the same passes as `was`
+static std::string writeBytes(const std::string& path, const std::string& bytes, const std::string& was = {}) {
     try {
+        const auto file = pathFromUtf8(path);
         std::filesystem::path beside;
-        const auto result = FileWrite::writeWhole(pathFromUtf8(path), bytes, &beside);
+        const auto result = FileWrite::writeWhole(file, bytes, &beside, was);
         const bool done = result == FileWrite::Result::done;
-        return createPathResponse(done, bineye::lent::placeOf(beside.u8string()),
-                                  done ? "" : errorOf(result));
+        const auto mark = done ? FileMark::of(file, bytes)
+                          : result == FileWrite::Result::changed ? FileMark::now(file, FileMark::Read::whole)
+                                                                 : std::string();
+        return withMark(createPathResponse(done, bineye::lent::placeOf(beside.u8string()),
+                                           done ? "" : errorOf(result)),
+                        mark);
     } catch (const std::exception&) {
         return createJsonResponse(false, "", FSB_ERROR_FILE_WRITE_FAILED);
     }
@@ -923,6 +943,8 @@ static std::string writeBytes(const std::string& path, const std::string& bytes)
 
 std::string readFile(const std::string& path) {
     try {
+        // The time from before the read: a change during it is one after it
+        const auto before = FileMark::now(pathFromUtf8(path), FileMark::Read::whole);
         std::ifstream file(pathFromUtf8(path), std::ios::in | std::ios::binary);
         if (!file.is_open()) {
             return createJsonResponse(false, "", FSB_ERROR_FILE_NOT_FOUND);
@@ -934,14 +956,14 @@ std::string readFile(const std::string& path) {
 
         file.close();
 
-        return createJsonResponse(true, content);
+        return withMark(createJsonResponse(true, content), before);
     } catch (const std::exception&) {
         return createJsonResponse(false, "", FSB_ERROR_FILE_READ_FAILED);
     }
 }
 
-std::string writeFile(const std::string& path, const std::string& data) {
-    return writeBytes(path, data);
+std::string writeFile(const std::string& path, const std::string& data, const std::string& was) {
+    return writeBytes(path, data, was);
 }
 
 std::string writeBinaryFile(const std::string& path, const std::string& base64) {
@@ -1246,6 +1268,7 @@ void registerBindings(webview::webview& w) {
     });
 
     // Write file
+    // Args: [path, content, was]
     BindingGuard::bindGuarded(w, "writeFile", [](const std::string& args) -> std::string {
         // Parse JSON args to get path and data
         json_object* jarr = json_tokener_parse(args.c_str());
@@ -1270,9 +1293,11 @@ void registerBindings(webview::webview& w) {
 
         std::string path = json_object_get_string(jpath);
         std::string data = json_object_get_string(jdata);
+        json_object* jwas = json_object_array_get_idx(jarr, 2);
+        std::string was = json_object_get_type(jwas) == json_type_string ? json_object_get_string(jwas) : "";
         json_object_put(jarr);
 
-        return writeFile(path, data);
+        return writeFile(path, data, was);
     });
 
     // Write a binary file

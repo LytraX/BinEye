@@ -81,6 +81,7 @@ const HOST_CODES: Record<string, BmErrorCode> = {
   'save-folder': 'refused',
   'save-folder-gone': 'refused',
   'file-read-only': 'refused',
+  'file-changed': 'refused',
   'folder-read-only': 'refused',
   'disk-full': 'refused',
   'save-left': 'refused',
