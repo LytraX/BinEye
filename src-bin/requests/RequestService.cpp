@@ -443,7 +443,12 @@ std::string RequestService::answer(std::string_view call) {
     const auto object = json::members(call);
     if (!object) return refused("badRequest");
     const std::string op = json::getText(*object, "op");
-    return op == "send" ? work_->send(*object) : work_->other(op, *object);
+    if (op == "send") return work_->send(*object);
+    try {
+        return work_->other(op, *object);
+    } catch (const std::exception&) { // no memory for it, a full disk
+        return refused("failed");
+    }
 }
 
 void RequestService::startPage() {

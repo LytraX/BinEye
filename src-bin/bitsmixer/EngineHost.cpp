@@ -228,6 +228,19 @@ struct EngineHost::Impl {
         std::filesystem::remove(it->second.path, ec);
         taking.erase(it);
     }
+    // A file of ours whose bytes are all there, for the engine
+    std::string giveTaken(const std::filesystem::path& path, const std::string& made) {
+        OpenedFile f;
+        std::string error;
+        const bool opened = openForEngine(path.u8string(), f, error);
+        // Its name goes now and its bytes with the last handle, so a crash from here on leaves
+        // nothing
+        std::error_code ec;
+        std::filesystem::remove(path, ec);
+        if (!opened) return hostError("open-failed", error);
+        // Under a name no file has: another may get the one it had
+        return giveFile(path.u8string() + "\n" + made, f);
+    }
     // A file open for reading gets an id, and the engine its handle: the page's reply
     std::string giveFile(const std::string& key, const OpenedFile& f) {
         std::string id;
@@ -273,6 +286,9 @@ struct EngineHost::Impl {
     bineye::bitsmixer::links::Approvals approvals; // links the user allowed or made (Links.h)
     bineye::bitsmixer::links::SaveDestinations destinations;
     SecretIdsFn secretIds;
+    std::function<void()> onPage;
+    std::function<void(const std::string&, const std::string&)> onSavedAs;
+    std::atomic<uint64_t> edits{0};
     std::map<std::string, FileRec> files; // by path
     int nextFile = 1;
     uint64_t pageEpoch = 0;
@@ -733,12 +749,15 @@ void EngineHost::command(const std::string& json, ReplyFn done) {
         return;
     }
     auto* d = impl_.get();
-    d->post([d, json, pageRid, done]() mutable {
+    const bool isEdit = cmd == "load" || cmd == "edit";
+    d->post([d, json, pageRid, isEdit, done]() mutable {
         auto inst = d->ensureStarted();
         if (!inst) {
             done(hostError("engine-gone", "the engine could not start", "start", 0));
             return;
         }
+        // Here, where the windows asked for before it and after it are in their order with it
+        if (isEdit) ++d->edits;
         uint64_t id = d->nextId++;
         Impl::Pending p{std::move(done)};
         p.pageRid = pageRid;
@@ -1394,10 +1413,13 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     }
 
     if (op == "page") {
+        std::function<void()> onPage;
         {
             std::lock_guard<std::mutex> l(d->mu);
             ++d->pageEpoch;
+            onPage = d->onPage;
         }
+        if (onPage) onPage();
         // A page starts (HOST.md, "A page's start"): what the page before it held goes.
         // A reload leaves that page's containers open in the engine, each with its own handle of
         // its file (a duplicate of the host's), and the host's records of them: a later close by
@@ -2241,6 +2263,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             const auto target = documentOwner(doc, to);
             try {
                 d->destinations.copy(owner, target, [&] { approvals.copy(owner, target); });
+                if (d->onSavedAs) d->onSavedAs(owner, target);
                 done(kOk);
             } catch (const std::exception& e) {
                 done(hostError(
@@ -2552,24 +2575,55 @@ std::string EngineHost::takeBytes(const std::string& id, const std::string& base
         path = at;
         d->taking.erase(it);
     }
-    OpenedFile f;
-    std::string error;
-    const bool opened = openForEngine(u8string(path), f, error);
-    // Its name goes now and its bytes with the last handle, so a crash from here on leaves nothing
-    fs::remove(path, ec);
-    if (!opened) return hostError("open-failed", error);
-    // Under a name no file has: another may get the one it had
-    return d->giveFile(u8string(path) + "\n" + made, f);
+    return d->giveTaken(path, made);
 }
 
-std::string EngineHost::pathOf(const std::string& file) const {
+std::string EngineHost::giveBytes(std::string_view bytes) {
+    auto* d = impl_.get();
+    std::error_code ec;
+    AtomicFile::StagingFile temp;
+    std::string made;
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        const auto beside = takenBeside(d->workDir);
+        fs::create_directories(beside.parent_path(), ec);
+        temp = AtomicFile::reserve(beside, ec);
+        made = "t" + std::to_string(d->nextFile++);
+    }
+    if (temp.path.empty()) return hostError("open-failed", ec.message());
+    {
+        std::ofstream out(temp.path, std::ios::binary | std::ios::trunc);
+        out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        out.flush();
+        if (!out) {
+            out.close();
+            fs::remove(temp.path, ec);
+            return hostError("open-failed", "the file's bytes aren't written");
+        }
+    }
+    return d->giveTaken(temp.path, made);
+}
+
+void EngineHost::setFollowers(
+    std::function<void()> onPage,
+    std::function<void(const std::string&, const std::string&)> onSavedAs) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->onPage = std::move(onPage);
+    impl_->onSavedAs = std::move(onSavedAs);
+}
+
+uint64_t EngineHost::edits() const {
+    return impl_->edits;
+}
+
+std::optional<std::string> EngineHost::pathOf(const std::string& file) const {
     auto* d = impl_.get();
     std::lock_guard<std::mutex> l(d->mu);
     for (const auto& [path, record] : d->files) {
         // A dropped or pasted file has none: its key is a name no file has
         if (record.id == file) return path.find('\n') == std::string::npos ? path : std::string();
     }
-    return {};
+    return std::nullopt;
 }
 
 std::string EngineHost::openFile(const std::string& utf8Path) {

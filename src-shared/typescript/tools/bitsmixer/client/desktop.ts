@@ -81,7 +81,7 @@ export const SHARED_SLOT = 4 << 20;
  * 11: `docCheck`. 12: a document's `.env` file (`secretsRead` and its like)
  * 13: the secrets on this device (`bmDeviceSecrets`). 14: `secretsOpen`, `secretsSeal`, `secretsLock`
  */
-export const BM_HOST_BINDINGS = 14;
+export const BM_HOST_BINDINGS = 15;
 
 /** How the host's bindings compare with this page's: the same, older (or without a version), newer */
 export type HostMatch = 'same' | 'older' | 'newer';

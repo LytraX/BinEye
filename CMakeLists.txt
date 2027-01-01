@@ -411,6 +411,10 @@ if(BINEYE_ENGINE)
     target_sources(bineye_requests PRIVATE src-bin/requests/ProxyLinux.cpp)
     target_link_libraries(bineye_requests PRIVATE PkgConfig::GIO)
   endif()
+  target_sources(BinEye PRIVATE
+    src-bin/bitsmixer/EngineValue.cpp
+    src-bin/bitsmixer/RequestsBinding.cpp
+  )
   target_link_libraries(BinEye PRIVATE bineye_requests)
 
   # The self-test page (BinEye --bm-selftest): the client, the script and what they import as ES
@@ -679,6 +683,24 @@ if(BINEYE_ENGINE)
   )
   target_include_directories(bm-page-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
   target_link_libraries(bm-page-tests PRIVATE bineye_lent bineye_bm_engine bineye_json_check json-c::json-c)
+
+  # What a request reads from the engine before it's sent (EngineValue.h), from an engine of its own.
+  # Built only when asked for (`--target bm-engine-value-tests`), never shipped
+  add_executable(bm-engine-value-tests EXCLUDE_FROM_ALL
+    src-bin/bitsmixer/tests/engine_value_tests.cpp
+    src-bin/bitsmixer/EngineValue.cpp
+    src-bin/bitsmixer/EngineHost.cpp
+    src-bin/bitsmixer/Library.cpp
+    src-bin/infrastructure/AtomicFile.cpp
+    src-bin/infrastructure/FileLock.cpp
+    src-bin/infrastructure/FileMark.cpp
+    src-bin/bitsmixer/Links.cpp
+    src-bin/bitsmixer/WorkCopies.cpp
+    src-bin/bitsmixer/Process.cpp
+  )
+  target_include_directories(bm-engine-value-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
+  target_link_libraries(bm-engine-value-tests PRIVATE
+    bineye_requests bineye_lent bineye_bm_engine bineye_json_check json-c::json-c)
 
   # A save target is never a file the engine reads (a picked input, a document), by any name of it:
   # the host driven as a page drives it, no engine started. Built only when asked for

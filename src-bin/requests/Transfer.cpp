@@ -184,9 +184,8 @@ void Transfer::takeLine(std::string_view line) {
         reply_.http = text.substr(5, version - 5);
         const std::string_view rest = trimmed(text.substr(version));
         reply_.status = 0;
-        std::from_chars(rest.data(),
-                        rest.data() + std::min<size_t>(3, rest.size()), // an integer (floats.h)
-                        reply_.status);
+        const char* const end = rest.data() + std::min<size_t>(3, rest.size());
+        std::from_chars(rest.data(), end, reply_.status); // an integer (floats.h)
         reply_.reason = trimmed(rest.substr(std::min<size_t>(3, rest.size())));
         return;
     }
