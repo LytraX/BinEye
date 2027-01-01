@@ -19,9 +19,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - **BinEye has a light look.** Choose *System*, *Light* or *Dark* in Settings, General, under *Appearance*. A
   BinEye that you already use stays dark until you choose, and a new one follows your system. The pictures and
   SVGs you export look as your screen does. In VS Code, BinEye is light or dark as VS Code's theme is.
-- Linux: BinEye works inside a Flatpak's sandbox, without access to the network or to your folders. It sees the
-  files you pick, double-click, drop or paste, and shows them by their real names and places. When a sheet's
-  linked files are missing there, *Pick folder…* brings them all back at once.
+- Linux: BinEye works inside a Flatpak's sandbox, without access to your folders. It sees the files you pick,
+  double-click, drop or paste, and shows them by their real names and places. When a sheet's linked files are
+  missing there, *Pick folder…* brings them all back at once. *Send* on an HTTP request needs the network.
 - BitsMixer: **Argon2** makes a key or a password hash with Argon2id, Argon2i or Argon2d, and gives the text that
   password stores keep. **Argon2 verify** checks a password against such a text.
 - BitsMixer: **Open key** opens an encrypted private key with its password, in PKCS #8 or the older PEM form. The
@@ -29,7 +29,6 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Open PKCS #12** opens a .p12 or .pfx file with its password and gives its private keys and
   certificates as PEM, with a list of what is in the file. It also reads the older files that Windows and Java
   wrote.
-
 - BitsMixer: **Secret** holds a password, a key or a token that you type, and the document doesn't save it
   unless you ask. What is made with it is covered on the sheet, in Reports and in pictures until you press *Show* in a
   view. A document can take its secrets from your project's `.env` file. The desktop app and VS Code can keep a secret on
