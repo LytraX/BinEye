@@ -1,4 +1,4 @@
-import '@i18n';
+import '@shared/i18n/init';
 import { imageText } from './image-text';
 
 const screen = { width: 3840, height: 2160, format: 'bgra8', leftOut: 15360 } as const;

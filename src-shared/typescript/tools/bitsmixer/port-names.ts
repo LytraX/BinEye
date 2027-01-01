@@ -1,6 +1,6 @@
 /** What a node's ports are called: "Items", "Passed", "Key" */
 import i18n from 'i18next';
-import type { TranslationKey } from '@i18n';
+import type { TranslationKey } from '@shared/i18n/keys';
 import { sentence } from '../../utils/sentence';
 import { portsOf } from './edit/wires';
 import { opText } from './ops';

@@ -9,7 +9,7 @@ import { formatSize } from '../../utils/format-size';
 import { sizeHint } from '../../utils/size-units';
 import { bypassPair, isBypassPair, repeatPair, type OpSpec } from './op-spec';
 import type { BmErrorInfo } from './client/types';
-import type { TranslationKey } from '@i18n';
+import type { TranslationKey } from '@shared/i18n/keys';
 import { encodingName, unreadTextReason } from './links/unread-source';
 import { unreadTextEncoding } from './projection/inline-data';
 

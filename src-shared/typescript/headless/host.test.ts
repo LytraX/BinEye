@@ -1,4 +1,4 @@
-import cli from '@i18n/languages/en/cli';
+import cli from '@shared/i18n/languages/en/cli';
 import { refusalKind, type Refused } from './host';
 
 describe('the kind of a refusal outside of the allowed folders', () => {

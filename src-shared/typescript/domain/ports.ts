@@ -5,7 +5,7 @@
  * (`engine/node-canvas-engine.ts`); validity (which ports may connect) is each tool's own.
  */
 import type { Point } from '@shared/domain/geometry';
-import type { TranslationKey } from '@i18n';
+import type { TranslationKey } from '@shared/i18n/keys';
 import type { AnchorPositioning } from './anchor-positioning';
 
 /** A transmitter sends (an output), a receiver takes one line (an input) */

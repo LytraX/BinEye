@@ -690,7 +690,7 @@ There is no snapshot of what the code writes, per the fixtures rule.
 
 ## 8. i18n
 
-All in `src-app/i18n/languages/en/tools/words.ts`, under `tools.words.nodes`.
+All in `src-shared/typescript/i18n/languages/en/tools/words.ts`, under `tools.words.nodes`.
 
 ```ts
 operations: {

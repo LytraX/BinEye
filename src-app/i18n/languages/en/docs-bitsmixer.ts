@@ -1,6 +1,6 @@
 /**
  * What the documentation says of BitsMixer's nodes besides what the app itself shows
- * (./tools/bitsmixer.ts has their names, their descriptions and their controls' names). Only the
+ * (@shared/i18n/languages/en/tools/bitsmixer.ts has their names, their descriptions and their controls' names). Only the
  * documentation's build reads it (src-app/features/tools/bitsmixer/features/docs/), so the app
  * doesn't carry it.
  */

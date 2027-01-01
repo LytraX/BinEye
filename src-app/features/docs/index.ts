@@ -1,6 +1,6 @@
 /** The documentation's view, loaded with the first page of it that opens */
 import { i18n } from '@i18n';
-import docs from '@i18n/languages/en/docs';
+import docs from '@shared/i18n/languages/en/docs';
 
 // The view's texts come with it: nothing else needs them
 i18n.addResourceBundle('en', 'translation', { docs }, true, false);

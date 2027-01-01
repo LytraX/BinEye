@@ -1,5 +1,5 @@
 /** A document's values as a list and a link read them: their names, their addresses, their numbers */
-import '@i18n';
+import '@shared/i18n/init';
 import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
 import { parseDocument } from '@shared/format/words';
 import { documentValues, wholeNumber } from './document-values';

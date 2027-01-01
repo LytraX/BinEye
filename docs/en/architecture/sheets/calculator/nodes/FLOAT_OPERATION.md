@@ -817,7 +817,7 @@ Export draws the node as it is mounted, so it follows. The hover is not exported
 
 ## 8. i18n
 
-New keys in `src-app/i18n/languages/en/tools/words.ts`, beside the integer ones. The label and name
+New keys in `src-shared/typescript/i18n/languages/en/tools/words.ts`, beside the integer ones. The label and name
 keys are by stored id, so `operationLabelKey` and `operationNameKey` cover the new ids unchanged.
 
 ```ts

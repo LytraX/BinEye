@@ -5,7 +5,7 @@
 //   node scripts/bitsmixer/gen-op-texts.mjs --out <file.ts>
 //
 // The logic is src-shared/typescript/tools/bitsmixer/op-texts.ts (Node runs it with its type stripping),
-// tested by op-texts.test.ts. Wiring the module into src-app/i18n waits for the UI.
+// tested by op-texts.test.ts. Wiring the module into src-shared/typescript/i18n waits for the UI.
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadChains, loadEngineTexts, loadOps, REPO, writeIfChanged } from './lib/ops.mjs';

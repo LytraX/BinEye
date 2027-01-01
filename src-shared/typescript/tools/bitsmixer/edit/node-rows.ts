@@ -9,7 +9,7 @@
  * known here.
  */
 import i18n from 'i18next';
-import type { TranslationKey } from '@i18n';
+import type { TranslationKey } from '@shared/i18n/keys';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { chainPortLabel, promotedParams } from '@shared/tools/bitsmixer/chain-texts';

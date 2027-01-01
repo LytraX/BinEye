@@ -23,7 +23,7 @@ pull request checks; [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 - **No new dependency without the maintainer's yes:** contributors open an issue first, and the
   maintainer decides. Its license must be on the list in `scripts/bitsmixer/check-licenses.mjs`,
   and `node scripts/third-party-notices.mjs` updates the notices.
-- **Texts people read go through i18n** (`src-app/i18n/`), never written in a component:
+- **Texts people read go through i18n** (`src-shared/typescript/i18n/`), never written in a component:
   [The code's structure, In every file](docs/en/architecture/STRUCTURE.md#in-every-file).
 - **A colour is a role of the app's table**, with both dark and light values, plain values must never be
   written in a stylesheet/component: [Colours](docs/en/architecture/COLOURS.md).

@@ -1,5 +1,5 @@
 /** A limit that stopped a node or cut its value, in words */
-import type { PluralKey, TranslationKey } from '@i18n';
+import type { PluralKey, TranslationKey } from '@shared/i18n/keys';
 import { formatSize } from '@shared/utils/format-size';
 
 export type Translate = (

@@ -1,4 +1,4 @@
-import '@i18n';
+import '@shared/i18n/init';
 import i18n from 'i18next';
 import { LIST_ENTRY, LIST_TRAILER, readListTrailer } from '../list-value';
 import { asTr } from '../tr';

@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import type { TranslationKey } from '@i18n';
+import type { TranslationKey } from '@shared/i18n/keys';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 

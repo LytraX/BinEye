@@ -20,7 +20,7 @@ import { REPO } from '../bitsmixer/lib/ops.mjs';
 import { checkSite } from './check-site';
 import { loadSite, PICTURE_MARK, type LoadedSite } from './site';
 import { withoutPrivateKeys } from './without-private-keys';
-import docsEn from '../../src-app/i18n/languages/en/docs';
+import docsEn from '../../src-shared/typescript/i18n/languages/en/docs';
 import { homepage } from '../../src-vscode/package.json';
 
 const ROOT_ID = 'virtual:bineye-docs';

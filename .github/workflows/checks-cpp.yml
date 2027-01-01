@@ -31,6 +31,7 @@ on:
       - 'src-cli/**'
       - 'src-shared/typescript/**'
       - 'src-shared/config/**'
+      # The nodes' pages, which the program's reference has: their texts are the app's
       - 'src-app/i18n/**'
       - 'scripts/cli/**'
       - 'package-lock.json'

@@ -51,10 +51,10 @@ import {
   opExamplesSchema,
   type OpSpec,
 } from '../../src-shared/typescript/tools/bitsmixer/op-spec';
-import docsEn from '../../src-app/i18n/languages/en/docs';
-import shortcutsEn from '../../src-app/i18n/languages/en/docs-shortcuts';
-import bitsmixerEn from '../../src-app/i18n/languages/en/tools/bitsmixer';
-import wordsEn from '../../src-app/i18n/languages/en/tools/words';
+import docsEn from '../../src-shared/typescript/i18n/languages/en/docs';
+import shortcutsEn from '../../src-shared/typescript/i18n/languages/en/docs-shortcuts';
+import bitsmixerEn from '../../src-shared/typescript/i18n/languages/en/tools/bitsmixer';
+import wordsEn from '../../src-shared/typescript/i18n/languages/en/tools/words';
 import { PRIVACY_POLICY_URL } from '../../src-app/features/settings/links';
 import { appModule } from './app-module';
 import { PageError, readGuide, readNote, type WrittenLink } from './markdown';
@@ -85,7 +85,9 @@ const TEXTS: Record<DocLanguage, Texts> = {
 };
 
 /** They import one of the app's modules, by its alias */
-const UI_TEXTS: Record<DocLanguage, string> = { en: 'src-app/i18n/languages/en/ui.ts' };
+const UI_TEXTS: Record<DocLanguage, string> = {
+  en: 'src-shared/typescript/i18n/languages/en/ui.ts',
+};
 
 const slash = (file: string) => file.split(path.sep).join('/');
 

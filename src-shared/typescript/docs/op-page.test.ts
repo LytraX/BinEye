@@ -1,5 +1,5 @@
 /** An op's page from its files: what it says of the errors, the limits, the ports and the values */
-import docs from '../../../src-app/i18n/languages/en/docs';
+import docs from '@shared/i18n/languages/en/docs';
 import type { OpExample, OpParam, OpSpec, OpTexts } from '../tools/bitsmixer/op-spec';
 import { plainText, type Block, type Field } from './body';
 import { opPage, type DocOp } from './op-page';

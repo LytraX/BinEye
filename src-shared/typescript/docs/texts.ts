@@ -1,6 +1,6 @@
 /**
- * The words the pages themselves need, in one language: the app's i18n has them
- * (src-app/i18n/languages/<language>/docs.ts), and the page builders get them handed over.
+ * The words the pages themselves need, in one language: i18n/languages/<language>/docs.ts has
+ * them, and the page builders get them handed over.
  */
 import type { PARAM_TYPES } from '../tools/bitsmixer/op-spec';
 import type { AppPage, InstallPage } from './address';

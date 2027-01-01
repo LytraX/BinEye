@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import en from '../../../../../i18n/languages/en/tools/bitsmixer';
+import en from '@shared/i18n/languages/en/tools/bitsmixer';
 import { ARCHIVE_FOUND } from './archive-note';
 
 describe("the archive note's words", () => {

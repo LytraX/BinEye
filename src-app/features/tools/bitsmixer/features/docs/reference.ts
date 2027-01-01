@@ -14,8 +14,8 @@ import type {
 import { textAt } from '@shared/docs/texts';
 import type { TranslationKey } from '@i18n';
 import docsEn, { type BitsmixerDocsTexts } from '@i18n/languages/en/docs-bitsmixer';
-import bitsmixerEn from '@i18n/languages/en/tools/bitsmixer';
-import uiEn from '@i18n/languages/en/ui';
+import bitsmixerEn from '@shared/i18n/languages/en/tools/bitsmixer';
+import uiEn from '@shared/i18n/languages/en/ui';
 import {
   NODE_ENTRIES,
   NODE_PAGES,

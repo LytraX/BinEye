@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid';
-import type { TranslationKey } from '@i18n';
+import type { TranslationKey } from '@shared/i18n/keys';
 import type { OperationFlag, Resolution } from '@shared/format/words';
 import { numberToAZBase } from '@shared/utils/letter-numbers';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
