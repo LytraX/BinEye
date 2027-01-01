@@ -351,6 +351,19 @@
 
 .cell {
   min-width: 0;
+
+  // As the other boxes of the editor, in the place of a row's own colours on a node
+  > div:hover,
+  > div:focus-within {
+    outline: 1px solid var(--joy-colour-app-field-hoverLine);
+    outline-offset: -1px;
+    background: var(--joy-colour-app-field-hoverGround);
+  }
+
+  > div:focus-within {
+    outline-color: var(--joy-colour-app-field-editFocusLine);
+    background: var(--joy-colour-app-field-editGround);
+  }
 }
 
 .valueCell {
