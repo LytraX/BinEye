@@ -151,6 +151,15 @@ it('the popover of the name has what the document says there, also without a fil
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
+it('the popover of a file is there with the click, before the document has said its part', async () => {
+  const more = Promise.resolve(<p>More</p>);
+  render(<FileToolbar {...props} path="C:\\docs\\a.bineye" nameAbout={() => more} />);
+  fireEvent.click(button('a.bineye'), { detail: 1 });
+  expect(screen.getByRole('dialog')).not.toHaveTextContent('More');
+  await act(() => more);
+  expect(screen.getByRole('dialog')).toHaveTextContent('More');
+});
+
 describe('the menu of the name', () => {
   const path = 'C:\\docs\\a.bineye';
   const items = () => screen.getAllByRole('menuitem').map(e => e.textContent);

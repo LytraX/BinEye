@@ -55,6 +55,8 @@ export function DocumentName({ name, path, hint, data, about }: DocumentNameProp
   };
   const press = async (element: HTMLElement, hasMenu: boolean) => {
     if (shown) return setShown(false);
+    // At once where it can be: until it is open, the hint comes back over it
+    if (hasPopover) setShown(true);
     const found = about ? await look() : null;
     if (path || found) setShown(true);
     else if (hasMenu) setAt(element);

@@ -15,7 +15,12 @@ const K = 'tools.bitsmixer.nodes.request.allowed';
 
 function useText({ secret: name, place }: SecretUse): string {
   if (place.in === 'body' && place.for) return i18n.t(`${K}.bodyFor`, { name, ...place.for });
-  return i18n.t(`${K}.secret`, { name, place: placeText(place) });
+  // The host keeps a header's name in small letters
+  const shown =
+    place.in === 'header'
+      ? { ...place, name: place.name.replace(/\b[a-z]/g, first => first.toUpperCase()) }
+      : place;
+  return i18n.t(`${K}.secret`, { name, place: placeText(shown) });
 }
 
 const goesText = ({ secrets, files }: RequestApproval): string[] => [
@@ -67,5 +72,6 @@ function AllowedServers({ first }: { first: Allowed }) {
 /** Null when nothing is allowed, as where no host sends */
 export async function allowedServers(): Promise<ReactNode> {
   const allowed = await allowedNow();
-  return allowed.approvals.length || allowed.fromValues ? <AllowedServers first={allowed} /> : null;
+  if (!allowed.approvals.length && !allowed.fromValues) return null;
+  return <AllowedServers key={JSON.stringify(allowed)} first={allowed} />;
 }

@@ -24,13 +24,13 @@ test('nothing is there when nothing is allowed, or no host sends', async () => {
 
 test('each server with what goes there, and each goes by its Remove', async () => {
   const theirs = [
-    own('https://api.example.com/items', { in: 'header', name: 'X-API-Key' }, ['C:\\a.bin']),
+    own('https://api.example.com/items', { in: 'header', name: 'x-api-key' }, ['C:\\a.bin']),
     own('http://localhost:8080/new', { in: 'body' }),
   ];
   await requests({ op: 'allow', ...openDocument(), own: theirs, fromValues: true });
   const { container } = render(await allowedServers());
   const names = () => screen.queryAllByRole('button').map(b => b.getAttribute('aria-label'));
-  expect(container).toHaveTextContent('API_KEY in the header X-API-Key');
+  expect(container).toHaveTextContent('API_KEY in the header X-Api-Key');
   expect(container).toHaveTextContent('The file C:\\a.bin');
   expect(container).toHaveTextContent('API_KEY in the body, for POST /new');
   expect(names()).toEqual([
