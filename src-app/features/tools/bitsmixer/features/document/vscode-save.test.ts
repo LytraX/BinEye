@@ -171,7 +171,8 @@ it.each([
     name: 'Untitled-3.bitsmixer.bineye',
     path: '/sheets/Untitled-3.bitsmixer.bineye',
     untitled: true,
-    trusted: true,
+    // Restricted Mode offers the document alone
+    trusted: !isKept,
     platform: 'posix',
     file: null,
     backup: null,
