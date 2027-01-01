@@ -46,11 +46,12 @@ export const REPLY_MOST = 256 << 20;
 
 export interface HttpRequest {
   version: typeof REQUEST_VERSION;
-  /** As it's written: letters, mostly capitals */
+  /** As it's written: letters, mostly capitals. Not `CONNECT`, and no `HEAD` with a body */
   method: string;
   /**
-   * Whole, `http:` or `https:`, with what needs it percent-encoded. A host in another alphabet may
-   * come as it is. What is after a # isn't sent
+   * Whole, `http:` or `https:`, in ASCII: what needs it percent-encoded, and a host in another
+   * alphabet in its `xn--` form, as `new URL()` gives it. No user and password in it. What is after
+   * a # isn't sent
    */
   address: RequestPiece[];
   /**
@@ -79,6 +80,9 @@ export interface SecretUse {
   place: RequestPlace;
 }
 
+/** An address that isn't out on the internet: in the user's network, or on this computer */
+export type NearPlace = 'network' | 'computer';
+
 /** Where a request goes: what an answer of the user's holds for */
 export interface RequestTarget {
   scheme: 'http' | 'https';
@@ -91,8 +95,6 @@ export interface RequestTarget {
 export interface RequestQuestion {
   id: string;
   target: RequestTarget;
-  /** The host's name in its own letters, when `target.host` is an `xn--` form */
-  hostAsWritten?: string;
   method: string;
   /** The whole address, as it will go out */
   address: string;
@@ -109,8 +111,8 @@ export interface RequestQuestion {
     secrets?: SecretUse[];
     /** Those of `files` that aren't */
     files?: string[];
-    /** It leads to an address in the user's network, or to this computer: which */
-    near?: { ip: string; isThisComputer: boolean };
+    /** It leads to such an address. For a name this is known only once the rest was answered */
+    near?: { ip: string; place: NearPlace };
     /** Nothing in it is encrypted on its way to another computer. Asked each time */
     isPlain?: true;
   };
@@ -126,7 +128,7 @@ export interface RequestApproval {
   secrets: SecretUse[];
   /** The linked files, by their paths */
   files: string[];
-  isNear: boolean;
+  near: NearPlace[];
 }
 
 /** What of a certificate isn't right */

@@ -80,9 +80,9 @@ const isSameUse = (a: SecretUse, b: SecretUse): boolean =>
 
 /** As the real one asks, for the addresses a test uses */
 function nearOf(host: string): RequestQuestion['asks']['near'] {
-  if (host === 'localhost') return { ip: '127.0.0.1', isThisComputer: true };
-  if (host.startsWith('127.')) return { ip: host, isThisComputer: true };
-  return /^(10|192\.168)\./.test(host) ? { ip: host, isThisComputer: false } : undefined;
+  if (host === 'localhost') return { ip: '127.0.0.1', place: 'computer' };
+  if (host.startsWith('127.')) return { ip: host, place: 'computer' };
+  return /^(10|192\.168)\./.test(host) ? { ip: host, place: 'network' } : undefined;
 }
 
 class Stopped extends Error {
@@ -153,18 +153,18 @@ export function fakeRequests({
   const keptFor = (owner: string, target: RequestTarget) =>
     (approvals.get(owner) ?? []).find(kept => isSameTarget(kept.target, target));
 
-  function keep(owner: string, { target, secrets, files, isNear }: RequestApproval): void {
+  function keep(owner: string, { target, secrets, files, near }: RequestApproval): void {
     const all = approvals.get(owner) ?? [];
     approvals.set(owner, all);
     let kept = all.find(one => isSameTarget(one.target, target));
-    if (!kept) all.push((kept = { target, secrets: [], files: [], isNear: false }));
+    if (!kept) all.push((kept = { target, secrets: [], files: [], near: [] }));
     const { secrets: old } = kept;
     // A body with a secret in it is asked for each time
     kept.secrets.push(
       ...secrets.filter(use => use.place.in !== 'body' && !old.some(one => isSameUse(one, use)))
     );
     kept.files = [...new Set([...kept.files, ...files])];
-    kept.isNear ||= isNear;
+    kept.near = [...new Set([...kept.near, ...near])];
   }
 
   function look({ request, secrets: names }: SendRequest) {
@@ -206,7 +206,7 @@ export function fakeRequests({
     });
     const body = request.body && read(request.body, { in: 'body' });
     const near = nearOf(target.host);
-    if (uses.length && scheme === 'http' && !near?.isThisComputer)
+    if (uses.length && scheme === 'http' && near?.place !== 'computer')
       throw new Stopped({ code: 'secretOverHttp', secrets: uses.map(use => use.secret) });
     const hasSecret = uses.some(use => use.place.in === 'body');
     const size = body && utf8.encode(body.text).length;
@@ -230,8 +230,8 @@ export function fakeRequests({
     const known = [keptFor(owner, target), given?.allowed].filter(one => one !== undefined);
     const secrets = uses.filter(use => !known.some(k => k.secrets.some(s => isSameUse(s, use))));
     const files = call.files.filter(file => !known.some(k => k.files.includes(file)));
-    const isPlain = target.scheme === 'http' && !near?.isThisComputer && !given?.isPlain;
-    const isNear = near && !known.some(k => k.isNear);
+    const isPlain = target.scheme === 'http' && near?.place !== 'computer' && !given?.isPlain;
+    const isNear = near && !known.some(k => k.near.includes(near.place));
     if (known.length && !secrets.length && !files.length && !isNear && !isPlain) return undefined;
     const question: RequestQuestion = {
       id: `q${++serial}`,
@@ -257,7 +257,7 @@ export function fakeRequests({
     questions.push(question);
     open.set(question.id, {
       owner,
-      allowed: { target, secrets: uses, files: call.files, isNear: near !== undefined },
+      allowed: { target, secrets: uses, files: call.files, near: near ? [near.place] : [] },
       isPlain: target.scheme === 'http',
     });
     return question;

@@ -63,6 +63,13 @@ export interface ReplyRedirect {
   address: string;
 }
 
+/**
+ * Why the last redirect wasn't followed though the request said so: no approval for its address, or
+ * none for a secret or a file that would go along; no encryption there; five were followed; or its
+ * `Location` is no address
+ */
+export type RedirectStop = 'notAllowed' | 'plain' | 'tooMany' | 'badAddress';
+
 /** A reply that came whole. One that broke off is an error and leaves nothing */
 export interface HttpReply {
   version: typeof HTTP_REPLY_VERSION;
@@ -87,6 +94,7 @@ export interface HttpReply {
   ip?: string;
   isProxied?: true;
   redirects?: ReplyRedirect[];
+  stoppedAt?: RedirectStop;
   /** The server's certificate first, then those above it: DER in Base64. None over HTTP */
   certificates?: string[];
   /** The last one sent, after the redirects */

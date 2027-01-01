@@ -102,7 +102,7 @@ describe('requests', () => {
     const host = fakeRequests({ answer: () => ({ until: new Promise(() => undefined) }) });
     const request = simpleRequest('http://localhost:8080/');
     const ask = asked(await sendRequest(call(request), {}, host));
-    expect(ask.asks.near).toEqual({ ip: '127.0.0.1', isThisComputer: true });
+    expect(ask.asks.near).toEqual({ ip: '127.0.0.1', place: 'computer' });
     const stop = new AbortController();
     const states: string[] = [];
     const answer = { question: ask.id, allow: 'once' } as const;
