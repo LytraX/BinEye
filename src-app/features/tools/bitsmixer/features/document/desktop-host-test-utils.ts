@@ -23,6 +23,7 @@ interface Note {
   doc?: string;
   name: string;
   path?: string;
+  mark?: string;
 }
 export const disk = {
   /** The user's files: path -> what it holds */
@@ -104,6 +105,11 @@ export function changeOutside(path: string, content: string | null): void {
   if (content === null) disk.files.delete(path);
   else disk.files.set(path, content);
 }
+/** Another program writes into the file itself, as POSIX lets it: who has it open reads that */
+export function writeInPlace(path: string, content: string): void {
+  disk.files.set(path, content);
+  disk.times.set(path, (disk.times.get(path) ?? 0) + 1000);
+}
 const refuse = (code: string) => ({ ok: false, error: { code, message: code } });
 
 /** A file beside the document's own or its working copy, open as `own`, to take its place */
@@ -139,6 +145,16 @@ const statOf = (path: string) => ({
   size: disk.files.get(path)?.length ?? 0,
   mtime: new Date(disk.times.get(path) ?? 0).toISOString(),
 });
+
+/** FileMark.h, with the contents themselves for their hash; "" for no file */
+const markOf = (path: string) => {
+  const held = disk.files.get(path);
+  return held === undefined ? '' : `${held.length}:${disk.times.get(path) ?? 0}:${held}`;
+};
+const isChanged = (was: string, now: string) => {
+  const [bytes, other] = [was, now].map(mark => mark.replace(/^(\d+):\d+:/, '$1:'));
+  return !!was && !!now && bytes !== other;
+};
 
 const base64Of = (path: string) => Buffer.from(disk.files.get(path) ?? '').toString('base64');
 
@@ -178,8 +194,8 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
           : disk.files.has(path)
             ? 'other'
             : 'missing';
-      const stamp = JSON.stringify([path, statOf(path)]);
-      return { ok: true, same, at, ...(disk.files.has(path) && { stamp }) };
+      const mark = markOf(path);
+      return { ok: true, same, at, ...(mark && { mark, changed: isChanged(str(req.was), mark) }) };
     }
     case 'page':
       // The engine of the page before ends, and what it had open closes
@@ -223,6 +239,8 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
       const isPlaced = !own || (own.path ?? own.work) === replaces;
       if (req.op === 'saveCommit' && (!isPlaced || fixed.has(replaces)))
         return refuse('cannot-replace');
+      if (req.op === 'saveCommit' && isChanged(str(req.was), markOf(replaces)))
+        return refuse('file-changed');
       staged.delete(str(req.file));
       handles.delete(str(req.file));
       if (own?.work && req.op === 'saveCommit') {
@@ -272,7 +290,9 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
       if (req.own) return stageOwn(str(req.own));
       if (!req.create && !disk.work.has(name)) return refuse('not-found');
       if (req.create) disk.work.set(name, '');
-      return { ok: true, file: handle({ work: name }), size: 1, writable: true };
+      const mark = disk.notes.get(name)?.mark;
+      const file = handle({ work: name });
+      return { ok: true, file, size: 1, writable: true, ...(mark && { mark }) };
     }
     case 'workMeta': {
       const meta = req.meta as Note;

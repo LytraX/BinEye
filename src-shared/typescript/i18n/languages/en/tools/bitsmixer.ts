@@ -2549,12 +2549,6 @@ export default {
     asideKept: 'Your unsaved work in {{name}} is kept',
     openKept: 'Open it now',
     // A Save over a file that another program has replaced
-    changedOutside: {
-      title: 'File changed',
-      text: '{{name}} was changed by another program.',
-      replace: 'Replace',
-      saveAs: 'Save as…',
-    },
     // The save's guard: a node names a value the document doesn't hold
     chain: {
       schema:

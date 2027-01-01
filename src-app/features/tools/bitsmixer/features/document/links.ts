@@ -1253,12 +1253,13 @@ export async function saveBytesAs(
 
 /**
  * The desktop: fills the file its save dialog gave, by way of a file beside it that replaces it
- * when whole, wherever the folder allows one
+ * when whole, wherever the folder allows one. `was`: as `fillStaged`'s
  */
 export async function fillChosen(
   path: string,
   fill: FillFile,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  was?: string | null
 ): Promise<void> {
   const client = await runtime.ensureClient();
   const opened = await docFile(globalThis, { op: 'open', path, create: true, target: 'save' });
@@ -1266,7 +1267,7 @@ export async function fillChosen(
   // `created`: no file could be made beside the chosen name, so the host made that one
   if (opened.staged !== true && opened.created !== true) return fillInPlace(client, file, fill);
   const partial = opened.replaces === true ? 'untouched' : 'removed';
-  await fillStaged(client, file, fill, partial, signal);
+  await fillStaged(client, file, fill, partial, signal, was);
 }
 
 /**
@@ -1278,11 +1279,12 @@ export async function fillOwn(
   request: Record<string, unknown>,
   own: string,
   fill: FillFile,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  was?: string | null
 ): Promise<void> {
   const client = await runtime.ensureClient();
   const opened = await docFile(globalThis, { ...request, own });
-  await fillStaged(client, String(opened.file), fill, 'untouched', signal);
+  await fillStaged(client, String(opened.file), fill, 'untouched', signal, was);
 }
 
 /**
@@ -1304,19 +1306,21 @@ function whatIsLeft(
 
 /**
  * Fills the file the desktop's host made for a save, then has it put in the chosen one's place.
- * `partial`: what a failure leaves at the chosen name
+ * `partial`: what a failure leaves at the chosen name. `was`: what the chosen file is known as (its
+ * mark, FileMark.h), and the host refuses to replace another (`file-changed`)
  */
 export async function fillStaged(
   client: BmClient,
   file: string,
   fill: FillFile,
   partial: SavePartial,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  was?: string | null
 ): Promise<void> {
   try {
     await fill(client, file);
     signal?.throwIfAborted();
-    const saved = await docFile(globalThis, { op: 'saveCommit', file });
+    const saved = await docFile(globalThis, { op: 'saveCommit', file, ...(was && { was }) });
     if (typeof saved.left === 'string') sayLeftBeside(saved.left);
   } catch (error) {
     // The host kept the whole data under another name, which this error gives

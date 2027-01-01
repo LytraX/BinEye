@@ -65,7 +65,9 @@ jest.mock('./document-limits', () => ({
   ...jest.requireActual<object>('./document-limits'),
   SAVE_COPY_WAIT_MS: 0,
 }));
-jest.mock('./changed-outside', () => ({ askAboutChanged: () => Promise.resolve('replace') }));
+jest.mock('@features/tools/ask-about-changed', () => ({
+  askAboutChanged: () => Promise.resolve('replace'),
+}));
 jest.mock('@features/examples', () => ({ readExampleDocument: jest.fn() }));
 jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
   ...jest.requireActual<typeof DesktopClient>('@shared/tools/bitsmixer/client/desktop'),

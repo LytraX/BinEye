@@ -617,8 +617,9 @@ export async function putLinkHandle(
 // ---- slots: a working copy per (document id, file) ------------------------------------------------
 //
 // Every byte copy of a file has the same document id. A slot is one file's: its working copy
-// (`<slot>.bitsmixer.bineye`), its file's handle (`<slot>\n$doc`) and whether its working copy has
-// changes the file doesn't (`<slot>\n$dirty`). A document's first slot is its id; another file of
+// (`<slot>.bitsmixer.bineye`), its file's handle (`<slot>\n$doc`), whether its working copy has
+// changes the file doesn't (`<slot>\n$dirty`), and what the file was when it was last read or written
+// (`<slot>\n$mark`, file-mark.ts). A document's first slot is its id; another file of
 // the same id gets `<doc id>-<n>`. A browser gives no path, but it tells whether two handles are one
 // file (`isSameEntry`): an Open with a handle takes the slot whose handle is the same file, else a
 // free one. A file without a handle (a drop, Firefox's input) is never matched: it gets a free slot.
@@ -627,6 +628,7 @@ export async function putLinkHandle(
 // (`forgetSlot`).
 
 const DIRTY = '$dirty';
+const MARK = '$mark';
 
 function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -700,9 +702,23 @@ export async function setSlotDirty(slot: string, dirty: boolean): Promise<void> 
   }
 }
 
+/** What the slot's file was for its working copy; null when that isn't known */
+export async function slotMark(slot: string): Promise<string | null> {
+  const mark = await tx('readonly', s => s.get(`${slot}\n${MARK}`) as IDBRequest<unknown>).catch(
+    () => null
+  );
+  return typeof mark === 'string' ? mark : null;
+}
+
+export async function setSlotMark(slot: string, mark: string | null): Promise<void> {
+  // Not kept, the next start asks about no change
+  await change<string>(`${slot}\n${MARK}`, () => mark ?? undefined).catch(() => undefined);
+}
+
 /** The slot goes: its working copy, and its file's handle, so that the file never leads to it */
 export async function forgetSlot(slot: string): Promise<void> {
   await deleteHandle(slot, DOC_HANDLE);
+  await setSlotMark(slot, null);
   // One that is still held can't go, and stays marked as without changes
   if (!(await removeEntry(workName(slot)))) return setSlotDirty(slot, false);
   await tx('readwrite', s => s.delete(`${slot}\n${DIRTY}`)).catch(() => undefined);

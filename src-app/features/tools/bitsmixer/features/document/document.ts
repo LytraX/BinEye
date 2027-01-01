@@ -216,17 +216,19 @@ import {
   SWEEP_DELAY_MS,
   VIEW_PERSIST_DELAY_MS,
 } from './document-limits';
-import { EntryChecks } from './entry-checks';
+import { EntryChecks, isEntryLost } from './entry-checks';
 import { foldDue } from './patch-fold';
 import { newDocumentWaits, PlaceTaken } from '@features/tools/bitsmixer/open-request';
 import { copiedEntries } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-nodes';
 import { flushInputs, onInputFlush } from './input-flush';
 import type { EntryPlace } from '@shared/mcp/app/messages';
 import { randomSeed } from './random-seed';
+import { fileMark, isOtherFile, markedBlob } from '@shared/utils/file-mark';
 import { baseName } from '@shared/utils/path';
+import { handleMark } from '@utils/handle-mark';
 import { removePicked } from '@utils/remove-picked';
 import { webFileStamp } from './file-stamp';
-import { askAboutChanged, type ChangedAnswer } from './changed-outside';
+import { askAboutChanged, type ChangedAnswer } from '@features/tools/ask-about-changed';
 import {
   ChangedOutside,
   ChosenFileRemoved,
@@ -264,6 +266,8 @@ interface HeldDocument {
     slotDirty: boolean | null;
     fileHandle: FileSystemFileHandle | null;
     webSourceStamp: string | undefined;
+    fileWas: string | null;
+    readAs: string | null;
     manifest: ManifestDoc;
     openedChains: ManifestDoc['chains'];
     absentAtOpen: Set<string>;
@@ -300,14 +304,25 @@ interface PendingEmbed {
 
 /**
  * What a path has: the file the host has open as `file`, another one, or none. `unknown` for a folder or
- * a drive that can't be reached
+ * a drive that can't be reached. `was`: what the file there is known as
  */
-const fileAt = async (file: string, path: string) =>
-  (await docFile(globalThis, { op: 'sameFile', file, path })) as {
+const fileAt = async (file: string, path: string, was: string | null = null) =>
+  (await docFile(globalThis, { op: 'sameFile', file, path, ...(was && { was }) })) as {
     at: 'same' | 'other' | 'missing' | 'unknown';
-    /** Which file it is, and its size and time */
-    stamp?: string;
+    /** What the file there is (FileMark.h) */
+    mark?: string;
+    /** It isn't what it was */
+    changed?: boolean;
   };
+
+/** The mark of a file that the host has open, while it is still the one at its path */
+async function markOf(file: string, path: string): Promise<string | null> {
+  const { at, mark } = await fileAt(file, path);
+  return (at === 'same' && mark) || null;
+}
+
+const isFileChanged = (error: unknown): boolean =>
+  error instanceof BmError && error.reason === 'file-changed';
 
 /** The engine isn't there to ask: it didn't start, or it ended */
 const engineIsGone = (error: unknown): error is BmError =>
@@ -407,8 +422,6 @@ export class Documents {
   private manifest: ManifestDoc = createManifest();
   private openedChains: ManifestDoc['chains'];
   private historyArchive: { container: Container; owner: string } | null = null;
-  /** A file that a save wrote and that didn't open after it: no other program's */
-  private unopened: string | null = null;
   /** VS Code: the steps reported to the extension, and the requests it forwards */
   private readonly vsHistoryGlue = new VsHistory({
     send: edit => void vs.request({ op: 'edit', ...edit }).catch(error => this.fail(error)),
@@ -435,6 +448,16 @@ export class Documents {
   private pending = new Map<string, PendingEmbed>();
   /** The web: the user's file's handle (Chromium) */
   private fileHandle: FileSystemFileHandle | null = null;
+  /**
+   * What the document's file was when it was last read or written, for a Save to know another
+   * program's change (FileMark.h; file-mark.ts on the web). The desktop's note and the web's slot
+   * keep it for the next start. Null when that isn't known
+   */
+  private fileWas: string | null = null;
+  /** The desktop: what the file was when `base` was read from it */
+  private readAs: string | null = null;
+  /** The desktop: what the note of the working copy opened last says that its file was */
+  private noted: string | null = null;
   private webSourceStamp?: string;
   /** The session whose file didn't reopen at start: kept until the user decides (doc-store) */
   private reopenSession: Session | null = null;
@@ -1188,6 +1211,7 @@ export class Documents {
       return (await client.openFile(h, { writable: true })).file;
     }
     if (this.host === 'desktop') {
+      this.noted = null;
       try {
         const r = await docFile(globalThis, {
           op: 'work',
@@ -1196,6 +1220,7 @@ export class Documents {
           create,
         });
         this.workOwner = owner;
+        if (!create) this.noted = typeof r.mark === 'string' ? r.mark : null;
         return String(r.file);
       } catch (error) {
         if (!create && error instanceof BmError && error.reason === 'not-found') return null;
@@ -1207,13 +1232,18 @@ export class Documents {
     return (await client.openFile(h, { writable: true })).file;
   }
 
-  private async noteWork(): Promise<void> {
+  /** `isWriting`: its file is being written, and nobody knows yet as what */
+  private async noteWork(isWriting = false): Promise<void> {
     if (this.host !== 'desktop') return;
     const d = useDocStore.getState();
     await docFile(globalThis, {
       op: 'workMeta',
       doc: this.docId,
-      meta: { name: d.name, ...(d.path ? { path: d.path } : {}) },
+      meta: {
+        name: d.name,
+        ...(d.path ? { path: d.path } : {}),
+        ...(d.path && this.fileWas && !isWriting ? { mark: this.fileWas } : {}),
+      },
     });
   }
 
@@ -1262,14 +1292,14 @@ export class Documents {
   private hold(): HeldDocument {
     const { base, work, workOwner, slot, slotDirty, fileHandle, webSourceStamp } = this;
     const { manifest, openedChains, example, reopenSession, unread, saveAnew } = this;
-    const { absentAtOpen, absentEntries } = this;
+    const { absentAtOpen, absentEntries, fileWas, readAs } = this;
     const shown: Partial<DocState> = { ...useDocStore.getState() };
     delete shown.set;
     return {
       fields: {
         ...{ base, work, workOwner, slot, slotDirty, fileHandle, webSourceStamp },
         ...{ manifest, openedChains, example, reopenSession, unread, saveAnew },
-        ...{ absentAtOpen, absentEntries },
+        ...{ absentAtOpen, absentEntries, fileWas, readAs },
       },
       homes: [...this.homes],
       checks: this.checks.held(),
@@ -1287,6 +1317,8 @@ export class Documents {
     this.base = null;
     this.work = null;
     this.saveAnew = false;
+    this.fileWas = null;
+    this.readAs = null;
     this.homes.clear();
     try {
       await change();
@@ -1948,6 +1980,7 @@ export class Documents {
             }
             if (this.host === 'web') {
               this.fileHandle = await web.getHandle(this.webSlot(), web.DOC_HANDLE);
+              this.fileWas = await web.slotMark(this.webSlot());
               this.webSourceStamp = undefined;
               if (session.dirty === false && this.fileHandle) {
                 try {
@@ -2056,16 +2089,20 @@ export class Documents {
       return { ok: false, error: markDocumentFile(error) };
     }
     const doc = this.nextId('base');
+    const path = typeof r.path === 'string' ? r.path : '';
     try {
+      const mark = await markOf(String(r.file), path);
       const opened = await client.docOpen(doc, String(r.file), r.writable === true);
       const parsed = parseManifest(opened.manifest);
       if (!parsed.success) throw new SaidError(readError(parsed.error));
-      const path = typeof r.path === 'string' ? r.path : '';
       if (parsed.manifest.id !== this.docId) {
         this.dropSessionView();
         throw new OtherDocument(path);
       }
       this.base = { doc, file: String(r.file), writable: r.writable === true };
+      this.readAs = mark;
+      // The unsaved changes were made over what the file was then
+      this.fileWas = (withWork && this.noted) || mark;
       this.homed(opened.entries, doc, false);
       if (!withWork) {
         useDocStore.getState().set({
@@ -2145,6 +2182,7 @@ export class Documents {
       const before = this.reopenSession;
       if (!before) return;
       const moved: Session = { ...before, name: baseName(picked), path: picked };
+      const mark = this.noted;
       const record = async (s: Session, from: Session) => {
         bmPlace.write(JSON.stringify(s));
         // The working copy is named by its file: it goes with the record to the file
@@ -2158,7 +2196,11 @@ export class Documents {
         await docFile(globalThis, {
           op: 'workMeta',
           doc: s.docId,
-          meta: { name: s.name, ...(s.path ? { path: s.path } : {}) },
+          meta: {
+            name: s.name,
+            ...(s.path ? { path: s.path } : {}),
+            ...(mark ? { mark } : {}),
+          },
         });
       };
       await record(moved, before);
@@ -2503,7 +2545,9 @@ export class Documents {
         let left: HeldDocument;
         // The open document again, though another program may have put its own version there since
         let sameFile = isOpen;
+        let isOthers = false;
         try {
+          const mark = await markOf(file, path);
           const opened = await client.docOpen(base.doc, file, base.writable);
           const parsed = parseManifest(opened.manifest);
           if (!parsed.success) throw new SaidError(readError(parsed.error));
@@ -2523,12 +2567,15 @@ export class Documents {
           left = await this.inPlace(async () => {
             this.reopenSession = null;
             this.base = base;
+            this.readAs = mark;
             this.homed(opened.entries, base.doc);
             this.manifest = parsed.manifest;
             // This file's own working copy, if one was kept: never a copy's, whose working copy has
             // the same id but another file's path. The open document's own is the one it leaves
             const found = sameFile || withoutKept ? null : await this.openOwnWork(path);
             const own = found === 'inUse' ? null : found;
+            isOthers = found === 'inUse';
+            this.fileWas = (own && this.noted) || mark;
             useDocStore.getState().set({
               isNew: false,
               docId: parsed.manifest.id,
@@ -2562,7 +2609,8 @@ export class Documents {
             (error: unknown) => console.warn('bitsmixer: the unsaved changes given up', error)
           );
         this.dropSessionView();
-        await this.noteWork().catch(() => undefined);
+        // Another window's working copy keeps its note, which says what the file was for it
+        if (!isOthers) await this.noteWork().catch(() => undefined);
         const before = left.fields.reopenSession?.docId ?? left.fields.manifest.id;
         const wasAsked = asked && left.shown.reopen?.hasWork !== false;
         const kept = this.writeSession(wasAsked ? before : null);
@@ -2644,6 +2692,8 @@ export class Documents {
           homes.push(...opened.entries);
         }
         const ms = Math.round(performance.now() - t0);
+        const mark = handle && (await fileMark(markedBlob(file)));
+        const fileWas = (kept && handle && (await web.slotMark(slot.slot))) || mark;
         if (asked) this.dropWaiting();
         const work: Container = { doc, file: wf, writable: true };
         const left = await this.inPlace(async () => {
@@ -2654,6 +2704,7 @@ export class Documents {
           this.slot = slot.slot;
           this.slotDirty = null;
           this.fileHandle = handle;
+          this.fileWas = fileWas;
           this.webSourceStamp = handle ? webFileStamp(file) : undefined;
           useDocStore.getState().set({
             isNew: false,
@@ -2676,6 +2727,7 @@ export class Documents {
         wf = null;
         made = null;
         if (handle) await web.putHandle(slot.slot, web.DOC_HANDLE, handle);
+        await web.setSlotMark(slot.slot, fileWas);
         this.dropSessionView();
         this.writeSession();
         await this.letGo(left, { discard: asked || sameFile, sameFile });
@@ -2830,42 +2882,43 @@ export class Documents {
     });
   }
 
+  private async beforeSave(): Promise<void> {
+    this.guard('save');
+    await this.persistNow();
+    // Edits applied to bytes that aren't the document's any more would look like a whole value
+    if (!(await this.isBaseLost())) await this.foldAll();
+  }
+
   save(): Promise<void> {
     return this.runUserSave(async () => {
       // VS Code saves through its own commands (answerVscode)
       if (this.reopenSession || this.retired || this.host === 'vscode') return;
-      this.guard('save');
-      await this.persistNow();
-      await this.foldAll();
+      await this.beforeSave();
       if (this.host === 'desktop') {
         if (!this.base?.writable) return this.saveAsDesktop();
         return this.saveOwn(askAboutChanged);
       }
       if (!this.fileHandle || !web.hasFilePickers()) return this.saveAsWeb();
-      return this.saveWeb(this.fileHandle);
+      return this.saveOwnWeb(this.fileHandle);
     });
   }
 
   saveAs(): Promise<void> {
     return this.runUserSave(async () => {
       if (this.reopenSession || this.retired || this.host === 'vscode') return;
-      this.guard('save');
-      await this.persistNow();
-      await this.foldAll();
+      await this.beforeSave();
       return this.host === 'desktop' ? this.saveAsDesktop() : this.saveAsWeb();
     });
   }
 
   /**
    * The desktop's Save with no dialog: over the document's own file, or into another (`path`). Its own
-   * is left alone when another program has replaced it: nobody is there to ask
+   * is left alone when another program has changed it: nobody is there to ask
    */
   saveTo(path: string | null): Promise<void> {
     return this.runSave(async () => {
-      this.guard('save');
-      await this.persistNow();
-      await this.foldAll();
-      if (path !== null) return this.saveInto(path);
+      await this.beforeSave();
+      if (path !== null && !(await this.isOwnFile(path))) return this.saveCopy(path);
       return this.saveOwn(name => {
         throw new ChangedOutside(name);
       });
@@ -2873,22 +2926,62 @@ export class Documents {
   }
 
   /**
-   * The desktop's Save. Another program may have removed the file since, or put its own in its place
-   * (`ask` says what becomes of that one): the open file is the one before, which nobody would find
+   * The desktop's Save. Another program may have removed the file since, or changed it, or put its own
+   * in its place: `ask` says what becomes of that one. The host looks once more as the file is
+   * replaced, and what came in between is asked about too
    */
   private async saveOwn(ask: (name: string) => Promise<ChangedAnswer>): Promise<void> {
-    const { path, name } = useDocStore.getState();
-    const { at, stamp } =
-      path && this.base ? await fileAt(this.base.file, path) : { at: 'same', stamp: '' };
-    const isOwn = at === 'other' && !!stamp && stamp === this.unopened;
-    if (path && (at === 'missing' || isOwn)) return this.saveCopy(path);
-    if (path && at === 'other') {
-      const answer = await ask(name);
-      if (answer === 'replace') return this.saveCopy(path);
-      return answer === 'saveAs' ? this.saveAsDesktop() : undefined;
+    /** The other program's version that is to be replaced */
+    let replaced: string | null = null;
+    for (;;) {
+      const { path, name } = useDocStore.getState();
+      if (!path || !this.base) return this.saveDesktop(null);
+      const was = replaced ?? this.fileWas;
+      const { at, mark = null, changed } = await fileAt(this.base.file, path, was);
+      if (at === 'missing') return this.saveCopy(path);
+      if (at === 'unknown')
+        throw new BmError('document', 'the file’s folder', { reason: 'ioError' });
+      // Another file, of which nothing is known to compare with
+      if (changed || (at === 'other' && !was)) {
+        const answer = await ask(name);
+        if (answer !== 'replace') return answer === 'saveAs' ? this.saveAsDesktop() : undefined;
+        replaced = mark;
+      }
+      try {
+        // The open file is the one before, which nobody would find
+        if (at === 'other') return await this.saveCopy(path, replaced ?? was);
+        return await this.saveDesktop(replaced ?? was, replaced !== null);
+      } catch (error) {
+        if (!isFileChanged(error)) throw error;
+        replaced = null;
+      }
     }
-    if (at === 'unknown') throw new BmError('document', 'the file’s folder', { reason: 'ioError' });
-    return this.saveDesktop();
+  }
+
+  /**
+   * Another program has written into the very file that the document's values are read from, as it
+   * can where an open file isn't locked
+   */
+  private async isBaseLost(): Promise<boolean> {
+    const { path } = useDocStore.getState();
+    if (this.host !== 'desktop' || !path || !this.base) return false;
+    const { at, changed } = await fileAt(this.base.file, path, this.readAs);
+    return at === 'same' && changed === true;
+  }
+
+  /**
+   * The values whose bytes another program has written over are nowhere any more: no file gets what
+   * is there now in their place, and the save says which they are
+   */
+  private async dropLostValues(from: Container): Promise<Set<string>> {
+    const lost = new Set<string>();
+    if (from !== this.base || !(await this.isBaseLost())) return lost;
+    const client = await this.client();
+    for (const [entry, doc] of this.homes)
+      if (doc === from.doc && (await isEntryLost(client, doc, entry))) lost.add(entry);
+    for (const entry of lost) this.homes.delete(entry);
+    this.revalue();
+    return lost;
   }
 
   /**
@@ -2912,20 +3005,23 @@ export class Documents {
   }
 
   /**
-   * The desktop's Save. The file is written anew when something has to be gone from it, or when it
-   * has too much that nothing uses; else what's new is appended, as also where it can't be replaced
+   * The desktop's Save. The file is written anew when something has to be gone from it, as another
+   * program's version (`isAnew`), or when it has too much that nothing uses; else what's new is
+   * appended, as also where it can't be replaced. `was`: what the file is to be until then
    */
-  private async saveDesktop(): Promise<void> {
+  private async saveDesktop(was: string | null, isAnew = false): Promise<void> {
     const base = this.base as Container;
     useDocStore.getState().set({ busy: 'saving', message: null });
     try {
-      if (!(await this.isAnewDue(base)) || !(await this.saveOver(base))) {
-        await this.append(base);
+      await this.writing(async () => {
+        const isDue = isAnew || (await this.isAnewDue(base));
+        if (isDue && (await this.saveOver(base, was))) return;
+        await this.append(base, was);
         if (this.saveAnew && !useDocStore.getState().message)
           useDocStore.getState().set({
             message: { kind: 'info', text: i18n.t('tools.bitsmixer.document.oldLeft') },
           });
-      }
+      });
       await this.removeWork(true);
       await this.noteWork();
       this.dropSessionView();
@@ -2934,6 +3030,20 @@ export class Documents {
       if (path) noteRecent('bitsmixer', path);
     } finally {
       useDocStore.getState().set({ busy: null, progress: null });
+    }
+  }
+
+  /**
+   * A save into the document's own file. Where BinEye ends half way, the next start finds unsaved
+   * changes beside a file that may have them already: their note says of no other then
+   */
+  private async writing(write: () => Promise<void>): Promise<void> {
+    if (this.work) await this.noteWork(true);
+    try {
+      await write();
+    } catch (error) {
+      if (this.work) await this.noteWork().catch(() => undefined);
+      throw error;
     }
   }
 
@@ -2953,25 +3063,27 @@ export class Documents {
    * The whole document in the place of its own file. False when it couldn't be, and the file is as
    * it was: a Save doesn't fail for that
    */
-  private async saveOver(base: Container): Promise<boolean> {
+  private async saveOver(base: Container, was: string | null): Promise<boolean> {
     const { path, name } = useDocStore.getState();
     if (!path) return false;
     try {
-      await this.compactDesktop(path, base.file);
+      await this.compactDesktop(path, was, base.file);
       return true;
     } catch (error) {
-      if (error instanceof SaveStopped || error instanceof SavedNotOpened) throw error;
+      if (error instanceof SaveStopped || error instanceof SavedNotOpened || isFileChanged(error))
+        throw error;
       const { at } = await fileAt(base.file, path);
       // Appended to a file that has lost its name, the save would be lost
       if (at === 'other') throw new ChangedOutside(name);
-      if (at !== 'same') throw error;
+      // Nor does anything go after what another program wrote over the document
+      if (at !== 'same' || (await this.isBaseLost())) throw error;
       console.warn('bitsmixer: the file is not written anew', error);
       return false;
     }
   }
 
   /** What's new appended to the user's file, the working copy's entries copied in */
-  private async append(base: Container): Promise<void> {
+  private async append(base: Container, was: string | null): Promise<void> {
     const client = await this.client();
     while (isBlockOld()) await this.renewSecrets();
     const checkpoint = historySnapshot();
@@ -2981,11 +3093,22 @@ export class Documents {
     const inBase = new Set(info.entries.map(e => e.name));
     const add = this.withEntries(waiting, manifest, inBase);
     const t0 = performance.now();
-    const r = await client.docSave(base.doc, {
-      manifest: serializeManifest(manifest),
-      add,
-      drop: unreferencedEntries([...inBase], manifest),
-    });
+    const { path } = useDocStore.getState();
+    if (path) {
+      const { at, changed } = await fileAt(base.file, path, was);
+      if (at !== 'same' || changed)
+        throw new BmError('refused', 'another program changed the file', {
+          reason: 'file-changed',
+        });
+    }
+    const r = await client
+      .docSave(base.doc, {
+        manifest: serializeManifest(manifest),
+        add,
+        drop: unreferencedEntries([...inBase], manifest),
+      })
+      // One that failed half way left no other program's change either
+      .finally(() => this.noteFile(base.file, path));
     this.manifest = manifest;
     // Every entry the file has is read from it from now on (the working copy goes below)
     this.homed((await client.docInfo(base.doc)).entries, base.doc);
@@ -3020,18 +3143,27 @@ export class Documents {
     if (r.success && r.path) await this.saveInto(r.path);
   }
 
+  /** What the file is from now on, once the document was written into it, or read from it */
+  private async noteFile(file: string, path: string | null): Promise<void> {
+    // Nothing is known of it where the host can't say: a save that is done doesn't fail for that
+    this.fileWas = path && (await markOf(file, path).catch(() => null));
+    this.readAs = this.fileWas;
+  }
+
   private async saveInto(path: string): Promise<void> {
-    if (await this.isOwnFile(path)) return this.saveDesktop();
+    // The user chose the file in a dialog that asked about it
+    if (await this.isOwnFile(path)) return this.saveOwn(() => Promise.resolve('replace'));
     return this.saveCopy(path);
   }
 
-  /** The whole document into a file, its own from then on */
-  private async saveCopy(path: string): Promise<void> {
+  /** The whole document into a file, its own from then on. `was`: as `fillStaged`'s */
+  private async saveCopy(path: string, was: string | null = null): Promise<void> {
     // The file the approvals belong to until now (none: the working copy's)
     const fromPath = useDocStore.getState().path ?? '';
     useDocStore.getState().set({ busy: 'saving', message: null });
     try {
-      await this.compactDesktop(path);
+      const write = () => this.compactDesktop(path, was);
+      await (path === fromPath ? this.writing(write) : write());
       // The user's own save: the document's link approvals follow it to the new file (an Open
       // never does this, so a copy of a sheet asks again)
       if (path !== fromPath)
@@ -3062,30 +3194,31 @@ export class Documents {
       would empty the file it's read from */
   private async isOwnFile(path: string): Promise<boolean> {
     if (!this.base) return false;
-    const isOwn = (await fileAt(this.base.file, path)).at === 'same';
-    if (isOwn && !this.base.writable)
+    const isOpen = (await fileAt(this.base.file, path)).at === 'same';
+    if (isOpen && !this.base.writable)
       throw new BmError('refused', 'the document’s own file', { reason: 'file-read-only' });
-    return isOwn;
+    // Another program may have put its own there
+    return isOpen || path === this.docPathNow();
   }
 
   /** `own`: the host's id of the document's file, which is at `path` and is replaced whole */
-  private async compactDesktop(path: string, own?: string): Promise<void> {
+  private async compactDesktop(path: string, was: string | null, own?: string): Promise<void> {
     const from = this.base ?? this.work;
     if (!from) {
       // Nothing written yet: a working copy first, then compacted from it
       await this.persist();
-      return this.compactDesktop(path, own);
+      return this.compactDesktop(path, was, own);
     }
     const { sources } = useSourceStore.getState();
     const { base } = this;
     const relinked = new Map<string, SourceDoc>();
     try {
-      await this.compactInto(path, from, relinked, own);
+      await this.compactInto(path, was, from, relinked, own);
     } catch (error) {
       if (this.base === base) this.relinkBack(relinked, sources);
-      if (error instanceof SavedNotOpened && base) {
-        const there = await fileAt(base.file, path).catch(() => null);
-        this.unopened = there?.stamp ?? null;
+      // What is there now is this document, which the next Save may replace
+      if (error instanceof SavedNotOpened && base && path === this.docPathNow()) {
+        this.fileWas = (await fileAt(base.file, path).catch(() => null))?.mark ?? null;
       }
       if (!(error instanceof SaveFailed)) throw error;
       if (error.partial === 'kept' && !error.left)
@@ -3131,12 +3264,14 @@ export class Documents {
    */
   private async compactInto(
     path: string,
+    was: string | null,
     from: Container,
     relinked: Map<string, SourceDoc>,
     own?: string
   ): Promise<void> {
     const client = await this.client();
     while (isBlockOld()) await this.renewSecrets();
+    const lost = await this.dropLostValues(from);
     // Links relative to the new folder, before the manifest is written (2.2)
     this.withoutEdits(() => {
       const sources = useSourceStore.getState().sources;
@@ -3153,13 +3288,13 @@ export class Documents {
     const into = this.nextId('base');
     const out = this.nextId('out');
     const fromInfo = await client.docInfo(from.doc);
-    const inFrom = new Set(fromInfo.entries.map(e => e.name));
+    const inFrom = new Set(fromInfo.entries.map(e => e.name).filter(name => !lost.has(name)));
     const add = this.withEntries(waiting, manifest, inFrom);
     const t0 = performance.now();
     let saved: BmDocSaved | undefined;
     const watch = watchSave();
     const fill = async (_: unknown, file: string) => {
-      const drop = unreferencedEntries([...inFrom], manifest);
+      const drop = [...unreferencedEntries([...inFrom], manifest), ...lost];
       const spec = { manifest: serializeManifest(manifest), add, drop };
       saved = await client.docCompact(from.doc, out, file, spec, watch);
       await client.docClose(out);
@@ -3167,8 +3302,8 @@ export class Documents {
       useDocStore.getState().set({ progress: null });
     };
     const request = { op: 'open', path, create: true, target: 'save' };
-    if (own) await fillOwn(request, own, fill, watch.signal);
-    else await fillChosen(path, fill, watch.signal);
+    if (own) await fillOwn(request, own, fill, watch.signal, was);
+    else await fillChosen(path, fill, watch.signal, was);
     const res = saved as unknown as BmDocSaved;
     // The document's own working copy goes at the end of the save
     if (!own)
@@ -3179,6 +3314,7 @@ export class Documents {
       throw new SavedNotOpened(markDocumentFile(error), baseName(path));
     });
     const file = String(opened.file);
+    const mark = await markOf(file, path).catch(() => null);
     let entries: BmDocEntry[];
     try {
       ({ entries } = await client.docOpen(into, file, opened.writable === true));
@@ -3190,6 +3326,8 @@ export class Documents {
     this.saveAnew = false;
     this.deadSpace = { dead: 0, size: res.fileSize, due: false };
     const oldBase = this.base;
+    this.fileWas = mark;
+    this.readAs = mark;
     this.base = { doc: into, file, writable: opened.writable === true };
     this.homed(entries, into);
     this.applyWritten(add, res.entries);
@@ -3285,31 +3423,54 @@ export class Documents {
     if (this.sessionViewFile() && useDocStore.getState().viewChanged) await this.persist();
   }
 
+  /** The browser lets the file be written, once the user has allowed it */
+  private async isAllowed(handle: FileSystemFileHandle): Promise<boolean> {
+    const mode = { mode: 'readwrite' };
+    const perm = handle as FileSystemFileHandle & {
+      queryPermission?(o: { mode: string }): Promise<PermissionState>;
+      requestPermission?(o: { mode: string }): Promise<PermissionState>;
+    };
+    if (!perm.queryPermission || (await perm.queryPermission(mode)) === 'granted') return true;
+    return (await perm.requestPermission?.(mode)) === 'granted';
+  }
+
+  /** Chromium's Save over the document's file, which another program may have changed since */
+  private async saveOwnWeb(handle: FileSystemFileHandle): Promise<void> {
+    if (!(await this.isAllowed(handle))) return;
+    let replaced: string | null = null;
+    for (;;) {
+      const was: string | null = replaced ?? this.fileWas;
+      const now = await handleMark(handle, was);
+      if (isOtherFile(was, now)) {
+        const answer = await askAboutChanged(useDocStore.getState().name);
+        if (answer !== 'replace') return answer === 'saveAs' ? this.saveAsWeb() : undefined;
+        replaced = now;
+      }
+      try {
+        return await this.saveWeb(handle, null, watchSave(), replaced ?? was);
+      } catch (error) {
+        if (!isFileChanged(error)) throw error;
+        replaced = null;
+      }
+    }
+  }
+
   /**
    * Chromium: written into the user's file through its handle, with progress. `copy`: a Save As,
-   * whose file was just chosen, and what goes into it
+   * whose file was just chosen, and what goes into it. `was`: what the file is to be until then
    */
   private async saveWeb(
     handle: FileSystemFileHandle,
     copy: Promise<CompactedFile> | null = null,
-    watch = watchSave()
+    watch = watchSave(),
+    was: string | null = null
   ): Promise<void> {
+    const slot = this.webSlot();
     useDocStore.getState().set({ busy: 'saving', message: null });
     const t0 = performance.now();
     try {
-      const perm = handle as FileSystemFileHandle & {
-        queryPermission?(o: { mode: string }): Promise<PermissionState>;
-        requestPermission?(o: { mode: string }): Promise<PermissionState>;
-      };
-      if (
-        perm.queryPermission &&
-        (await perm.queryPermission({ mode: 'readwrite' })) !== 'granted'
-      ) {
-        if ((await perm.requestPermission?.({ mode: 'readwrite' })) !== 'granted') {
-          if (copy) throw new DOMException('no permission to write the file', 'NotAllowedError');
-          return;
-        }
-      }
+      if (copy && !(await this.isAllowed(handle)))
+        throw new DOMException('no permission to write the file', 'NotAllowedError');
       const { file, scratch, checkpoint } = await (copy ?? this.compactedFile(stepOf(watch, 0, 2)));
       try {
         const total = file.size;
@@ -3326,7 +3487,22 @@ export class Documents {
         });
         signal.throwIfAborted();
         const writable = await handle.createWritable();
-        await file.stream().pipeThrough(count).pipeTo(writable, { signal });
+        await file.stream().pipeThrough(count).pipeTo(writable, { signal, preventClose: true });
+        if (isOtherFile(was, was && (await handleMark(handle, was)))) {
+          await writable.abort();
+          throw new BmError('refused', 'another program changed the file', {
+            reason: 'file-changed',
+          });
+        }
+        // Ended half way, the next start can't say whose the file is
+        await web.setSlotMark(slot, null);
+        await writable.close();
+        const mark = await handleMark(handle).catch(() => null);
+        const note = () => {
+          this.fileWas = mark;
+          return web.setSlotMark(slot, mark);
+        };
+        if (!copy) await note();
         await this.cacheSavedWebView();
         try {
           if (copy && (await web.hasWebSaveDestinations(this.docId))) {
@@ -3343,6 +3519,7 @@ export class Documents {
         }
         if (copy) {
           this.fileHandle = handle;
+          await note();
           await web.putHandle(this.webSlot(), web.DOC_HANDLE, handle);
           await web
             .forgetReplaced(this.docId, this.webSlot(), handle)
@@ -3367,12 +3544,15 @@ export class Documents {
         await web.removeEntry(scratch);
       }
     } catch (error) {
+      await web.setSlotMark(slot, this.fileWas);
       if (!copy) throw error;
       // The document's own file, chosen again, stays though it's empty: Save writes it again
       if (await web.isSameFile(this.fileHandle, handle)) {
         if ((await handle.getFile().catch(() => null))?.size === 0) {
           markHistorySaved(undefined);
           useDocStore.getState().set({ dirty: true });
+          this.fileWas = await handleMark(handle);
+          await web.setSlotMark(slot, this.fileWas);
           this.writeSession();
           if (error instanceof SaveStopped) throw new OwnFileEmptied(handle.name);
         }
@@ -3628,8 +3808,8 @@ export class Documents {
 
   /**
    * A restore (a window reload, hot exit): the backup is the working copy as it was; the document's
-   * file is its base again only when it's still the file the backup was made from (its size and
-   * time). Otherwise its entries are refused, and the sheet names the embedded inputs that are lost.
+   * file is its base again only when it's still the file the backup was made from (its size, and its
+   * time or its contents). Otherwise its entries are refused, and the sheet names the embedded inputs that are lost.
    */
   private async vsRestore(init: BmInit): Promise<void> {
     const client = await this.client();

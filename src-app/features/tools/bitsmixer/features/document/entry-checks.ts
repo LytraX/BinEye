@@ -281,6 +281,20 @@ export class EntryChecks {
   }
 }
 
+/** Whether a container has other bytes by now than those an entry was stored with, or none */
+export async function isEntryLost(client: BmClient, doc: string, entry: string): Promise<boolean> {
+  try {
+    for (let after: BmDocCheckAt | undefined; ; ) {
+      const { damaged, ...at } = await client.docCheck(doc, entry, STEP_BYTES, after);
+      if (damaged !== undefined) return damaged;
+      after = at;
+    }
+  } catch (error) {
+    if (error instanceof BmError && error.code === 'document') return true;
+    throw error;
+  }
+}
+
 /** The value as it was before the edits over it */
 function whole(value: EmbeddedSourceDoc): EmbeddedSourceDoc {
   const ref = refWithPatch(value, [], baseSizeOf(value.size, patchOfRef(value)));

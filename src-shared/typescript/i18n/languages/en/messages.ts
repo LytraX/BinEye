@@ -54,6 +54,13 @@ export default {
         'BinEye couldn’t finish writing the file. The complete data is kept at {{path}}',
       leftBeside: 'The file is saved, but a temporary file beside it couldn’t be removed: {{path}}',
     },
+    // A Save over a file that another program has changed
+    changed: {
+      title: 'File changed',
+      text: '{{name}} was changed by another program.',
+      replace: 'Replace',
+      saveAs: 'Save as…',
+    },
     unsaved: {
       title: 'Unsaved changes',
       text: 'Discard the changes to {{name}}?',
