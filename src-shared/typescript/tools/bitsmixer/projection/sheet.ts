@@ -23,6 +23,7 @@ import type { ChannelSet } from '../../../domain/channels';
 import type { SizeForm } from './repeat-form';
 import type { CheckRow } from './check';
 import type { TreeRow } from './tree-rows';
+import type { RequestFields } from './request';
 
 /** How a bytes parameter is typed in its field: as hex digits or as UTF-8 text */
 export type BytesForm = 'hex' | 'text';
@@ -200,6 +201,17 @@ export interface SecretNode extends NamedNode {
   name: string;
   /** How the value is read: as text, or as bytes written in hex or Base64 */
   form: 'text' | 'hex' | 'base64';
+  extra?: Record<string, unknown>;
+}
+
+/** A Request (UI.md "The Request node"): what it would send. What came back is the reply store's */
+export interface RequestNode extends NamedNode, RequestFields {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'request';
+  /** The rows of the inputs that nothing is wired into are shown */
+  advanced?: boolean;
   extra?: Record<string, unknown>;
 }
 
@@ -483,6 +495,7 @@ export type BmUiNode =
   | NumberInputNode
   | ListInputNode
   | SecretNode
+  | RequestNode
   | RerouteNode
   | HexMonitorNode
   | TextMonitorNode

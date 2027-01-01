@@ -18,6 +18,7 @@ import {
 } from '@shared/tools/bitsmixer/edit/wires';
 import { sourceValue } from './source-store';
 import { shownNumber } from './linked-values';
+import { replyOf } from './replies';
 import { useEngineStore } from './engine-store';
 import { useBmSettings } from './bm-settings';
 
@@ -59,6 +60,7 @@ export function setInstanceFacts(facts: InstanceFacts): void {
 const values = {
   source: (id: string | null) => sourceValue(id) !== null,
   number: (node: NumberInputNode) => shownNumber(node) !== null,
+  reply: (request: string) => replyOf(request) !== undefined,
 };
 
 const pageFacts = (): ValueFacts => ({

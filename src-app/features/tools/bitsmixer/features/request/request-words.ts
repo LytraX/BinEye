@@ -1,0 +1,103 @@
+/** What a Request's node and its editor say: the reply, what went wrong, and why it isn't sent */
+import i18n from 'i18next';
+import type { HttpReply } from '@shared/format/bitsmixer/request';
+import { portLabel } from '@shared/tools/bitsmixer/port-names';
+import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
+import {
+  requestNames,
+  type RequestFields,
+  type RequestRow,
+} from '@shared/tools/bitsmixer/projection/request';
+import { parametersOf } from '@shared/tools/bitsmixer/projection/request-address';
+import type { RequestLack } from '@shared/tools/bitsmixer/projection/request-build';
+import type { RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
+import type { RequestError } from '@shared/tools/bitsmixer/requests';
+import { formatSize } from '@shared/utils/format-size';
+import { clockText, daysAgo } from '@utils/when';
+
+const K = 'tools.bitsmixer.nodes.request';
+
+export const slotText = (name: string): string => slotWord(name, 'mustache');
+
+/** "Today, 14:32", "Yesterday, 9:05", "3 days ago" */
+export function whenText(at: number, now: number): string {
+  const days = daysAgo(at, now);
+  const time = clockText(at, i18n.language);
+  if (days < 1) return i18n.t(`${K}.today`, { time });
+  return days < 2 ? i18n.t(`${K}.yesterday`, { time }) : i18n.t(`${K}.daysAgo`, { count: days });
+}
+
+const tookText = (ms: number): string =>
+  ms < 1000
+    ? i18n.t(`${K}.milliseconds`, { ms: Math.round(ms) })
+    : i18n.t(`${K}.seconds`, { seconds: (ms / 1000).toFixed(1) });
+
+/** "200 OK"; some servers say no word after it */
+export const statusText = ({ status, reason }: HttpReply): string =>
+  `${status} ${reason}`.trimEnd();
+
+/** All that is known of when and where a reply came from, a line each */
+export function replyDetails({ sentAt, tookMs, address, ip }: HttpReply): string {
+  const when = new Date(sentAt).toLocaleString(i18n.language, {
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+  });
+  return [
+    i18n.t(`${K}.sentAt`, { when }),
+    i18n.t(`${K}.took`, { took: tookText(tookMs) }),
+    address,
+    ...(ip ? [ip] : []),
+  ].join('\n');
+}
+
+/** What an error names: the header, the secrets, or the `{{name}}` that the value was for */
+function subjectOf(node: RequestNode | undefined, error: RequestError): string {
+  if (error.secrets?.length) return error.secrets.join(', ');
+  const slot = node && requestNames(node).find(name => error.node?.endsWith(`~slot~${name}`));
+  if (slot) return slotText(slot);
+  if (error.place?.in === 'header') return error.place.name;
+  return error.code === 'badMethod' ? (node?.method ?? '') : i18n.t(`${K}.inputs.body`);
+}
+
+export function errorText(node: RequestNode | undefined, error: RequestError): string {
+  return i18n.t(`${K}.errors.${error.code}`, {
+    name: subjectOf(node, error),
+    seconds: Math.round((error.ms ?? 0) / 1000),
+    size: formatSize(error.limit ?? 0),
+  });
+}
+
+/** Why Send is off */
+export function lackText(node: RequestNode, lack: RequestLack): string {
+  if (lack.kind === 'address' || lack.kind === 'body') return i18n.t(`${K}.off.${lack.kind}`);
+  const port = lack.kind === 'port' && portsOf(node).find(({ id }) => id === lack.port);
+  const name = lack.kind === 'slot' ? slotText(lack.name) : port && portLabel(node, port);
+  return i18n.t(`${K}.off.value`, { name });
+}
+
+const utf8 = new TextEncoder();
+
+/** What goes with the address, in a few words: "3 parameters · Bearer · JSON, 2.1 KiB" */
+export function holdsText(fields: RequestFields, isBodyWired: boolean): string {
+  const { signIn, headers, body } = fields;
+  const on = (rows: readonly RequestRow[]) => rows.filter(({ name, off }) => !off && name).length;
+  const counted = (key: 'parameters' | 'headers', count: number) =>
+    count ? [i18n.t(`${K}.holds.${key}`, { count })] : [];
+  const parameters = parametersOf(fields).filter(({ name, off }) => !off && name);
+  const parts = [
+    ...counted('parameters', parameters.length),
+    ...(signIn.kind === 'none' ? [] : [i18n.t(`${K}.signIns.${signIn.kind}`)]),
+    ...counted('headers', on(headers)),
+  ];
+  if (isBodyWired) parts.push(i18n.t(`${K}.holds.bytes`));
+  else if (body.kind === 'text')
+    parts.push(
+      i18n.t(`${K}.holds.text`, {
+        kind: i18n.t(`${K}.bodies.kinds.${body.textAs}`),
+        size: formatSize(utf8.encode(body.text).length),
+      })
+    );
+  else if (body.kind === 'form') parts.push(i18n.t(`${K}.holds.fields`, { count: on(body.form) }));
+  return parts.length ? parts.join(' · ') : i18n.t(`${K}.holds.nothing`);
+}

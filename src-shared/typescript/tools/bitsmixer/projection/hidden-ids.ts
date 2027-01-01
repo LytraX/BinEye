@@ -132,6 +132,21 @@ export function isImagePixelsNode(id: string): boolean {
   return id.includes('~pixels~');
 }
 
+/** A part of a Request's reply beside its body: its status, its headers, or all it says */
+export function replyPartId(request: string, part: string): string {
+  return `${request}~reply~${part}`;
+}
+
+/** What is wired into a Request's port, as the text that goes in its place */
+export function requestTextId(request: string, port: string): string {
+  return `${request}~sent~${port.replace(':', '~')}`;
+}
+
+/** A reply's part, with a strip of its own on its node */
+export function isReplyPartNode(id: string): boolean {
+  return id.includes('~reply~') && !id.endsWith('~text');
+}
+
 /** A record's hidden JSON */
 export function isRecordJsonNode(id: string): boolean {
   return id.includes('~json~');

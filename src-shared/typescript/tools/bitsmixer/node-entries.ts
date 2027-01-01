@@ -115,6 +115,37 @@ export const NODE_ENTRIES: Record<EntryKind, NodeEntry> = {
     only: 'sheet',
     page: 'secret',
   },
+  request: {
+    titleKey: 'tools.bitsmixer.nodes.request.title',
+    descriptionKey: 'tools.bitsmixer.nodes.request.description',
+    aliases: ['http', 'https', 'api', 'url', 'fetch', 'get', 'post', 'rest', 'download', 'webhook'],
+    group: 'inputs',
+    category: 'input',
+    inputs: [
+      { id: 'address', type: 'text', nameKey: 'tools.bitsmixer.nodes.request.inputs.address' },
+      {
+        id: 'parameters',
+        type: 'record',
+        nameKey: 'tools.bitsmixer.nodes.request.inputs.parameters',
+      },
+      { id: 'headers', type: 'record', nameKey: 'tools.bitsmixer.nodes.request.inputs.headers' },
+      { id: 'fields', type: 'record', nameKey: 'tools.bitsmixer.nodes.request.inputs.fields' },
+      { id: 'body', type: 'bytes', nameKey: 'tools.bitsmixer.nodes.request.inputs.body' },
+    ],
+    outputs: [
+      { id: FILE_OUT, type: 'bytes', nameKey: 'tools.bitsmixer.nodes.request.outputs.out' },
+      { id: 'status', type: 'number', nameKey: 'tools.bitsmixer.nodes.request.outputs.status' },
+      {
+        id: 'replyHeaders',
+        type: 'record',
+        nameKey: 'tools.bitsmixer.nodes.request.outputs.replyHeaders',
+      },
+      { id: 'reply', type: 'record', nameKey: 'tools.bitsmixer.nodes.request.outputs.reply' },
+    ],
+    // What it sends and when is the user's, at the sheet
+    only: 'sheet',
+    page: 'request',
+  },
   reroute: {
     titleKey: 'tools.bitsmixer.nodes.reroute.title',
     descriptionKey: 'tools.bitsmixer.nodes.reroute.description',

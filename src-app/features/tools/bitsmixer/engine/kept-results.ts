@@ -9,6 +9,7 @@ import {
   frequencyId,
   isImagePixelsNode,
   isRecordJsonNode,
+  isReplyPartNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { isConverterNode } from '@shared/tools/bitsmixer/projection/converters';
 import { ROW_ROLES, rowNodeId, summaryId } from '@shared/tools/bitsmixer/projection/check';
@@ -47,11 +48,17 @@ export function keptResults(
       for (const r of n.rows) for (const role of ROW_ROLES) kept.add(rowNodeId(n.id, r.id, role));
     }
   }
-  // A wire's converter, a record's JSON and an image's rows keep their strips while their node is there: an
+  // A wire's converter, a record's JSON, an image's rows and a reply's parts keep their strips while their node is there: an
   // edit that leaves the graph as it was (a value written again) brings no sync to ask them
   // again, and one that removes them syncs, and the sync drops what the engine no longer has
   for (const id of resultIds) {
-    if (!isConverterNode(id) && !isRecordJsonNode(id) && !isImagePixelsNode(id)) continue;
+    if (
+      !isConverterNode(id) &&
+      !isRecordJsonNode(id) &&
+      !isImagePixelsNode(id) &&
+      !isReplyPartNode(id)
+    )
+      continue;
     if (kept.has(hiddenOwner(id))) kept.add(id);
   }
   return kept;

@@ -118,6 +118,7 @@ const sheetActions = [
   'disconnect',
   'duplicateCheckRow',
   'editReport',
+  'editRequest',
   'editTemplate',
   'editTree',
   'fillParams',

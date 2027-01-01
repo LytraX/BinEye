@@ -1,0 +1,198 @@
+import { portRules } from './ports';
+import { graphProjection } from './graph';
+import { builtRequest, requestLack, withScheme, type RequestWires } from './request-build';
+import { changedRequest, newRequest, requestNames, type RequestFields } from './request';
+import { specOf } from '../ops';
+import type { BmEdge, BmUiNode, RequestNode } from './sheet';
+
+const request = (fields: Partial<RequestFields> = {}): RequestNode => ({
+  id: 'r',
+  kind: 'request',
+  x: 0,
+  y: 0,
+  ...newRequest(),
+  ...fields,
+});
+const wire = (port: string, node = 'a'): BmEdge => ({
+  from: { node, port: 'out' },
+  to: { node: 'r', port },
+});
+const { body, signIn } = newRequest();
+
+describe('a Request’s {{name}}', () => {
+  const node = request({
+    method: 'POST',
+    address: 'https://a.example/{{id}}?q={{q}}&x={{ no }',
+    parked: [{ at: 0, text: 'p={{parked}}' }],
+    signIn: { ...signIn, kind: 'bearer', token: '{{TOKEN}}', password: '{{unused}}' },
+    headers: [{ name: 'X-{{h}}', value: '{{h}}', off: true }],
+    body: { ...body, kind: 'text', text: '{"a":{"b":{{n}}}}' },
+  });
+
+  it('are its ports, each once, those of the chosen kinds only', () => {
+    expect(requestNames(node)).toEqual(['id', 'q', 'parked', 'TOKEN', 'h', 'n']);
+    const ins = portRules(specOf)
+      .portsOf(node)
+      .filter(p => p.direction === 'in');
+    expect(ins.map(p => p.id)).toEqual([
+      'address',
+      'slot:id',
+      'slot:q',
+      'slot:parked',
+      'slot:TOKEN',
+      'slot:h',
+      'slot:n',
+      'parameters',
+      'headers',
+      'fields',
+      'body',
+    ]);
+  });
+
+  it('keep their wires through an edit, and one that is gone takes its own along', () => {
+    const edges = [wire('slot:id'), wire('slot:q'), wire('body')];
+    const renamed = changedRequest(node, { address: 'https://a.example/{{item}}?q={{q}}' }, edges);
+    expect(renamed.edges.map(e => e.to.port)).toEqual(['slot:item', 'slot:q', 'body']);
+    expect(renamed.removed).toBe(0);
+    const gone = changedRequest(node, { address: 'https://a.example/?q={{q}}' }, edges);
+    expect(gone.removed).toBe(1);
+    expect(gone.edges.map(e => e.to.port)).toEqual(['slot:q', 'body']);
+    // Nothing of the wires changes: the same ones stay
+    expect(changedRequest(node, { method: 'PUT' }, edges).edges).toBe(edges);
+  });
+
+  it('say what is still missing, but not for a row that is switched off', () => {
+    const wires = (ports: string[]) => ({
+      has: (port: string) => ports.includes(port),
+      isWired: (port: string) => ports.includes(port),
+    });
+    expect(requestLack(request(), wires([]))).toEqual({ kind: 'address' });
+    expect(requestLack(node, wires(['slot:id']))).toEqual({ kind: 'slot', name: 'q' });
+    expect(requestLack(node, wires(['slot:id', 'slot:q', 'slot:TOKEN', 'slot:n']))).toBeNull();
+    const bytes = request({ address: 'https://a.example/', body: { ...body, kind: 'bytes' } });
+    expect(requestLack(bytes, wires([]))).toEqual({ kind: 'body' });
+  });
+});
+
+describe('what a Request sends', () => {
+  const nothing: RequestWires = {
+    has: () => true,
+    isWired: () => false,
+    body: null,
+    rows: {},
+  };
+  const sent = (name: string) => ({ node: `r~sent~slot~${name}`, port: 'out' });
+
+  it('writes each value as its place wants it', () => {
+    const built = builtRequest(
+      request({
+        method: 'POST',
+        address: 'https://{{server}}/café au lait/{{id}}?q={{q}}#part',
+        signIn: { ...signIn, kind: 'basic', user: 'me', password: '{{pw}}' },
+        headers: [
+          { name: 'X-A', value: 'a {{h}}' },
+          { name: 'X-Off', value: '1', off: true },
+          { name: '', value: 'no name yet' },
+        ],
+        body: { ...body, kind: 'text', text: '{"s":"\\"{{s}}","n":{{n}}}' },
+      }),
+      nothing
+    );
+    expect(built.address).toEqual([
+      { text: 'https://' },
+      sent('server'),
+      { text: '/caf%C3%A9%20au%20lait/' },
+      { as: 'percent', of: [sent('id')] },
+      { text: '?q=' },
+      { as: 'percent', of: [sent('q')] },
+    ]);
+    expect(built.headers).toEqual([
+      {
+        name: 'Authorization',
+        value: [
+          { text: 'Basic ' },
+          { as: 'base64', of: [{ text: 'me' }, { text: ':' }, sent('pw')] },
+        ],
+      },
+      { name: 'Content-Type', value: [{ text: 'application/json' }] },
+      { name: 'X-A', value: [{ text: 'a ' }, sent('h')] },
+    ]);
+    expect(built.body).toEqual([
+      { text: '{"s":"\\"' },
+      { as: 'json', of: [sent('s')] },
+      { text: '","n":' },
+      sent('n'),
+      { text: '}' },
+    ]);
+  });
+
+  it('leaves a header to the user who writes it, and joins what is wired in', () => {
+    const built = builtRequest(
+      request({
+        method: 'POST',
+        address: 'https://bücher.example/?a=1',
+        signIn: { ...signIn, kind: 'bearer', token: 't' },
+        headers: [{ name: 'authorization', value: 'mine' }],
+        body: { ...body, kind: 'form', form: [{ name: 'a b', value: '1' }] },
+      }),
+      {
+        ...nothing,
+        rows: { parameters: [['p', 'x y']], headers: [['X-Wired', '2']], fields: [['f', '3']] },
+      }
+    );
+    expect(built.address).toEqual([{ text: 'https://xn--bcher-kva.example/?a=1&p=x%20y' }]);
+    expect(built.headers.map(({ name }) => name)).toEqual([
+      'Content-Type',
+      'authorization',
+      'X-Wired',
+    ]);
+    expect(built.body).toEqual([
+      { as: 'form', of: [{ text: 'a b' }] },
+      { text: '=' },
+      { as: 'form', of: [{ text: '1' }] },
+      { text: '&' },
+      { as: 'form', of: [{ text: 'f' }] },
+      { text: '=' },
+      { as: 'form', of: [{ text: '3' }] },
+    ]);
+  });
+
+  it('reads an address without a scheme as a browser does', () => {
+    expect(withScheme(' example.com/a ')).toBe('https://example.com/a');
+    expect(withScheme('localhost:8080')).toBe('http://localhost:8080');
+    for (const text of ['http://a.example', '{{server}}/a', 'items', 'mailto:a@b.example', ''])
+      expect(withScheme(text)).toBe(text);
+  });
+});
+
+describe('a reply on the sheet', () => {
+  const { projectGraph } = graphProjection(specOf);
+  const nodes: BmUiNode[] = [
+    request({ address: 'https://a.example/{{id}}' }),
+    { id: 'a', kind: 'input.number', x: 0, y: 0, text: '7', bits: 8, signed: false },
+    { id: 'j', kind: 'op', op: 'parse.json.parse', x: 0, y: 0, params: {} },
+    { id: 'v', kind: 'monitor.hex', x: 0, y: 0, width: 300, height: 200 },
+  ];
+  const edges: BmEdge[] = [
+    wire('slot:id'),
+    { from: { node: 'r', port: 'out' }, to: { node: 'j', port: 'in' } },
+    { from: { node: 'r', port: 'status' }, to: { node: 'v', port: 'in' } },
+  ];
+  const reply = { body: { hex: '7b7d' }, status: 200, headers: '{}', reply: '{}' };
+
+  it('is the value of its ports, and there is none before', () => {
+    const project = (has: boolean) =>
+      projectGraph({ nodes, edges }, () => null, { replyOf: () => (has ? reply : undefined) });
+    const before = project(false);
+    expect(before.nodes.r).toBeUndefined();
+    const after = project(true);
+    expect(after.nodes.r).toEqual({ type: 'input', value: { hex: '7b7d' } });
+    expect(after.wires).toContainEqual({ from: 'r.out', to: 'j.in' });
+    expect(after.nodes['r~reply~status']).toEqual({
+      type: 'input',
+      value: { text: '200', valueType: 'number' },
+    });
+    // What goes in the place of a slot is there to be read, a reply or none
+    for (const graph of [before, after]) expect(graph.nodes['r~sent~slot~id']).toBeDefined();
+  });
+});

@@ -16,6 +16,8 @@ import { converterRules } from './converters';
 import { isHeldInteger } from './number-input';
 import { readRepeat } from './repeat-form';
 import { ALL_CHANNELS, isChannelSet } from '../../../domain/channels';
+import { isPlainObject } from '../../../utils/object';
+import { newRequest } from './request';
 import { extraOf } from '../../../format/common/extra-fields';
 import { lettersUsed, type CheckRow } from './check';
 import {
@@ -63,6 +65,7 @@ const KNOWN: Record<string, string[]> = {
     'height',
   ],
   secret: ['id', 'type', 'x', 'y', 'name', 'form'],
+  request: ['id', 'type', 'kindVersion', 'x', 'y', 'request', 'advanced'],
   monitor: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height'],
   monitorText: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height', 'encoding'],
   monitorTree: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'width', 'height', 'pins'],
@@ -218,6 +221,19 @@ function fieldsFromDoc(n: NodeDoc, chains?: ChainRead, definition = false): BmUi
       raw: n,
       ...(result?.reason ? { chainNotice: result.reason } : {}),
       ...(entry ? { chainOutputs: opaqueOutputTypes(entry.raw) } : {}),
+    };
+  }
+  if (n.type === 'request' && raw.kindVersion === 0 && isPlainObject(raw.request)) {
+    const extra = extraOf(raw, KNOWN.request);
+    return {
+      ...newRequest(),
+      ...raw.request,
+      id: n.id,
+      x: n.x,
+      y: n.y,
+      kind: 'request',
+      ...(typeof raw.advanced === 'boolean' ? { advanced: raw.advanced } : {}),
+      ...(extra ? { extra } : {}),
     };
   }
   if (!isKnownNodeDoc(n)) {

@@ -118,6 +118,7 @@ import {
   type SecretsFileHost,
 } from '@/bitsmixer/features/secrets/secrets-file-hosts';
 import { askExtensionForDevice } from '@/bitsmixer/features/secrets/vscode-device';
+import { clearReplies } from '@/bitsmixer/stores/replies';
 import { clearSecrets, secretNamesInUse } from '@/bitsmixer/stores/secrets';
 import { allSheets, onBeforeSwitch, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { type DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
@@ -1125,6 +1126,7 @@ export class Documents {
       this.openedChains = shown.chains;
       if (!this.keepHistory) {
         clearSecrets();
+        clearReplies();
         coverAllViews();
         void this.releaseHistoryArchive().catch(error => console.warn(error));
       }

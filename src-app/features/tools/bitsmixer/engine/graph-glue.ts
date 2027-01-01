@@ -8,6 +8,7 @@ import { type PinDraft, type CopyProbe } from '@shared/tools/bitsmixer/projectio
 import { sourcesWithValue, sourceValue, useSourceStore } from '@/bitsmixer/stores/source-store';
 import { numbersKey, shownNumber } from '@/bitsmixer/stores/linked-values';
 import { secretOf } from '@/bitsmixer/stores/secrets';
+import { replyOf } from '@/bitsmixer/stores/replies';
 import type { PatchNames } from '@shared/tools/bitsmixer/projection/diff';
 import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
 import { specOf } from '@shared/tools/bitsmixer/ops';
@@ -42,6 +43,7 @@ export function projectGraph(
     patches,
     numberOf: shownNumber,
     secretOf,
+    replyOf,
   });
 }
 

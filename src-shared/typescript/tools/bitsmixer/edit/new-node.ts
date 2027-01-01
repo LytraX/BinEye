@@ -13,6 +13,7 @@ import { wholePlace } from '@shared/domain/geometry';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { TREE_ROOT } from '@shared/tools/bitsmixer/projection/tree-rows';
+import { newRequest } from '@shared/tools/bitsmixer/projection/request';
 import { newSecretName, type SecretForm } from '@shared/tools/bitsmixer/projection/secret';
 import {
   ENTROPY_BLOCK_DEFAULT,
@@ -41,6 +42,7 @@ export type NewNode =
   | { kind: 'input.number' }
   | { kind: 'input.list' }
   | { kind: 'secret'; name?: string; form?: SecretForm }
+  | { kind: 'request' }
   // The Reroute: a dot on the sheet — its sides are all it is
   | { kind: 'reroute' }
   | { kind: 'monitor.hex' }
@@ -143,6 +145,8 @@ export function newNodeOf(
   } else if (node.kind === 'secret') {
     const { name = newSecretName(nodes), form = 'text' } = node;
     created = { id, x: at.x, y: at.y, kind: 'secret', name, form };
+  } else if (node.kind === 'request') {
+    created = { id, x: at.x, y: at.y, kind: 'request', ...newRequest() };
   } else if (node.kind === 'chainInput' || node.kind === 'chainOutput') {
     const raw = boundary(node.kind, nodes);
     if (!raw) return null;

@@ -175,6 +175,32 @@ const texts: BitsmixerDocsTexts = {
       ],
       captions: {},
     },
+    request: {
+      about: [
+        'Sends a request to an address when you press Send, and gives the reply to what is wired to it.',
+        'A name in double braces, such as {{id}}, in any of its texts is an input: wire a value into it.',
+      ],
+      inputs: [
+        { id: 'address', name: 'Address', text: 'The address, in the place of the one typed.' },
+        { id: 'parameters', name: 'Parameters', text: 'A record whose keys become parameters.' },
+        { id: 'headers', name: 'Headers', text: 'A record whose keys become headers.' },
+        { id: 'fields', name: 'Form fields', text: 'A record whose keys become fields of a form.' },
+        { id: 'body', name: 'Body', text: 'What is sent as the body, as it is.' },
+      ],
+      outputs: [
+        { id: 'out', name: 'Body', text: 'The bytes that came back.' },
+        { id: 'status', name: 'Status', text: 'The status, such as 200.' },
+        { id: 'replyHeaders', name: 'Headers', text: 'The reply’s headers.' },
+        { id: 'reply', name: 'Reply', text: 'All that is known of the reply, as a record.' },
+      ],
+      controls: {
+        method: 'What the server is asked to do, such as GET or POST.',
+        send: 'Sends the request. Nothing else does.',
+        edit: 'Opens the whole request in the sidebar.',
+      },
+      limits: [],
+      captions: {},
+    },
     reroute: {
       about: [
         'Double-click a wire to put one on it, or choose it when you drop a wire on an empty place. A value passes through unchanged, whatever its type. {{keys:reroute.turn}} turns a selected one, and its menu sets the side each socket faces.',

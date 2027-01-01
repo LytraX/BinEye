@@ -199,7 +199,11 @@ export function placedCopies(
     const isSave =
       node.kind === 'monitor.save' || (node.kind === 'opaque' && node.id.startsWith('save-'));
     while (taken.has(`n${nextId}`)) nextId++;
-    const id = isSave ? `save-${crypto.randomUUID()}` : `n${nextId++}`;
+    const id = isSave
+      ? `save-${crypto.randomUUID()}`
+      : node.kind === 'request'
+        ? `request-${crypto.randomUUID()}`
+        : `n${nextId++}`;
     ids.set(node.id, id);
     const moved = withNodeId(mapNodeSources(node, into.sourceOf), id, by.x, by.y);
     const copy = { ...moved, ...wholePlace(moved) };
