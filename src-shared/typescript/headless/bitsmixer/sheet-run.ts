@@ -15,6 +15,8 @@ import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
 import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
 import type { CheckGraph } from '../../tools/bitsmixer/projection/check';
 import type { ValueFacts } from '../../tools/bitsmixer/projection/ports';
+import { isRequestNode } from '../../tools/bitsmixer/projection/request';
+import { hasPart, type ReplyValues } from '../../tools/bitsmixer/projection/request-graph';
 import type { SecretOf } from '../../tools/bitsmixer/projection/secret';
 import {
   COUNTS_TYPE,
@@ -34,7 +36,7 @@ import { CoveredValue, engineWindow, shownSecrets } from './engine-window';
 import { nodesBefore, wiresOf, type NodeBefore } from './nodes-before';
 import { say } from '../texts';
 import { NOT_WIRED } from './texts';
-import type { Sources } from './sources';
+import { noReply, type Sources } from './sources';
 import {
   leftOutAt,
   missingInput,
@@ -172,7 +174,7 @@ export class SheetRun {
     this.secrets = secretsOn(sheet);
     const valueOf = (id: string | null) => (id === null ? null : (sources.values.get(id) ?? null));
     this.graph = {
-      ...projectGraph(sheet, valueOf, { checks: this.checks, secretOf }),
+      ...projectGraph(sheet, valueOf, { checks: this.checks, secretOf, replyOf: this.replyOf }),
       ...(sheet.chains ? { chains: sheet.chains.graph } : {}),
     };
     engineCommand({ cmd: 'load', graph: this.graph });
@@ -203,8 +205,21 @@ export class SheetRun {
     return missingInput(this.sheet, node, this.facts, { output });
   }
 
+  /** What a Request got, from the document: nothing is sent here */
+  private readonly replyOf = (request: string): ReplyValues | undefined => {
+    const reply = this.replyIn(request);
+    return 'key' in reply ? undefined : reply;
+  };
+
+  private replyIn(request: string): ReplyValues | RunError {
+    const node = nodeIn(this.sheet.nodes, request);
+    const source = isRequestNode(node) ? node.source : undefined;
+    return (source && this.sources.replies.get(source)) || noReply('none');
+  }
+
   private readonly facts: ValueFacts = {
     source: id => id !== null && this.sources.values.has(id),
+    reply: (request, port) => hasPart(this.replyOf(request), port),
     pin: (tree, pin) => this.pinError(tree, pin) === null,
     known: new Map(),
   };
@@ -294,6 +309,10 @@ export class SheetRun {
       const from = port === null ? undefined : edgeTo(edges, { node: at, port })?.from;
       if (from && leftOutAt(this.sheet, from)) return { key: NO_LIST, node: from.node };
       if (!from) return waits ? { ...none, cause: waits } : none;
+      if (isRequestNode(nodeIn(nodes, from.node))) {
+        const reply = this.replyIn(from.node);
+        return { ...('key' in reply ? reply : noReply('part')), node: from.node };
+      }
       if (this.missing(from.node, from.port) === null) {
         const tree = nodeIn(nodes, from.node)?.kind === 'monitor.tree';
         const cause = tree ? this.pinError(from.node, from.port) : null;
