@@ -6,6 +6,8 @@ import {
   HTTP_REPLY_VERSION,
   SENT_REQUEST_VERSION,
   type HttpReply,
+  type RawReply,
+  type ReplyTimes,
   type SentHeader,
   type SentPart,
   type SentRequest,
@@ -48,6 +50,7 @@ export interface FakeReply {
   error?: Omit<RequestError, 'wasSent'> & { wasSent?: boolean };
   /** The secrets that came back in it */
   covered?: string[];
+  times?: Partial<ReplyTimes>;
 }
 
 export interface FakeRequests extends RequestsHost {
@@ -69,6 +72,8 @@ const toBase64 = (bytes: Uint8Array): string => {
 const fromBase64 = (text: string): Uint8Array =>
   Uint8Array.from(atob(text), char => char.charCodeAt(0));
 
+const isCookie = (name: string): boolean => /^set-cookie2?$/i.test(name);
+
 const isSameTarget = (a: RequestTarget, b: RequestTarget): boolean =>
   a.scheme === b.scheme && a.host === b.host && a.port === b.port;
 
@@ -83,6 +88,27 @@ function nearOf(host: string): RequestQuestion['asks']['near'] {
   if (host === 'localhost') return { ip: '127.0.0.1', place: 'computer' };
   if (host.startsWith('127.')) return { ip: host, place: 'computer' };
   return /^(10|192\.168)\./.test(host) ? { ip: host, place: 'network' } : undefined;
+}
+
+/** A reply's bytes as they'd have come, and where its cookies are in them */
+function rawOf(
+  first: string,
+  headers: [name: string, value: string][],
+  body: Uint8Array
+): { bytes: Uint8Array; raw: RawReply } {
+  let head = `${first}\r\n`;
+  const covered: [number, number][] = [];
+  for (const [name, value] of headers) {
+    head += `${name}: `;
+    const from = utf8.encode(head).length;
+    if (isCookie(name)) covered.push([from, utf8.encode(value).length]);
+    head += `${value}\r\n`;
+  }
+  const start = utf8.encode(`${head}\r\n`);
+  const bytes = new Uint8Array(start.length + body.length);
+  bytes.set(start);
+  bytes.set(body, start.length);
+  return { bytes, raw: { size: bytes.length, ...(covered.length && { covered }) } };
 }
 
 class Stopped extends Error {
@@ -143,7 +169,7 @@ export function fakeRequests({
   const sent: SentRequest[] = [];
   const questions: RequestQuestion[] = [];
   const approvals = new Map<string, RequestApproval[]>();
-  const bodies = new Map<string, { bytes: Uint8Array; isCovered: boolean }>();
+  const bodies = new Map<string, { bytes: Uint8Array; raw: Uint8Array; isCovered: boolean }>();
   const cancels = new Map<string, () => void>();
   /** Those with no answer yet, and what was answered for the same request before */
   const open = new Map<string, { owner: string; allowed: RequestApproval; isPlain: boolean }>();
@@ -286,7 +312,15 @@ export function fakeRequests({
       const sentAt = now();
       wasSent = true;
       sent.push(looked.sent);
-      const { until, error, status = 200, reason = 'OK', covered, ...rest } = answer(looked.sent);
+      const {
+        until,
+        error,
+        status = 200,
+        reason = 'OK',
+        covered,
+        times,
+        ...rest
+      } = answer(looked.sent);
       tell({ state: 'waiting', done: 0 });
       await Promise.race([until, cancelled]);
       if (error) return { error: { wasSent, ...error } };
@@ -296,20 +330,26 @@ export function fakeRequests({
       if (size > limit) throw new Stopped({ code: 'replyTooLarge', limit });
       tell({ state: 'receiving', done: size, total: size });
       const isCovered = covered !== undefined;
-      bodies.set(call.id, { bytes: bytes ?? new Uint8Array(0), isCovered });
+      const headers = Object.entries(rest.headers ?? {});
+      const body = bytes ?? new Uint8Array(0);
+      const { bytes: whole, raw } = rawOf(`HTTP/1.1 ${status} ${reason}`, headers, body);
+      bodies.set(call.id, { bytes: body, raw: whole, isCovered });
+      const tookMs = now() - sentAt;
       const reply: HttpReply = {
         version: HTTP_REPLY_VERSION,
         http: '1.1',
         status,
         reason,
-        headers: Object.entries(rest.headers ?? {}).map(([name, value]) => ({
+        headers: headers.map(([name, value]) => ({
           name,
           value,
-          ...(/^set-cookie$/i.test(name) && { isCovered: true }),
+          ...(isCookie(name) && { isCovered: true }),
         })),
         size,
+        raw,
         sentAt,
-        tookMs: now() - sentAt,
+        tookMs,
+        times: { connect: 0, send: 0, wait: tookMs, receive: 0, ...times },
         address: looked.sent.address,
         request: looked.sent,
         ...(covered && { covered }),
@@ -332,8 +372,9 @@ export function fakeRequests({
       case 'body': {
         const body = bodies.get(call.id);
         if (!body) return refuse('notThere');
-        const { offset, length } = call;
-        return { base64: toBase64(body.bytes.subarray(offset, offset + length)) };
+        const { offset, length, part } = call;
+        const from = part === 'raw' ? body.raw : body.bytes;
+        return { base64: toBase64(from.subarray(offset, offset + length)) };
       }
       case 'file': {
         const body = bodies.get(call.id);

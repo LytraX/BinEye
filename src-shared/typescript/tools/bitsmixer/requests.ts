@@ -241,8 +241,11 @@ export type RequestCall =
   | SendRequest
   /** Answered at once; the `send` ends with `cancelled` */
   | { op: 'cancel'; id: string }
-  /** A piece of a reply's body, at most `BODY_PIECE` bytes. The host keeps it until `drop` */
-  | { op: 'body'; id: string; offset: number; length: number }
+  /**
+   * A piece of a reply's body, or of all of it as it came (`raw`), at most `BODY_PIECE` bytes. The
+   * host keeps both until `drop`
+   */
+  | { op: 'body'; id: string; part?: 'raw'; offset: number; length: number }
   /**
    * The whole body as a file for the engine, as a dropped one is. Refused (`isCovered`) for a reply
    * that is covered: this one is on the disk as it is
