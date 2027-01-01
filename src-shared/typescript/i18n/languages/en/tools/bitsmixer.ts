@@ -512,14 +512,14 @@ export default {
       // The rows of a reply that came with the document, for what wasn't saved of it
       notSaved: {
         any: 'Not saved',
-        cookies: 'Not saved, for its cookies',
-        secret: 'Not saved, for its secret',
-        size: 'Not saved, too large',
+        cookies: 'Not saved: it has cookies',
+        secret: 'Not saved: it has a secret',
+        size: 'Not saved: too large',
       },
       // Where a saved reply gives nothing
       saved: {
-        none: 'This document has no reply of it',
-        part: 'This part of the reply wasn’t saved',
+        none: 'No saved reply in this document',
+        part: 'This part wasn’t saved',
         missing: 'The saved reply isn’t in the document',
         newer: 'The saved reply needs a newer BinEye',
         damaged: 'The saved reply is damaged',

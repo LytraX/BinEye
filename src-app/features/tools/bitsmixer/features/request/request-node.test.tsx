@@ -271,17 +271,17 @@ describe('what the document has of it', () => {
       hadCookies: true,
     });
     open(made.ref, made.rest);
-    expect(text()).toContain('RawNot saved, for its cookies');
+    expect(text()).toContain('RawNot saved: it has cookies');
     expect(text()).toContain('CookiesNot saved');
     const secret = stored(reply({ redirects: [step({ covered: ['API_KEY'] })] }), [
       new Uint8Array(),
     ]);
     open(secret.ref, secret.rest);
-    expect(text()).toContain('RedirectsNot saved, for its secret');
+    expect(text()).toContain('RedirectsNot saved: it has a secret');
     expect(text()).toContain('CookiesNone');
     const large = stored(reply({ redirects: [step()] }));
     open(large.ref, large.rest);
-    expect(text()).toContain('RedirectsNot saved, too large');
+    expect(text()).toContain('RedirectsNot saved: too large');
   });
 
   test.each([

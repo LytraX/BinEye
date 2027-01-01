@@ -144,7 +144,9 @@ const ANSWERS = {
           ...(where === 'late' ? [] : sets),
           ...at('header', `X-Session: ${text}`),
           '',
-          ...(where === 'body' || where === 'late' ? [text.length.toString(16), text] : ['2', 'ok']),
+          ...(where === 'body' || where === 'late'
+            ? [text.length.toString(16), text]
+            : ['2', 'ok']),
           '0',
           ...(where === 'late' ? sets : []),
           ...at('trailer', `X-Session: ${text}`),
