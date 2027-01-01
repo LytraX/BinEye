@@ -280,6 +280,7 @@ std::string textOf(const Problem& problem) {
     out += problem.wasSent ? "true" : "false";
     if (!problem.place.empty()) putPlace(out, "place", problem.place);
     if (!problem.node.empty()) put(out, "node", problem.node);
+    if (!problem.server.empty()) put(out, "server", problem.server);
     if (!problem.secrets.empty())
         putAll(out, "secrets", problem.secrets,
                [&](const std::string& name) { json::putText(out, name); });

@@ -99,11 +99,14 @@ bool isOffline() {
     return !hasWay("192.0.2.1", AF_INET) && !hasWay("2001:db8::1", AF_INET6);
 }
 
-Problem problemOf(const HopReply& reply, const Ready& ready) {
+// `at`: the server it came to, another's after a redirect
+Problem problemOf(const HopReply& reply, const Ready& ready, const Address& at) {
     Problem problem{nameOf(reply.fault)};
     const bool isNoWay = reply.fault == Fault::unknownHost || reply.fault == Fault::noConnection ||
                          reply.fault == Fault::proxy;
-    if (isNoWay && !ready.place && isOffline()) problem.code = "offline";
+    const auto ip = ipOf(at.target);
+    const bool isNear = ip && whereIs(*ip) != NetworkPlace::internet;
+    if (isNoWay && !isNear && isOffline()) problem.code = "offline";
     if (reply.fault == Fault::certificate) problem.certificate = reply.certificate;
     if (reply.fault == Fault::timeout) {
         problem.ms = reply.isConnecting ? std::min(ready.timeoutMs, kConnectMs) : ready.timeoutMs;
@@ -385,8 +388,10 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         if (next.fault == Fault::nearby) next.fault = Fault::noConnection;
         wasSent = wasSent || next.wasSent;
         if (next.fault != Fault::none) {
-            Problem problem = problemOf(next, ready);
+            Problem problem = problemOf(next, ready, going.address);
             problem.wasSent = wasSent;
+            if (!redirects.empty())
+                problem.server = target.scheme + "://" + going.address.authority;
             return textOf(problem);
         }
         reply = std::move(next);

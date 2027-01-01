@@ -21,6 +21,8 @@ struct Problem {
     std::string code;
     bool wasSent = false;
     std::string place, node;
+    /// The one it came to, when that isn't the address the user wrote
+    std::string server;
     std::vector<std::string> secrets;
     std::optional<CertificateWord> certificate;
     std::optional<int64_t> ms;

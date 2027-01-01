@@ -478,7 +478,8 @@ same shape without a network: `requests-test-utils.ts`.
   usual ports, everything goes along. To another server only `Accept`, `Accept-Language`, `Accept-Encoding`, `User-Agent` and `Range` do, so it's followed without a
   question; not so one that would take the body along (307 and 308), one whose address has a sent secret in it, one into the user's network or to this
   computer that isn't allowed, and the step from HTTPS to HTTP. There the redirect is the reply, with `stoppedAt`. 303, and 301 and 302 after a POST, go on as
-  a GET without the body.
+  a GET without the body. A `Location` with spaces or UTF-8 in its path or query is read as browsers do, percent-encoded first, and all of the above looks at
+  that address. An error after a redirect says at which server it was (`server`), without the path and the query.
 - **Cookies** that a reply on the way sets go along to every host they are for (RFC 6265, 5.1.3), within this one send, and `cookies` has each with the address that
   set it. A `Domain` must cover the host that set it and have a dot in it; paths aren't looked at. The host keeps none for the next send: the page does, and a wire takes them
   there (`cookies` in the call names the nodes whose value they are).

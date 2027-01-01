@@ -1662,6 +1662,29 @@ static void cancelledLate() {
     same("nothing of it is kept", session.body("c"), "");
 }
 
+static void whichServer() {
+    Session session;
+    const auto sent = [&](const std::string& to, const std::string& more = {}) {
+        return session.send(get(at("a", "/to?at=" + coded(to)), {},
+                                R"(,"options":{"isFollowing":true)" + more + "}"));
+    };
+    const std::string nobody = "http://two.example:" + ports["nobody"];
+    const std::string got = sent(nobody + "/path?token=1");
+    check("the server of a redirect that failed",
+          has(got, R"("code":"noConnection","wasSent":true)") &&
+              has(got, "\"server\":\"" + nobody + "\"") && !has(got, "token"),
+          got);
+    const std::string broken = sent(at("good", "/close", "app.one.example", "https"));
+    check("one that hangs up",
+          has(broken, "\"brokenOff\"") &&
+              has(broken, "\"server\":\"https://app.one.example:" + ports["good"] + "\""),
+          broken);
+    const std::string late = sent("/stall", R"(,"timeoutMs":1000)");
+    check("the same one again", has(late, "\"server\":\"http://one.example:" + ports["a"] + "\""),
+          late);
+    check("none without a redirect", !has(session.send(get(nobody + "/")), "\"server\""));
+}
+
 static void comingBack() {
     Session session;
     const auto covered = [&](const std::string& path) {
@@ -1800,6 +1823,7 @@ static int withServer() {
     wiredCookies();
     onlyOnce();
     cancelledLate();
+    whichServer();
     comingBack();
     certificates();
     throughProxy();
