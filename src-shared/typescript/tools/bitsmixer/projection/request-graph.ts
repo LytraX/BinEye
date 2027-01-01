@@ -16,7 +16,8 @@ import { slotWord } from './text-slots';
 const PARSE_JSON_OP = 'parse.json.parse';
 
 export interface ReplyValues {
-  body: BmInputValue;
+  /** Absent when it's covered and too large to be held in the graph */
+  body?: BmInputValue;
   status: number;
   /** As JSON texts: the engine makes records of them */
   headers: string;
@@ -49,7 +50,7 @@ export function addReply(
     value,
     ...(covered.includes(part) && { secret: true }),
   });
-  nodes[request] = input(body, 'body');
+  if (body) nodes[request] = input(body, 'body');
   nodes[replyPartId(request, 'replyCookies')] = input(cookies, 'cookies');
   if (raw) nodes[replyPartId(request, 'raw')] = input(raw, 'raw');
   nodes[replyPartId(request, 'status')] = {

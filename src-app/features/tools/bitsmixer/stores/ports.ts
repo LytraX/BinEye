@@ -4,7 +4,11 @@
  */
 import type { PortRef } from '@shared/domain/edges';
 import type { BmPort, ValueFacts } from '@shared/tools/bitsmixer/projection/ports';
-import type { BmSheet, NumberInputNode } from '@shared/tools/bitsmixer/projection/sheet';
+import {
+  FILE_OUT,
+  type BmSheet,
+  type NumberInputNode,
+} from '@shared/tools/bitsmixer/projection/sheet';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import {
   allWait,
@@ -62,7 +66,9 @@ const values = {
   number: (node: NumberInputNode) => shownNumber(node) !== null,
   reply: (request: string, port?: string) => {
     const reply = replyOf(request);
-    return reply !== undefined && (port !== 'raw' || reply.raw !== undefined);
+    if (!reply) return false;
+    if (port === 'raw') return reply.raw !== undefined;
+    return (port !== undefined && port !== FILE_OUT) || reply.body !== undefined;
   },
 };
 

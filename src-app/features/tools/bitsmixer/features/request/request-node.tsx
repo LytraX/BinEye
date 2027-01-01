@@ -216,7 +216,7 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
           nodeId={id}
           type="bytes"
           name={t(`${K}.outputs.out`)}
-          {...(values ? {} : { idleText: t(`${K}.noReply`) })}
+          {...(values?.body ? {} : { idleText: t(`${K}.${values ? 'rawTooLarge' : 'noReply'}`) })}
         />
         {outputs
           .filter(port => port.id !== FILE_OUT)

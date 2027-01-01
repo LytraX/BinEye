@@ -66,12 +66,13 @@ function headerRecord(headers: readonly ReplyHeader[]): Record<string, string | 
 }
 
 /** From this size on a body is a file for the engine, and no text in its graph */
-const FILE_FROM = 1 << 20;
+const FILE_FROM = 64 << 10;
 /**
- * All of a reply has its cookies in it, which are never on the disk: it's only ever that text. The
- * engine in WebAssembly has no memory for one of 48 MiB
+ * What has a secret in it is never on the disk, and all of a reply has its cookies in it: it's only
+ * ever that text, two letters a byte. The desktop's engine takes a graph of 16 MiB at most, which a
+ * body and all of its reply fit into; the one in WebAssembly has no memory for 48 MiB
  */
-const rawMost = (): number => (hasDesktopHost() ? 64 : 32) << 20;
+const textMost = (): number => (hasDesktopHost() ? 2 : 32) << 20;
 
 const ALL = ['body', 'headers', 'reply', 'cookies', 'raw'] as const;
 
@@ -86,7 +87,7 @@ function coveredOf(reply: HttpReply, cookies: readonly KeptCookie[]): ReplyValue
 /** The reply's parts, as its ports give them */
 function valuesOf(
   reply: HttpReply,
-  body: BmInputValue,
+  body: BmInputValue | undefined,
   raw: BmInputValue | undefined,
   cookies: readonly KeptCookie[]
 ): ReplyValues {
@@ -94,7 +95,7 @@ function valuesOf(
   const { address, ip, redirects, request } = reply;
   const headers = headerRecord(reply.headers);
   return {
-    body,
+    ...(body && { body }),
     ...(raw && { raw }),
     cookies: { hex: bytesToHex(cookieBytes(cookies)), valueType: 'text' },
     covered: coveredOf(reply, cookies),
@@ -134,7 +135,13 @@ async function readBytes(
   return { hex: bytesToHex(all) };
 }
 
-async function readBody(id: string, reply: HttpReply, win: unknown): Promise<BmInputValue | null> {
+/** Undefined: it's too large for that */
+async function readBody(
+  id: string,
+  reply: HttpReply,
+  win: unknown
+): Promise<BmInputValue | null | undefined> {
+  if (reply.covered !== undefined && reply.size > textMost()) return undefined;
   if (reply.size >= FILE_FROM && reply.covered === undefined) {
     const opened = await requests({ op: 'file', id }, win);
     return opened && !isRequestRefused(opened) ? { file: opened.file } : null;
@@ -232,10 +239,10 @@ export async function send(node: string, from: Window): Promise<void> {
       if ('reply' in result) {
         const { reply } = result;
         const body = await readBody(id, reply, win);
-        const isRaw = reply.raw.size <= rawMost();
+        const isRaw = reply.raw.size <= textMost();
         const raw = isRaw && (await readBytes({ id, part: 'raw' }, reply.raw.size, win));
         void requests({ op: 'drop', id }, win);
-        if (!body || raw === null)
+        if (body === null || raw === null)
           return settle({ kept: before.kept, error: { ...FAILED, wasSent: true } });
         const host = firstHost(reply);
         const came = wires.cookies.map(one => (one.host ? one : { ...one, host }));

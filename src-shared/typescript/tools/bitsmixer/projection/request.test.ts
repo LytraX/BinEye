@@ -273,6 +273,15 @@ describe('a reply on the sheet', () => {
     // What goes in the place of a slot is there to be read, a reply or none
     for (const graph of [before, after]) expect(graph.nodes['r~sent~slot~id']).toBeDefined();
   });
+
+  it('has no Body when that is too large for it, and its other parts', () => {
+    const { nodes: sent, wires } = projectGraph({ nodes, edges }, () => null, {
+      replyOf: () => ({ ...reply, body: undefined }),
+    });
+    expect(sent.r).toBeUndefined();
+    expect(wires?.some(({ from }) => from === 'r.out')).toBe(false);
+    expect(sent['r~reply~status']).toBeDefined();
+  });
 });
 
 it.each([
