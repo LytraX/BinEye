@@ -2548,7 +2548,6 @@ export default {
     // The page stopped with a document, and BinEye was started without it
     asideKept: 'Your unsaved work in {{name}} is kept',
     openKept: 'Open it now',
-    // A Save over a file that another program has replaced
     // The save's guard: a node names a value the document doesn't hold
     chain: {
       schema:

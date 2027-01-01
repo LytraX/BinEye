@@ -3840,7 +3840,8 @@ export class Documents {
   /**
    * A restore (a window reload, hot exit): the backup is the working copy as it was; the document's
    * file is its base again only when it's still the file the backup was made from (its size, and its
-   * time or its contents). Otherwise its entries are refused, and the sheet names the embedded inputs that are lost.
+   * time or its contents). Otherwise its entries are refused, and the sheet names the embedded inputs
+   * that are lost.
    */
   private async vsRestore(init: BmInit): Promise<void> {
     const client = await this.client();
