@@ -21,6 +21,7 @@ import {
 import { editParameters, parametersOf } from '@shared/tools/bitsmixer/projection/request-address';
 import { signInHeader } from '@shared/tools/bitsmixer/projection/request-build';
 import { requestSlots } from '@shared/tools/bitsmixer/projection/request-slots';
+import { headerNames, headerValues } from '@shared/tools/bitsmixer/request-headers';
 import type { RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   MonitorViewBox,
@@ -28,13 +29,12 @@ import {
 } from '@features/node-canvas/monitor-sidebar/monitor-view-box';
 import { NumberField } from '@ui/controls/number-field/number-field';
 import { Segmented } from '@ui/controls/segmented/segmented';
-import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import {
   useEditorFocus,
   useEditorHere,
   type EditorPlace,
 } from '@/bitsmixer/features/input-editor/editor-place';
-import { RowSwitch } from '@/bitsmixer/features/tree/row-parts';
+import { RowChoice, RowSwitch } from '@/bitsmixer/features/tree/row-parts';
 import { flushHistory } from '@/bitsmixer/stores/history';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { AddressField } from './address-field';
@@ -88,6 +88,7 @@ function Parameters({ node, isWired, set }: PartProps) {
   );
 }
 
+const HEADERS = { names: headerNames, values: headerValues };
 const HEADER_NAME = /^[!#$%&'*+.^_`|~\w-]+$/;
 const OWN_HEADER = /^(content-length|transfer-encoding|connection)$/i;
 
@@ -106,6 +107,7 @@ function Headers({ node, isWired, set }: PartProps) {
         rows={headers}
         edit={change => set({ headers: editRows(headers, change) })}
         problemOf={problemOf}
+        suggestions={HEADERS}
         useSecret={(at, secret) =>
           putInSecret({
             request: id,
@@ -158,7 +160,17 @@ function SignInPart({ node, set, width }: PartProps & { width: number }) {
           const label = t(`${K}.signIns.${LABELS[field]}`);
           return (
             <div key={`${kind} ${field}`} className={styles.field}>
-              <span className={styles.label}>{label}</span>
+              <div className={styles.labelRow}>
+                <span className={styles.label}>{label}</span>
+                {isSecret && (
+                  <UseSecret
+                    node={node}
+                    meant={`${kind === 'key' ? signIn.header : kind} ${kind === 'key' ? '' : field}`}
+                    typed={signIn[field]}
+                    change={text => with_({ [field]: text })}
+                  />
+                )}
+              </div>
               <SlotText
                 data={{ 'data-bm-request-sign-in': field }}
                 text={signIn[field]}
@@ -167,16 +179,6 @@ function SignInPart({ node, set, width }: PartProps & { width: number }) {
                 width={width}
                 dropsWire={text => dropsWire(id, () => with_({ [field]: text }))}
                 onChange={text => set(with_({ [field]: text }))}
-                pill={
-                  isSecret && (
-                    <UseSecret
-                      node={node}
-                      meant={`${kind === 'key' ? signIn.header : kind} ${kind === 'key' ? '' : field}`}
-                      typed={signIn[field]}
-                      change={text => with_({ [field]: text })}
-                    />
-                  )
-                }
               />
             </div>
           );
@@ -195,7 +197,7 @@ function SignInPart({ node, set, width }: PartProps & { width: number }) {
 
 const NEW = ' new';
 
-/** On a field's edge: the Secrets of the sheet, and a new one */
+/** Beside a field's name: the Secrets of the sheet, and a new one */
 function UseSecret({
   node,
   meant,
@@ -210,8 +212,7 @@ function UseSecret({
   const { t } = useTranslation();
   const secrets = secretsHere();
   return (
-    <ChoiceChip
-      inPill
+    <RowChoice
       label={t(`${K}.rows.secret`)}
       choices={[
         ...secrets.map(({ id, name }) => ({ value: id, label: name })),
@@ -219,7 +220,6 @@ function UseSecret({
       ]}
       current={null}
       data="request-secret"
-      tone="quiet"
       onPick={picked =>
         putInSecret({
           request: node.id,
@@ -233,25 +233,42 @@ function UseSecret({
   );
 }
 
+const TEXT_KINDS: readonly BodyText[] = ['json', 'xml', 'html', 'text'];
+
 function BodyPart({ node, isWired, set }: PartProps) {
   const { t } = useTranslation();
   const { id, body } = node;
   const with_ = (change: Partial<RequestBody>) => ({ body: { ...body, ...change } });
   const fromWire = isWired('body');
   const kind = fromWire ? 'bytes' : body.kind;
-  const kinds: readonly BodyText[] = ['json', 'xml', 'html', 'text'];
   return (
     <>
-      <Segmented
-        label={t(`${K}.bodies.label`)}
-        options={BODY_KINDS.map(value => ({
-          value,
-          label: t(`${K}.bodies.${value}`),
-          off: fromWire && value !== 'bytes',
-        }))}
-        value={kind}
-        onChange={value => set(with_({ kind: value }))}
-      />
+      <div className={styles.kinds}>
+        <Segmented
+          label={t(`${K}.bodies.label`)}
+          options={BODY_KINDS.map(value => ({
+            value,
+            label: t(`${K}.bodies.${value}`),
+            off: fromWire && value !== 'bytes',
+          }))}
+          value={kind}
+          onChange={value => set(with_({ kind: value }))}
+        />
+        {kind === 'text' && (
+          <RowChoice
+            label={t(`${K}.bodies.kinds.${body.textAs}`)}
+            choices={TEXT_KINDS.map(value => ({
+              value,
+              label: t(`${K}.bodies.kinds.${value}`),
+              detail: BODY_TEXTS[value],
+            }))}
+            current={body.textAs}
+            ariaLabel={`${t(`${K}.bodies.textAs`)}: ${t(`${K}.bodies.kinds.${body.textAs}`)}`}
+            data="request-body-kind"
+            onPick={value => set(with_({ textAs: value }))}
+          />
+        )}
+      </div>
       {kind === 'none' && <Words>{t(`${K}.bodies.nothing`)}</Words>}
       {kind === 'bytes' && <Words>{t(`${K}.bodies.${fromWire ? 'fromWire' : 'noWire'}`)}</Words>}
       {kind === 'text' && (
@@ -264,22 +281,6 @@ function BodyPart({ node, isWired, set }: PartProps) {
           fills
           dropsWire={text => dropsWire(id, () => with_({ text }))}
           onChange={text => set(with_({ text }))}
-          pill={
-            <ChoiceChip
-              inPill
-              label={t(`${K}.bodies.kinds.${body.textAs}`)}
-              choices={kinds.map(value => ({
-                value,
-                label: t(`${K}.bodies.kinds.${value}`),
-                detail: BODY_TEXTS[value],
-              }))}
-              current={body.textAs}
-              ariaLabel={t(`${K}.bodies.textAs`)}
-              data="request-body-kind"
-              tone="quiet"
-              onPick={value => set(with_({ textAs: value }))}
-            />
-          }
         />
       )}
       {kind === 'form' && (
@@ -323,6 +324,7 @@ function Options({ node, set }: PartProps) {
         min={min}
         max={max}
         label={t(`${K}.options.${key}`)}
+        frameProps={{ 'data-bm-request-number': key }}
         onChange={value => value !== null && change({ [key]: value })}
       />
       <span className={styles.unit}>{t(`${K}.options.${unit}`)}</span>

@@ -100,7 +100,8 @@ function secretsOf(id: string): Record<string, string> {
   );
 }
 
-export async function send(node: string): Promise<void> {
+/** `from`: the window of the button, where its question is asked */
+export async function send(node: string, from: Window): Promise<void> {
   flushInputs();
   const typed = requestNode(node);
   const before = factsOf(node);
@@ -151,7 +152,7 @@ export async function send(node: string): Promise<void> {
         return settle({ kept: { reply, values: valuesOf(reply, body), key } });
       }
       settle({ ...before, sending: { ...sending, state: 'asking' } });
-      const allow = await askToSend(result.ask);
+      const allow = await askToSend(result.ask, from);
       // Not sent: all is as it was before the press
       if (!allow) return settle(before);
       answer = { question: result.ask.id, allow };

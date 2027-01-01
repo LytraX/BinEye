@@ -44,7 +44,7 @@
 
   // The shared area's padding has room for a pill
   textarea,
-  [aria-hidden='true'] {
+  [data-bm-text-layer] {
     padding: 4px 8px;
     scrollbar-width: none;
   }
@@ -56,7 +56,7 @@
     border-color: var(--joy-palette-neutral-outlinedBorder);
   }
 
-  .slotText:not(.fills) & [aria-hidden='true'] {
+  [data-bm-text-layer] {
     display: -webkit-box;
     bottom: auto;
     height: auto;
@@ -67,26 +67,16 @@
   }
 }
 
-.withPill {
-  textarea,
-  [aria-hidden='true']:not([data-edge-chevron]) {
-    padding-bottom: 10px;
-  }
-}
+// The body: on the Input's face, from edge to edge as in an Input's tab
+.face {
+  flex: 1 0 80px;
+  align-self: stretch;
+  margin: 10px -12px 0;
+  border-top: 1px solid var(--joy-colour-app-line-part);
 
-.fills {
-  display: flex;
-  flex-direction: column;
-  min-height: 80px;
-
-  textarea,
-  [aria-hidden='true'] {
-    scrollbar-width: thin;
-  }
-
-  > :first-child {
-    flex: 1;
-    min-height: 0;
+  // Over the coloured layer too, which the Input hasn't
+  [data-bm-text-layer] {
+    padding: 3px 8px;
   }
 }
 
@@ -108,6 +98,17 @@
   font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.edits {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.editInWindow.editInWindow {
+  padding: 0 4px;
+  font-size: 0.8125rem;
 }
 
 .input {
@@ -230,6 +231,14 @@
   white-space: nowrap;
 }
 
+// What has no room is on a second row, which isn't seen: the last part first, and whole
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  height: 18px;
+  white-space: pre;
+}
+
 .quiet {
   color: var(--joy-palette-text-tertiary);
   font-size: 0.75rem;
@@ -248,7 +257,7 @@
   font-size: 0.8125rem;
 
   > .sendRow {
-    margin-inline: -12px;
+    margin: -10px -12px 0;
     padding: 8px 12px;
     border-top: 1px solid var(--joy-colour-app-line-part);
   }
@@ -260,6 +269,9 @@
   flex-direction: column;
   align-items: flex-start;
   min-height: 0;
+  // To the editor's edges, for the body's face
+  margin-inline: -12px;
+  padding-inline: 12px;
   overflow: hidden auto;
   scrollbar-width: thin;
 
@@ -272,11 +284,15 @@
   > :not(.words) + .table {
     margin-top: 8px;
   }
+}
 
-  > .fills {
-    // Without the pill's lift, which would make the pane scroll
-    margin-block: 10px 0;
-  }
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: stretch;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .words {
@@ -328,6 +344,12 @@
   font-family: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
 }
 
+// Nothing is typed there yet, and it can be
+.newRow .cell {
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--joy-palette-neutral-outlinedBorder);
+}
+
 // What isn't sent is quiet, and still to be read
 .rowOff .cell {
   opacity: 0.5;
@@ -359,7 +381,12 @@
   font-size: 0.75rem;
 }
 
-.field > .label {
+.labelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
   padding-left: 2px;
 }
 
@@ -376,8 +403,15 @@
   min-height: 30px;
 }
 
-.number {
+.number.number {
   width: 64px;
+  // No pill sits on its edge here
+  padding-block: 4px 5px;
+}
+
+// A box at rest too, as the address is
+.option [data-bm-request-number]:not(:hover, :focus-within) {
+  border-color: var(--joy-palette-neutral-outlinedBorder);
 }
 
 .unit {

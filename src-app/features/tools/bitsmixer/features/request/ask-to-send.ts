@@ -11,8 +11,11 @@ function titleOf({ near, isNewHost, secrets, isPlain }: RequestQuestion['asks'])
   return isPlain && !isNewHost && !secrets ? 'plain' : 'host';
 }
 
-/** Null: not sent */
-export function askToSend(question: RequestQuestion): Promise<RequestAnswer | null> {
+/** In `window`, where Send was pressed. Null: not sent */
+export function askToSend(
+  question: RequestQuestion,
+  window: Window
+): Promise<RequestAnswer | null> {
   const { target, method, address, size, secrets, asks, canAlways } = question;
   const lines = [
     `${method} ${address}`,
@@ -31,5 +34,6 @@ export function askToSend(question: RequestQuestion): Promise<RequestAnswer | nu
       ...(canAlways ? [{ label: i18n.t(`${K}.always`), value: 'always' as const }] : []),
     ],
     cancel: i18n.t('ui.cancel'),
+    window,
   });
 }

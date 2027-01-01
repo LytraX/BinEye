@@ -1,6 +1,6 @@
 /**
  * A text of a Request with `{{name}}` in it, typed in the edge's frame as a Template's is
- * (nodes/template-editor.tsx): the names coloured, a pause in typing sends the text, and a text that
+ * (nodes/template-editor.tsx), or `fills`, on the face an Input has in the sidebar: the names coloured, a pause in typing sends the text, and a text that
  * would take a wired name away waits until the field is left.
  */
 import {
@@ -15,11 +15,13 @@ import {
 import cc from 'classcat';
 import { requestSlots } from '@shared/tools/bitsmixer/projection/request-slots';
 import { defaultEnter, joinLineEnds, splitLineEnds } from '@shared/tools/bitsmixer/line-ends';
-import { EdgeFrame, EdgePill, EdgeStrip, edgeClasses } from '@ui/controls/edge-frame/edge-frame';
+import { EdgeFrame } from '@ui/controls/edge-frame/edge-frame';
 import { useUncommitted } from '@ui/controls/uncommitted';
 import { EditorTextArea } from '@/bitsmixer/features/input-editor/text-area';
 import { useLineEndsEdit } from '@/bitsmixer/features/input-editor/use-line-ends-edit';
+import editorStyles from '@/bitsmixer/features/input-editor/input-editor.module.scss';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
+import { HEX_COLORS } from '@/bitsmixer/features/hex/hex-render';
 import { finishHistoryTyping, historyTyping } from '@/bitsmixer/stores/history';
 import styles from './request.module.scss';
 
@@ -50,15 +52,13 @@ export interface SlotTextProps {
   lines?: boolean;
   /** How many rows it grows to with its text, then it scrolls */
   most?: number;
-  /** As high as its place */
+  /** As high as its place, and drawn as an Input's text */
   fills?: boolean;
   /** Its place's width: another one wraps the text anew */
   width?: number;
   /** Whether a text takes away a name that has a wire */
   dropsWire: (text: string) => boolean;
   onChange: (text: string) => void;
-  /** Its helpers, in the pill on its bottom edge */
-  pill?: ReactNode;
   areaRef?: React.RefObject<HTMLTextAreaElement | null>;
   data: Record<`data-${string}`, string | boolean>;
 }
@@ -73,7 +73,6 @@ export function SlotText({
   width,
   dropsWire,
   onChange,
-  pill,
   areaRef,
   data,
 }: SlotTextProps) {
@@ -130,42 +129,46 @@ export function SlotText({
     setEditing(false);
   };
 
+  const area = (
+    <EditorTextArea
+      areaRef={ref}
+      data={data}
+      style={{ height: fills ? '100%' : grown }}
+      text={split.text}
+      placeholder={placeholder}
+      ariaLabel={label}
+      layer={slotMarks(split.text)}
+      onChange={change}
+      onKeyDown={e => {
+        if (lines || e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        e.stopPropagation();
+        ref.current?.blur();
+      }}
+      onEscape={() => ref.current?.blur()}
+      onFocus={() => setEditing(true)}
+      onBlur={leave}
+    />
+  );
+  if (fills)
+    return (
+      <div
+        className={cc([
+          styles.face,
+          editorStyles.face,
+          editorStyles.textEditor,
+          isEditing && editorStyles.faceEditing,
+        ])}
+        style={{ backgroundColor: HEX_COLORS.view }}
+      >
+        {area}
+      </div>
+    );
   return (
-    <div
-      className={cc([
-        styles.slotText,
-        fills && styles.fills,
-        !!pill && [edgeClasses.host, styles.withPill],
-      ])}
-      style={rows}
-      onMouseDown={e => e.stopPropagation()}
-    >
+    <div className={styles.slotText} style={rows} onMouseDown={e => e.stopPropagation()}>
       <EdgeFrame editing={isEditing} hoverable className={isEditing ? undefined : styles.resting}>
-        <EditorTextArea
-          areaRef={ref}
-          data={data}
-          style={{ height: fills ? '100%' : grown }}
-          text={split.text}
-          placeholder={placeholder}
-          ariaLabel={label}
-          layer={slotMarks(split.text)}
-          onChange={change}
-          onKeyDown={e => {
-            if (lines || e.key !== 'Enter' || e.nativeEvent.isComposing) return;
-            e.preventDefault();
-            e.stopPropagation();
-            ref.current?.blur();
-          }}
-          onEscape={() => ref.current?.blur()}
-          onFocus={() => setEditing(true)}
-          onBlur={leave}
-        />
+        {area}
       </EdgeFrame>
-      {pill && (
-        <EdgeStrip editing={isEditing}>
-          <EdgePill>{pill}</EdgePill>
-        </EdgeStrip>
-      )}
     </div>
   );
 }

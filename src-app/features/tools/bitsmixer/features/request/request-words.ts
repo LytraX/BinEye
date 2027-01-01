@@ -29,10 +29,14 @@ export function whenText(at: number, now: number): string {
   return days < 2 ? i18n.t(`${K}.yesterday`, { time }) : i18n.t(`${K}.daysAgo`, { count: days });
 }
 
-const tookText = (ms: number): string =>
-  ms < 1000
-    ? i18n.t(`${K}.milliseconds`, { ms: Math.round(ms) })
-    : i18n.t(`${K}.seconds`, { seconds: (ms / 1000).toFixed(1) });
+/** "212 ms", "1.42 s", "1 min 12 s" */
+export function tookText(ms: number): string {
+  const whole = Math.round(ms);
+  if (whole < 1000) return i18n.t(`${K}.milliseconds`, { ms: whole });
+  if (whole < 59_995) return i18n.t(`${K}.seconds`, { seconds: (whole / 1000).toFixed(2) });
+  const seconds = Math.round(whole / 1000);
+  return i18n.t(`${K}.minutes`, { minutes: Math.floor(seconds / 60), seconds: seconds % 60 });
+}
 
 /** "200 OK"; some servers say no word after it */
 export const statusText = ({ status, reason }: HttpReply): string =>

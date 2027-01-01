@@ -485,11 +485,12 @@ export default {
       },
       seconds: '{{seconds}} s',
       milliseconds: '{{ms}} ms',
+      minutes: '{{minutes}} min {{seconds}} s',
       today: 'Today, {{time}}',
       yesterday: 'Yesterday, {{time}}',
       daysAgo: '{{count}} days ago',
       changed: 'The request changed after this reply',
-      earlier: 'This reply is from before: {{when}}',
+      earlier: 'Earlier reply: {{took}} · {{when}}',
       // The reply's hover
       sentAt: 'Sent {{when}}',
       took: 'Answered in {{took}}',

@@ -8,11 +8,12 @@ import type { HttpReply } from '@shared/format/bitsmixer/request';
 import type { RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize } from '@shared/utils/format-size';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { ownerWindowOf } from '@ui/owner-window';
 import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button';
 import { useRunClock } from '@/bitsmixer/features/nodes/status/use-run-clock';
 import { useRequestFacts, type Sending } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { errorText, lackText, replyDetails, statusText, whenText } from './request-words';
+import { errorText, lackText, replyDetails, statusText, tookText, whenText } from './request-words';
 import { useLack } from './request-wires';
 import { cancelSend, requestKey, send } from './send';
 import styles from './request.module.scss';
@@ -52,24 +53,23 @@ export function SendRow({ node }: { node: RequestNode }) {
   const lack = useLack(node);
   const reply = kept?.reply;
   const when = reply && whenText(reply.sentAt, Date.now());
+  const took = reply && tookText(reply.tookMs);
 
   let tone: Tone = 'none';
   let first = t(`${K}.none`);
-  let second = t(`${K}.noneNote`);
+  let second: string | readonly string[] = t(`${K}.noneNote`);
   if (error) {
     tone = error.code === 'cancelled' ? 'none' : 'bad';
     first = errorText(node, error);
-    if (when) second = t(`${K}.earlier`, { when });
+    if (when) second = t(`${K}.earlier`, { took, when });
     else if (error.code === 'cancelled')
       second = t(`${K}.${error.wasSent ? 'mayHave' : 'notSent'}`);
     else second = t(`${K}.${error.wasSent ? 'noReplyCame' : 'notSent'}`);
   } else if (reply) {
     tone = toneOf(reply);
-    first = statusText(reply);
-    second =
-      requestKey(node, edges) === kept.key
-        ? [formatSize(reply.size), when].join(' · ')
-        : t(`${K}.changed`);
+    const isSame = requestKey(node, edges) === kept.key;
+    first = isSame ? statusText(reply) : `${statusText(reply)} · ${took}`;
+    second = isSame ? [formatSize(reply.size), ` · ${took}`, ` · ${when}`] : t(`${K}.changed`);
   }
   const off = lack && lackText(node, lack);
   if (off && !error && !reply) second = off;
@@ -82,7 +82,7 @@ export function SendRow({ node }: { node: RequestNode }) {
         disabledReason={isOff ? off : null}
         data-bm-request-send={id}
         onClick={e => {
-          if (!sending) void send(id);
+          if (!sending) void send(id, ownerWindowOf(e.currentTarget));
           // The second press of a double click is no Cancel
           else if (e.detail < 2) cancelSend(id);
         }}
@@ -98,7 +98,17 @@ export function SendRow({ node }: { node: RequestNode }) {
             <span className={cc([styles.line, tone === 'bad' && error && styles.bad])}>
               {first}
             </span>
-            <span className={cc([styles.line, styles.quiet])}>{second}</span>
+            <span
+              className={cc([
+                styles.line,
+                styles.quiet,
+                typeof second !== 'string' && styles.parts,
+              ])}
+            >
+              {typeof second === 'string'
+                ? second
+                : second.map(part => <span key={part}>{part}</span>)}
+            </span>
           </>
         )}
         {!sending && reply && !error && <HoverHint kind="help" hint={() => replyDetails(reply)} />}

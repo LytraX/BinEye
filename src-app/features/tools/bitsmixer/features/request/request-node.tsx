@@ -7,6 +7,7 @@ import { memo, useMemo } from 'react';
 import cc from 'classcat';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { LuPictureInPicture2 } from 'react-icons/lu';
 import { REQUEST_WIDTH } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import { portLabel } from '@shared/tools/bitsmixer/port-names';
@@ -18,6 +19,7 @@ import {
   type RequestNode as RequestModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { templateSlotOf } from '@shared/tools/bitsmixer/projection/template';
+import { hasSidebarWindow } from '@features/node-canvas/monitor-sidebar/sidebar-window';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { inputHeader } from '@/bitsmixer/features/nodes/input-header';
 import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button';
@@ -32,7 +34,7 @@ import { InputType } from '@/bitsmixer/features/nodes/op-node/input-type';
 import { ResultStrip } from '@/bitsmixer/features/nodes/result-strip';
 import { WireNotice } from '@/bitsmixer/features/nodes/template-slots';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
-import { editInSidebar } from '@/bitsmixer/features/sidebar/edit-input';
+import { editInSidebar, editInWindow } from '@/bitsmixer/features/sidebar/edit-input';
 import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useRequestFacts } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -143,9 +145,22 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
           <div className={styles.holds}>
             <span className={styles.holdsText}>{holdsText(node, isWired)}</span>
             {!readOnly && (
-              <NodeActionButton data-bm-request-edit={id} onClick={() => editInSidebar(id)}>
-                {t('tools.bitsmixer.sidebar.edit')}
-              </NodeActionButton>
+              <span className={styles.edits}>
+                <NodeActionButton data-bm-request-edit={id} onClick={() => editInSidebar(id)}>
+                  {t('tools.bitsmixer.sidebar.edit')}
+                </NodeActionButton>
+                {hasSidebarWindow && (
+                  <NodeActionButton
+                    className={styles.editInWindow}
+                    aria-label={t('tools.bitsmixer.sidebar.editInWindow')}
+                    hint={t('tools.bitsmixer.sidebar.editInWindow')}
+                    data-bm-request-window={id}
+                    onClick={() => editInWindow(id)}
+                  >
+                    <LuPictureInPicture2 aria-hidden />
+                  </NodeActionButton>
+                )}
+              </span>
             )}
           </div>
         </div>

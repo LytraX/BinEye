@@ -1,9 +1,31 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import type { EdgeFieldProps } from '../edge-field/edge-field';
 import { useUncommitted } from '../uncommitted';
 import styles from './inline-field.module.scss';
 
+/** What a list of suggestions beside the field does to it */
+export interface InlineFieldHandle {
+  area: HTMLTextAreaElement | null;
+  /** This text, as if it was typed and confirmed; the focus stays */
+  take: (text: string) => void;
+}
+
 interface InlineFieldProps {
+  handleRef?: Ref<InlineFieldHandle>;
+  /** Each text as it is typed, before it is sent */
+  onText?: (text: string) => void;
+  /** Asked before the field's own keys; true: the key was for something beside it */
+  onKey?: (event: KeyboardEvent<HTMLTextAreaElement>) => boolean;
+  onLeave?: () => void;
   value: string;
   label: string;
   placeholder?: string;
@@ -26,6 +48,10 @@ interface InlineFieldProps {
 
 /** A text-sized editor that shows line breaks inline when it loses focus. */
 export function InlineField({
+  handleRef,
+  onText,
+  onKey,
+  onLeave,
   value,
   label,
   placeholder,
@@ -55,6 +81,14 @@ export function InlineField({
   const problem = check?.(shown) ?? null;
   useUncommitted(focused && draft !== null && draft.text !== draft.settled);
   const lines = shown.split(/\r\n?|\n/);
+
+  useImperativeHandle(handleRef, () => ({
+    area: editor.current,
+    take: text => {
+      setDraft({ value, text, settled: text });
+      if (text !== value) onChange(text);
+    },
+  }));
 
   useEffect(() => onDraft?.(problem), [onDraft, problem]);
   useEffect(() => () => onDraft?.(null), [onDraft]);
@@ -93,6 +127,7 @@ export function InlineField({
           if (!multiline && /[\r\n]/.test(text)) return;
           const settled = draft?.settled ?? value;
           setDraft({ value, text, settled });
+          onText?.(text);
           onTyping?.(target, () => {
             if (
               document.activeElement === target &&
@@ -111,7 +146,7 @@ export function InlineField({
         }}
         onKeyDown={event => {
           event.stopPropagation();
-          if (event.nativeEvent.isComposing) return;
+          if (event.nativeEvent.isComposing || onKey?.(event)) return;
           if (event.key === 'Escape') {
             event.preventDefault();
             cancelled.current = true;
@@ -123,6 +158,7 @@ export function InlineField({
         }}
         onBlur={() => {
           setFocused(false);
+          onLeave?.();
           if (cancelled.current || !problem) {
             setDraft(null);
             if (!cancelled.current && draft && shown !== draft.settled && shown !== value)

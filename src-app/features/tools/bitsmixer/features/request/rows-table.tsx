@@ -10,7 +10,9 @@ import type { RowEdit } from '@shared/tools/bitsmixer/projection/request-address
 import type { SecretNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useRowMove } from '@features/node-canvas/geometry/use-row-move';
 import { isElement } from '@ui/owner-window';
-import { InlineField } from '@ui/controls/inline-field/inline-field';
+import { InlineField, type InlineFieldHandle } from '@ui/controls/inline-field/inline-field';
+import { CompletionMenu } from '@/bitsmixer/features/completion/completion-menu';
+import { useSuggestions } from '@/bitsmixer/features/completion/use-suggestions';
 import {
   rowClasses,
   RowGrip,
@@ -33,6 +35,12 @@ export interface TableRow {
   off?: boolean;
 }
 
+/** What is offered while a row is typed in */
+export interface RowSuggestions {
+  names: (typed: string) => readonly string[];
+  values: (name: string, typed: string) => readonly string[];
+}
+
 interface RowsTableProps {
   /** What a row is, for the empty one */
   kind: 'newParameter' | 'newHeader' | 'newField';
@@ -41,9 +49,11 @@ interface RowsTableProps {
   /** A row's value into a Secret, a new one without it; null where a secret can't go */
   useSecret: ((at: number, secret?: SecretNode) => void) | null;
   problemOf?: (row: TableRow) => string | null;
+  /** The same object at each render */
+  suggestions?: RowSuggestions;
 }
 
-export function RowsTable({ kind, rows, edit, useSecret, problemOf }: RowsTableProps) {
+export function RowsTable({ kind, rows, edit, useSecret, problemOf, suggestions }: RowsTableProps) {
   const { t } = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -86,6 +96,7 @@ export function RowsTable({ kind, rows, edit, useSecret, problemOf }: RowsTableP
             selected={selected === at && !!row}
             problem={(row && problemOf?.(row)) ?? null}
             takesSecret={!!useSecret}
+            suggestions={suggestions}
             on={on}
             select={setSelected}
             grip={grip}
@@ -106,9 +117,59 @@ interface RowProps {
   selected: boolean;
   problem: string | null;
   takesSecret: boolean;
+  suggestions?: RowSuggestions;
   on: { edit: (change: RowEdit) => void; useSecret: (at: number, secret?: SecretNode) => void };
   select: (at: number) => void;
   grip: (at: number, event: MouseEvent) => void;
+}
+
+const NOTHING = (): readonly string[] => [];
+
+/** A name or a value, with what is offered for it */
+function Cell({
+  value,
+  label,
+  offers = NOTHING,
+  marksFirst = false,
+  onChange,
+}: {
+  value: string;
+  label: string;
+  offers?: (typed: string) => readonly string[];
+  marksFirst?: boolean;
+  onChange: (text: string) => void;
+}) {
+  const field = useRef<InlineFieldHandle>(null);
+  const list = useSuggestions(offers, text => field.current?.take(text), { marksFirst });
+  const anchor = field.current?.area;
+  return (
+    <>
+      <InlineField
+        handleRef={field}
+        value={value}
+        label={label}
+        placeholder={label}
+        view={slotMarks}
+        onText={list.onText}
+        onKey={list.onKey}
+        onLeave={list.close}
+        onTyping={historyTyping}
+        onChange={onChange}
+      />
+      {list.isOpen && anchor && (
+        <CompletionMenu
+          options={list.options.map(text => ({ label: text, insert: text }))}
+          active={list.active}
+          typed={list.typed.trim()}
+          anchor={anchor}
+          data={{ 'data-bm-request-offers': true }}
+          setActive={list.setActive}
+          onPick={list.pick}
+          onClose={list.close}
+        />
+      )}
+    </>
+  );
 }
 
 const Row = memo(function Row({
@@ -121,6 +182,7 @@ const Row = memo(function Row({
   selected,
   problem,
   takesSecret,
+  suggestions,
   on,
   select,
   grip,
@@ -148,7 +210,7 @@ const Row = memo(function Row({
   );
   return (
     <div
-      className={cc([!isNew && rowClasses.row, styles.row, off && styles.rowOff])}
+      className={cc([isNew ? styles.newRow : rowClasses.row, styles.row, off && styles.rowOff])}
       {...(isNew ? { 'data-bm-request-new': true } : { [ROW_ATTRIBUTE]: at })}
       data-row-selected={selected || undefined}
       data-node-control
@@ -174,22 +236,19 @@ const Row = memo(function Row({
           </>
         )}
         <div className={styles.cell}>
-          <InlineField
+          <Cell
             value={name}
             label={isNew ? newText : t(`${K}.name`)}
-            placeholder={isNew ? newText : t(`${K}.name`)}
-            view={slotMarks}
-            onTyping={historyTyping}
+            offers={suggestions?.names}
+            marksFirst
             onChange={text => on.edit({ action: 'set', at, name: text })}
           />
         </div>
         <div className={cc([styles.cell, styles.valueCell])}>
-          <InlineField
+          <Cell
             value={value}
             label={t(`${K}.value`)}
-            placeholder={t(`${K}.value`)}
-            view={slotMarks}
-            onTyping={historyTyping}
+            offers={suggestions && (typed => suggestions.values(name, typed))}
             onChange={text => on.edit({ action: 'set', at, value: text })}
           />
         </div>
