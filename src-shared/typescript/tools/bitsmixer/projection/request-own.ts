@@ -6,6 +6,7 @@
 import { samePort } from '../../../domain/edges';
 import type { PortRef } from '../../../format/words';
 import type { RequestPiece, RequestPlace } from '../requests';
+import { nodeSources } from './node-sources';
 import { OTHER_COOKIES, replyPartId, requestTextId } from './hidden-ids';
 import { isRequestNode, hasCookies } from './request';
 import { builtRequest } from './request-build';
@@ -18,11 +19,16 @@ export interface PlacedSecret {
   place: RequestPlace;
 }
 
-interface PlacedUse extends PlacedSecret {
-  /** The secret in its place, wherever the request goes */
+interface Marked {
+  /** The secret in its place, or the node with a file, wherever the request goes */
   key: string;
-  /** The same for this server, and in a body for this method and path */
+  /** The same for this server, and a secret in a body for this method and path */
   mark: string;
+}
+
+/** A source that a request is made with: which of them are linked files the document knows */
+export interface PlacedSource {
+  source: string;
 }
 
 export interface RequestGoal {
@@ -31,25 +37,34 @@ export interface RequestGoal {
   isFromValue: boolean;
   method: string;
   address: RequestPiece[];
-  uses: readonly PlacedUse[];
+  uses: readonly (PlacedSecret & Marked)[];
+  sources: readonly (PlacedSource & Marked)[];
 }
 
 type Sheet = Readonly<{ nodes: readonly BmUiNode[]; edges: readonly BmEdge[] }>;
 
-/** The secrets that a port's value is made with, by the wires alone: the engine may not know yet */
-function secretsBehind({ nodes, edges }: Sheet, to: PortRef): { id: string; name: string }[] {
-  const found = new Map<string, string>();
+/** The outputs that a port's value is made of, by the wires alone: the engine may not know yet */
+function behind({ nodes, edges }: Sheet, to: PortRef): { node: BmUiNode; port: string }[] {
+  const found: { node: BmUiNode; port: string }[] = [];
   const seen = new Set<string>();
   const follow = edges.filter(edge => samePort(edge.to, to)).map(({ from }) => from);
   for (const { node: id, port } of follow) {
     const node = nodes.find(n => n.id === id);
-    if (node?.kind === 'secret') found.set(id, node.name);
+    if (node) found.push({ node, port });
     // A reply isn't made of what was sent
-    else if (isRequestNode(node)) {
-      if (hasCookies(port)) found.set(replyPartId(id, port), node.name ?? '');
-    } else if (!seen.has(id))
+    if (!isRequestNode(node) && !seen.has(id))
       follow.push(...edges.filter(edge => edge.to.node === id).map(({ from }) => from));
     seen.add(id);
+  }
+  return found;
+}
+
+function secretsBehind(sheet: Sheet, to: PortRef): { id: string; name: string }[] {
+  const found = new Map<string, string>();
+  for (const { node, port } of behind(sheet, to)) {
+    if (node.kind === 'secret') found.set(node.id, node.name);
+    else if (isRequestNode(node) && hasCookies(port))
+      found.set(replyPartId(node.id, port), node.name ?? '');
   }
   return [...found].map(([id, name]) => ({ id, name }));
 }
@@ -110,43 +125,61 @@ export function requestGoal(sheet: Sheet, node: RequestNode): RequestGoal {
     ...headers.flatMap(({ name, value }) => portsIn(value, { in: 'header', name }, ports)),
     ...portsIn(built.body ?? [], { in: 'body' }, ports),
   ];
-  const uses = new Map<string, PlacedUse>();
+  const uses = new Map<string, RequestGoal['uses'][number]>();
   for (const { port, place } of placed)
     for (const secret of secretsBehind(sheet, { node: node.id, port })) {
       const key = `${secret.id} ${secret.name} ${placeText(place)}`;
-      const to = place.in === 'body' ? `${server} ${method} ${withoutQuery(address)}` : server;
-      uses.set(key, { ...secret, place, key, mark: `${key} ${to}` });
+      const path = place.in === 'body' ? ` ${method} ${withoutQuery(address)}` : '';
+      uses.set(key, { ...secret, place, key, mark: `${server} ${key}${path}` });
     }
-  return { server, isFromValue: typed === null, method, address, uses: [...uses.values()] };
+  const sources = new Map<string, RequestGoal['sources'][number]>();
+  for (const { to } of into)
+    for (const { node: from } of behind(sheet, to))
+      for (const source of nodeSources(from)) {
+        const mark = `${server} file ${from.id} ${source}`;
+        sources.set(mark, { source, key: `file ${from.id}`, mark });
+      }
+  const isFromValue = typed === null;
+  const made = { uses: [...uses.values()], sources: [...sources.values()] };
+  return { server, isFromValue, method, address, ...made };
 }
 
 /** What in a Request is the user's own, for as long as it's there */
 export type OwnMarks = ReadonlySet<string>;
 
-const markOfServer = ({ server }: RequestGoal): string => `to ${server}`;
+const markOfServer = ({ server }: RequestGoal): string => `${server} to`;
+
+/** Without all that goes to a server, or to those that values name (null) */
+export function withoutServer(marks: OwnMarks, server: string | null): OwnMarks {
+  const isTyped = (mark: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(mark);
+  const goes = (mark: string) => (server ? mark.startsWith(`${server} `) : !isTyped(mark));
+  return new Set([...marks].filter(mark => !goes(mark)));
+}
 
 /** `marks` after an edit of the user's that made `after` of `before` */
 export function ownAfter(marks: OwnMarks, before: RequestGoal, after: RequestGoal): OwnMarks {
   const own = new Set(marks);
   if (after.server && after.server !== before.server) own.add(markOfServer(after));
-  for (const { key, mark } of after.uses) {
-    const was = before.uses.find(use => use.key === key);
+  const all = [...before.uses, ...before.sources];
+  for (const { key, mark } of [...after.uses, ...after.sources]) {
+    const was = all.find(use => use.key === key);
     if (!was || marks.has(was.mark)) own.add(mark);
   }
   return own;
 }
 
-/** The marks of all that a Request has */
-export const allOf = (goal: RequestGoal): OwnMarks =>
-  new Set([markOfServer(goal), ...goal.uses.map(({ mark }) => mark)]);
-
-/** Whether the server is the user's own, and those secrets whose place there is */
+/** Whether the server is the user's own, and those secrets and sources whose place there is */
 export function ownOf(
   marks: OwnMarks,
   goal: RequestGoal
-): { isServerOwn: boolean; secrets: readonly PlacedSecret[] } {
+): {
+  isServerOwn: boolean;
+  secrets: readonly PlacedSecret[];
+  sources: readonly PlacedSource[];
+} {
   return {
     isServerOwn: !!goal.server && marks.has(markOfServer(goal)),
     secrets: goal.uses.filter(({ mark }) => marks.has(mark)),
+    sources: goal.sources.filter(({ mark }) => marks.has(mark)),
   };
 }

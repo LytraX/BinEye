@@ -25,8 +25,6 @@ import { clearOwn } from '@/bitsmixer/stores/own-requests';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { tellOwn } from './tell-own';
 
-jest.mock('./trial-host', () => ({ trialHost: () => globalThis }));
-
 const SITE = 'https://api.example.com/items';
 const KEY = { name: 'X-API-Key', value: '{{API_KEY}}' };
 

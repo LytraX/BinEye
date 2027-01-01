@@ -10,7 +10,6 @@ import { useTranslation } from 'react-i18next';
 import { LuPictureInPicture2 } from 'react-icons/lu';
 import { REQUEST_WIDTH } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
-import { firstLine } from '@shared/tools/bitsmixer/byte-text';
 import { portLabel } from '@shared/tools/bitsmixer/port-names';
 import type { BmPort } from '@shared/tools/bitsmixer/projection/ports';
 import { requestRemovedWires } from '@shared/tools/bitsmixer/projection/request';
@@ -21,7 +20,6 @@ import {
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { templateSlotOf } from '@shared/tools/bitsmixer/projection/template';
 import { formatSize } from '@shared/utils/format-size';
-import { hexToBytes } from '@shared/utils/hex';
 import { hasSidebarWindow } from '@features/node-canvas/monitor-sidebar/sidebar-window';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { inputHeader } from '@/bitsmixer/features/nodes/input-header';
@@ -44,14 +42,11 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { AddressField } from './address-field';
 import { keepCookies } from './keep-cookies';
 import { canKeepCopy, keepCopy } from './keep-copy';
-import { holdsText } from './request-words';
+import { holdsText, statusText } from './request-words';
 import { SendRow } from './send-row';
 import styles from './request.module.scss';
 
 const K = 'tools.bitsmixer.nodes.request';
-
-/** As much of a reply as its first line can be seen of, in hex digits */
-const FIRST_LINE = 160;
 
 /** What an output's row says of the reply, a record as the Tree view says it; its body has a strip */
 function partText(port: string, { reply: whole, values, cookies }: KeptReply): string {
@@ -63,11 +58,10 @@ function partText(port: string, { reply: whole, values, cookies }: KeptReply): s
       ? `${i18n.t(`${K}.cookies`, { count: cookies.length })} · ${coveredWord}`
       : i18n.t(`${K}.noCookies`);
   if (port === 'raw') {
-    if (!raw) return i18n.t(`${K}.rawTooLarge`);
+    if (!raw) return i18n.t(`${K}.tooLarge`);
     const size = formatSize(whole.raw.size);
     if (covered.includes('raw')) return `${size} · ${coveredWord}`;
-    const hex = ('hex' in raw && raw.hex) || '';
-    return `${size} · ${firstLine(hexToBytes(hex.slice(0, FIRST_LINE)), null).text}`;
+    return `${size} · HTTP/${whole.http} ${statusText(whole)}`;
   }
   const record: object = JSON.parse(port === 'replyHeaders' ? headers : reply);
   const count = Object.keys(record).length;
@@ -216,7 +210,7 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
           nodeId={id}
           type="bytes"
           name={t(`${K}.outputs.out`)}
-          {...(values?.body ? {} : { idleText: t(`${K}.${values ? 'rawTooLarge' : 'noReply'}`) })}
+          {...(values?.body ? {} : { idleText: t(`${K}.${values ? 'tooLarge' : 'noReply'}`) })}
         />
         {outputs
           .filter(port => port.id !== FILE_OUT)

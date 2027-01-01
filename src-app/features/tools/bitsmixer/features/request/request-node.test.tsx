@@ -13,6 +13,7 @@ import {
 import { hexToBytes } from '@shared/utils/hex';
 import type { BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
+import { runtime } from '@/bitsmixer/engine/runtime';
 import { clearOwn } from '@/bitsmixer/stores/own-requests';
 import { clearReplies, factsOf } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -23,7 +24,6 @@ jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
   BmNodeFrame: ({ children }: { children: ReactNode }) => children,
 }));
 jest.mock('@/bitsmixer/features/nodes/result-strip', () => ({ ResultStrip: () => null }));
-jest.mock('./trial-host', () => ({ trialHost: () => globalThis }));
 const mockAsk = jest.fn();
 jest.mock('@shared/ui/dialog-system/ask', () => ({ ask: (...a: unknown[]) => mockAsk(...a) }));
 
@@ -53,6 +53,7 @@ beforeEach(() => {
   host = fakeRequests({ answer: () => answer });
   Object.assign(globalThis, host);
   mockAsk.mockReset().mockResolvedValue('once');
+  jest.spyOn(runtime, 'whenSynced').mockResolvedValue();
   act(() => {
     clearReplies();
     useSheetStore.getState().reset();
@@ -129,6 +130,42 @@ describe('sending', () => {
     await press('Cancel');
     expect(said()).toMatch(/^CancelledEarlier reply: .*ms · Today/);
     expect(factsOf(idOf()).kept?.reply.status).toBe(200);
+  });
+
+  test('a Request that is deleted ends what it sends, and its reply is there after an undo', async () => {
+    edit({ address: 'https://api.example.com/items' });
+    render(<Shown />);
+    await press('Send');
+    answer = { until: new Promise(() => undefined) };
+    await press('Send');
+    const id = idOf();
+    flushHistory();
+    act(() => useSheetStore.getState().removeNode(id));
+    await settled();
+    expect(factsOf(id)).toMatchObject({ error: { code: 'cancelled' }, kept: { reply: {} } });
+    expect(factsOf(id).sending).toBeUndefined();
+    act(() => {
+      flushHistory();
+      applyHistory('undo');
+    });
+    expect(said()).toMatch(/^CancelledEarlier reply/);
+  });
+
+  test('where no host sends, all but Send is there', async () => {
+    Reflect.deleteProperty(globalThis, 'bmRequests');
+    render(<Shown />);
+    edit({ address: 'https://api.example.com/items' });
+    await press('Send');
+    expect(said()).toBe('Not sent yetOnly the desktop app can send it');
+    expect(factsOf(idOf())).toEqual({});
+  });
+
+  test('a redirect that isn’t followed says why, and where it leads', async () => {
+    edit({ address: 'https://api.example.com/items' });
+    render(<Shown />);
+    answer = { status: 302, reason: 'Found', stoppedAt: 'plain' };
+    await press('Send');
+    expect(said()).toMatch(/^302 Found · .*msNot followed: the new address isn’t encrypted$/);
   });
 
   test('an error after a redirect names the server it is of', async () => {

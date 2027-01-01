@@ -8,6 +8,7 @@ import type { BmEdge, BmUiNode, RequestNode } from '@shared/tools/bitsmixer/proj
 import {
   ownAfter,
   requestGoal,
+  withoutServer,
   type OwnMarks,
 } from '@shared/tools/bitsmixer/projection/request-own';
 
@@ -36,6 +37,11 @@ export function byUser<R>(sheetNow: () => Sheet, edit: () => R): R {
     marks.set(node.id, now);
   }
   return result;
+}
+
+/** What goes to a server the user took back: theirs again once they put it in again */
+export function disown(server: string | null): void {
+  for (const [request, own] of marks) marks.set(request, withoutServer(own, server));
 }
 
 export const clearOwn = (): void => marks.clear();

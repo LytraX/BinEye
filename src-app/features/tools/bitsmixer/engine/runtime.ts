@@ -308,6 +308,28 @@ class Runtime {
     });
   }
 
+  /**
+   * Resolves once the engine has the sheet as it is now and the page knows what is covered of it, for
+   * who has the host read a value there
+   */
+  async whenSynced(signal: AbortSignal): Promise<void> {
+    this.start();
+    await new Promise<void>((resolve, reject) => {
+      const look = () => {
+        const { problem } = useEngineStore.getState();
+        if (signal.aborted || (problem && !isAboutNodes(problem))) reject(new Error('no engine'));
+        else if (this.sync?.settled) resolve();
+        else return;
+        off();
+        signal.removeEventListener('abort', look);
+      };
+      const off = this.onSyncChange(look);
+      signal.addEventListener('abort', look);
+      look();
+    });
+    await (this.scope.prefix ? this.innerStatus() : this.tabStatus());
+  }
+
   private cancelledByLevel = new Map<string, Record<string, string>>();
   /** The nodes shown that were cancelled by their own ring, not by one before them */
   private readonly pressed = new Set<string>();

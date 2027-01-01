@@ -6,26 +6,29 @@ import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import {
   ownOf,
   requestGoal,
-  type OwnMarks,
   type PlacedSecret,
+  type PlacedSource,
   type RequestGoal,
 } from '@shared/tools/bitsmixer/projection/request-own';
 import {
   isRequestRefused,
   requests,
+  type OfDocument,
   type OwnRequest,
+  type RequestApproval,
   type RequestCall,
   type RequestTarget,
 } from '@shared/tools/bitsmixer/requests';
 import { replyOwner } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import type { BmEdge, BmUiNode, RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { areFor } from '@shared/tools/bitsmixer/reply-cookies';
+import { isLinked } from '@/bitsmixer/features/document/links';
 import { cookiesName } from '@/bitsmixer/features/secrets/covers';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import { ownMarks } from '@/bitsmixer/stores/own-requests';
+import { disown, ownMarks } from '@/bitsmixer/stores/own-requests';
 import { factsOf } from '@/bitsmixer/stores/replies';
 import { allSheets } from '@/bitsmixer/stores/sheets-store';
-import { trialHost } from './trial-host';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
 type Sheet = Readonly<{ nodes: readonly BmUiNode[]; edges: readonly BmEdge[] }>;
 
@@ -50,43 +53,48 @@ function nameOf(sheet: Sheet, { id, name }: PlacedSecret): string {
   return from ? cookiesName(from) : name;
 }
 
-function openDocument(): { doc: string; docPath: string } {
+/** The linked files among them, by the ids the host gave them; the others are the document's own */
+export function linkedFiles(placed: readonly PlacedSource[]): string[] {
+  const { sources } = useSourceStore.getState();
+  const files = placed.flatMap(({ source }) => {
+    const { file, ref } = sources[source] ?? {};
+    return file && ref && isLinked(ref) ? file : [];
+  });
+  return [...new Set(files)];
+}
+
+export function openDocument(): OfDocument {
   const { docId: doc, path } = useDocStore.getState();
   return { doc, docPath: path ?? '' };
 }
 
-type AllowCall = Extract<RequestCall, { op: 'allow' }>;
-
-const DEFAULT_PORTS: Record<string, number> = { 'http:': 80, 'https:': 443 };
-
-/** The servers that may be sent to already, for a secret the user puts into a request to one */
-type Allowed = readonly RequestTarget[];
-
-function isAllowed(allowed: Allowed, { server, isFromValue }: RequestGoal): boolean {
-  if (!server || isFromValue) return false;
-  const { protocol, hostname, port } = new URL(server);
-  const host = hostname.replace(/^\[|\]$/g, '');
-  return allowed.some(
-    target =>
-      `${target.scheme}:` === protocol &&
-      target.host === host &&
-      target.port === (Number(port) || DEFAULT_PORTS[protocol])
-  );
+export interface Allowed {
+  approvals: RequestApproval[];
+  fromValues?: true;
 }
 
-/** What of the document's Requests goes by these marks; null for nothing */
-export function ownCall(
-  marksOf: (node: RequestNode, goal: RequestGoal) => OwnMarks,
-  allowed: Allowed = []
-): AllowCall | null {
+type AllowCall = Extract<RequestCall, { op: 'allow' }>;
+
+/** As an address has it: no port where it's the scheme's own */
+export const serverOf = ({ scheme, host, port }: RequestTarget): string =>
+  new URL(`${scheme}://${host.includes(':') ? `[${host}]` : host}:${port}`).origin;
+
+/**
+ * What of the document's Requests the user put in themselves; null for nothing. `allowed`: the servers
+ * that may be sent to already, for what the user puts into a request to one
+ */
+function ownCall(allowed: readonly RequestTarget[]): AllowCall | null {
+  const servers = new Set(allowed.map(serverOf));
+  const isAllowed = ({ server, isFromValue }: RequestGoal) => !isFromValue && servers.has(server);
   const own: OwnRequest[] = [];
   let fromValues = false;
   for (const sheet of allSheets())
     for (const node of sheet.nodes) {
       if (!isRequestNode(node)) continue;
       const goal = requestGoal(sheet, node);
-      const { isServerOwn, secrets } = ownOf(marksOf(node, goal), goal);
-      if (!isServerOwn && !(secrets.length && isAllowed(allowed, goal))) continue;
+      const { isServerOwn, secrets, sources } = ownOf(ownMarks(node.id), goal);
+      const files = linkedFiles(sources);
+      if (!isServerOwn && !((secrets.length || files.length) && isAllowed(goal))) continue;
       if (goal.isFromValue) fromValues = true;
       else
         own.push({
@@ -95,7 +103,7 @@ export function ownCall(
           secrets: secrets
             .filter(secret => goesThere(sheet, secret, goal.server))
             .map(secret => ({ secret: nameOf(sheet, secret), place: secret.place })),
-          files: [],
+          files,
         });
     }
   if (!own.length && !fromValues) return null;
@@ -103,12 +111,21 @@ export function ownCall(
 }
 
 export async function tellOwn(): Promise<void> {
-  const marksOf = ({ id }: RequestNode) => ownMarks(id);
-  if (!allSheets().some(({ nodes }) => nodes.some(n => isRequestNode(n) && marksOf(n).size)))
+  if (!allSheets().some(({ nodes }) => nodes.some(n => isRequestNode(n) && ownMarks(n.id).size)))
     return;
-  const host = trialHost();
-  const list = await requests({ op: 'approvals', ...openDocument() }, host);
-  const allowed = list && !isRequestRefused(list) ? list.approvals.map(({ target }) => target) : [];
-  const call = ownCall(marksOf, allowed);
-  if (call) await requests(call, host);
+  const call = ownCall((await allowedNow()).approvals.map(({ target }) => target));
+  if (call) await requests(call);
+}
+
+/** What the document may send without a question */
+export async function allowedNow(): Promise<Allowed> {
+  const list = await requests({ op: 'approvals', ...openDocument() });
+  return list && !isRequestRefused(list) ? list : { approvals: [] };
+}
+
+/** Taken back: a server, or those that values name */
+export async function forgetAllowed(target: RequestTarget | 'fromValues'): Promise<Allowed> {
+  disown(target === 'fromValues' ? null : serverOf(target));
+  await requests({ op: 'forget', target, ...openDocument() });
+  return allowedNow();
 }

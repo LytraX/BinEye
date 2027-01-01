@@ -18,6 +18,7 @@ import {
 import { coveredText } from '@/bitsmixer/features/secrets/covers';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { applyHistory, flushHistory, historySnapshot } from '@/bitsmixer/stores/history';
+import { runtime } from '@/bitsmixer/engine/runtime';
 import { clearOwn } from '@/bitsmixer/stores/own-requests';
 import { clearReplies, factsOf } from '@/bitsmixer/stores/replies';
 import { clearSecrets, secretOf } from '@/bitsmixer/stores/secrets';
@@ -27,7 +28,6 @@ import { lackText } from './request-words';
 import { lackOf } from './request-wires';
 import { send } from './send';
 
-jest.mock('./trial-host', () => ({ trialHost: () => globalThis }));
 const mockAsk = jest.fn();
 jest.mock('@shared/ui/dialog-system/ask', () => ({ ask: (...a: unknown[]) => mockAsk(...a) }));
 interface Asked {
@@ -103,6 +103,7 @@ beforeEach(() => {
   clearSecrets();
   useEngineStore.setState({ results: {}, covered: {} });
   mockAsk.mockReset().mockResolvedValue('always');
+  jest.spyOn(runtime, 'whenSynced').mockResolvedValue();
   mockAsked = undefined;
   answers = {
     '/login': { headers: { 'Set-Cookie': [`sid=${SID}; Path=/; HttpOnly`, 'theme=dark'] } },

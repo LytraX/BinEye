@@ -10,7 +10,7 @@ import { formatSize } from '@shared/utils/format-size';
 
 const K = 'tools.bitsmixer.nodes.request.ask';
 
-const placeText = (place: RequestPlace): string =>
+export const placeText = (place: RequestPlace): string =>
   i18n.t(`${K}.places.${place.in}`, { name: place.in === 'header' ? place.name : '' });
 
 /** In `window`, where Send was pressed. Null: not sent */

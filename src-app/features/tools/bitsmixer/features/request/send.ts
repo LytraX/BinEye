@@ -7,7 +7,7 @@ import { base64ToBytes } from '@shared/utils/base64';
 import { bytesToHex } from '@shared/utils/hex';
 import type { HttpReply, ReplyHeader } from '@shared/format/bitsmixer/request';
 import { builtRequest, type RequestWires } from '@shared/tools/bitsmixer/projection/request-build';
-import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
+import { requestGoal } from '@shared/tools/bitsmixer/projection/request-own';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { replyOwner, replyPartId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { cookieBytes, cookiesAfter, type KeptCookie } from '@shared/tools/bitsmixer/reply-cookies';
@@ -18,12 +18,12 @@ import {
   isRequestRefused,
   requests,
   sendRequest,
-  type RequestError,
   type RequestProgress,
   type SendRequest,
 } from '@shared/tools/bitsmixer/requests';
 import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { closeUnread } from '@/bitsmixer/engine/close-unread';
+import { runtime } from '@/bitsmixer/engine/runtime';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import {
   cookiesName,
@@ -31,13 +31,12 @@ import {
   namesText,
   secretNames,
 } from '@/bitsmixer/features/secrets/covers';
-import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { factsOf, setFacts, useReplies, type RequestFacts } from '@/bitsmixer/stores/replies';
-import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { allSheets, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { askToSend } from './ask-to-send';
 import { lackOf, readWires } from './request-wires';
-import { tellOwn } from './tell-own';
-import { trialHost } from './trial-host';
+import { linkedFiles, openDocument, tellOwn } from './tell-own';
 
 /** What a reply is a reply to: another one means that the request changed since */
 export function requestKey(node: RequestNode, edges: readonly BmEdge[]): string {
@@ -65,14 +64,13 @@ function headerRecord(headers: readonly ReplyHeader[]): Record<string, string | 
   );
 }
 
-/** From this size on a body is a file for the engine, and no text in its graph */
+/** From this size on a part is a file for the engine, and no text in its graph */
 const FILE_FROM = 64 << 10;
 /**
- * What has a secret in it is never on the disk, and all of a reply has its cookies in it: it's only
- * ever that text, two letters a byte. The desktop's engine takes a graph of 16 MiB at most, which a
- * body and all of its reply fit into; the one in WebAssembly has no memory for 48 MiB
+ * What is covered is never on the disk: it's only ever that text, two letters a byte. The engine takes
+ * a graph of 16 MiB at most, which a body and all of its reply fit into
  */
-const textMost = (): number => (hasDesktopHost() ? 2 : 32) << 20;
+const TEXT_MOST = 2 << 20;
 
 const ALL = ['body', 'headers', 'reply', 'cookies', 'raw'] as const;
 
@@ -85,18 +83,12 @@ function coveredOf(reply: HttpReply, cookies: readonly KeptCookie[]): ReplyValue
 }
 
 /** The reply's parts, as its ports give them */
-function valuesOf(
-  reply: HttpReply,
-  body: BmInputValue | undefined,
-  raw: BmInputValue | undefined,
-  cookies: readonly KeptCookie[]
-): ReplyValues {
+function valuesOf(reply: HttpReply, parts: Parts, cookies: readonly KeptCookie[]): ReplyValues {
   const { status, reason, http, size, sentAt, tookMs, times } = reply;
   const { address, ip, redirects, request } = reply;
   const headers = headerRecord(reply.headers);
   return {
-    ...(body && { body }),
-    ...(raw && { raw }),
+    ...parts,
     cookies: { hex: bytesToHex(cookieBytes(cookies)), valueType: 'text' },
     covered: coveredOf(reply, cookies),
     status,
@@ -118,50 +110,67 @@ function valuesOf(
   };
 }
 
-/** Its body, or all of it as it came */
-async function readBytes(
+/** Its body, or all of it as it came; undefined: it's covered, and too large for that */
+async function readPart(
   { id, part }: { id: string; part?: 'raw' },
   size: number,
-  win: unknown
-): Promise<BmInputValue | null> {
+  isCovered: boolean
+): Promise<BmInputValue | undefined> {
+  const gone = (why: string) => new Error(`the reply's ${part ?? 'body'}: ${why}`);
+  if (isCovered && size > TEXT_MOST) return undefined;
+  if (!isCovered && size >= FILE_FROM) {
+    const opened = await requests({ op: 'file', id, part });
+    if (!opened || isRequestRefused(opened)) throw gone(opened?.refused ?? 'no host');
+    return { file: opened.file };
+  }
   const all = new Uint8Array(size);
   for (let offset = 0; offset < size; offset += BODY_PIECE) {
     const length = Math.min(BODY_PIECE, size - offset);
-    const piece = await requests({ op: 'body', id, part, offset, length }, win);
+    const piece = await requests({ op: 'body', id, part, offset, length });
     const bytes = piece && !isRequestRefused(piece) ? base64ToBytes(piece.base64) : null;
-    if (!bytes) return null;
+    if (!bytes) throw gone(piece && 'refused' in piece ? piece.refused : 'no host');
     all.set(bytes, offset);
   }
   return { hex: bytesToHex(all) };
 }
 
-/** Undefined: it's too large for that */
-async function readBody(
-  id: string,
-  reply: HttpReply,
-  win: unknown
-): Promise<BmInputValue | null | undefined> {
-  if (reply.covered !== undefined && reply.size > textMost()) return undefined;
-  if (reply.size >= FILE_FROM && reply.covered === undefined) {
-    const opened = await requests({ op: 'file', id }, win);
-    return opened && !isRequestRefused(opened) ? { file: opened.file } : null;
-  }
-  return readBytes({ id }, reply.size, win);
+type Parts = Pick<ReplyValues, 'body' | 'raw'>;
+
+function closeFiles({ body, raw }: Parts = {}): void {
+  for (const value of [body, raw]) if (value && 'file' in value) void closeUnread(value.file);
 }
 
-const fileOf = (facts: RequestFacts | undefined): string | undefined => {
-  const body = facts?.kept?.values.body;
-  return body && 'file' in body ? body.file : undefined;
-};
+async function readParts(id: string, reply: HttpReply): Promise<Parts> {
+  const isCovered = reply.covered !== undefined;
+  const hasCookies = !!reply.raw.covered?.length;
+  const body = await readPart({ id }, reply.size, isCovered);
+  try {
+    const raw = await readPart({ id, part: 'raw' }, reply.raw.size, isCovered || hasCookies);
+    return { ...(body && { body }), ...(raw && { raw }) };
+  } catch (error) {
+    closeFiles({ body });
+    throw error;
+  }
+}
+
 useReplies.subscribe(({ byNode }, { byNode: before }) => {
   if (byNode === before) return;
-  for (const [node, facts] of Object.entries(before)) {
-    const file = fileOf(facts);
-    if (file && fileOf(byNode[node]) !== file) void closeUnread(file);
-  }
+  for (const [node, { kept }] of Object.entries(before))
+    if (kept !== byNode[node]?.kept) closeFiles(kept?.values);
 });
 
-const FAILED: RequestError = { code: 'failed', wasSent: false };
+/** A Request that is on no sheet any more sends nothing. Its reply stays, for an undo */
+function cancelGone(): void {
+  const going = Object.entries(useReplies.getState().byNode).filter(([, { sending }]) => sending);
+  if (!going.length) return;
+  const here = new Set(allSheets().flatMap(({ nodes }) => nodes.map(({ id }) => id)));
+  for (const [node, { sending }] of going) if (!here.has(node)) sending?.cancel();
+}
+// Another sheet is shown in more than one step: looked at once they are over
+useSheetStore.subscribe(({ nodes }, before) => {
+  if (nodes !== before.nodes) queueMicrotask(cancelGone);
+});
+useSheetsStore.subscribe(() => queueMicrotask(cancelGone));
 
 /** The secrets that go into it, by what the engine has them by: what the host may find in its values */
 function secretsOf(request: string): {
@@ -209,20 +218,19 @@ export async function send(node: string, from: Window): Promise<void> {
     if (isOurs()) setFacts(node, facts);
   };
   setFacts(node, { ...before, sending });
+  let hasReply = false;
   try {
-    const win = trialHost(node);
-    const { docId: doc, path } = useDocStore.getState();
     const key = requestKey(typed, useSheetStore.getState().edges);
+    await runtime.whenSynced(control.signal);
     const wires = await readWires(typed);
     const { secrets, cookies: given, from: cookiesFrom } = secretsOf(node);
     const call: Omit<SendRequest, 'op'> = {
       id,
-      doc,
-      docPath: path ?? '',
+      ...openDocument(),
       request: builtRequest(typed, wires),
       secrets,
       ...(given.length && { cookies: given }),
-      files: [],
+      files: linkedFiles(requestGoal(currentSheet(), typed).sources),
     };
     await tellOwn();
     const onProgress = ({ state, done, total }: RequestProgress) =>
@@ -231,23 +239,19 @@ export async function send(node: string, from: Window): Promise<void> {
     for (;;) {
       const result = await sendRequest(
         { ...call, ...(answer && { answer }) },
-        { onProgress, signal: control.signal },
-        win
+        { onProgress, signal: control.signal }
       );
       if (!result || !isOurs()) return settle(before);
       if ('error' in result) return settle({ kept: before.kept, error: result.error });
       if ('reply' in result) {
         const { reply } = result;
-        const body = await readBody(id, reply, win);
-        const isRaw = reply.raw.size <= textMost();
-        const raw = isRaw && (await readBytes({ id, part: 'raw' }, reply.raw.size, win));
-        void requests({ op: 'drop', id }, win);
-        if (body === null || raw === null)
-          return settle({ kept: before.kept, error: { ...FAILED, wasSent: true } });
+        hasReply = true;
+        const parts = await readParts(id, reply);
+        if (!isOurs()) return closeFiles(parts);
         const host = firstHost(reply);
         const came = wires.cookies.map(one => (one.host ? one : { ...one, host }));
         const cookies = cookiesAfter(came, reply.cookies);
-        const values = valuesOf(reply, body, raw || undefined, cookies);
+        const values = valuesOf(reply, parts, cookies);
         return settle({ kept: { reply, values, cookies, key } });
       }
       settle({ ...before, sending: { ...sending, state: 'asking' } });
@@ -257,8 +261,12 @@ export async function send(node: string, from: Window): Promise<void> {
       answer = { question: result.ask.id, allow };
     }
   } catch (error) {
-    console.warn(error);
-    settle({ kept: before.kept, error: FAILED });
+    const isCancelled = control.signal.aborted;
+    if (!isCancelled) console.warn(error);
+    const code = isCancelled ? 'cancelled' : 'failed';
+    settle({ kept: before.kept, error: { code, wasSent: hasReply } });
+  } finally {
+    void requests({ op: 'drop', id });
   }
 }
 

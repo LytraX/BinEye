@@ -13,7 +13,15 @@ import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button'
 import { useRunClock } from '@/bitsmixer/features/nodes/status/use-run-clock';
 import { useRequestFacts, type Sending } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { errorText, lackText, replyDetails, statusText, tookText, whenText } from './request-words';
+import {
+  errorText,
+  lackText,
+  replyDetails,
+  statusText,
+  stopText,
+  tookText,
+  whenText,
+} from './request-words';
 import { useLack } from './request-wires';
 import { cancelSend, requestKey, send } from './send';
 import styles from './request.module.scss';
@@ -57,22 +65,23 @@ export function SendRow({ node }: { node: RequestNode }) {
 
   let tone: Tone = 'none';
   let first = t(`${K}.none`);
-  let second: string | readonly string[] = t(`${K}.noneNote`);
+  let second: readonly string[] = [t(`${K}.noneNote`)];
   if (error) {
     tone = error.code === 'cancelled' ? 'none' : 'bad';
     first = errorText(node, error);
-    if (when) second = t(`${K}.earlier`, { took, when });
+    if (when) second = [t(`${K}.earlier`, { took, when })];
     else if (error.code === 'cancelled')
-      second = t(`${K}.${error.wasSent ? 'mayHave' : 'notSent'}`);
-    else second = t(`${K}.${error.wasSent ? 'noReplyCame' : 'notSent'}`);
+      second = [t(`${K}.${error.wasSent ? 'mayHave' : 'notSent'}`)];
+    else second = [t(`${K}.${error.wasSent ? 'noReplyCame' : 'notSent'}`)];
   } else if (reply) {
     tone = toneOf(reply);
     const isSame = requestKey(node, edges) === kept.key;
-    first = isSame ? statusText(reply) : `${statusText(reply)} · ${took}`;
-    second = isSame ? [formatSize(reply.size), ` · ${took}`, ` · ${when}`] : t(`${K}.changed`);
+    const said = isSame ? stopText(reply).slice(0, 1) : [t(`${K}.changed`)];
+    first = said.length ? `${statusText(reply)} · ${took}` : statusText(reply);
+    second = said.length ? said : [formatSize(reply.size), ` · ${took}`, ` · ${when}`];
   }
   const off = lack && lackText(node, lack);
-  if (off && !error && !reply) second = off;
+  if (off && !error && !reply) second = [off];
   const isOff = !!off && !sending;
 
   return (
@@ -98,16 +107,8 @@ export function SendRow({ node }: { node: RequestNode }) {
             <span className={cc([styles.line, tone === 'bad' && error && styles.bad])}>
               {first}
             </span>
-            <span
-              className={cc([
-                styles.line,
-                styles.quiet,
-                typeof second !== 'string' && styles.parts,
-              ])}
-            >
-              {typeof second === 'string'
-                ? second
-                : second.map(part => <span key={part}>{part}</span>)}
+            <span className={cc([styles.line, styles.quiet, second.length > 1 && styles.parts])}>
+              {second.length > 1 ? second.map(part => <span key={part}>{part}</span>) : second}
             </span>
           </>
         )}

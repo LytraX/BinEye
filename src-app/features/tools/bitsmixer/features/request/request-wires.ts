@@ -14,6 +14,7 @@ import {
   type WiredRows,
 } from '@shared/tools/bitsmixer/projection/request-build';
 import { FILE_OUT, type BmSheet, type RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { hasRequests } from '@shared/tools/bitsmixer/requests';
 import { readCookieText, type KeptCookie } from '@shared/tools/bitsmixer/reply-cookies';
 import { wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { isPlainObject } from '@shared/utils/object';
@@ -42,9 +43,10 @@ const facts = (sheet: Pick<BmSheet, 'nodes' | 'edges'>, node: string) => ({
   isWired: (port: string) => sheet.edges.some(e => e.to.node === node && e.to.port === port),
 });
 
-export type Lack = RequestLack | { kind: 'covered'; port: RowsPort };
+export type Lack = RequestLack | { kind: 'covered'; port: RowsPort } | { kind: 'host' };
 
 export function lackOf(node: RequestNode): Lack | null {
+  if (!hasRequests()) return { kind: 'host' };
   const sheet = currentSheet();
   const lack = requestLack(node, facts(sheet, node.id));
   if (lack) return lack;

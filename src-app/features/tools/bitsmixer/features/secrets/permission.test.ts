@@ -19,7 +19,6 @@ const HOLDERS: Record<string, string> = {
     'the cookies wired in, at the press of Send: they go on in an output that is covered',
   'features/request/send.ts':
     'names the secrets to the host at the press of Send, asks for nothing',
-  'features/request/trial-host.ts': 'the trial’s own: reads what a Send takes, answers with names',
   'features/save/save-list.ts': 'after the question a Save asks',
   'features/save/save-monitor.ts': 'after the question a Save asks',
   'features/secrets/covers.ts': 'where the ids come from',

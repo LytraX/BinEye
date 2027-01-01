@@ -66,6 +66,13 @@ function timesText({ tookMs, times, redirects }: HttpReply): string[] {
   ];
 }
 
+/** The redirect that is the reply, and where it leads */
+export function stopText({ stoppedAt, headers }: HttpReply): string[] {
+  if (!stoppedAt) return [];
+  const to = headers.find(({ name }) => name.toLowerCase() === 'location')?.value;
+  return [i18n.t(`${K}.stops.${stoppedAt}`), ...(to ? [to] : [])];
+}
+
 /** All that is known of when and where a reply came from, a line each */
 export function replyDetails(reply: HttpReply): string {
   const { sentAt, tookMs, address, ip } = reply;
@@ -74,6 +81,7 @@ export function replyDetails(reply: HttpReply): string {
     timeStyle: 'medium',
   });
   return [
+    ...stopText(reply),
     i18n.t(`${K}.sentAt`, { when }),
     i18n.t(`${K}.took`, { took: tookText(tookMs) }),
     ...timesText(reply),
@@ -84,11 +92,11 @@ export function replyDetails(reply: HttpReply): string {
 
 /** What an error names: the header, the secrets, or the `{{name}}` that the value was for */
 function subjectOf(node: RequestNode | undefined, error: RequestError): string {
+  if (error.code === 'badMethod') return node?.method ?? '';
   if (error.secrets?.length) return error.secrets.join(', ');
   const slot = node && requestNames(node).find(name => error.node?.endsWith(`~slot~${name}`));
   if (slot) return slotText(slot);
-  if (error.place?.in === 'header') return error.place.name;
-  return error.code === 'badMethod' ? (node?.method ?? '') : i18n.t(`${K}.inputs.body`);
+  return error.place?.in === 'header' ? error.place.name : i18n.t(`${K}.inputs.body`);
 }
 
 /** Those that say which server it was, after a redirect */
@@ -96,17 +104,31 @@ const NAME_SERVER = [
   'unknownHost',
   'noConnection',
   'timeout',
+  'timeoutConnecting',
   'tls',
   'certificate',
   'brokenOff',
   'badReply',
 ] as const;
 
+/** What of a certificate isn't right, with the day where the system said it */
+function faultText({ fault = 'other', faultAt }: RequestError): string {
+  const date =
+    faultAt !== undefined &&
+    new Date(faultAt).toLocaleDateString(i18n.language, { dateStyle: 'medium' });
+  if (!date || (fault !== 'expired' && fault !== 'notYetValid'))
+    return i18n.t(`${K}.faults.${fault}`);
+  return i18n.t(`${K}.faults.${fault}On`, { date });
+}
+
 export function errorText(node: RequestNode | undefined, error: RequestError): string {
-  const { code, server } = error;
+  const { server } = error;
+  const isConnecting = error.code === 'timeout' && error.isConnecting;
+  const code = isConnecting ? 'timeoutConnecting' : error.code;
   const named = server !== undefined && NAME_SERVER.find(one => one === code);
   return i18n.t(named ? `${K}.errorsOf.${named}` : `${K}.errors.${code}`, {
     server,
+    fault: faultText(error),
     name: subjectOf(node, error),
     seconds: Math.round((error.ms ?? 0) / 1000),
     size: formatSize(error.limit ?? 0),
@@ -115,7 +137,8 @@ export function errorText(node: RequestNode | undefined, error: RequestError): s
 
 /** Why Send is off */
 export function lackText(node: RequestNode, lack: Lack): string {
-  if (lack.kind === 'address' || lack.kind === 'body') return i18n.t(`${K}.off.${lack.kind}`);
+  if (lack.kind === 'address' || lack.kind === 'body' || lack.kind === 'host')
+    return i18n.t(`${K}.off.${lack.kind}`);
   const at = lack.kind === 'slot' ? templatePortId(lack.name) : lack.port;
   const { nodes, edges } = useSheetStore.getState();
   const from = edges.find(({ to }) => to.node === node.id && to.port === at)?.from;

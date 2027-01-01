@@ -1127,6 +1127,7 @@ const withOwnRequests =
       connect: (from, to, sockets) => own(() => made.connect(from, to, sockets)),
       editTree: (id, edit, wire) => own(() => made.editTree(id, edit, wire)),
       setNodeName: (id, name) => own(() => made.setNodeName(id, name)),
+      setSource: (id, source) => own(() => made.setSource(id, source)),
     };
   };
 

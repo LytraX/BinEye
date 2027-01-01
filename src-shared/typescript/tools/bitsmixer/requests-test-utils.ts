@@ -1,6 +1,6 @@
 /**
  * A stand-in for the host that sends requests: the same questions, refusals and answers, and
- * replies that a test or a trial makes up. Nothing leaves the page
+ * replies that a test makes up. Nothing leaves the page
  */
 import { bytesToBase64 } from '../../utils/base64';
 import {
@@ -9,6 +9,7 @@ import {
   type HttpReply,
   type RawReply,
   type ReplyCookie,
+  type RedirectStop,
   type ReplyTimes,
   type SentHeader,
   type SentPart,
@@ -56,6 +57,7 @@ export interface FakeReply {
   /** The secrets that came back in it */
   covered?: string[];
   times?: Partial<ReplyTimes>;
+  stoppedAt?: RedirectStop;
 }
 
 export interface FakeRequests extends RequestsHost {
@@ -345,6 +347,7 @@ export function fakeRequests({
         reason = 'OK',
         covered,
         times,
+        stoppedAt,
         cookies = [],
         ...rest
       } = answer(looked.sent);
@@ -386,6 +389,7 @@ export function fakeRequests({
         ...(all.length && { cookies: all }),
         request: looked.sent,
         ...(covered && { covered }),
+        ...(stoppedAt && { stoppedAt }),
       };
       return { reply };
     } catch (error) {

@@ -437,3 +437,25 @@
   color: var(--joy-palette-text-tertiary);
   font-size: 0.75rem;
 }
+
+// In the popover of the document's name, under where its file is
+.allowed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--joy-palette-divider);
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.allowedServer {
+  flex: 1;
+  min-width: 0;
+}
+
+.allowedName {
+  overflow-wrap: anywhere;
+}

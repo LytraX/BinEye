@@ -469,7 +469,7 @@ export default {
       cookies_one: '{{count}} cookie',
       cookies_other: '{{count}} cookies',
       noCookies: 'None',
-      rawTooLarge: 'The reply is too large for this output',
+      tooLarge: 'Covered, and too large for this output',
       // The port's hover, after what it gives
       rawJoined: 'The body came in chunks, and is here in one piece.',
       address: 'Address',
@@ -539,6 +539,7 @@ export default {
       noReplyCame: 'No reply came back',
       // Why Send is off
       off: {
+        host: 'Only the desktop app can send it',
         address: 'Type an address first',
         value: '{{name}} has no value yet',
         first: 'Send {{name}} first',
@@ -564,8 +565,9 @@ export default {
         unknownHost: 'There is no server with this name',
         noConnection: 'The server can’t be reached',
         timeout: 'No answer in {{seconds}} seconds',
+        timeoutConnecting: 'No connection in {{seconds}} seconds',
         tls: 'No secure connection with this server',
-        certificate: 'The server’s certificate isn’t right',
+        certificate: '{{fault}}',
         noTrustList: 'This computer has no list of trusted certificates',
         proxy: 'The proxy can’t be reached',
         proxySignIn: 'The proxy wants a sign-in',
@@ -580,10 +582,37 @@ export default {
         unknownHost: 'There is no server {{server}}',
         noConnection: '{{server}} can’t be reached',
         timeout: 'No answer from {{server}} in {{seconds}} seconds',
+        timeoutConnecting: 'No connection to {{server}} in {{seconds}} seconds',
         tls: 'No secure connection with {{server}}',
-        certificate: 'The certificate of {{server}} isn’t right',
+        certificate: '{{server}}: {{fault}}',
         brokenOff: 'The connection to {{server}} broke off',
         badReply: 'The reply from {{server}} can’t be read',
+      },
+      faults: {
+        expired: 'The certificate has expired',
+        expiredOn: 'The certificate expired on {{date}}',
+        notYetValid: 'The certificate isn’t valid yet',
+        notYetValidOn: 'The certificate is valid from {{date}}',
+        otherName: 'The certificate is for another name',
+        untrusted: 'This computer doesn’t trust the certificate',
+        revoked: 'The certificate was revoked',
+        other: 'The certificate isn’t right',
+      },
+      // Why a redirect is the reply
+      stops: {
+        notAllowed: 'Not followed: the new address isn’t allowed',
+        plain: 'Not followed: the new address isn’t encrypted',
+        tooMany: 'Stopped after 5 redirects',
+        badAddress: 'Not followed: the new address can’t be read',
+      },
+      // In the popover of the document's name
+      allowed: {
+        title: 'Sends without asking to',
+        secret: '{{name}} in {{place}}',
+        bodyFor: '{{name}} in the body, for {{method}} {{path}}',
+        file: 'The file {{name}}',
+        fromValues: 'Servers that a value gives',
+        remove: 'Remove {{server}}',
       },
       // Before something is sent that came with the file
       ask: {
