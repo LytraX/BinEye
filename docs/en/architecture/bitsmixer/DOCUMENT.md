@@ -1492,6 +1492,7 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   "Compaction"). The value is then in the page's secrets alone, or on this device when the user keeps it there. On the web, and wherever
   this device can't keep it, the dialog offers the document instead, once the Input is a secret. Keeping it on this device is
   done first: the document is changed only once the value is kept, and only if the Input still has it then.
+  On the web the working copy has the value until the next Save.
   Older copies of the file have it still, as has the clipboard when it was copied.
 - **A document's `.env` file** is in the same map under `secrets:file`, no node's key. The value is the
   file's full path, and nothing that was read in it. VS Code has it in a file of its own

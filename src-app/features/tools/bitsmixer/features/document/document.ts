@@ -1682,7 +1682,7 @@ export class Documents {
   /**
    * What was taken out of the sheet is to be nowhere any more: it leaves the working copy now, and
    * the file with the next Save. The sheet, its sources and its history no longer have it. What
-   * goes wrong is said here
+   * goes wrong is said here. On the web the working copy has it until that Save, which makes another
    */
   leaveNothingOld(): Promise<void> {
     return this.run(async () => {

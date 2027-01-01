@@ -296,7 +296,7 @@ describe('with a .env file', () => {
   it('in Restricted Mode there is none to take, and the node says so until a value is typed', () => {
     act(() => useDocStore.getState().set({ isTrusted: false }));
     const { container } = show();
-    expect(container.textContent).toContain('Restricted Mode: values from this device or a .env');
+    expect(container.textContent).toContain('No kept or .env values in Restricted Mode');
     expect(labels()).toEqual([]);
     act(() => setSecret('API_KEY', VALUE));
     expect(container.textContent).not.toContain('Restricted Mode');

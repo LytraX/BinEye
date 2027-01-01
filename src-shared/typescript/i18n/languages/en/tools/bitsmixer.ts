@@ -456,8 +456,7 @@ export default {
       none: 'no value',
       kept: 'Kept until you close the document',
       // VS Code's Restricted Mode (VSCODE.md, "Trust")
-      restricted:
-        'Restricted Mode: values from this device or a .env file are used once you trust this folder',
+      restricted: 'No kept or .env values in Restricted Mode',
       // A button that opens the places: `device.keepHere`, `document.keepHere`
       keep: 'Keep',
       notHex: 'This isn’t hex: use digits 0 to 9 and letters A to F, two for each byte.',
