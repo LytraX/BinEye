@@ -16,7 +16,6 @@ import { converterRules } from './converters';
 import { isHeldInteger } from './number-input';
 import { readRepeat } from './repeat-form';
 import { ALL_CHANNELS, isChannelSet } from '../../../domain/channels';
-import { isPlainObject } from '../../../utils/object';
 import { extraOf } from '../../../format/common/extra-fields';
 import { lettersUsed, type CheckRow } from './check';
 import {

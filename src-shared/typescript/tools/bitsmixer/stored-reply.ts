@@ -60,7 +60,7 @@ const stepOf = (step: ReplyStep) => {
   };
 };
 
-const hasCookies = ({ raw, headers, trailers = [] }: ReplyStep): boolean =>
+const setsCookies = ({ raw, headers, trailers = [] }: ReplyStep): boolean =>
   !!raw.covered?.length || [...headers, ...trailers].some(({ isCovered }) => isCovered);
 
 export interface ReplyToStore {
@@ -82,9 +82,9 @@ export function replyToStore(
   if (reply.covered !== undefined) return null;
   const around = reply.raw.aroundChunks ? base64ToBytes(reply.raw.aroundChunks) : null;
   const isJoined = !around && reply.raw.size > head.length + reply.size;
-  const own = hasCookies(reply) ? [] : [head, around ?? NONE];
+  const own = setsCookies(reply) ? [] : [head, around ?? NONE];
   const ofRedirects = (reply.redirects ?? []).map((step, at) =>
-    step.covered === undefined && !hasCookies(step) ? redirects?.[at] : undefined
+    step.covered === undefined && !setsCookies(step) ? redirects?.[at] : undefined
   );
   const made = (hasRaw: boolean, hasRedirects: boolean): ReplyToStore => ({
     record: {

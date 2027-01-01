@@ -121,9 +121,7 @@ const StoredReplySchema = object({
    * What the entry has beside the body to make the reply as it came: the bytes before it, and those
    * around the data of its chunks. Absent with a cookie in it, or when it was too large
    */
-  raw: optional(
-    object({ head: Size, aroundChunks: optional(Size), isJoined: Yes })
-  ),
+  raw: optional(object({ head: Size, aroundChunks: optional(Size), isJoined: Yes })),
   redirects: optional(array(union([CoveredRedirectSchema, RedirectSchema]))),
   stoppedAt: optional(zEnum(['notAllowed', 'plain', 'tooMany', 'badAddress'])),
   /** The output Cookies had some, which aren't kept */

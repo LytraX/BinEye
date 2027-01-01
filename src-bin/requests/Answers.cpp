@@ -134,7 +134,8 @@ std::optional<std::string> aroundChunks(std::string_view chunks) {
         const size_t line = chunks.find('\n');
         if (line == std::string_view::npos) return std::nullopt;
         uint64_t size = 0; // an integer (floats.h)
-        const auto read = std::from_chars(chunks.data(), chunks.data() + line, size, 16);
+        const auto read =
+            std::from_chars(chunks.data(), chunks.data() + line, size, 16); // an integer (floats.h)
         if (read.ec != std::errc()) return std::nullopt;
         if (size == 0) {
             out += chunks;
