@@ -10,6 +10,8 @@ import { newSecretRefusal } from '@shared/tools/bitsmixer/edit/node-name';
 import { DEFAULT_ENCODING } from '@shared/tools/bitsmixer/encodings/encodings';
 import { DEVICE_SECRET_MAX } from '@shared/tools/bitsmixer/device-secrets';
 import { lookOf, type InputLook } from '@shared/tools/bitsmixer/input-look';
+import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
+import { requestGoal } from '@shared/tools/bitsmixer/projection/request-own';
 import { secretNameFrom } from '@shared/tools/bitsmixer/projection/secret';
 import type { InputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { bytesToHex } from '@shared/utils/hex';
@@ -20,9 +22,10 @@ import { dropCopyOf } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-no
 import { editInNode } from '@/bitsmixer/features/sidebar/edit-input';
 import { flushHistory, historySnapshot, resetHistory } from '@/bitsmixer/stores/history';
 import { byUser } from '@/bitsmixer/stores/own-requests';
+import { factsOf } from '@/bitsmixer/stores/replies';
 import { setSecret } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { makeInputsSecret, nodesOfOtherSheets } from '@/bitsmixer/stores/sheets-store';
+import { allSheets, makeInputsSecret, nodesOfOtherSheets } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { canKeepOnDevice } from './device';
 import { askForNewSecret, typedValue, type TypedValue } from './new-secret';
@@ -70,8 +73,23 @@ async function isAsItWas(node: InputNode, name: string, kept: TypedValue): Promi
   );
 }
 
+/** What was sent has the value as it was, and what came back can have it too */
+function dropReplies(source: string, value: string): void {
+  for (const sheet of allSheets())
+    for (const node of sheet.nodes.filter(isRequestNode)) {
+      const isMadeWith = requestGoal(sheet, node).sources.some(one => one.source === source);
+      // Sent while it was wired
+      const { reply } = factsOf(node.id).kept ?? {};
+      const wasSent = JSON.stringify(reply?.request ?? '').includes(
+        JSON.stringify(value).slice(1, -1)
+      );
+      if (isMadeWith || wasSent) documents.neverSaveReply(node.id);
+    }
+}
+
 function become(node: InputNode, name: string, { form, value }: TypedValue): void {
   flushHistory();
+  dropReplies(node.source, value);
   editInNode(node.id);
   dropCopyOf(node.source);
   documents.forget(node.source);

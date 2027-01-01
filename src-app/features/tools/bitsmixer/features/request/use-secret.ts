@@ -7,6 +7,7 @@ import type { SecretNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { FILE_OUT } from '@shared/tools/bitsmixer/projection/sheet';
 import { templatePortId } from '@shared/tools/bitsmixer/projection/template';
 import { BESIDE_GAP } from '@shared/domain/placement';
+import { documents } from '@/bitsmixer/features/document/document';
 import { flushHistory } from '@/bitsmixer/stores/history';
 import { setSecret } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -56,6 +57,8 @@ export function putInSecret({
   const node = store.nodes.find(n => n.id === request);
   if (!used || node?.kind !== 'request.http') return;
   if (!secret && typed) setSecret(used.name, typed);
+  // What was sent has the text as it was typed
+  if (typed) documents.neverSaveReply(request);
   const names = requestNames(node);
   const from = { node: used.id, port: FILE_OUT };
   const wireOf = (name: string) =>
