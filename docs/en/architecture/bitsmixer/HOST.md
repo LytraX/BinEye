@@ -513,7 +513,8 @@ same shape without a network: `requests-test-utils.ts`.
   the last request, from libcurl's clock. The search for the proxy is ours. libcurl counts the way through a proxy's tunnel as TLS; here it's part of the
   connection, by the moment the proxy's answer comes. With a SOCKS proxy nothing tells that moment.
 - **What is kept of a request** is what was sent with the secrets' names in the place of their values. When one is in the body, the
-  size and the hash are left out, which tell something of it. No value goes into a log, an error or a file. libcurl's own memory isn't wiped.
+  size and the hash are left out, which tell something of it. No value goes into a log, an error or a file. What a document keeps of a reply is in
+  [DOCUMENT.md, A reply](DOCUMENT.md#a-reply). libcurl's own memory isn't wiped.
 - **A page's start** cancels what the page before it sent, and its replies and questions go. Closing the app cancels and waits at most 2 s.
 
 `requests-tests` (`src-bin/requests/tests/`) has the service and libcurl against a server on this computer that answers as servers do and as

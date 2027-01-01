@@ -416,6 +416,62 @@ describe('the BitsMixer manifest', () => {
     expect(JSON.parse(serializeManifest(rn.manifest))).toEqual(newer);
   });
 
+  test('a Request and its reply: kept as written, and a newer one is opaque', () => {
+    const signIn = {
+      kind: 'bearer',
+      token: '{{TOKEN}}',
+      user: '',
+      password: '',
+      header: 'X-API-Key',
+    };
+    const request = {
+      id: 'n7',
+      type: 'request.http',
+      kindVersion: 1,
+      x: 0,
+      y: 400,
+      name: 'Items',
+      source: 'reply-1',
+      nodeFuture: 1,
+      request: {
+        method: 'POST',
+        address: 'https://api.example.com/items?page={{page}}',
+        parked: [{ at: 1, text: 'sort=name' }],
+        signIn: { ...signIn, key: '', signInFuture: 2 },
+        headers: [{ name: 'Accept', value: '*/*', off: true }],
+        body: { kind: 'text', text: '{}', textAs: 'json', form: [], bodyFuture: 3 },
+        options: { follow: true, limit: 60, largest: 16, save: true, optionFuture: 4 },
+      },
+    };
+    const source = {
+      id: 'reply-1',
+      kind: 'data',
+      kindVersion: 1,
+      mode: 'embedded',
+      size: 2,
+      entry: 'sources/reply-1/1.bin',
+      masking: { seed: '0123456789abcdef0123456789abcdef' },
+      // Whatever is in it is for who reads the reply, and never fails the document
+      reply: { version: 9, anything: ['a newer BinEye wrote'] },
+    };
+    const withNode = (node: object) => {
+      const m = sample();
+      const [sheet] = m.sheets as [{ nodes: unknown[]; edges: unknown[] }];
+      sheet.nodes.push(node);
+      sheet.edges.push({ from: { node: 'n7', port: 'raw' }, to: { node: 'n5', port: 'a' } });
+      m.sources = [...(m.sources as unknown[]), source];
+      const read = parseManifest(JSON.stringify(m));
+      if (read.success) expect(JSON.parse(serializeManifest(read.manifest))).toEqual(m);
+      return read.success
+        ? { opaque: read.opaque.nodes, source: read.manifest.sources.at(-1) }
+        : read.error;
+    };
+    expect(withNode(request)).toEqual({ opaque: 2, source });
+    expect(withNode({ ...request, kindVersion: 2 })).toMatchObject({ opaque: 3 });
+    const short = { ...request.request, options: undefined };
+    expect(withNode({ ...request, request: short })).toMatchObject({ code: 'invalidValue' });
+  });
+
   test("its integers are read by the documents' common reader: readInt's forms, as numbers", () => {
     const m = sample();
     const sheet = (m.sheets as Record<string, unknown>[])[0];

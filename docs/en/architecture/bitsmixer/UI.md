@@ -3915,6 +3915,34 @@ the canvas and in the sidebar are one. _Cover again_ is in the view's bar.
 - **Saving** a covered value asks first. For a file that the view itself makes (a Diff's patch, a
   list's lines, counts), it is off until the view shows it.
 
+## The HTTP request node
+
+`features/request/`, kind `request.http`: a request as it's typed, *Send*, and the reply's parts as outputs. Only the desktop's host
+sends ([HOST.md, Requests](HOST.md#requests)); elsewhere *Send* is off and says so, and a saved reply works all the same.
+
+- **Nothing is sent but by *Send*.** No run, no opening and no wire does it. The reply is beside the sheet (`stores/replies.ts`), so
+  it's no step of undo, and a wired node reads it as an Input's value. Until there is one, what is wired to it says that it has no input.
+- **The node** has the method, the address, one line for what goes with it, *Send* with two lines in every state, and the outputs. An input has a
+  row once a wire or a `{{name}}` needs it; the others are behind *More inputs*. *Redirects* has one only when they
+  are followed, or when it's wired.
+- **The editor** is the sidebar's (`request-editor.tsx`): the rest of the request, a tab at a time. The parameters are the address's own, so
+  an edit of one is an edit of the other. Its rows are the Tree node's (`tree/row-parts.tsx`), and a header's name and value are
+  completed with the Query node's menu; the chevron in a cell opens all of them.
+- **`{{name}}`** in any text is an input, read and edited as a Template's slots are (`request-slots.ts`). A text that would take a wired name
+  away waits until the field is left.
+- **A secret** comes by a wire to such a name. *Use a secret* in a row makes the Secret, its wire and the name in one step of undo, and
+  what was typed there becomes its value. A reply that came for the typed text is never saved.
+- **What the user put in themselves** is marked as it's typed or wired (`stores/own-requests.ts`) and told to the host before a send and with a save
+  (`tell-own.ts`). What a file or an agent brought has no mark, so the host asks. The popover of the document's name
+  lists the servers, each with *Remove* (`allowed-servers.tsx`).
+- **The cookies** of a reply are covered as a secret is, and go to the next request by a wire. *Keep as a secret…* makes a Secret of them.
+- **The reply and the document** (`features/document/kept-replies.ts`; [DOCUMENT.md, A reply](DOCUMENT.md#a-reply)): a Request gets the name of its
+  source in what is written and loses it in what is read, so neither the sheet nor the undo knows of it. A row says what wasn't
+  saved. *Kept until you close the document* stands in the second line when none of it is saved. *Keep a copy of the reply*
+  makes an Input of the body, and *Remove the reply…* asks, as nothing brings it back.
+- **That the request changed after its reply** is the comparison of two keys (`requestKey` in `send.ts`): what would be sent, with the wires and the
+  secrets by their names.
+
 ## The Tree node
 
 The picker's **Tree** in Records builds a record. Object rows have keys and array rows show their

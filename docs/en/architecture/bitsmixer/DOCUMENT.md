@@ -276,6 +276,29 @@ the app rounds and clamps. An op's `params` are the op's (below).
     document to document.
   - A build before it keeps the node as one it doesn't know (UI.md, "Opaque nodes"), with its wires,
     and saves it unchanged.
+- **An HTTP request** is its fields as they are typed, and the source with the reply it got ("A reply", below):
+
+  ```jsonc
+  { "id": "n6", "type": "request.http", "kindVersion": 1, "x": 40, "y": 200, "name": "Items",
+    "source": "reply-8564516d69015b64",
+    "request": {
+      "method": "POST", "address": "https://api.example.com/items?page={{page}}",
+      "parked": [ { "at": 1, "text": "sort=name" } ],
+      "signIn": { "kind": "bearer", "token": "{{TOKEN}}", "user": "", "password": "", "header": "X-API-Key", "key": "" },
+      "headers": [ { "name": "Accept", "value": "*/*", "off": true } ],
+      "body": { "kind": "text", "text": "{}", "textAs": "json", "form": [] },
+      "options": { "follow": false, "limit": 60, "largest": 16, "save": true } } }
+  ```
+
+  - `{{name}}` in a text is a port, `slot:name`, as a Template's. A secret goes in by a wire to one, so it isn't here.
+  - The parameters are the address's own. `parked` are those switched off, each with its place among all of them. A
+    header or a field switched off stays where it is, with `off`.
+  - What is typed for one kind of sign-in or body stays while another is chosen. The kinds are `none`, `bearer`, `basic`
+    and `key`; `none`, `text`, `form` and `bytes` (what is wired into Body). `textAs` is `json`, `xml`, `html` or `text`.
+  - `limit` is in seconds, `largest` in MiB, and `save` whether the document keeps the reply.
+  - What it may send to without a question isn't in the document: that is the device's ([HOST.md](HOST.md#requests)).
+  - It's never in a chain's definition. A build before it keeps the node as one it doesn't know, with its wires and its
+    source.
 - **`secrets`** (optional): the values of Secrets that the user keeps in the document, encrypted with a password
   ([Secrets in a document](../formats/DOCUMENT_SECRETS.md)). Only its names and settings can be read. It's written back as it
   came, also when it's damaged or newer.
@@ -597,7 +620,7 @@ the app rounds and clamps. An op's `params` are the op's (below).
   refuses a document that has one, as any value its schema doesn't know. No release was such a build.
 - **Source kinds:** `file` (`linked` or `embedded`) and `data` (an Input node's bytes: `inline`
   up to 4 KiB, else `embedded`; a file loaded into it is copied, never linked: its `name`, and its
-  `origin`).
+  `origin`; also [a reply](#a-reply)).
 - **`origin`** (optional on an embedded `file`, and on `data`): where the
   bytes were loaded from. An embedded file keeps the link it was embedded from (`name`, `path`,
   `fingerprint`, `follow`: *Link again*). A file copied in (an Input's *Load file…*, a File node's
@@ -1125,6 +1148,55 @@ An embedded source keeps its file as `origin`, so the popover offers it back
 (an input `{ entry: { doc, name, mask } }`, with a `patch` over it when a large Input value has
 edits: "The patch"). Only typed bytes come from the page (they were typed there). Until its entry
 is written, a new embedded source reads from the picked file.
+
+### A reply
+
+The reply of an HTTP request is a `data` source with one field more, `reply`: a record of what is known of it. The bytes are in
+its entry, each once.
+
+```jsonc
+{ "id": "reply-8564516d69015b64", "kind": "data", "kindVersion": 1, "mode": "embedded", "size": 22,
+  "entry": "sources/reply-8564516d69015b64/1.bin", "masking": { "seed": "…" }, "content": "blake3:…",
+  "reply": {
+    "version": 1, "requestKey": "1:31e7…", "http": "1.1", "status": 200, "reason": "OK", "size": 22,
+    "sentAt": 1798832289513, "tookMs": 31,
+    "times": { "name": 4.021, "connect": 9.452, "tls": 11.3, "send": 0.1, "wait": 5.797, "receive": 0.157 },
+    "headers": [ { "name": "Content-Type", "value": "application/json" },
+                 { "name": "Set-Cookie", "value": "(covered)", "isCovered": true } ],
+    "address": "https://api.example.com/login", "ip": "192.0.2.10", "certificates": ["MIIF…"],
+    "request": { "version": 1, "method": "POST", "address": "https://api.example.com/login",
+                 "headers": [ { "name": "Authorization", "value": [ { "text": "Bearer " }, { "secrets": ["TOKEN"] } ] } ] },
+    "hadCookies": true } }
+```
+
+**It's a `data` source, and no kind of its own, because a build that doesn't know a source's kind keeps none of its entries for an
+undo:** 4.4.0 would lose the bytes when the node is deleted, the document saved, and the delete undone.
+
+- **The entry** has, in this order:
+  1. the body, `reply.size` bytes, so that a reader of the first bytes needs to know nothing else;
+  2. what came before it, the status line, the headers and the empty line: `raw.head` bytes;
+  3. what was around the chunks, when it came in chunks: `raw.aroundChunks` bytes;
+  4. each redirect that was followed, whole as it came: `redirects[].raw.size` bytes.
+
+  *Raw* is 2 and 1, or 2 with 1 put between the pieces of 3. With `raw.isJoined` the chunks weren't kept. Without `raw`, *Raw* wasn't
+  saved. The sizes must add up to the source's.
+- **The record** is the reply as the host tells it (`format/bitsmixer/request.ts`), with `trailers`, `isProxied`, `stoppedAt` and
+  `redirects` where there is such a thing. The names of secrets are in the place of their values.
+- **What isn't in it.** A reply that a secret came back in isn't saved at all. Cookies never are: `(covered)` is in the place of
+  a `Set-Cookie`'s value, `hadCookies` says that there were some, and *Raw* isn't saved then. A covered redirect is
+  `{ "isCovered": true }` with its `http`, `status`, `size`, `sentAt`, `tookMs` and `times`, and no more. What covers a reply is the
+  host's matter ([HOST.md](HOST.md#requests)).
+- **`requestKey`** is a hash of the request as the node had it, with its wires, and with the secrets by name. When the node's isn't the
+  same any more, it says that the request changed after this reply. `1:` is how it's made; another prefix is compared with nothing.
+- **Sizes:** the record has at most 1 MiB as JSON, and what follows the body at most 1 MiB. Over that, the redirects' bytes stay out
+  first; then nothing of the reply is saved, and the node says so. Two redirects take some 2.5 KB, and a certificate about 2 KB.
+- **`reply.version`** rises when a reader of the one before would misread it. A newer record, and one that doesn't fit its
+  bytes, never fails the document: the node says what is wrong with it, and it's kept as it is.
+- **A Request has one source, and a source one Request.** A copy of the node has no reply, and a chain has no Request. When two nodes of a
+  made-up file name one source, each gets it under a name of its own.
+- **When `save` is off or the reply is removed,** the next Save writes the whole file anew, so that the bytes aren't left in
+  a part of it that nothing uses.
+- **The command line and agents** give what is saved, and say of the rest that it isn't (`headless/bitsmixer/sources.ts`).
 
 ### A value damaged in the file
 

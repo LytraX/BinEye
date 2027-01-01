@@ -158,8 +158,8 @@ export interface ReplyStep {
   /**
    * The names of the secrets that were sent and came back, as they are or in hex, Base64 or
    * percent-encoded. All of it is covered then, its address and its request too, and lives no longer
-   * than the session. Not sought in `Set-Cookie`, which is covered by itself. Empty when all that
-   * came back is a cookie that a redirect on the way had set
+   * than the session. Not sought in `Set-Cookie`, which is covered by itself. Empty when it's
+   * only a cookie that no wire brought: that the reply or a redirect on the way set
    */
   covered?: string[];
 }
