@@ -307,11 +307,9 @@ void Transfer::takeCertificates(CURL* easy) {
 }
 
 CURLcode Transfer::transfer(bool isLook) {
-    static const CURLcode isReady = curl_global_init(CURL_GLOBAL_DEFAULT);
     const Multi multi(curl_multi_init(), curl_multi_cleanup);
     const Easy easy(curl_easy_init(), curl_easy_cleanup);
-    if (isReady != CURLE_OK || !multi || !easy || !set(easy.get(), isLook))
-        return CURLE_FAILED_INIT;
+    if (!setUp() || !multi || !easy || !set(easy.get(), isLook)) return CURLE_FAILED_INIT;
     curl_multi_setopt(multi.get(), CURLMOPT_QUICK_EXIT, 1L);
     const Running running(cancel_, multi.get());
     if (!isLook) reply_.isConnecting = true;
@@ -434,8 +432,13 @@ std::string trustList() {
 }
 
 TestWorld& testWorld() {
-    static TestWorld world;
-    return world;
+    static auto* const world = new TestWorld();
+    return *world;
+}
+
+bool setUp() {
+    static const CURLcode done = curl_global_init(CURL_GLOBAL_DEFAULT);
+    return done == CURLE_OK;
 }
 
 HopReply send(const Hop& hop, Cancel& cancel) {

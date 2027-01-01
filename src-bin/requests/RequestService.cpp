@@ -246,6 +246,7 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         around.onProgress(progressText(id, step, done, total));
     };
 
+    const SecretBytes nothing;
     Going going = firstOf(ready, around.userAgent), before;
     HopReply reply;
     std::vector<std::pair<int, std::string>> redirects;
@@ -265,8 +266,7 @@ std::string RequestService::Work::sendNow(const std::vector<json::Member>& call,
         hop.address = going.address;
         for (const auto& header : going.headers)
             hop.headers.emplace_back(header.name, header.value.bytes);
-        static const SecretBytes kNothing;
-        if (needsLength(going)) hop.body = going.hasBody ? &ready.body->bytes : &kNothing;
+        if (needsLength(going)) hop.body = going.hasBody ? &ready.body->bytes : &nothing;
         hop.replyLimit = ready.replyLimit;
         hop.onProgress = tell;
         hop.mayConnect = [&](const IpBytes& ip) {

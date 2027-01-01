@@ -96,6 +96,10 @@ struct HopReply {
     std::vector<std::string> certificates;
 };
 
+/// What libcurl and its TLS set up once, done by the first `send` otherwise. They end themselves at
+/// the program's exit, before what was registered with atexit ahead of this
+bool setUp();
+
 HopReply send(const Hop& hop, Cancel& cancel);
 
 /// The file with whom this computer trusts, where the system has no other way to ask (Linux);

@@ -6,6 +6,7 @@
 
 #include "../../src-shared/cpp/bineye/secrets/json_text.h"
 #include "../requests/RequestService.h"
+#include "../requests/Transfer.h"
 #include "EngineHost.h"
 #include "EngineValue.h"
 
@@ -83,11 +84,16 @@ RequestService& service() {
                           [made](const std::string& from, const std::string& to) {
                               made->copyApprovals(from, to);
                           });
-        // macOS ends the app inside exit(), where main never reaches detach()
-        std::atexit([] { service().end(); });
         return made;
     }();
     return *it;
+}
+
+// macOS ends the app inside exit(), where main never reaches detach(). Registered behind libcurl's
+// own end, so that no request is under way any more when that runs
+void endAtExit() {
+    static const bool isSet = bineye::requests::setUp() && !std::atexit([] { service().end(); });
+    (void)isSet;
 }
 
 } // namespace
@@ -103,6 +109,7 @@ void bindRequests(webview::webview& w, const std::string& version) {
         "bmRequests",
         [](const std::string& id, const std::string& req, void*) {
             std::thread([id, req] {
+                endAtExit();
                 const auto arguments = json::items(req);
                 const std::string reply = service().answer(
                     arguments && !arguments->empty() ? arguments->front() : std::string_view());
