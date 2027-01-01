@@ -56,6 +56,11 @@ src-shared/typescript/
                       wire runs: wire-curve.ts, wire-sides.ts and twin-places.ts, which the
                       canvas and the edits share; what a node declares: ports.ts, junction-ports.ts
                       and anchor-positioning.ts (its ports), node-models.ts (a kind's model)
+  i18n/               every text, for the app, the program, the agents' server and the
+                      documentation: languages/<language>/, keys.ts (the type of their keys),
+                      options.ts (i18next's), init.ts (i18next without React). Only the texts of the
+                      nodes' pages are the app's, whose lists they describe (docs-words.ts and
+                      docs-bitsmixer.ts in src-app/i18n/languages/<language>/)
   host/               the desktop host's bindings
   shortcuts/          the app's shortcuts: one list, and whether a press is one of them ([below](#to-add-a-shortcut))
   docs/               the documentation's page model, its drawings and its plain text, without React
@@ -72,9 +77,8 @@ src-shared/typescript/
 
 - It never imports from the app, as it also runs where there is no page: the command-line program, the
   agents' server, the VS Code extension. ESLint refuses any of the app's aliases or paths, and React
-  outside `ui/`. The exception is the texts: the type of their keys (`TranslationKey` of `@i18n`) and
-  i18next's options (`@i18n/options`). A test may import all of them. Code that sets up a text asks
-  `i18next` itself.
+  outside `ui/`. Code that sets up a text asks `i18next` itself, whoever set it up: the app
+  (`@i18n`, with React's hook), or the program and the tests here (`@shared/i18n/init`).
 - What a test needs of the app puts the test on the app's side.
 - Code one tool uses goes in `tools/<tool>/`.
 - Code two tools or the app use goes in a top-level folder.
@@ -122,7 +126,9 @@ src-app/
                       features
   services/           app-wide: the VS Code host (vscode/host.ts, the route for both tools), the
                       desktop's open-file (both tools), the service worker, shortcuts
-  domain/ ui/ utils/ i18n/ assets/ styles/    app-wide
+  i18n/               `useTranslation`, and the texts of the nodes' pages; the other texts are in
+                      src-shared/typescript/i18n/
+  domain/ ui/ utils/ assets/ styles/    app-wide
 ```
 
 ### The rule
@@ -174,7 +180,7 @@ src-shared/typescript/headless/
   document.ts         a document of either tool as the commands see it: its inputs and its outputs
   bitsmixer/ words/   how each tool's document is read, set and worked out
   names.ts            the names of inputs and outputs, and what one that is typed means
-  texts.ts            the program's texts, said by the app's i18next options
+  texts.ts            the program's texts: the app's own, said in the same way
   host.ts             those C++ functions, as one typed interface; a test gives its own
   globals.ts intl.ts  what a browser has and QuickJS doesn't (url.ts: the links a Report keeps)
   catalog.ts          the ops, the other kinds of node and the library's chains, found by words
@@ -243,7 +249,7 @@ How to build it: [Development, The command-line program](../setup/development.md
 - The C++ knows no command and no text of one. It has sentences only for when the script can't start
   or its output can't be written.
 - The program says an error with the app's own sentence. What only the program says is in
-  `src-app/i18n/languages/en/cli.ts`.
+  `src-shared/typescript/i18n/languages/en/cli.ts`.
 
 ### To add a command
 
@@ -251,7 +257,7 @@ How to build it: [Development, The command-line program](../setup/development.md
    keys of its help, its examples, the exit codes it can end with, and `run`.
 2. Add it to the table in `commands/index.ts`. The parser, `--help` and the program's list of
    commands follow from there.
-3. Its texts go in `cli.commands.<name>` of `src-app/i18n/languages/en/cli.ts`.
+3. Its texts go in `cli.commands.<name>` of `src-shared/typescript/i18n/languages/en/cli.ts`.
 4. `run` opens the document with `openedOr` (`commands/common.ts`), prints with `print`, tells what
    isn't the answer with `tell`, which goes to stderr, and returns one of `EXIT`
    (`commands/exit-codes.ts`). What is wrong with the command line is a `UsageError`; what only an
@@ -280,7 +286,7 @@ the typecheck names the records and switches that need an answer for it.
 what it's pressed with, also on a Mac where that differs.
 
 1. Its entry in `SPECS`, under the place it works in.
-2. What it does, in `src-app/i18n/languages/en/docs-shortcuts.ts`. It doesn't compile without.
+2. What it does, in `src-shared/typescript/i18n/languages/en/docs-shortcuts.ts`. It doesn't compile without.
 3. Its handler asks `isShortcut(event, id)`, and the menu that shows it `shortcutKeys(id)`. Undo and
    redo go through `ShortcutManager.registerListed`; Save's is the file row's (`use-save-key.ts`).
 4. Its presses in `shortcuts.test.ts`, with the Mac's keys.
@@ -302,5 +308,5 @@ Keep the accessible name on the control. Only the shared renderer imports the to
 ## In every file
 
 - Imports come first, with no code between them.
-- A text the user can read goes through i18n (`src-app/i18n/`). A console or log text may stay in
-  the code.
+- A text the user can read goes through i18n (`src-shared/typescript/i18n/`). A console or log text
+  may stay in the code.

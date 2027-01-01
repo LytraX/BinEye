@@ -1,10 +1,7 @@
-/** The app's texts for the program: i18next with the app's own options, without React */
+/** The app's texts for the program */
+import '@shared/i18n/init';
 import i18n from 'i18next';
-import type { PluralKey, TranslationKey } from '@i18n';
-import { i18nOptions } from '@i18n/options';
-
-// The program has no timer, so nothing may wait for one
-void i18n.init({ ...i18nOptions, initAsync: false });
+import type { PluralKey, TranslationKey } from '@shared/i18n/keys';
 
 /** `app`: BinEye's own server (`BinEye --mcp`); `files`: `bineye-cli mcp` */
 export type McpServerKind = 'app' | 'files';

@@ -4,7 +4,7 @@
  * needs a node's name (a port's hover) doesn't load the kinds' components.
  */
 import i18n from 'i18next';
-import type { TranslationKey } from '@i18n';
+import type { TranslationKey } from '@shared/i18n/keys';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { givenName } from '@shared/tools/words/domain/node-names';
 import { isKind, kindName, kindOf, type NodeKind } from '@shared/tools/words/node-types/models';

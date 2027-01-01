@@ -1,4 +1,4 @@
-import '@i18n';
+import '@shared/i18n/init';
 import { errorText, opTitle, registerOpTexts, setWireEndOfDiagnostic } from './ops';
 import type { BmSheet, BmUiNode } from './projection/sheet';
 import { wireEndText } from './wire-end-text';

@@ -1,5 +1,5 @@
 /** A Number's link to Words as a document holds it: read, written, kept, and over */
-import '@i18n';
+import '@shared/i18n/init';
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
 import type { NodeDoc } from '@shared/format/bitsmixer/schema';
 import { nodeFromDoc } from '../projection/document-sheet';

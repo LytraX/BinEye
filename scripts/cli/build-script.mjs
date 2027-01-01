@@ -102,7 +102,7 @@ if (fs.readFileSync(options.out, 'utf8').includes('localeCompare')) {
 }
 // The program has no page, and the app's code expects one: only its texts are shared with it
 const pageCode = Object.keys(metafile.inputs).filter(file =>
-  /(^|\/)node_modules\/(react|react-[^/]+|zustand)\/|^src-app\/(?!i18n\/)/.test(file)
+  /(^|\/)node_modules\/(react|react-[^/]+|zustand)\/|^src-app\//.test(file)
 );
 if (pageCode.length) fail(`the page's code is in it: ${pageCode.join(', ')}`);
 const docsTexts = Object.keys(metafile.inputs).filter(file => /\/i18n\/.*\/docs[^/]*$/.test(file));
@@ -120,6 +120,7 @@ const REFERENCE_SOURCES = [
   'docs/en',
   'src-shared/ops',
   'src-app/i18n/languages/en',
+  'src-shared/typescript/i18n/languages/en',
   'scripts/docs',
   'src-shared/typescript/docs',
 ];

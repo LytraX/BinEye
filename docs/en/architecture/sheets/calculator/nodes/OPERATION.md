@@ -1065,7 +1065,7 @@ Flag dots export as their own labelled ports with a 1 or a 0, like any other por
 ## 8. i18n
 
 New labels go in the existing map at `tools.words.nodes.operations` in
-`src-app/i18n/languages/en/tools/words.ts`, keyed by stored id. The seven existing keys do not move
+`src-shared/typescript/i18n/languages/en/tools/words.ts`, keyed by stored id. The seven existing keys do not move
 and do not change.
 
 ```ts

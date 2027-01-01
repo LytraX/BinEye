@@ -262,7 +262,7 @@ reason the window doesn't give these nodes' drawn sizes, so `arrange_sheet` take
 ## Adding a tool
 
 1. Write it in a file of `mcp/tools/`, as an `McpTool` (`tool.ts`): its name, its title and
-   description as text keys (`src-app/i18n/languages/en/mcp.ts`), its input and output schemas, and
+   description as text keys (`src-shared/typescript/i18n/languages/en/mcp.ts`), its input and output schemas, and
    `call`. A schema's descriptions are texts too: the schemas are built when the tools are listed.
 2. Say whether it writes (`readOnly`), and how long a call may take if its arguments say so
    (`seconds`).

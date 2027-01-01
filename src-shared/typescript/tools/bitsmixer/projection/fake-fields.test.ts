@@ -1,4 +1,4 @@
-import '@i18n';
+import '@shared/i18n/init';
 import {
   editFakeFields,
   FAKE_FIELDS_MAX,

@@ -4,7 +4,7 @@
  * do the documentation's build and a node's menu; no component and no React is behind it. A kind of
  * node without an entry doesn't compile.
  */
-import type { TranslationKey } from '@i18n';
+import type { TranslationKey } from '@shared/i18n/keys';
 import type { BmNodeKind } from './projection/sheet';
 import { CHECK_FAILURES, CHECK_PASSED } from './projection/check';
 import {

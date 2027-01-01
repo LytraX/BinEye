@@ -1,8 +1,8 @@
 /**
  * The app's shortcuts: what each is pressed with, and where it works. The handlers ask `isShortcut`,
  * the menus show `shortcutKeys`, and the documentation's page lists them all, with the keys of the
- * controls (control-keys.ts). What each does, in words, is in
- * src-app/i18n/languages/en/docs-shortcuts.ts, which doesn't compile without a text for every one.
+ * controls (control-keys.ts). What each does, in words, is in i18n/languages/en/docs-shortcuts.ts,
+ * which doesn't compile without a text for every one.
  * See docs/en/architecture/STRUCTURE.md, "To add a shortcut".
  */
 

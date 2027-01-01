@@ -86,11 +86,11 @@ const SIDEBAR_REACH = [
   'src-app/features/history/**/*.{ts,tsx}',
 ];
 /**
- * A path into the app from the shared code, but for the texts (`@i18n`, `src-app/i18n/`): by any of
- * tsconfig.json's aliases of `src-app`, or a relative path
+ * A path into the app from the shared code: by any of tsconfig.json's aliases of `src-app`, or a
+ * relative path
  */
 const INTO_APP =
-  '^@/|^@(assets|domain|features|services|styles|ui|utils)(/|$)|^(@root|\\.\\.?)/(.*/)?src-app/(?!i18n/)';
+  '^@/|^@(assets|domain|features|i18n|services|styles|ui|utils)(/|$)|^(@root|\\.\\.?)/(.*/)?src-app/';
 const REACT = '^(react|react-dom|react-icons)(/|$)';
 const FROM_APP_MESSAGE =
   'The shared code never imports from the app: move what both need to src-shared/typescript (docs/en/architecture/STRUCTURE.md).';
@@ -248,9 +248,6 @@ export default tseslint.config(
     },
   },
   {
-    // The texts are the exception: the command-line program says the app's own sentences, so their
-    // keys' type and i18next's options (`i18nOptions`) come from src-app/i18n, where translators
-    // find them. The rest of `@i18n` sets up React's hooks, so only a test imports it
     files: ['src-shared/typescript/**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
@@ -260,11 +257,6 @@ export default tseslint.config(
             { regex: INTO_APP, message: FROM_APP_MESSAGE },
             { regex: REACT, message: REACT_MESSAGE },
             { regex: '^react-i18next$', allowTypeImports: true, message: REACT_MESSAGE },
-            {
-              regex: '^@i18n(/(?!options$)|$)',
-              allowTypeImports: true,
-              message: 'Only the type of a text’s key, and i18nOptions of @i18n/options.',
-            },
           ],
         },
       ],

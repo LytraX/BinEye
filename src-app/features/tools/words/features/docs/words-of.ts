@@ -4,7 +4,7 @@ import type { DocLanguage } from '@shared/docs/address';
 import { fill, textAt } from '@shared/docs/texts';
 import type { PortDescription } from '@shared/domain/ports';
 import docsEn, { type WordsDocsTexts } from '@i18n/languages/en/docs-words';
-import wordsEn from '@i18n/languages/en/tools/words';
+import wordsEn from '@shared/i18n/languages/en/tools/words';
 
 export interface WordsTexts {
   docs: WordsDocsTexts;

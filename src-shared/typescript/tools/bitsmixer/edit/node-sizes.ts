@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import type { TranslationKey } from '@i18n';
+import type { TranslationKey } from '@shared/i18n/keys';
 import { JUNCTION_SIZE } from '@shared/format/common/junction';
 import type { InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';

@@ -417,7 +417,7 @@ A node component renders the chrome around its body:
   keeps its own colours in its section. Words' nodes have BitsMixer's category colours where the
   two mean the same, by the theme's path, so there's one value to change
   ([Colours](../sheets/calculator/NODE_KINDS.md#colours)). The library's
-  and the controls' texts are `controls.*` (`src-app/i18n/languages/en/controls.ts`); its console
+  and the controls' texts are `controls.*` (`src-shared/typescript/i18n/languages/en/controls.ts`); its console
   messages start "Node canvas export:".
 - `NodeProps<N>` is what a sheet passes a node component: the node, the canvas's handlers and
   state (hovered and active port, invalid ports, Space), and the header's actions.
@@ -1226,7 +1226,7 @@ rule keeps them free of Words' code.
 | `splitter/` | `Splitter`: the handle on a pane's edge that resizes it, between `min` and `max`, for a pane beside another (`orientation: 'vertical'`, the default) or above one (`'horizontal'`), on the pane's end edge (the default) or start edge. It holds no size: its owner gives `value` and gets every new size, clamped and whole (`clampSize`). A strip 7 px wide laid over the pane's border (the pane is `position: relative`), so it moves nothing; a quiet line on hover (after 150 ms), in the focus colour while dragging or focused by the keyboard. A drag moves the edge by the pointer's travel in CSS pixels; from its first move a cover over the page keeps the cursor and takes the pointer, so nothing under it pans, hovers or selects. A double-click goes back to `defaultValue`. Focusable, `role="separator"` with `aria-valuenow`/`min`/`max`; Left and Right (Up and Down for a horizontal one) step by `step` (16), Home and End go to the limits (`sizeForKey`). When its owner shows the pane smaller than `value` (capped by the room there is), a drag or a key starts from the size shown. Used by BitsMixer's picker; the pointer doesn't focus it. Tested (`splitter.test.tsx`) |
 | `number-field/` | `NumberField`: a whole number between `min` and `max`, edited in place (`EdgeField`: its `keyStep`, `trailing` and `handleRef`), with spin buttons inside the frame's right edge (held, they repeat; disabled at their bound; out of the tab order). Up/Down step, Shift or PageUp/PageDown by ten steps, Home/End go to the bounds; the wheel steps only while the field has the focus. A typed number out of range is red with the range and isn't sent; a step is clamped. Its owner can give its own reading, showing and step (`parse`, `format`, `stepTo`), an empty value (`optional`, with a `placeholder`) and a hover (`hint`). Used by BitsMixer's Repeat popover (*Max*, and *Size limit*: hex and units, doubled and halved) |
 
-The controls' texts are under `controls.*` (`src-app/i18n/languages/en/controls.ts`).
+The controls' texts are under `controls.*` (`src-shared/typescript/i18n/languages/en/controls.ts`).
 
 ## Verifying changes
 

@@ -1,5 +1,5 @@
 /**
- * What the documentation says of Words besides what the app itself shows (./tools/words.ts has the
+ * What the documentation says of Words besides what the app itself shows (@shared/i18n/languages/en/tools/words.ts has the
  * names, the descriptions and the ports' hovers). Only the documentation's build reads it
  * (src-app/features/tools/words/features/docs/), so the app doesn't carry it.
  */

@@ -5,7 +5,7 @@
  * template, tree, twin-sockets, open-chain (a Chain port's type), node-name, sheets-store, lists,
  * collapse
  */
-import '@i18n';
+import '@shared/i18n/init';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
 import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';

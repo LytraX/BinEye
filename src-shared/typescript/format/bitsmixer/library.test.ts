@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import en from '../../../../src-app/i18n/languages/en/tools/bitsmixer';
+import en from '@shared/i18n/languages/en/tools/bitsmixer';
 import {
   rev,
   testChain,

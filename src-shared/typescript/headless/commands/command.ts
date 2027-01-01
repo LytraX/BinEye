@@ -2,7 +2,7 @@
  * What a command declares. The parser reads a command line by it, and the help is made from it; so
  * can a page of the documentation be
  */
-import type { TranslationKey } from '@i18n';
+import type { TranslationKey } from '@shared/i18n/keys';
 import type { ExitName } from './exit-codes';
 
 /** A key of the texts that says one thing: i18next's types also have those of their groups */

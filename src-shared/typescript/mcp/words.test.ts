@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { en } from '@i18n/languages/en/en';
+import { en } from '@shared/i18n/languages/en/en';
 import { say, speakToAgents } from '../headless/texts';
 
 /** A text's keys, each with its plural forms as one */

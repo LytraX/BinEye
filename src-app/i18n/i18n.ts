@@ -1,32 +1,8 @@
 import { useCallback } from 'react';
 import i18n, { type TOptions } from 'i18next';
 import { initReactI18next, useTranslation as useI18nTranslation } from 'react-i18next';
-import type { en } from './languages/en/en';
-import { i18nOptions } from './options';
-
-// Generate nested key union
-// (safe: no recursion explosion)
-type Join<K extends string, P extends string> = `${K}${P}`;
-
-type NestedKeys<T> = {
-  [K in keyof T & string]: T[K] extends string
-    ? K
-    : T[K] extends Record<string, unknown>
-      ? K | Join<K, `.${NestedKeys<T[K]>}`>
-      : K;
-}[keyof T & string];
-
-type AllKeys = NestedKeys<typeof en>;
-
-/** Every translation key, in full (`tools.words.nodes.number`) */
-export type TranslationKey = AllKeys;
-
-/** A text with a form for one and another for more, by its name without them */
-export type PluralKey = TranslationKey extends infer Key
-  ? Key extends `${infer Name}_other`
-    ? Name
-    : never
-  : never;
+import type { TranslationKey } from '@shared/i18n/keys';
+import { i18nOptions } from '@shared/i18n/options';
 
 // Scoped key extractor
 type ExtractScopedKeys<All extends string, Scope extends string | undefined> = Scope extends string
@@ -46,7 +22,10 @@ function useTranslation<Scope extends string | undefined = undefined>(
   const { t: originalT, ...rest } = useI18nTranslation(ns);
 
   // Key type depends on basePath
-  type TKey = ExtractScopedKeys<AllKeys, Scope> | `@(${string})` | `${string}@(${string})${string}`;
+  type TKey =
+    | ExtractScopedKeys<TranslationKey, Scope>
+    | `@(${string})`
+    | `${string}@(${string})${string}`;
 
   function t(key: TKey): string;
   function t(key: TKey, options: TOptions): string;
@@ -68,3 +47,4 @@ function useTranslation<Scope extends string | undefined = undefined>(
 }
 
 export { i18n, useTranslation };
+export type { PluralKey, TranslationKey } from '@shared/i18n/keys';

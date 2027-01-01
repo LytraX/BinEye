@@ -7,7 +7,7 @@ install note from the file GitHub shows.
 
 | Page | Address | Comes from |
 | --- | --- | --- |
-| The first page | `/help/en/` | the texts in `src-app/i18n/languages/en/docs.ts` |
+| The first page | `/help/en/` | the texts in `src-shared/typescript/i18n/languages/en/docs.ts` |
 | An install note | `/help/en/install/<system>` | `docs/en/setup/<system>-install.md` |
 | A guide | `/help/en/guides/<section>/<name>` | `docs/en/guides/<section>/<name>.mdx` |
 | A section | `/help/en/install`, `/help/en/guides/<section>` | its guides, and its reference |
@@ -285,7 +285,7 @@ up in the build, so a wrong name stops it.
 
 A tool in `TOOLS` (`src-shared/typescript/domain/tools.ts`) doesn't compile until `sections.ts` has
 its section: its place in the contents, and what fills its reference (`'ops'`, `'nodes'`, or `null`
-when it has none). Its title and its line on the first page are in `src-app/i18n/languages/en/docs.ts`,
+when it has none). Its title and its line on the first page are in `src-shared/typescript/i18n/languages/en/docs.ts`,
 and its guides go in `docs/en/guides/<tool>/`.
 
 A tool with nodes on sheets describes them as `NodesReference` in its own folder, as Words does, and

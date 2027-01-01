@@ -1,4 +1,4 @@
-import docs from '@i18n/languages/en/docs';
+import docs from '@shared/i18n/languages/en/docs';
 import { COMMANDS } from '../headless/commands';
 import { AppSession } from '../mcp/app/session';
 import { appServerTools } from '../mcp/app/tools';

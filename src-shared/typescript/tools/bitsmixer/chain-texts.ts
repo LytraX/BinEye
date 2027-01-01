@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import type { TranslationKey } from '@i18n';
+import type { TranslationKey } from '@shared/i18n/keys';
 import { nestedRefs } from '../../format/bitsmixer/chains';
 import type { ChainDoc } from '../../format/bitsmixer/schema';
 import { promotedParams as promotions } from './projection/chain-interface';

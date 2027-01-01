@@ -22,6 +22,8 @@
 
       "@shared/docs": ["./docs"],
       "@shared/docs/*": ["./docs/*"],
+      "@shared/i18n": ["./i18n"],
+      "@shared/i18n/*": ["./i18n/*"],
       "@shared/domain": ["./domain"],
       "@shared/domain/*": ["./domain/*"],
       "@shared/ui": ["./ui"],
