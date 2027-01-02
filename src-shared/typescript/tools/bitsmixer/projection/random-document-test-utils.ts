@@ -323,6 +323,10 @@ export function randomDocument(seed: number, gone: readonly string[] = []): Rand
     { id: 'lines', type: 'listInput', ...at, source: 'lines', itemType: 'bytes' },
     { id: 'noLines', type: 'listInput', ...at, source: 'gone', itemType: 'bytes' },
     { id: 'noFile', type: 'source', ...at, source: 'gone' },
+    ...[{ id: 'picked' }, { id: 'fixed', option: 'two' }].map(more => ({
+      ...{ type: 'variables', kindVersion: 1, ...at, group: 'given' },
+      ...more,
+    })),
   ];
   const TEXT = 'ab,cd,e';
   const LINES = ['fg', 'h', 'ijk'];
@@ -332,14 +336,26 @@ export function randomDocument(seed: number, gone: readonly string[] = []): Rand
     ['noLines', NONE],
     ['noFile', NONE],
   ];
+  const variables: [node: string, port: string, value: Value][] = [
+    ['picked', 'a', 'lm,n'],
+    ['picked', 'b', NONE],
+    ['fixed', 'a', NONE],
+    ['fixed', 'b', 'op'],
+  ];
   const made = body(
     {
       nodes,
-      ends: inputs.map(([node]) => ({ node, port: 'out', list: node.endsWith('ines') })),
+      ends: [
+        ...inputs.map(([node]) => ({ node, port: 'out', list: node.endsWith('ines') })),
+        ...variables.map(([node, port]) => ({ node, port, list: false })),
+      ],
     },
     3 + random(7)
   );
-  const values = new Map<string, Value>(inputs.map(([node, value]) => [`${node}.out`, value]));
+  const values = new Map<string, Value>([
+    ...inputs.map(([node, value]): [string, Value] => [`${node}.out`, value]),
+    ...variables.map(([node, port, value]): [string, Value] => [`${node}.${port}`, value]),
+  ]);
   for (const step of made.steps) step(values);
   const inline = { kind: 'data', kindVersion: 1, mode: 'inline', form: 'text' };
   const sources = new Map([
@@ -363,6 +379,19 @@ export function randomDocument(seed: number, gone: readonly string[] = []): Rand
       },
     ],
     chains: definitions.map(({ doc }) => doc),
+    variables: {
+      version: 1,
+      groups: [
+        {
+          ...{ id: 'given', name: 'Given', picked: 'one' },
+          variables: ['a', 'b'].map(id => ({ id, name: id })),
+          options: [
+            { id: 'one', name: 'One', values: { a: 'lm,n' } },
+            { id: 'two', name: 'Two', values: { b: 'op' } },
+          ],
+        },
+      ],
+    },
     masking: { algorithm: 'splitmix64-xor-v1', embedded: true },
   } as unknown as ManifestDoc;
   const outputs = made.ends.map(({ node, port, list }) => ({
