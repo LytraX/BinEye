@@ -3,7 +3,16 @@
  * last row is always empty: what is typed there is a new one. A value typed before its name waits in
  * the row for it.
  */
-import { memo, useCallback, useId, useRef, useState, type MouseEvent, type Ref } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type MouseEvent,
+  type Ref,
+} from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import type { Variable, VariableGroup, VariableOption } from '@shared/format/bitsmixer/variables';
@@ -124,6 +133,9 @@ const Row = memo(function Row({
   const place = variable && { group: group.id, variable: variable.id, option: option.id };
   const elsewhere = useTypedElsewhere(place, own);
 
+  // A window that closes takes the field away while it is typed in
+  useEffect(() => () => endTyping(own), [own]);
+
   const value = variable && valueIn(option, variable.id);
   const text = value && 'text' in value ? value.text : null;
   const isNewer = !!value && 'problem' in value && value.problem === 'newer';
@@ -216,8 +228,13 @@ const Row = memo(function Row({
           onText={typed => place && typeValue({ ...place, text: typed, by: own })}
           onLeave={() => endTyping(own)}
           onChange={typed => {
-            if (place) setValue(place, typed);
-            else setWaiting(typed || null);
+            if (!place) {
+              setWaiting(typed || null);
+              return;
+            }
+            setValue(place, typed);
+            // Sent: an undo of it shows, though the field keeps the focus
+            endTyping(own);
           }}
         />
         {variable ? (

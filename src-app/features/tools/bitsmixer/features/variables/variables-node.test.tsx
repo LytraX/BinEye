@@ -164,6 +164,26 @@ it('shows what is typed in the other place at once, and sends it at a pause or o
   expect([values(nodeView)[0], values(tab)[0]]).toEqual(['localhost', 'localhost']);
 });
 
+it('an undo of what was sent at a pause shows while the field has the focus, and a field taken away leaves nothing', () => {
+  jest.useFakeTimers();
+  open(v1(one));
+  flushHistory();
+  const { nodeView, tab } = both();
+  const box = tab.getAllByRole('textbox', { name: 'Value' })[0];
+  act(() => box.focus());
+  fireEvent.change(box, { target: { value: 'localhost:80' } });
+  act(() => void jest.advanceTimersByTime(1000));
+  expect(variablesNow().groups[0].options[0].values).toMatchObject({ 'v-root': 'localhost:80' });
+  act(() => void applyHistory('undo'));
+  expect(values(nodeView)[0]).toBe('localhost');
+  fireEvent.change(box, { target: { value: 'localhost:8' } });
+  expect(values(nodeView)[0]).toBe('localhost:8');
+  act(() => openInStores({ ...sheetWith([node], []), variables: v1() } as unknown as ManifestDoc));
+  open(v1(one));
+  expect(values(nodeView)[0]).toBe('localhost');
+  jest.useRealTimers();
+});
+
 it('comes onto the sheet with its new group in one step, the name ready to be typed', () => {
   open(undefined);
   flushHistory();
