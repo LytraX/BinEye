@@ -27,6 +27,42 @@ const containerOf = (manifest: string) => {
 };
 const bufferOf = (bytes: Uint8Array): ArrayBuffer => new Uint8Array(bytes).buffer;
 
+/** A BinEye's store of secrets; `said` is what reading it answers instead of the values */
+export interface StandInStore {
+  place?: string;
+  state?: string;
+  password?: string;
+  secrets?: readonly { name: string; value: string; isAllowed?: boolean }[];
+  said?: object;
+}
+
+/** A store's answers as src-bin/secrets/ReadStores.cpp gives them; a secret's id is `id-<name>` */
+function storesAnswer(stores: readonly StandInStore[], request: string): object {
+  const asked: { op: string; at: number; ids: string[]; password?: string } = JSON.parse(request);
+  if (asked.op === 'list')
+    return {
+      stores: stores.map(({ place = 'app', state = 'ready', password, secrets = [] }, at) => ({
+        ...{ at, place, state, by: password === undefined ? 'system' : 'password' },
+        secrets: secrets.map(({ name, isAllowed = false }) => ({
+          id: `id-${name}`,
+          name,
+          isAllowed,
+        })),
+      })),
+    };
+  const { password, secrets = [], said } = stores[asked.at];
+  if (said) return said;
+  if (password !== undefined && asked.password !== password)
+    return asked.password === undefined
+      ? { state: 'locked', by: 'password' }
+      : { error: 'wrongPassword' };
+  const values = secrets.filter(({ name }) => asked.ids.includes(`id-${name}`));
+  return {
+    state: 'ready',
+    values: Object.fromEntries(values.map(({ name, value }) => [name, value])),
+  };
+}
+
 export type StandInValue =
   | Uint8Array
   | { key: string; node?: string }
@@ -66,6 +102,8 @@ export interface StandIn {
   passwords?: Record<string, { values: Record<string, string> } | { refused: string }>;
   /** The environment's variables; null for one that isn't text */
   environment?: Record<string, string | null>;
+  /** The stores of secrets on this computer */
+  stores?: readonly StandInStore[];
   /** What the engine's format detection finds in a node's output, by `node:port` */
   formats?: Record<string, object>;
   /** The nodes that stopped at a limit */
@@ -146,6 +184,8 @@ export interface StandInLog {
   raw?: string;
   /** The environment variables asked for */
   environment: string[];
+  /** The requests about this computer's secrets */
+  device: { op: string; ids?: string[]; doc?: string; docPath?: string }[];
   deadline?: number;
   /** Every deadline that was set, in order */
   limits: number[];
@@ -187,6 +227,7 @@ export function installHost(given: StandIn): StandInLog {
     heard: [],
     digests: [],
     environment: [],
+    device: [],
     change: (path, content) =>
       files.set(path, typeof content === 'string' ? encoder.encode(content) : content),
     remove: path => files.delete(path),
@@ -421,6 +462,12 @@ export function installHost(given: StandIn): StandInLog {
       const value = given.environment?.[name];
       if (value === undefined) return null;
       return value === null ? { error: 'notText' } : { value };
+    },
+    deviceSecrets(request) {
+      if (guard) throw new Error("a server has no way to this computer's secrets");
+      const asked: StandInLog['device'][number] = JSON.parse(request);
+      log.device.push(asked);
+      return JSON.stringify(storesAnswer(given.stores ?? [], request));
     },
     fileStamp: path => {
       const file = files.get(path);

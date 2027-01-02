@@ -175,6 +175,11 @@ export interface HeadlessHost {
    * server for an agent can't ask for one
    */
   environment(name: string): { value: string } | { error: 'notText' } | null;
+  /**
+   * The secrets kept on this computer: a request and its answer, both JSON
+   * (commands/device-secrets.ts). A server for an agent can't ask
+   */
+  deviceSecrets(request: string): string;
   /** A file's size and when it was last written, to tell that it changed; null for nothing there */
   fileStamp(path: string): string | null;
   /** `path` in full */

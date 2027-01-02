@@ -227,7 +227,8 @@ answers them too, all but those for a master password, from its own store ([VSCO
 
 - **A document gets only what it was allowed.** The owner check is the one of the document's other choices on this device, and
   the ids are in their map ([DOCUMENT.md](DOCUMENT.md), "Security"): a file with the right id at another path starts with none.
-  `read` is the one request with a value in its answer. An agent's server and `bineye-cli` have no such binding.
+  `read` is the one request with a value in its answer. An agent's server has no such binding, and `bineye-cli` reads the
+  store in its own way (below).
 - **The states** are `none` (no file yet), `ready`, `locked`, `noSystem` (the key is with a system that isn't here now),
   `keyLost`, `damaged` and `newer`. In the last three nothing writes the file.
 - **When the user is asked.** Opening a document asks nothing as long as its keyring is open: a locked one is said to be `locked`,
@@ -252,9 +253,28 @@ answers them too, all but those for a master password, from its own store ([VSCO
   request, and changed under `secrets.lock`. A window whose key was changed by another one is `locked` for a
   password, and asks the system for the new key by itself otherwise.
 - **What it protects from:** somebody with a copy of the file, a backup or another account on the computer. A program that runs as
-  the same user can ask the system for the key as BinEye does; with a master password it can't, until it's typed.
+  the same user can ask the system for the key as BinEye does; with a master password it can't, until it's typed. So
+  `bineye-cli --device-secret NAME` gives nobody more than they had: any script or program that the user runs could
+  start it, and could read the same key without it. Only a master password keeps the secrets from those.
 - **In memory** the host wipes the key, the values and the password after their use. The page gets the values as text,
   which JavaScript can't wipe, and the web view keeps its own copies of the messages for as long as it likes.
+
+**`bineye-cli` reads the same file** (`src-bin/secrets/ReadStores.*`), for a user who asks with `--device-secrets` or
+`--device-secret`, and never writes:
+
+- `list` opens no key: the names, and which of them the document may use, by the same owner check. `read` gives the values of
+  the ids it's asked for. The script decides which (`headless/commands/device-secrets.ts`): with `--device-secrets` the allowed ones,
+  with `--device-secret` the one named, allowed or not.
+- **No question ever comes up or waits**, as a pipeline has nobody to answer it. A locked keyring is said to be locked, and a system that
+  doesn't answer within 10 s is given up.
+- **Each BinEye of the computer** is looked at: the app's folder, then a Windows Store package's, the snap's and the Flatpak's.
+  The key of a snap or a Flatpak comes from the portal, which gives it only to the app itself, so those stores open here only with a
+  master password.
+- **On Linux GIO is loaded when it's first needed** (`gio_at_run_time.h`), so the program starts in a container without GLib, and says
+  there that no keyring is to be had.
+- **A server for an agent can't get there.** `bineye-cli mcp` and `BinEye --mcp` have no option or tool for it, the app's server is started without the
+  function, and the host refuses it once an agent is served (`ScriptHost::deviceSecrets`). `read-stores-tests`, a target of `src-cli`,
+  holds that and the reading.
 
 `device-secrets-tests` (`src-bin/secrets/tests/`, built with `--target device-secrets-tests`) holds the format, the requests and the
 rules against a made-up system; `--system <folder>` tries this computer's own, with its own items alone.

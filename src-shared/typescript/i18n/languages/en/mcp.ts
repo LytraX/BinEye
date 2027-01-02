@@ -214,6 +214,8 @@ export default {
     inputs:
       'Values for the document’s inputs: {"NAME": "VALUE"}, or a list of {"name" or "id", "sheet"?, and one of "value" (read as typing it would be: hex for an Input that shows hex), "text" (the text itself), "file" (a full path)}. An input not given keeps the document’s value.',
     inputsName: 'inputs',
+    environments:
+      'The environments of the document’s variables to use in this call, each by its name, or as GROUP=NAME where two groups have that name. describe_document lists them. Without it, and in the document itself, the ones it has in use stay.',
     preview:
       'How much of each value to show, in bytes, at most {{most}}: a value up to it comes whole, a longer one as its start. Without it, bytes up to 2 KB and text up to 4 KB come whole, and a longer value as its first 64 bytes or 1 KB of text.',
     node: 'One node: SHEET/NODE, each by its name or its id (sheet-9/n14), or a node’s name alone where one node has it.',

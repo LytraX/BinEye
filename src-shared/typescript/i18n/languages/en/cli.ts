@@ -146,6 +146,24 @@ export default {
           value: 'VARIABLE',
           help: 'Opens the secrets that the document keeps itself, with the password in this environment variable. --secret-env and --secrets-file go before them',
         },
+        'secrets-env': {
+          help: 'Takes every secret of the document that has an environment variable of its name from there. For a pipeline that sets them all, and a document you trust',
+        },
+        'device-secrets': {
+          help: 'Takes the secrets kept on this computer that BinEye may give this document, as you allowed it there. The file’s go before them',
+        },
+        'device-secret': {
+          value: 'NAME',
+          help: 'Takes this secret from those kept on this computer, for this run, whether or not the document is allowed to use it in BinEye',
+        },
+        'device-password-env': {
+          value: 'VARIABLE',
+          help: 'Opens the secrets kept on this computer with the master password in this environment variable, where they have one',
+        },
+        environment: {
+          value: '[GROUP=]NAME',
+          help: 'Uses this environment of the document’s variables for this run. Its group goes before it where more than one has the name. describe shows them',
+        },
         'show-secret': {
           value: 'NAME',
           help: 'Gives this result though it is made with a secret, by its name or its id',
@@ -185,11 +203,13 @@ export default {
         each: 'One result for each file, written beside the others as out/NAME.txt',
         secrets: 'The Checks, with the values of the secrets from a file',
         showSecret: 'A result that is made with a secret, whose value is in the environment',
+        environment: 'The Checks in another environment, its secrets from environment variables',
+        device: 'The Checks, with the secrets that BinEye keeps on this computer',
       },
       notes: {
         saved: 'An input you don’t set keeps the value saved in the document.',
         secret:
-          'What you type in a command stays in the shell’s history, and other programs can see it. Give a Secret’s value with --secret-env or --secrets-file, the document’s password with --password-env, and a key that goes into an input as NAME=@FILE or NAME=-.',
+          'What you type in a command stays in the shell’s history, and other programs can see it. Give a Secret’s value with --secret-env or --secrets-file, the document’s password with --password-env, those kept on this computer with --device-secrets, and a key that goes into an input as NAME=@FILE or NAME=-.',
         covered:
           'A result made with a secret isn’t given: run names the secret and ends with 1, and the other results are given. --show-secret gives one all the same. A Report has (covered) in place of such a value. A Check says whether it passed, and never the value.',
         names:
@@ -252,6 +272,14 @@ export default {
     nothingNamed:
       'No output of this document has a name, so there is nothing to give by itself. Name a view in BinEye, give them all with --all, or ask for one:',
   },
+  // --environment, and an agent's `environments`
+  environments: {
+    unknown: 'The document has no environment called “{{given}}”.',
+    known: 'It has these:',
+    none: 'The document has no environments to choose from.',
+    ambiguous: 'More than one environment is called “{{given}}”. Use one as it’s written here:',
+    twice: 'The environment of “{{group}}” is given twice. Give it one.',
+  },
   // The value given for an input
   input: {
     problem: '“{{name}}”: {{text}}',
@@ -292,6 +320,8 @@ export default {
     noCommand: 'The command’s name is missing, such as run, or there is a word too many before it.',
     extraArgument:
       'There is a word too many. --secret-env and --password-env take a variable’s name and --secrets-file a file’s, never a value.',
+    extraArgumentDevice:
+      'There is a word too many. --device-secret takes a secret’s name and --device-password-env a variable’s, never a value.',
     unknown: 'The document has no secret with that name.',
     noneInDocument: 'It has no secrets.',
     noInput:
@@ -324,7 +354,7 @@ export default {
       'It is kept in the document. Give the document’s password with --password-env NAME, or a value with --secret-env {{name}}.',
     keepsNone: 'The document keeps no secrets, so it has no password.',
     noPassword:
-      'There is no environment variable with the name given to --password-env, which takes a variable’s name and never the password.',
+      'There is no environment variable with the name given to {{option}}, which takes a variable’s name and never the password.',
     passwordEmpty: 'The environment variable for the document’s password is empty.',
     passwordNotText:
       'The environment variable for the document’s password isn’t text that can be read.',
@@ -334,6 +364,36 @@ export default {
     noMemory: 'There isn’t enough memory to open the secrets in the document.',
     keptValueNotHex: 'Its value in the document isn’t hex.',
     keptValueNotBase64: 'Its value in the document isn’t Base64.',
+    // Said after the secret's name, of one that no option gave a value
+    noValue: 'It has no value. Give it with --secret-env {{name}} or --secrets-file FILE.',
+    onDevice: 'This computer has it: add --device-secrets.',
+    onDeviceNamed: 'This computer has it: add --device-secret {{name}}.',
+    deviceNotAllowed:
+      'This computer has it, but the document isn’t allowed to use it in BinEye. Add --device-secret {{name}} to use it for this run.',
+    // The secrets kept on this computer, and --device-password-env
+    notOnDevice: 'This computer has no secret {{name}}.',
+    deviceDamaged: 'The secrets on this computer are damaged and can’t be read.',
+    deviceNewer: 'The secrets on this computer were made by a newer BinEye. Update to open them.',
+    deviceFailed: 'The secrets on this computer couldn’t be read.',
+    deviceLocked:
+      'The system’s keyring is locked, and the secrets on this computer with it. Unlock it and try again.',
+    deviceNeedsPassword:
+      'The secrets on this computer have a master password. Give it with --device-password-env NAME.',
+    deviceWrongPassword: 'The secrets on this computer don’t open with this master password.',
+    deviceNoPassword: 'The secrets on this computer have no master password.',
+    devicePasswordEmpty: 'The environment variable for the master password is empty.',
+    devicePasswordNotText:
+      'The environment variable for the master password isn’t text that can be read.',
+    devicePasswordAlone: '--device-password-env needs --device-secrets or --device-secret.',
+    deviceKeyLost: 'The secrets on this computer can’t be opened any more: their key is gone.',
+    deviceSandbox:
+      'It is kept by BinEye’s snap or Flatpak, which only BinEye itself can open unless it has a master password.',
+    deviceNoSystem: 'The secrets on this computer can’t be opened by this system.',
+    deviceNoService: 'This system has no keyring to open the secrets on this computer with.',
+    deviceNoKeyring: 'No keyring is set up on this system to open its secrets with.',
+    deviceOverSsh: 'The Mac’s keychain can’t be used over SSH, and the secrets are locked with it.',
+    deviceValueNotHex: 'Its value on this computer isn’t hex.',
+    deviceValueNotBase64: 'Its value on this computer isn’t Base64.',
     // --show-secret
     showsCheck: '“{{name}}” is a Check: it says whether it passed, and never the value.',
     showsNotAsked: '“{{name}}” isn’t among the results asked for. Add {{option}}.',
@@ -565,7 +625,14 @@ export default {
     secrets: 'Secrets, given with --secret-env NAME or --secrets-file FILE',
     secretsKept:
       'Secrets, given with --secret-env NAME, --secrets-file FILE or, where the document keeps them, --password-env NAME',
+    secretsDevice:
+      'Secrets, given with --secret-env NAME, --secrets-file FILE or, where this computer keeps them, --device-secrets',
+    secretsBoth:
+      'Secrets, given with --secret-env NAME, --secrets-file FILE or, where they are kept, --password-env NAME and --device-secrets',
     inDocument: 'in the document',
+    onThisComputer: 'on this computer',
+    notAllowed:
+      'This document isn’t allowed to use the one on this computer: --device-secret {{name}} uses it for one run.',
     variables: 'Variables',
     variablesNote: {
       newer: 'The variables of this document are from a newer BinEye. Update to use them.',
@@ -590,6 +657,7 @@ export default {
       kind: 'WHAT',
       form: 'READ AS',
       kept: 'KEPT',
+      environment: 'ENVIRONMENT',
       inUse: 'IN USE',
       environments: 'ENVIRONMENTS',
       variables: 'VARIABLES',

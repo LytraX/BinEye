@@ -1,12 +1,19 @@
 // The desktop's Secret Service, and in a snap's or a Flatpak's sandbox the Secret portal: both over
 // D-Bus with GIO, which GTK brings.
+//
+// With BINEYE_GIO_AT_RUN_TIME, for a program that must start without GLib, only the Secret Service,
+// with a GIO that is looked for when it's needed (gio_at_run_time.h).
 #include "SystemKey.h"
 
+#ifdef BINEYE_GIO_AT_RUN_TIME
+#include "gio_at_run_time.h"
+#else
 #include "../infrastructure/InstallKind.h"
 
 #include <gio/gio.h>
 #include <gio/gunixfdlist.h>
 #include <glib-unix.h>
+#endif
 
 #include <cerrno>
 #include <chrono>
@@ -23,7 +30,9 @@ constexpr int kCallMs = 10'000;
 struct Unref {
     void operator()(GVariant* v) const { g_variant_unref(v); }
     void operator()(GDBusConnection* c) const { g_object_unref(c); }
+#ifndef BINEYE_GIO_AT_RUN_TIME
     void operator()(GUnixFDList* l) const { g_object_unref(l); }
+#endif
 };
 template <typename T>
 using Owned = std::unique_ptr<T, Unref>;
@@ -276,6 +285,8 @@ public:
     }
 };
 
+#ifndef BINEYE_GIO_AT_RUN_TIME
+
 constexpr const char* kPortal = "org.freedesktop.portal.Desktop";
 constexpr const char* kDesktop = "/org/freedesktop/portal/desktop";
 constexpr const char* kSecret = "org.freedesktop.portal.Secret";
@@ -369,13 +380,40 @@ private:
     }
 };
 
+#else
+
+// A system without GLib has no Secret Service either
+class NoKey : public SystemKey {
+public:
+    const char* kind() const override { return "secret-service"; }
+    NoSystem unavailable() override { return NoSystem::noService; }
+    SystemAnswer look(const std::string&) override { return SystemAnswer::noSystem; }
+    SystemAnswer make(const std::string&, SecretBytes&, std::string&, const Question&) override {
+        return SystemAnswer::noSystem;
+    }
+    SystemAnswer take(const std::string&, const std::string&, SecretBytes&,
+                      const Question&) override {
+        return SystemAnswer::noSystem;
+    }
+    void remove(const std::string&) override {}
+};
+
+#endif
+
 } // namespace
 
+#ifdef BINEYE_GIO_AT_RUN_TIME
+std::unique_ptr<SystemKey> systemKey() {
+    if (!gio().isThere()) return std::make_unique<NoKey>();
+    return std::make_unique<ServiceKey>();
+}
+#else
 std::unique_ptr<SystemKey> systemKey() {
     const auto installed = InstallKind::detect();
     if (installed == InstallKind::Kind::Snap || installed == InstallKind::Kind::Flatpak)
         return std::make_unique<PortalKey>();
     return std::make_unique<ServiceKey>();
 }
+#endif
 
 } // namespace bineye::secrets

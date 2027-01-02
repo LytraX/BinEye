@@ -54,6 +54,9 @@ build-cli/bineye-cli --help
 A build folder from before 4.3.0 needs one `cmake --fresh -S src-cli --preset <its preset>`: its vcpkg
 feature has another name now.
 
+On Linux it also needs `pkg-config` and GLib's headers (`libglib2.0-dev`; `libgtk-3-dev` brings them).
+The built program needs neither.
+
 On Windows, use an x64 Visual Studio developer prompt. It sets `VCPKG_ROOT` to Visual Studio's own
 vcpkg: set it back to yours before the first command.
 

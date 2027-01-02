@@ -388,6 +388,11 @@ bool outsideFolders(const ScriptHost& host, const fs::path& path) {
     return host.guard().reading(path).refusal != FolderGuard::Refusal::None;
 }
 
+// The secrets kept on this computer: a request and its answer as JSON (commands/device-secrets.ts)
+JSValue hostDeviceSecrets(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    return textValue(context, host.deviceSecrets(stringOf(context, a[0])));
+}
+
 // What is at a path: "file", "folder", "other", or null for nothing
 JSValue hostFileKind(JSContext* context, ScriptHost& host, JSValueConst* a) {
     const fs::path path = pathOf(stringOf(context, a[0]));
@@ -733,6 +738,7 @@ ScriptHost::ScriptHost() {
     add("scratchFile", hostFunction<hostScratchFile>, 0);
     add("writeOutputFile", hostFunction<hostWriteOutputFile>, 2);
     add("environment", hostFunction<hostEnvironment>, 1);
+    add("deviceSecrets", hostFunction<hostDeviceSecrets>, 1);
     add("fileKind", hostFunction<hostFileKind>, 1);
     add("listFolder", hostFunction<hostListFolder>, 1);
     add("resource", hostFunction<hostResource>, 1);
@@ -1176,6 +1182,12 @@ std::string ScriptHost::writeOutputFile(const std::string& id, const std::string
         at += n;
     }
     return {};
+}
+
+std::string ScriptHost::deviceSecrets(std::string_view request) const {
+    if (guard_.active() || !deviceSecrets_)
+        throw std::runtime_error("a server has no way to this computer's secrets");
+    return deviceSecrets_(request);
 }
 
 void ScriptHost::guardFolders(std::vector<fs::path> read, std::vector<fs::path> write) {

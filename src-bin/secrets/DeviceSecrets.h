@@ -36,6 +36,14 @@ struct Documents {
         allow;
 };
 
+/// What a store's file says by itself
+struct Kept {
+    /// "none", "ready", "damaged", "newer", or "failed" for one that can't be read
+    std::string state;
+    bool isPassword = false;
+    std::vector<Entry> entries;
+};
+
 class DeviceSecrets {
 public:
     DeviceSecrets(std::filesystem::path folder, std::unique_ptr<SystemKey> system,
@@ -49,6 +57,8 @@ public:
     /// The ids that the names have now, for the pruning of what documents may use; nothing when the
     /// file can't tell
     std::optional<std::vector<std::string>> idsOf(const std::vector<std::string>& names) const;
+    /// No key is opened, and the system isn't asked
+    Kept kept() const;
 
 private:
     enum class State { none, ready, locked, noSystem, keyLost, damaged, newer };
