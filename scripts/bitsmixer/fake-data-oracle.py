@@ -600,9 +600,10 @@ def draws(n):
     fair("one of 3", count(column("oneOf", items=["a", "b", "c"])), 3, n)
     fair("pattern #A", count(column("pattern", pattern="#A")), 260, n)
     fair("IPv4", count(column("ip")), 768, n)
-    password = column("password")
-    fair("the first character of a password", count(p[0] for p in password), 24 + 24 + 8, n)
-    assert all(len(p) == 16 and len(set(p) & set("-._~")) for p in password)
+    # With one of each, the kinds that are rare elsewhere come first more often (password-oracle.py, check_draws)
+    first = count(p[0] for p in column("password", oneOfEach=False))
+    fair("the first character of a password", first, 24 + 24 + 8, n)
+    assert all(len(p) == 16 and len(set(p) & set("-._~")) for p in column("password"))
     fair("true 50", count(column("bool")), 2, n)
     assert set(column("bool", percent=0)) == {False} and set(column("bool", percent=100)) == {True}
     assert None not in column("uuid", empty=0) and set(column("uuid", empty=100)) == {None}
