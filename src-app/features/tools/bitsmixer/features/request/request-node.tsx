@@ -40,6 +40,7 @@ import { editInSidebar, editInWindow } from '@/bitsmixer/features/sidebar/edit-i
 import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useRequestFacts, type KeptReply } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useFilledAddress } from '@/bitsmixer/features/variables/named-values';
 import { AddressField } from './address-field';
 import { keepCookies } from './keep-cookies';
 import { canKeepCopy, keepCopy } from './keep-copy';
@@ -139,6 +140,7 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
       }),
     [portIds, ports, types, node, isJoined]
   );
+  const filled = useFilledAddress(node);
   const removed = requestRemovedWires.get(node);
   const menuItems = [
     ...(canKeepCopy(kept) ? [{ label: t(`${K}.keepCopy`), onAction: () => keepCopy(node) }] : []),
@@ -193,7 +195,7 @@ function RequestNodeComponent({ node, ...props }: BmNodeProps<RequestModel>) {
           />
           <div className={styles.holds}>
             <span className={styles.holdsText}>
-              {!isWired('address') && isPlainAddress(node.address) && (
+              {!isWired('address') && isPlainAddress(filled ?? node.address) && (
                 <>
                   <span className={styles.plain}>{t(`${K}.holds.plain`)}</span>
                   {' · '}

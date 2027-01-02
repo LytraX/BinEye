@@ -26,6 +26,7 @@ import { opText } from '@shared/tools/bitsmixer/ops';
 import { finishHistoryTyping, historyTyping } from '@/bitsmixer/stores/history';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useNameOffers } from '@/bitsmixer/features/completion/use-name-offers';
 import { EditorTextArea } from '@/bitsmixer/features/input-editor/text-area';
 import { defaultEnter, joinLineEnds, splitLineEnds } from '@shared/tools/bitsmixer/line-ends';
 import { useLineEndsEdit } from '@/bitsmixer/features/input-editor/use-line-ends-edit';
@@ -140,6 +141,7 @@ function TemplateFieldComponent({
   const text = draft ?? value;
   const problem = useMemo(() => problemWords(text, syntax), [text, syntax]);
   useUncommitted(editing && draft !== null && draft !== value && draft !== settled);
+  const names = useNameOffers(syntax);
   // The text as the area holds it (LF alone), and its line ends' kinds
   const split = useMemo(() => splitLineEnds(text), [text]);
   const editEnds = useLineEndsEdit(areaRef, split.text, split.ends);
@@ -222,9 +224,11 @@ function TemplateFieldComponent({
     historyTyping(e.target, () => {
       if (!dropsWire(nodeId, next)) commit(next);
     });
+    names.onText(e.target);
   };
 
   const leave = () => {
+    names.close();
     const area = areaRef.current;
     if (draft !== null) {
       if (draft !== settled) commit(draft);
@@ -263,6 +267,7 @@ function TemplateFieldComponent({
             ariaLabel={t(`${K}.editor.label`)}
             layer={<Highlight text={split.text} syntax={syntax} />}
             onChange={onChange}
+            onKeyDown={names.onKey}
             onEscape={() => areaRef.current?.blur()}
             onFocus={() => {
               setSettled(problem ? null : draft);
@@ -272,6 +277,7 @@ function TemplateFieldComponent({
             onContextMenu={promotable ? openMenu('template') : undefined}
           />
         </EdgeFrame>
+        {names.menu}
         <EdgeStrip editing={editing} onMouseDown={e => e.stopPropagation()}>
           <EdgePill onContextMenu={promotable ? openMenu('syntax') : undefined}>
             <ChoiceChip

@@ -182,6 +182,25 @@ export function addressParts(
   return { parts, given };
 }
 
+/** The address as it is sent, with the texts there are in their places; null when there are none */
+export function filledAddress(
+  fields: Pick<RequestFields, 'address'>,
+  { isWired, textOf = () => undefined }: Pick<RequestWires, 'isWired' | 'textOf'>
+): string | null {
+  const { parts, given } = addressParts(fields, { isWired, textOf });
+  let isFilled = given.length > 0;
+  let filled = '';
+  for (const part of parts) {
+    const text = 'port' in part ? textOf(part.port) : undefined;
+    if (text === undefined) filled += wordOf(part);
+    else {
+      isFilled = true;
+      filled += inAddress(filled) ? encodeURIComponent(text) : text;
+    }
+  }
+  return isFilled ? withScheme(filled) : null;
+}
+
 /** The port whose value says which server it is, when it's no text that stands in the address */
 export function portInServer(
   fields: Pick<RequestFields, 'address'>,

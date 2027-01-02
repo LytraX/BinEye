@@ -56,6 +56,7 @@ export default {
       requests: 'Requests',
       wiring: 'Wiring',
       monitors: 'Monitors',
+      variables: 'Variables',
       chains: 'Chains',
     },
     // The chains in the picker (bitsmixer-chains.md 5.1): the Chains group, an entry's hover and menu
@@ -235,6 +236,8 @@ export default {
     param: '{{label}}: {{types}}',
     // A wire with a converter that runs on it
     wiredThrough: 'Wired from {{source}}, through {{converter}}.',
+    // A name in a text, from the document's variables
+    byName: 'Not wired: {{name}} comes from {{from}}.',
     paramFree: 'Not wired: the value typed here is used.',
     paramWired: 'Wired from {{source}}: its value is used.',
     // The wire brings nothing: the node waits, and doesn't use the value typed on the parameter
@@ -331,6 +334,7 @@ export default {
     stopsEngine: 'The engine stops at this node',
     // A parameter wired from a Tree view's pin that has no value: the pin's state
     wired: {
+      none: 'No variables yet',
       noValue: 'no value',
       pin: {
         value: 'value',
@@ -729,9 +733,60 @@ export default {
     },
     variables: {
       title: 'Variables',
+      description:
+        'Names with a value each, for the whole document. A request or a Template takes one by its name',
       missing: 'These variables aren’t in the document',
-      none: 'No variables yet',
+      optionGone: 'The option of this node isn’t in the document',
+      newer: 'These variables are from a newer BinEye',
+      damaged: 'The variables of this document are damaged',
+      unreadable_one: '{{count}} group can’t be read',
+      unreadable_other: '{{count}} groups can’t be read',
       noValue: 'no value',
+      newerValue: 'from a newer BinEye',
+      damagedValue: 'can’t be read',
+      // A new group's first option, and the one offered for the next
+      optionName: 'Option {{number}}',
+      name: 'Name',
+      value: 'Value',
+      newVariable: 'New variable',
+      grip: 'Move',
+      menu: 'More',
+      remove: 'Remove…',
+      needsName: 'Give it a name.',
+      duplicate: 'Another variable has this name, and that one is used.',
+      option: 'Option',
+      newOption: 'New option…',
+      renameOption: 'Rename…',
+      removeOption: 'Remove…',
+      always: 'Always show this option',
+      alwaysShows: 'Always shows {{option}}',
+      newGroup: 'New variables',
+      renameGroup: 'Rename…',
+      deleteGroup: 'Delete from this document…',
+      empty: 'This document has no variables yet.',
+      // Where a name's value is from: its group, with the option when there are several
+      from: '{{group}}, {{option}}',
+      refused: {
+        locked: 'This can’t be changed here.',
+        gone: 'It isn’t in the document any more.',
+        name: 'Use letters, digits and _, no digit first, at most 64.',
+        noName: 'Type a name.',
+        taken: 'The document already has a variable named “{{name}}”.',
+        optionTaken: 'Another option is named “{{name}}”.',
+        groupTaken: 'Other variables are named “{{name}}”.',
+        inText: 'A text already takes another value named “{{name}}”.',
+        last: 'The only option can’t be removed.',
+      },
+      ask: {
+        remove: 'Remove {{name}}?',
+        delete: 'Delete {{name}}?',
+        uses_one: 'It’s used in {{count}} place: {{places}}.',
+        uses_other: 'It’s used in {{count}} places: {{places}}.',
+        unused: 'It isn’t used on any sheet.',
+        optionValues: 'Its values go too.',
+        confirmRemove: 'Remove',
+        confirmDelete: 'Delete',
+      },
     },
     secret: {
       title: 'Secret',

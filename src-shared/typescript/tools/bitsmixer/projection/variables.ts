@@ -54,10 +54,12 @@ export function isNameTaken(read: VariablesRead, { group, variable }: NamedVaria
 }
 
 /** Where a name's value is from, for a text that takes it: also when its option has none */
-export function namedValue(
-  read: VariablesRead,
-  name: string
-): (NamedVariable & { option: VariableOption | null; value: VariableValue }) | null {
+export interface NamedValue extends NamedVariable {
+  option: VariableOption | null;
+  value: VariableValue;
+}
+
+export function namedValue(read: VariablesRead, name: string): NamedValue | null {
   const named = namedVariable(read, name);
   if (!named) return null;
   const option = optionOf(named.group);

@@ -43,7 +43,7 @@
     "slotStray": "The {{char}} at character {{position}} closes no slot. Write {{escape}} for a literal {{char}}.",
     "slotTag": "The tag at character {{position}} isn't a slot: Mustache sections, partials, comments, delimiter changes and triple braces aren't supported",
     "templateSlots": "The slots' rules don't match the template's slots ({{reason}})",
-    "slotMissing": "Slot {{slot}}: its input gives no value (its source failed, or nothing is wired). Make the slot Optional to go on without it",
+    "slotMissing": "Slot {{slot}} has no value. Make the slot Optional to go on without it",
     "slotNotUtf8": "Slot {{slot}}: the text isn't valid UTF-8, which {{escape}} can't hold",
     "slotBytesNotUtf8": "Slot {{slot}}: the bytes aren't valid UTF-8 text: put them in as Base64 or Hex",
     "slotXmlChar": "Slot {{slot}}: {{char}} can't be in XML 1.0, escaped or not"
