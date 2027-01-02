@@ -308,7 +308,8 @@ describe('a value that is a secret', () => {
     const dialog = within(await screen.findByRole('dialog', { name: 'Name the new secret' }));
     expect(dialog.getByRole<HTMLInputElement>('textbox').value).toBe('THE_SERVER_PATH');
     fireEvent.click(dialog.getByRole('button', { name: 'Add it' }));
-    expect(await screen.findByRole('dialog', { name: 'THE_SERVER_PATH' })).toBeVisible();
+    const popover = within(await screen.findByRole('dialog', { name: 'THE_SERVER_PATH' }));
+    expect(popover.getByRole('textbox')).toHaveFocus();
     act(() => void applyHistory('undo'));
     act(() => void applyHistory('redo'));
     expect(view.getByRole('button', { name: /THE_SERVER_PATH/ })).toBeVisible();

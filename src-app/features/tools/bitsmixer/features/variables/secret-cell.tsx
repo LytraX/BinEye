@@ -17,6 +17,7 @@ export function SecretCell({ name, startsOpen }: { name: string; startsOpen: boo
   const isSet = useSecrets(s => !!s.values[name]);
   const [button, setButton] = useState<HTMLElement | null>(null);
   const [isOpen, setOpen] = useState(startsOpen);
+  const [isNew, setNew] = useState(startsOpen);
   const empty = t(`${K}.noValue`);
   return (
     <div className={rowStyles.cell} data-row-cell="value">
@@ -37,7 +38,17 @@ export function SecretCell({ name, startsOpen }: { name: string; startsOpen: boo
         </span>
         {!isSet && <span className={styles.noValue}>{empty}</span>}
       </button>
-      {isOpen && button && <Value name={name} button={button} onClose={() => setOpen(false)} />}
+      {isOpen && button && (
+        <Value
+          name={name}
+          isNew={isNew}
+          button={button}
+          onClose={() => {
+            setOpen(false);
+            setNew(false);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -45,15 +56,17 @@ export function SecretCell({ name, startsOpen }: { name: string; startsOpen: boo
 /** As on its Secret node, with that node's menu */
 function Value({
   name,
+  isNew,
   button,
   onClose,
 }: {
   name: string;
+  isNew: boolean;
   button: HTMLElement;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const { body, items } = useSecretValue(name, 'text');
+  const { body, items } = useSecretValue(name, 'text', isNew);
   const menu = useRowMenu(
     items.map(({ label, onAction }) => ({ label, action: onAction })),
     t(`${K}.menu`)

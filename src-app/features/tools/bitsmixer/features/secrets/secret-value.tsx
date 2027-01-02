@@ -51,14 +51,14 @@ const seen = (text: string) => text;
 function SecretField({
   name,
   form,
-  isChange,
+  isAsked,
   onTyping,
   onFinish,
 }: {
   name: string;
   form: SecretForm;
-  /** In place of a value that is set, asked for in the menu */
-  isChange: boolean;
+  /** It's typed in at once */
+  isAsked: boolean;
   onTyping: () => void;
   onFinish: (isHeld: boolean) => void;
 }) {
@@ -66,7 +66,7 @@ function SecretField({
   const [isSeen, setSeen] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // One that is typed in already goes on as it is when the file brings a value
-  const [startsOpen] = useState(isChange);
+  const [startsOpen] = useState(isAsked);
   const check = useCallback(
     (text: string) => (text ? formProblem(form, text, key => t(key)) : null),
     [form, t]
@@ -347,7 +347,8 @@ export interface SecretValueView {
   body: ReactElement;
 }
 
-export function useSecretValue(name: string, form: SecretForm): SecretValueView {
+/** `isNew`: made a moment ago, the value is what comes next */
+export function useSecretValue(name: string, form: SecretForm, isNew = false): SecretValueView {
   const { t } = useTranslation();
   const loads = useSheetStore(s => s.loads);
   const value = useSecrets(s => s.values[name]);
@@ -429,7 +430,7 @@ export function useSecretValue(name: string, form: SecretForm): SecretValueView 
           key={secret}
           name={name}
           form={form}
-          isChange={isChange}
+          isAsked={isChange || isNew}
           onTyping={change}
           onFinish={isHeld => {
             if (!isHeld) setChanging(null);

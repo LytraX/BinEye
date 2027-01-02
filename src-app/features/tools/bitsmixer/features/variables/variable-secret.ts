@@ -111,20 +111,23 @@ export async function newSecretAt(
   const text = textAt(at);
   const offered = offeredName(place);
   if (!text) {
-    await askFields<'name'>({
+    let secret = '';
+    const isNamed = await askFields<'name'>({
       title: i18n.t(`${K}.title`),
       fields: [{ name: 'name', label: i18n.t(`${MAKE}.name`), text: offered }],
       confirm: i18n.t(`${K}.confirm`),
       run: typed => {
-        const secret = typed.name.trim();
+        secret = typed.name.trim();
         const refused = refusalOf(secret);
-        if (refused)
-          return Promise.resolve({ field: 'name', text: i18n.t(refused.key, refused.values) });
-        onNamed(secret);
-        name(at, secret);
-        return Promise.resolve(null);
+        return Promise.resolve(
+          refused && { field: 'name', text: i18n.t(refused.key, refused.values) }
+        );
       },
     });
+    // Only now: a dialog that is open takes the focus back from the field that opens
+    if (!isNamed || refusalOf(secret)) return;
+    onNamed(secret);
+    name(at, secret);
     return;
   }
   await askForNewSecret({
