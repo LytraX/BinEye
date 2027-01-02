@@ -3855,7 +3855,8 @@ says what each does. Their hovers say a character is a code point and that no lo
 
 `features/secrets/secret-node.tsx`, kind `secret`: a password, a key or a token that the document
 names and holds only when asked to, encrypted (DOCUMENT.md, "The manifest"). What is made with it is
-covered by the engine (ENGINE.md, "The cover").
+covered by the engine (ENGINE.md, "The cover"). Its field, where it's kept and the menu are `secret-value.tsx`, which a variable
+that is a secret has too.
 
 - **The value** is in `stores/secrets.ts`, by name, and nowhere else: not in the sheet, so no undo
   step, copy, working copy or log can have it. The graph for the engine takes it from there, and an
@@ -3935,6 +3936,8 @@ sends ([HOST.md, Requests](HOST.md#requests)); elsewhere *Send* is off and says 
 - **What the user put in themselves** is marked as it's typed or wired (`stores/own-requests.ts`) and told to the host before a send and with a save
   (`tell-own.ts`). What a file or an agent brought has no mark, so the host asks. The popover of the document's name
   lists the servers, each with *Remove* (`allowed-servers.tsx`).
+  A variable's text is the user's once they typed it, and a secret's name in the environment that they named it in. Such a secret goes without
+  a question only to a server whose texts are theirs in that same environment, or in another one that they chose for it themselves.
 - **The cookies** of a reply are covered as a secret is, and go to the next request by a wire. *Keep as a secret…* makes a Secret of them.
 - **The reply and the document** (`features/document/kept-replies.ts`; [DOCUMENT.md, A reply](DOCUMENT.md#a-reply)): a Request gets the name of its
   source in what is written and loses it in what is read, so neither the sheet nor the undo knows of it. A row says what wasn't
@@ -3962,6 +3965,12 @@ sidebar's tab show the same.
   renames and deletes it. The section's *+* makes a group and asks for its name in the sidebar's tab, and its *⋯* opens that tab. Without a group there is no section.
 - **The sidebar's tab** (`VARIABLES_TAB` in `sidebar.ts`) has no node behind it. It comes along to another sheet of the document while it's the
   one shown, in the panel and in its own window.
+- **A value that is a secret** (`secret-cell.tsx`) has the secret's name in its place, with a quiet word while it has no value. A press
+  opens a popover with the Secret node's own parts and menu (`features/secrets/secret-value.tsx`). *Use a secret* in the row's menu has
+  the document's secrets and *New secret…*, which offers a name made of the environment's and the variable's (`variable-secret.ts`). A text that becomes
+  a secret's value is gone from BinEye as with *Make this a secret…*: the steps of undo, the replies it was sent for, a copy of its nodes. The same text in
+  another environment stays, and the dialog says so. *Use a plain value* takes the name away, which is one step; the value goes with the last
+  thing that names the secret.
 - **What asks** (`variables-actions.ts`): deleting a group, and removing a variable that is used or has a value, with how often it's used and
   where; removing an environment.
 - **By name.** An unwired `{{name}}` or slot shows the variable's value at its port, and its group and environment in the hover (`named-values.ts`).
@@ -3970,7 +3979,8 @@ sidebar's tab show the same.
 - **What can't be read**, a newer or damaged `variables`, a group or an environment that is gone, is one sentence in the node's place, with nothing to
   edit. A value from a newer BinEye can't be typed over.
 
-Jest: `variables-node.test.tsx`, `variables-actions.test.tsx`, `named-values.test.tsx`, `stores/variables.model.test.ts`.
+Jest: `variables-node.test.tsx`, `variables-actions.test.tsx`, `named-values.test.tsx`, `stores/variables.model.test.ts`,
+`features/secrets/environment-secrets.test.ts`.
 
 ## The Tree node
 

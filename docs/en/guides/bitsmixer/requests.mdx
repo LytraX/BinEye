@@ -65,7 +65,17 @@ same values there. **Edit in sidebar** in a node's *⋯* menu shows all of them 
 To use two servers at once, choose **Always show this environment** in the node's list and wire its value into the request. That node then
 keeps its environment, whichever one the document uses, until you press the pin beside its name.
 
-A variable is saved in the document as you typed it. A token belongs in a Secret.
+### A token for each server
+
+What you type as a value is saved in the document. A token belongs in a secret, and each environment can have its own:
+
+1. Add a variable `token`. In the request, open **Edit in sidebar**, **Sign-in**, choose **Bearer** and type `{{token}}` as the token.
+2. Open the *⋯* menu of its row and choose **Use a secret**, **New secret…**. BinEye offers a name such as `TEST_SERVER_TOKEN`.
+3. Type the token into the field that opens, or press the name to open it later. **Keep** under it says where the token can be kept.
+4. Choose the next environment and do the same there.
+
+The request now takes the server and its token together, by the environment you choose. **Use a plain value** in the same menu makes it an ordinary value
+again. [Secrets](/help/en/guides/bitsmixer/secrets) says what is covered, and how a value is kept.
 
 ## Sign in with a token
 

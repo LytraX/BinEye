@@ -47,9 +47,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   *HTTP request* has a reply to look at, and the guide *Requests* says how it works.
 - BitsMixer: **Variables** holds values with a name, such as a server's address, for the whole document. An HTTP request and a
   Template use one when its name is in their text, as in `{{root}}`, without a wire. They can have another value in each
-  environment, such as a test server and the real one, and choosing one changes all sheets at once. A document's
-  variables are in the list at the left, as its chains are, and the sidebar edits all of them. The guide *Requests*
-  says how it works.
+  environment, such as a test server and the real one, and choosing one changes all sheets at once. A value can be a secret, so
+  each server has its own token. A document's variables are in the list at the left, as its chains are, and the sidebar
+  edits all of them. The guide *Requests* says how it works.
 - The desktop app: a click on the document's name, beside the toolbar's buttons, shows where its file is, with
   *Copy path* and *Show in folder*.
 

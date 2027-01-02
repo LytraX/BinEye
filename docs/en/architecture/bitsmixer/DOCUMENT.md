@@ -291,7 +291,7 @@ the app rounds and clamps. An op's `params` are the op's (below).
   ```
 
   - `{{name}}` in a text is a port, `slot:name`, as a Template's. A secret goes in by a wire to one, so it isn't here. Without a wire
-    it takes the document's variable of that name ("Variables", below).
+    it takes the document's variable of that name, which can be a secret ("Variables", below).
   - The parameters are the address's own. `parked` are those switched off, each with its place among all of them. A
     header or a field switched off stays where it is, with `off`.
   - What is typed for one kind of sign-in or body stays while another is chosen. The kinds are `none`, `bearer`, `basic`
@@ -1002,11 +1002,14 @@ text for each in one or more environments. One environment is picked for the who
   the only one of its name in the document. A file that has it twice opens: the first one counts for `{{name}}`, also when it has
   no value, and a wire takes either.
 - **A value** is a text. An environment without one for a variable leaves its id out, which isn't the empty text.
+- **A value can name a secret**: `{ "secret": "STAGING_TOKEN" }`, a name as a Secret node's, and no value of it. It's the same secret as
+  that of a Secret node with this name, and a text. Every environment's names count as the document's secrets, whether it's picked or any
+  sheet uses the group: a save, `secrets` and a new secret's name go by all of them (`secretNamesIn` in `projection/secret.ts`).
 - **Who takes one by name** isn't written anywhere: a `{{name}}` of an HTTP request and a Template's slot do, when no wire ends at
   them.
 - **Which environment counts** when `picked` is missing or names none: the first. The file isn't repaired for it. A node whose `environment` the
   group doesn't have gives no values.
-- **A value that isn't a text** gives nothing and is kept: an object is for what a newer BinEye may have there, and the app puts no
+- **A value that is neither** gives nothing and is kept: an object is for what a newer BinEye may have there, and the app puts no
   text in its place. Anything else is damaged.
 - **A group this build can't read** (no environment, an id twice, a field of another type) stays where it is in the list, and the others
   work. So does the second of two groups with one id. A node of a group that isn't there keeps its wires and says so.
@@ -1021,8 +1024,9 @@ text for each in one or more environments. One environment is picked for the who
 
 `format/bitsmixer/variables.ts` reads and writes it, `projection/variables.ts` says what each gives, for the page, the command line and the
 agents' server, and `edit/variables-edits.ts` changes it. In the engine's graph each variable that a sheet takes is an input with its
-text, and the others aren't in it. Jest: `format/bitsmixer/variables.test.ts`, `stores/variables.test.ts`, `stores/variables.model.test.ts`
-(seeded random edits and undo over several sheets against a plain model), `features/request/variables-asking.test.ts`.
+text, or a secret's input (ENGINE.md, "The cover"), and the others aren't in it. Jest: `format/bitsmixer/variables.test.ts`,
+`stores/variables.test.ts`, `features/secrets/environment-secrets.test.ts`, `stores/variables.model.test.ts` (seeded
+random edits and undo over several sheets against a plain model), `features/request/variables-asking.test.ts`.
 
 ### An export of chains (bitsmixer-chains.md 2.7)
 
