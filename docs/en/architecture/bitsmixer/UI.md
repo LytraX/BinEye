@@ -3943,6 +3943,35 @@ sends ([HOST.md, Requests](HOST.md#requests)); elsewhere *Send* is off and says 
 - **That the request changed after its reply** is the comparison of two keys (`requestKey` in `send.ts`): what would be sent, with the wires and the
   secrets by their names.
 
+## The Variables node
+
+`features/variables/`, kind `variables`: a group of the document's variables ([DOCUMENT.md, Variables](DOCUMENT.md#variables)), its
+rows edited on the node, each with its output. The group is the document's, as a chain is: every node of it, on any sheet, and the
+sidebar's tab show the same.
+
+- **The rows** (`variable-rows.tsx`) are one component for the node and the tab, of the HTTP request's cells (`features/rows/`). The last
+  one is empty: a name typed there makes a variable, and a value typed before its name waits for it in the row. A name that can't be
+  taken keeps the field's draft, with the reason under the row. Of two variables with one name the second says that the other is used.
+- **The option** has a list once there are several, or when the node has one of its own (*Always show this option*, a pin before its title).
+  A choice is the document's, or that node's. *New option…* copies the one shown, and is the one shown after. No choice sends anything.
+- **A value that is typed** shows in every other place at once (`draft.ts`), and the engine and the undo get it at a pause, as in the
+  other fields: a step is a pause, not a letter.
+- **Adding one.** The store makes the node with its new group in one step (`setGroupMaker` in `stores/sheet-store.ts`), and the
+  first name has the caret (`add-picked.ts`). A name of the node's title, by F2 or a double click, is the group's.
+- **In the picker** a section has the groups of the document, after the monitors: a click or a drag adds a node of one, and its menu edits,
+  renames and deletes it. The section's *⋯* opens the sidebar's tab. Without a group there is no section.
+- **The sidebar's tab** (`VARIABLES_TAB` in `sidebar.ts`) has no node behind it. It comes along to another sheet of the document while it's the
+  one shown, in the panel and in its own window.
+- **What asks** (`variables-actions.ts`): deleting a group, and removing a variable that is used or has a value, with how often it's used and
+  where; removing an option.
+- **By name.** An unwired `{{name}}` or slot shows the variable's value at its port, and its group and option in the hover (`named-values.ts`).
+  The address of a request is filled in with them in its hover, and under the field in the sidebar's editor. While a name is typed after its
+  opening braces, `use-name-offers.tsx` in `features/completion/` offers the document's.
+- **What can't be read**, a newer or damaged `variables`, a group or an option that is gone, is one sentence in the node's place, with nothing to
+  edit. A value from a newer BinEye can't be typed over.
+
+Jest: `variables-node.test.tsx`, `variables-actions.test.tsx`, `named-values.test.tsx`, `stores/variables.model.test.ts`.
+
 ## The Tree node
 
 The picker's **Tree** in Records builds a record. Object rows have keys and array rows show their

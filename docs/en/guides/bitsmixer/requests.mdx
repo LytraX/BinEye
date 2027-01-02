@@ -2,7 +2,7 @@
 title: Requests
 description: Send an HTTP request from a sheet, use its reply as any other value, and choose what the document keeps of it.
 order: 17
-words: http, https, request, send, GET, POST, PUT, DELETE, API, REST, curl, reply, response, status, header, headers, query, parameter, body, form, JSON, token, bearer, basic, sign in, login, cookie, cookies, session, redirect, redirects, 301, 302, certificate, server, localhost, saved reply
+words: http, https, request, variable, variables, environment, send, GET, POST, PUT, DELETE, API, REST, curl, reply, response, status, header, headers, query, parameter, body, form, JSON, token, bearer, basic, sign in, login, cookie, cookies, session, redirect, redirects, 301, 302, certificate, server, localhost, saved reply
 ---
 
 An <Node id="bitsmixer/request.http" /> sends a request when you press **Send**, and gives each part of the reply on an
@@ -46,6 +46,26 @@ Wire a value into it, and it goes into that place. In the address and in a form 
 
 To send bytes that other nodes made, such as a packed file, choose **Bytes** under **Body** in the sidebar and wire them into **Body**.
 *More inputs* on the node also has one for the whole address, and for parameters, headers and form fields from a record.
+
+## One request, several servers
+
+Put the part of the address that changes into a variable, and choose the server in one place:
+
+1. Press **Variables** in the list at the left. Type `root` as the name and `localhost:8080` as its value.
+2. Type `http://{{root}}/items` as the address of the request. As you type the braces, BinEye offers the names there are. The node
+   shows the value beside `{{root}}`, and no wire is needed.
+3. Open the *⋯* menu of Variables and choose **New option…**. Name it, such as `Test server`, and type that server's address as the value.
+4. Choose the option in the node's list. Every request of the document that has `{{root}}` uses it, on every sheet.
+
+Choosing an option sends nothing. Rest the pointer on the address to read it as it will be sent, or look under it in **Edit in sidebar**.
+
+The variables belong to the document. Under **Variables** in the list at the left you find them again, to put them on another sheet: it's the
+same values there. **Edit in sidebar** in a node's *⋯* menu shows all of them in one place.
+
+To use two servers at once, choose **Always show this option** in the node's list and wire its value into the request. That node then
+keeps its option, whichever one the document uses.
+
+A variable is saved in the document as you typed it. A token belongs in a Secret.
 
 ## Sign in with a token
 
