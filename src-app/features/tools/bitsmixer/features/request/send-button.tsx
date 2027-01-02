@@ -22,7 +22,6 @@ const looks = ([false, true] as const).map(
     Button: NodeActionButton,
     classes: {
       split: cc([styles.button, hasMore && styles.hasMore]),
-      open: styles.arrowOpen,
       arrow: styles.arrow,
     },
   })

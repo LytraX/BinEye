@@ -200,8 +200,10 @@ div.input {
   color: var(--joy-palette-primary-solidColor);
   font-size: 0.8125rem;
 
-  &:hover {
+  // Over the action's own, in whichever order the two files load
+  &:is(:hover, :active, [aria-expanded='true']):not([aria-disabled='true'], .cancel) {
     background-color: var(--joy-palette-primary-solidHoverBg);
+    color: var(--joy-palette-primary-solidColor);
   }
 
   &[aria-disabled='true'] {
@@ -228,17 +230,17 @@ div.input {
   // Beside a Send that is off
   .send[aria-disabled='true'] + & {
     border-color: var(--joy-palette-neutral-outlinedBorder);
-    background-color: transparent;
-    color: var(--joy-palette-text-primary);
 
-    &:hover {
+    &,
+    &:is(:hover, :active, [aria-expanded='true']) {
+      background-color: transparent;
+      color: var(--joy-palette-text-primary);
+    }
+
+    &:is(:hover, :active, [aria-expanded='true']) {
       background-color: var(--joy-palette-neutral-plainHoverBg);
     }
   }
-}
-
-.arrowOpen .arrow.arrow {
-  background-color: var(--joy-palette-primary-solidHoverBg);
 }
 
 .cancel.cancel.cancel {
