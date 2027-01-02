@@ -17,6 +17,7 @@ import type { LoadedSheet, Viewport } from '@shared/tools/bitsmixer/edit/manifes
 import { NO_FRAMES, type SheetFrame } from '@shared/format/common/frames';
 import { ALL_CHANNELS, type ChannelSet } from '@shared/domain/channels';
 import { movedTo } from '@shared/domain/geometry';
+import { secretNamesIn } from '@shared/tools/bitsmixer/projection/secret';
 import { withFrame, withFrameChanged, withFramesMoved, withoutFrame } from '@shared/domain/frames';
 import {
   frameStaysSelected,
@@ -1292,13 +1293,15 @@ export function setOtherSheetsNodes(fn: typeof otherSheetsNodes): void {
 
 /**
  * `newNodeOf` with the Chain input and output of the definition shown, and a Secret's name that no
- * sheet has: one with another's name would be the same secret
+ * secret of the document has: one with another's name would be the same secret
  */
 export function newSheetNode(
   node: NewNode,
   made: Omit<Parameters<typeof newNodeOf>[1], 'boundary'>
 ): BmUiNode | null {
-  const named = withSecretName(node, [...made.nodes, ...otherSheetsNodes()]);
+  const named = withSecretName(node, () =>
+    secretNamesIn([...made.nodes, ...otherSheetsNodes()], useSheetStore.getState().variables?.raw)
+  );
   return newNodeOf(named, { ...made, boundary: boundaryMaker });
 }
 

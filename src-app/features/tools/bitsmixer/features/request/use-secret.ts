@@ -11,7 +11,7 @@ import { documents } from '@/bitsmixer/features/document/document';
 import { flushHistory } from '@/bitsmixer/stores/history';
 import { setSecret } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { nodesOfOtherSheets } from '@/bitsmixer/stores/sheets-store';
+import { documentSecretNames } from '@/bitsmixer/stores/sheets-store';
 import { freePlaceAt } from './free-place';
 import { slotText } from './request-words';
 
@@ -26,7 +26,7 @@ function newSecret(request: string, meant: string): SecretNode | undefined {
   const beside = store.nodes.find(n => n.id === request);
   if (!beside) return undefined;
   const isTaken = (name: string) =>
-    newSecretRefusal(name, '', store.nodes, nodesOfOtherSheets()) !== null;
+    newSecretRefusal(name, '', store.nodes, documentSecretNames()) !== null;
   const size = sheetNodeSize({ ...SECRET, id: '', x: 0, y: 0, name: '', form: 'text' });
   const at = { x: beside.x - size.width - BESIDE_GAP, y: beside.y };
   const id = store.addNode(

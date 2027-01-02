@@ -744,6 +744,20 @@ export default {
       noValue: 'no value',
       newerValue: 'from a newer BinEye',
       damagedValue: 'can’t be read',
+      // A secret’s, in the value’s place
+      coveredValue: 'covered',
+      useSecret: 'Use a secret',
+      newSecret: 'New secret…',
+      usePlain: 'Use a plain value',
+      closeSecret: 'Close',
+      makeSecret: {
+        title: 'Name the new secret',
+        confirm: 'Add it',
+        // The same text in other environments, which aren't changed
+        others: 'Still plain text in {{environments}}.',
+        onlyKept:
+          'The value is kept on this device as {{name}}. The document changed meanwhile, so the variable isn’t a secret yet.',
+      },
       // A new group's first environment, and the one offered for the next
       environmentName: 'Environment {{number}}',
       name: 'Name',
@@ -2881,6 +2895,7 @@ export default {
       moveVariable: 'Move variable',
       removeVariable: 'Remove variable',
       setVariable: 'Set',
+      nameVariableSecret: 'Use a secret',
       addEnvironment: 'Add environment',
       renameEnvironment: 'Rename environment',
       copyEnvironment: 'Copy environment',

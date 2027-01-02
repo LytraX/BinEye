@@ -17,6 +17,7 @@ import { collapse } from './chain-actions';
 import { applyHistory, flushHistory } from './history';
 import { goTo, isOpen, openInstance } from './open-chain';
 import { missingInput } from './ports';
+import { clearSecrets, secretNamesInUse, secretOf, setSecret } from './secrets';
 import { useSheetStore } from './sheet-store';
 import { allSheets } from './sheets-store';
 import * as variables from './variables';
@@ -97,7 +98,7 @@ it('a node whose group the document hasn’t is kept with its wires', () => {
 });
 
 it('a value of a newer BinEye stays, and can’t be written over', () => {
-  const values = { ...SERVERS.environments[0].values, 'v-port': { secret: 'PORT' } };
+  const values = { ...SERVERS.environments[0].values, 'v-port': { from: 'later' } };
   const group = {
     ...SERVERS,
     environments: [{ ...SERVERS.environments[0], values }, SERVERS.environments[1]],
@@ -242,6 +243,30 @@ describe('copies', () => {
     await paste(copied([node(), hex], [into('v-root')]));
     expect(savedFromStores(manifest).variables).toEqual(newer);
     expect(pasted('variables')).toMatchObject({ group: 'servers' });
+  });
+
+  it('bring a secret’s name in each environment, and never its value', async () => {
+    const [local, prod] = SERVERS.environments;
+    const keyed = {
+      ...SERVERS,
+      environments: [local, { ...prod, values: { 'v-root': { secret: 'PROD_KEY' } } }],
+    };
+    open({ version: 1, groups: [keyed] });
+    setSecret('PROD_KEY', 'made-for-this');
+    const [sheet] = allSheets();
+    const document = copiedDocument(['vars'], {
+      ...{ sheet, rects: new Map(), isFrameChosen: false, versions: [], unreadable: [] },
+      sourceOf: () => undefined,
+    });
+    expect(document.variables).toEqual({ version: 1, groups: [keyed] });
+    expect(JSON.stringify(document)).not.toContain('made-for-this');
+    clearSecrets();
+    const manifest = open(undefined, [], []);
+    await paste(JSON.parse(JSON.stringify(document)) as ManifestDoc);
+    flushHistory();
+    expect(savedFromStores(manifest).variables).toEqual({ version: 1, groups: [keyed] });
+    expect([...secretNamesInUse()]).toEqual(['PROD_KEY']);
+    expect(secretOf('PROD_KEY')).toBeUndefined();
   });
 
   it('hold the groups of the copied nodes, and no other', () => {

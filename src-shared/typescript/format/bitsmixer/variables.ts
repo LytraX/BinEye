@@ -15,7 +15,7 @@ import {
   type infer as zInfer,
 } from 'zod/mini';
 import { isPlainObject } from '../../utils/object';
-import { ID_PATTERN } from './schema';
+import { ID_PATTERN, SECRET_NAME } from './schema';
 
 export const VARIABLES_VERSION = 1;
 
@@ -27,7 +27,10 @@ const VariableSchema = looseObject({ id: string(), name: string() });
 const VariableEnvironmentSchema = looseObject({
   id: string(),
   name: string(),
-  /** By the variable's id: a text, or an object of a newer BinEye. One that isn't there has none */
+  /**
+   * By the variable's id: a text, a secret by its name (`secretNamed`), or another object, of a newer
+   * BinEye. One that isn't there has none
+   */
   values: record(string(), unknown()),
 });
 const VariableGroupSchema = looseObject({
@@ -46,6 +49,54 @@ export type Variable = zInfer<typeof VariableSchema>;
 export type VariableEnvironment = zInfer<typeof VariableEnvironmentSchema>;
 export type VariableGroup = zInfer<typeof VariableGroupSchema>;
 export type VariablesDoc = zInfer<typeof VariablesSchema>;
+
+/** A value that is a secret's: its name alone, as what the secret is never goes into the variables */
+export interface SecretValue {
+  secret: string;
+}
+
+/** The secret that a value names; null for a text, and for what this build doesn't know */
+export function secretNamed(value: unknown): string | null {
+  if (!isPlainObject(value)) return null;
+  const { secret } = value;
+  return typeof secret === 'string' && SECRET_NAME.test(secret) ? secret : null;
+}
+
+/** A place in the variables that names a secret */
+export interface NamedSecret {
+  name: string;
+  /** The value itself: the same object for as long as nothing changes it */
+  value: object;
+  /** Where it is, by the ids on the way to it */
+  at: string;
+}
+
+const NO_SECRETS: readonly NamedSecret[] = [];
+const secretsOf = new WeakMap<object, readonly NamedSecret[]>();
+
+/**
+ * Every secret that the variables name, in every environment, picked or not. Also where this build
+ * can't use what is around it: a secret that isn't counted is lost at the next save
+ */
+export function variableSecrets(raw: unknown): readonly NamedSecret[] {
+  if (typeof raw !== 'object' || raw === null) return NO_SECRETS;
+  const known = secretsOf.get(raw);
+  if (known) return known;
+  const found: NamedSecret[] = [];
+  const open: { value: object; at: string }[] = [{ value: raw, at: '' }];
+  for (const { value, at } of open) {
+    const name = secretNamed(value);
+    if (name !== null) found.push({ name, value, at });
+    for (const [key, inner] of Object.entries(value)) {
+      if (typeof inner !== 'object' || inner === null) continue;
+      const id: unknown = Array.isArray(value) && 'id' in inner ? inner.id : key;
+      open.push({ value: inner, at: `${at}/${typeof id === 'string' ? id : key}` });
+    }
+  }
+  const secrets = found.length ? found : NO_SECRETS;
+  secretsOf.set(raw, secrets);
+  return secrets;
+}
 
 export interface VariablesRead {
   /** `newer` and `damaged`: nothing of it can be used or changed here */

@@ -15,7 +15,11 @@ import { specOf } from '@shared/tools/bitsmixer/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { TREE_ROOT } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { newRequest } from '@shared/tools/bitsmixer/projection/request';
-import { newSecretName, type SecretForm } from '@shared/tools/bitsmixer/projection/secret';
+import {
+  newSecretName,
+  secretNamesIn,
+  type SecretForm,
+} from '@shared/tools/bitsmixer/projection/secret';
 import {
   ENTROPY_BLOCK_DEFAULT,
   TEXT_AUTO,
@@ -86,10 +90,13 @@ export function nextNodeId(nodes: readonly BmUiNode[]): number {
   return next;
 }
 
-/** A Secret without a name gets one that no node of the document has: with another's it is that one */
-export const withSecretName = (node: NewNode, ofDocument: readonly BmUiNode[]): NewNode =>
+/**
+ * A Secret without a name gets one that no secret of the document has (`names`): with another's it is
+ * that one
+ */
+export const withSecretName = (node: NewNode, names: () => ReadonlySet<string>): NewNode =>
   node.kind === 'secret' && node.name === undefined
-    ? { ...node, name: newSecretName(ofDocument) }
+    ? { ...node, name: newSecretName(names()) }
     : node;
 
 /**
@@ -147,7 +154,7 @@ export function newNodeOf(
       as: 'automatic',
     };
   } else if (node.kind === 'secret') {
-    const { name = newSecretName(nodes), form = 'text' } = node;
+    const { name = newSecretName(secretNamesIn(nodes, undefined)), form = 'text' } = node;
     created = { id, x: at.x, y: at.y, kind: 'secret', name, form };
   } else if (node.kind === 'request.http') {
     created = { id, x: at.x, y: at.y, kind: 'request.http', ...newRequest() };

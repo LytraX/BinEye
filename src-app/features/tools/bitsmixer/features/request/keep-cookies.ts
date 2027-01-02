@@ -19,13 +19,13 @@ import { sheetNodeSize } from '@/bitsmixer/stores/node-size';
 import { factsOf } from '@/bitsmixer/stores/replies';
 import { setSecret } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { nodesOfOtherSheets } from '@/bitsmixer/stores/sheets-store';
+import { documentSecretNames } from '@/bitsmixer/stores/sheets-store';
 import { freePlaceAt } from './free-place';
 
 const K = 'tools.bitsmixer.nodes.request.keepCookies';
 
 const refusalOf = (name: string) =>
-  newSecretRefusal(name, '', useSheetStore.getState().nodes, nodesOfOtherSheets());
+  newSecretRefusal(name, '', useSheetStore.getState().nodes, documentSecretNames());
 
 function become({ id }: RequestNode, name: string, { form, value }: TypedValue): void {
   flushHistory();

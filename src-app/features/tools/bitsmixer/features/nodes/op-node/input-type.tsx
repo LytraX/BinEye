@@ -3,6 +3,7 @@
  */
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSecrets } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { errorKind } from '@shared/tools/bitsmixer/ops';
 import { boundedHint, HoverHint, isCut } from '@ui/controls/hint-tooltip';
@@ -89,12 +90,13 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
 /** The variable that the port takes by name: its value, and where it's from */
 function NamedText({ named }: { named: NamedValue }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const text = valueText(named);
+  const { value } = named;
+  const text = useSecrets(() => valueText(value));
   const hover = () => {
     const from = fromText(named);
     return ref.current && isCut(ref.current) ? `${boundedHint(text)}\n${from}` : from;
   };
-  const hasText = !!named.value && 'text' in named.value && !!named.value.text;
+  const hasText = !!value && 'text' in value && !!value.text;
   return (
     <span
       ref={ref}

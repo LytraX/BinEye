@@ -10,15 +10,17 @@
  * themselves: a node has what they have for the name it has now. One that is kept in the document is
  * its node's, as a typed one is, from when it's unlocked: until then the document has it by its name.
  *
- * A node's secret is known by the node itself, not by its name, which others can have before and
- * after it: the history puts the very nodes of a step back, so an undo gives each its own again.
+ * A secret is known by what names it, its node or the value in an environment of the variables, and
+ * not by the name, which others can have before and after it: the history puts the very objects of a
+ * step back, so an undo gives each its own again.
  */
 import { create } from 'zustand';
+import { variableSecrets, type VariablesRead } from '@shared/format/bitsmixer/variables';
 import type { BmUiNode, SecretNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { SecretOf } from '@shared/tools/bitsmixer/projection/secret';
 import type { Dotenv, DotenvRefusal } from '@shared/utils/dotenv';
 
-/** One secret, the same for all nodes that have its name at a time */
+/** One secret, the same for all nodes and environments that have its name at a time */
 interface Secret {
   /** The one typed for it */
   value?: string;
@@ -30,8 +32,21 @@ interface Secret {
   names: Set<string>;
 }
 
-/** The nodes of each sheet, by its id */
-type Sheets = readonly { id: string; nodes: readonly BmUiNode[] }[];
+/** The nodes of each sheet, by its id, and the document's variables, which each has */
+type Sheets = readonly {
+  id: string;
+  nodes: readonly BmUiNode[];
+  variables?: VariablesRead;
+}[];
+
+/** What names a secret: a node, or the value of a variable in one environment */
+interface Naming {
+  is: object;
+  name: string;
+  /** Where it is in the document */
+  at: string;
+  isNode: boolean;
+}
 
 /** A line of the file that gives no value */
 type RefusedLine = Pick<DotenvRefusal, 'line' | 'why'>;
@@ -128,7 +143,7 @@ let inUse: ReadonlyMap<string, Secret> = new Map();
 /** Also those that only an undo or a redo brings back */
 const all = new Set<Secret>();
 /** `mark`: another one once the node has another secret, by a name in use or one of the file’s */
-let ownOf = new WeakMap<SecretNode, { secret: Secret; mark: number }>();
+let ownOf = new WeakMap<object, { secret: Secret; mark: number }>();
 let marks = 0;
 
 /** What the file has, for the names in use alone */
@@ -160,8 +175,8 @@ export function setDeviceReader(read: () => void): void {
 
 export const secretOf: SecretOf = name => useSecrets.getState().values[name];
 
-/** Which secret a node is: the same number while it stays the same one, whatever its name */
-export const secretMark = (node: SecretNode): number | undefined => ownOf.get(node)?.mark;
+/** Which secret a node or a value is: the same number while it stays the same one, whatever its name */
+export const secretMark = (is: object): number | undefined => ownOf.get(is)?.mark;
 
 function deviceNoteOf(name: string): DeviceNote | undefined {
   if (!device) return undefined;
@@ -390,7 +405,7 @@ export function openDocumentSecrets(values: ReadonlyMap<string, string>): void {
   publish();
 }
 
-/** Every name that a node has now, with a value or without */
+/** Every name that a node or an environment has now, with a value or without */
 export const secretNamesInUse = (): ReadonlySet<string> => new Set(inUse.keys());
 
 /** A value that the document keeps. `was`: the name the block has it by, where it's another */
@@ -497,27 +512,42 @@ function newSecret(like?: Secret): Secret {
   return secret;
 }
 
-/** Follows the secrets' nodes from one state of the sheets to the next */
+/** Every naming of a secret in the document: what no environment picked now gives is one too */
+function namingsIn(sheets: Sheets): Naming[] {
+  // Halfway through an edit one sheet has the variables as they were
+  const all = new Set(sheets.map(({ variables }) => variables?.raw));
+  return [
+    ...sheets.flatMap(({ id, nodes }) =>
+      secretsIn(nodes).map(is => ({ is, name: is.name, at: `${id}/${is.id}`, isNode: true }))
+    ),
+    ...[...all].flatMap(raw =>
+      variableSecrets(raw).map(({ name, value: is, at }) => ({ is, name, at, isNode: false }))
+    ),
+  ];
+}
+
+/** Follows the document's secrets from one state of the sheets to the next */
 export function secretsFollower(): (sheets: Sheets) => void {
   let before: Sheets = [];
+  let was = new Map<string, Naming>();
   return sheets => {
     // Halfway through a switch the sheet to show has the nodes of the one shown until now
     if (sheets.some(({ id, nodes }) => before.some(b => b.id !== id && b.nodes === nodes))) return;
-    const was = new Map(
-      before.flatMap(({ id, nodes }) => secretsIn(nodes).map(n => [`${id}/${n.id}`, n] as const))
-    );
     before = sheets;
-    const placed = sheets.flatMap(({ id, nodes }) =>
-      secretsIn(nodes).map(node => ({ node, old: was.get(`${id}/${node.id}`) }))
-    );
+    const placed = namingsIn(sheets).map(node => {
+      const old = was.get(node.at);
+      // An environment that names another one isn't a rename: each has its own value
+      return { node, old: node.isNode || old?.name === node.name ? old : undefined };
+    });
+    was = new Map(placed.map(({ node }) => [node.at, node]));
     if (!placed.length && !inUse.size) return;
 
     const now = new Map<string, Secret>();
     // Those with the name they had, or put back by an undo: a name that is there keeps its secret
     const others = placed.filter(({ node, old }) => {
-      const own = ownOf.get(node) ?? (old?.name === node.name ? ownOf.get(old) : undefined);
+      const own = ownOf.get(node.is) ?? (old?.name === node.name ? ownOf.get(old.is) : undefined);
       if (!own) return true;
-      ownOf.set(node, own);
+      ownOf.set(node.is, own);
       if (!now.has(node.name)) now.set(node.name, own.secret);
       return false;
     });
@@ -526,7 +556,7 @@ export function secretsFollower(): (sheets: Sheets) => void {
     const isElsewhere = (name: string) =>
       hasFile || !!device?.ids.has(name) || isWaitingInDocument(name);
     for (const { node, old } of others) {
-      const last = old && ownOf.get(old);
+      const last = old && ownOf.get(old.is);
       let secret = now.get(node.name);
       // Under another name the file, the device or the document has another value, so only a typed
       // one stays the same secret
@@ -540,7 +570,7 @@ export function secretsFollower(): (sheets: Sheets) => void {
         now.set(node.name, secret);
         taken.add(secret);
       }
-      ownOf.set(node, { secret, mark });
+      ownOf.set(node.is, { secret, mark });
     }
     for (const [name, secret] of now) secret.names.add(name);
     inUse = now;

@@ -9,7 +9,7 @@ import { chainPair, chainPorts, enginePair, promotedParams } from './chain-inter
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
 import { isRequestNode, requestNames } from './request';
 import { secretType } from './secret';
-import { outputText } from './variables';
+import { outputGiven } from './variables';
 import {
   nodeSpec,
   TEMPLATE_OP,
@@ -642,7 +642,7 @@ export function portRules(specOf: OpLookup) {
     // matches): its wire stays and gives what an unwired input gives
     if (from?.kind === 'monitor.tree') return facts.pin?.(from.id, edge.from.port) === false;
     if (isRequestNode(from)) return facts.reply?.(from.id, edge.from.port) === false;
-    if (from?.kind === 'variables') return outputText(from, edge.from.port) === null;
+    if (from?.kind === 'variables') return !outputGiven(from, edge.from.port);
     if (from?.kind !== 'chain' || pair) return false;
     const chain = sheet.chains?.graph[from.definition.hash];
     return !!chain && emptyOutputs(sheet, chain, [], !!from.repeat).has(edge.from.port);

@@ -10,7 +10,9 @@ import {
   runProgram,
   utf8,
   viewNode,
+  wire,
 } from './test-documents';
+import { variableTextId } from '../tools/bitsmixer/projection/hidden-ids';
 
 const SERVERS = {
   ...{ id: 'servers', name: 'Servers', picked: 'prod' },
@@ -75,7 +77,9 @@ it('describe as JSON has them by their ids, and the values only when asked for',
     );
     return (JSON.parse(stdout) as { variables?: unknown }).variables;
   };
-  expect(await read('--values')).toEqual({ groups: [group] });
+  const [local, prod] = group.environments;
+  const withSecret = { ...group, environments: [local, { ...prod, secrets: { 'v-port': 'P' } }] };
+  expect(await read('--values')).toEqual({ groups: [withSecret] });
   const environments = group.environments.map(({ id, name }) => ({ id, name }));
   expect(await read()).toEqual({ groups: [{ ...group, environments }] });
 });
@@ -101,4 +105,68 @@ it('a run gives the engine the picked texts by name, and a node’s own environm
   expect(sent).toContain('"text":"app.com"');
   expect(sent).toContain('"text":"8080"');
   expect(sent).not.toContain('localhost');
+});
+
+describe('a secret that an environment names', () => {
+  const ENGINE = variableTextId('t~named', 'token');
+  const keys = (picked: string) => ({
+    ...{ id: 'keys', name: 'Keys', picked },
+    variables: [
+      { id: 'v-root', name: 'root' },
+      { id: 'v-token', name: 'token' },
+    ],
+    environments: [
+      { id: 'a', name: 'A', values: { 'v-root': 'a.com', 'v-token': { secret: 'TOKEN_A' } } },
+      { id: 'b', name: 'B', values: { 'v-root': 'b.com', 'v-token': { secret: 'TOKEN_B' } } },
+    ],
+  });
+  const template = (id: string, text: string) =>
+    opNode(id, 'text.template.fill', { template: text, syntax: 'mustache', slots: '[]' });
+  const nodes = [
+    template('t', '{{token}}'),
+    template('plain', '{{root}}'),
+    viewNode('v', 'text', 'Token'),
+    viewNode('v-plain', 'text', 'Root'),
+  ];
+  const wires = [wire('t', 'v'), wire('plain', 'v-plain')];
+  const given = (picked: string) => ({
+    manifest: {
+      ...bitsMixerDocument([bitsMixerSheet('s1', 'One', nodes, wires)]),
+      variables: { version: 1, groups: [keys(picked)] },
+    },
+    values: { 't:out': utf8('made'), 'plain:out': utf8('a.com') },
+    covered: { [`${ENGINE}:out`]: [ENGINE], 't:out': [ENGINE] },
+    environment: { TOKEN_A: 'blue-kettle', TOKEN_B: 'green-kettle' },
+  });
+
+  it('is given by its name, and what is made with it is said by that name alone', async () => {
+    const options = ['--secret-env', 'TOKEN_A', '--secret-env', 'TOKEN_B'];
+    const { log, result } = await runDocument(given('a'), undefined, ...options);
+    const load = log.commands.find(({ cmd }) => cmd === 'load');
+    const { nodes: sent } = load?.graph as { nodes: Record<string, unknown> };
+    const hex = Buffer.from('blue-kettle').toString('hex');
+    expect(sent[ENGINE]).toEqual({
+      type: 'input',
+      secret: true,
+      value: { hex, valueType: 'text' },
+    });
+    expect(result.outputs).toMatchObject([
+      { name: 'Token', covered: ['TOKEN_A'] },
+      { name: 'Root', text: 'a.com' },
+    ]);
+  });
+
+  it('is asked for where it’s used: that of the environment in use', async () => {
+    const asked = async (picked: string, out: string) =>
+      (await runProgram(given(picked), ['run', 'doc.bineye', '--out', out])).stderr;
+    expect(await asked('a', 'Token')).toContain('TOKEN_A');
+    expect(await asked('b', 'Token')).toContain('TOKEN_B');
+    expect(await asked('b', 'Root')).toBe('');
+  });
+
+  it('describe has each by its name, in use or not', async () => {
+    const { stdout } = await runProgram(given('a'), ['describe', 'doc.bineye', '--values']);
+    expect(stdout).toContain('TOKEN_A');
+    expect(stdout).toContain('TOKEN_B');
+  });
 });

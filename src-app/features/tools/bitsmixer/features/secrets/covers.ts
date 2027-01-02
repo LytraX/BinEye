@@ -8,13 +8,10 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import i18n from 'i18next';
 import { ask } from '@shared/ui/dialog-system/ask';
-import type {
-  BmEdge,
-  BmUiNode,
-  RequestNode,
-  SecretNode,
-} from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmEdge, BmUiNode, RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { replyOwner, replyPartId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { sheetSecrets, type SheetSecret } from '@shared/tools/bitsmixer/projection/secret';
+import { withNames } from '@shared/tools/bitsmixer/projection/variables';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { wireSource } from '@/bitsmixer/engine/graph-glue';
 import { NONE_COVERED, useEngineStore, type Covered } from '@/bitsmixer/stores/engine-store';
@@ -24,7 +21,7 @@ import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { secretMark } from '@/bitsmixer/stores/secrets';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 
-/** The secrets' nodes, sorted; none: nothing is covered */
+/** The secrets by the ids the engine has them by, sorted; none: nothing is covered */
 export type SecretIds = readonly string[];
 
 const NONE: SecretIds = [];
@@ -47,7 +44,7 @@ export const coversOfNode = (node: string): SecretIds =>
 export function coversInto(node: string, input?: BmEdge['to']): SecretIds {
   const { covered } = useEngineStore.getState();
   if (covered === NONE_COVERED) return NONE;
-  const sheet = currentSheet();
+  const sheet = withNames(currentSheet());
   const to = input ?? { node, port: null };
   const wires = sheet.edges.filter(
     e => e.to.node === to.node && (to.port === null || e.to.port === to.port)
@@ -68,11 +65,10 @@ export function useCoversInto(node: string, input?: BmEdge['to']): SecretIds {
   return useMemo(() => (key ? key.split(',') : NONE), [key]);
 }
 
-function secretNodes(ids: SecretIds): SecretNode[] {
+function secretsFor(ids: SecretIds): SheetSecret[] {
   // Secrets are on the tab's own sheet, whatever level is open
-  const nodes: readonly BmUiNode[] =
-    useOpenChain.getState().above[0]?.nodes ?? useSheetStore.getState().nodes;
-  return nodes.filter(n => n.kind === 'secret').filter(n => ids.includes(n.id));
+  const secrets = sheetSecrets(useOpenChain.getState().above[0] ?? useSheetStore.getState());
+  return ids.flatMap(id => secrets.get(id) ?? []);
 }
 
 /** *Cookies of Login* */
@@ -107,12 +103,15 @@ function replyNames(id: string): string[] {
 
 /** The names of the secrets, each once: two nodes can be the same one */
 export const secretNames = (ids: SecretIds): string[] =>
-  [...new Set([...secretNodes(ids).map(n => n.name), ...ids.flatMap(replyNames)])].sort();
+  [...new Set([...secretsFor(ids).map(({ name }) => name), ...ids.flatMap(replyNames)])].sort();
 
-/** Which secrets the nodes are: a node that takes the name of another one is that one from then */
+/** Which secrets they are: what takes the name of another one is that one from then */
 export const secretMarks = (ids: SecretIds): string =>
   ids.length
-    ? [...secretNodes(ids).map(secretMark), ...ids.filter(id => replyNames(id).length)].join()
+    ? [
+        ...secretsFor(ids).map(({ is }) => secretMark(is)),
+        ...ids.filter(id => replyNames(id).length),
+      ].join()
     : '';
 
 /** "API_KEY", "API_KEY and SALT", "API_KEY, SALT and 3 more" */

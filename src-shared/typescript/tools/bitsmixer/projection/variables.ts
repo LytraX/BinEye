@@ -5,10 +5,12 @@
  */
 import type { PortRef } from '../../../format/words';
 import {
+  secretNamed,
   withGroup,
   type Variable,
   type VariableGroup,
   type VariableEnvironment,
+  type SecretValue,
   type VariablesRead,
 } from '../../../format/bitsmixer/variables';
 import { edgeTo, nodeIn } from './lookup';
@@ -16,8 +18,12 @@ import { isRequestNode, requestNames } from './request';
 import type { BmEdge, BmSheet, BmUiNode, VariablesNode } from './sheet';
 import { TEMPLATE_OP, templateNamesOf, templatePortId } from './template';
 
-/** A variable's text, why it can't be used here, or null for an environment that has none */
-export type VariableValue = { text: string } | { problem: 'newer' | 'damaged' } | null;
+/**
+ * A variable's text, the name of the secret that is its value, why it can't be used here, or null for
+ * an environment that has none
+ */
+export type VariableValue = GivenValue | { problem: 'newer' | 'damaged' } | null;
+type GivenValue = { text: string } | SecretValue;
 
 /** The group's environment with this id, or without one the picked: the first, if none is */
 export function environmentOf(group: VariableGroup, id?: string): VariableEnvironment | null {
@@ -35,6 +41,8 @@ export function valueIn(environment: VariableEnvironment | null, variable: strin
     return null;
   const value = environment.values[variable];
   if (typeof value === 'string') return { text: value };
+  const secret = secretNamed(value);
+  if (secret !== null) return { secret };
   const isObject = typeof value === 'object' && value !== null && !Array.isArray(value);
   return { problem: isObject ? 'newer' : 'damaged' };
 }
@@ -81,10 +89,11 @@ export function outputValue(
   return valueIn(environmentOf(definition, environment), port);
 }
 
-export const outputText = (node: VariablesNode, port: string): string | null => {
+/** What an output gives the engine; a secret without a value is one too */
+export function outputGiven(node: VariablesNode, port: string): GivenValue | null {
   const value = outputValue(node, port);
-  return value && 'text' in value ? value.text : null;
-};
+  return value && !('problem' in value) ? value : null;
+}
 
 /** The nodes with their groups as the document has them now; the same array when none differs */
 export function withGroups(nodes: BmUiNode[], { groups }: VariablesRead): BmUiNode[] {
@@ -173,22 +182,24 @@ function named(nodes: BmUiNode[], edges: BmEdge[], variables: VariablesRead): Gr
   const givers: VariablesNode[] = [];
   const wires: BmEdge[] = [];
   for (const node of nodes) {
-    const texts: [name: string, text: string][] = takenNames(node).flatMap(name => {
+    const values: [name: string, value: unknown][] = takenNames(node).flatMap(name => {
       if (edgeTo(edges, { node: node.id, port: templatePortId(name) })) return [];
-      const value = namedValue(variables, name)?.value;
-      return value && 'text' in value ? [[name, value.text]] : [];
+      const { environment: from, variable, value } = namedValue(variables, name) ?? {};
+      return from && variable && value && !('problem' in value)
+        ? [[name, from.values[variable.id]]]
+        : [];
     });
-    if (!texts.length) continue;
+    if (!values.length) continue;
     const id = namedId(node.id);
-    const environment = { id: NAMED, name: '', values: Object.fromEntries(texts) };
+    const environment = { id: NAMED, name: '', values: Object.fromEntries(values) };
     const definition = {
       id: NAMED,
       name: '',
-      variables: texts.map(([name]) => ({ id: name, name })),
+      variables: values.map(([name]) => ({ id: name, name })),
       environments: [environment],
     };
     givers.push({ id, x: node.x, y: node.y, kind: 'variables', group: NAMED, definition });
-    for (const [name] of texts)
+    for (const [name] of values)
       wires.push({
         from: { node: id, port: name },
         to: { node: node.id, port: templatePortId(name) },
@@ -199,28 +210,60 @@ function named(nodes: BmUiNode[], edges: BmEdge[], variables: VariablesRead): Gr
     : { nodes, edges };
 }
 
-/** A variable whose text comes as it is into a port */
-export interface GivenVariable {
+/** How many environments a group has */
+export const environmentsOf = (variables: VariablesRead | undefined, group: string): number =>
+  variables?.groups.find(({ id }) => id === group)?.environments.length ?? 0;
+
+/** A variable in the environment that it gives its value from */
+export interface PlacedVariable {
   group: string;
   /** Its own in the document, whatever it's called */
   key: string;
-  text: string;
+  environment: string;
+  /** What has that environment chosen: the node that is fixed to it, or its group */
+  chosenBy: string;
+  /** The name that a text takes it by; none from a Variables node's own output */
+  name?: string;
 }
+
+/** A variable whose value comes as it is into a port */
+export type GivenVariable = PlacedVariable &
+  ({ text: string; secret?: undefined } | { secret: string; text?: undefined });
 
 export const variableKey = (group: string, variable: string): string => `${group} ${variable}`;
 
-/** The variable that an output is, of a sheet with its names (`withNames`) */
-export function variableAt(
+/** The variable that a name stands for, with a value or without */
+export function variableByName(variables: VariablesRead, name: string): PlacedVariable | null {
+  const named = namedVariable(variables, name);
+  if (!named) return null;
+  const { group, variable } = named;
+  const { id } = group;
+  const environment = environmentOf(group)?.id ?? '';
+  return { group: id, key: variableKey(id, variable.id), environment, chosenBy: id, name };
+}
+
+/** The variable that an output is, with a value or without, of a sheet with its names (`withNames`) */
+export function variableOf(
   { nodes, variables }: Pick<BmSheet, 'nodes' | 'variables'>,
   { node: id, port }: PortRef
-): GivenVariable | null {
+): PlacedVariable | null {
   const node = nodeIn(nodes, id);
-  if (node?.kind !== 'variables') return null;
-  const text = outputText(node, port);
-  if (text === null) return null;
-  const by = node.group === NAMED && variables ? namedVariable(variables, port) : null;
-  const [group, variable] = by ? [by.group.id, by.variable.id] : [node.group, port];
-  return { group, key: variableKey(group, variable), text };
+  if (node?.kind !== 'variables' || !node.definition) return null;
+  if (node.group === NAMED) return variables ? variableByName(variables, port) : null;
+  const environment = environmentOf(node.definition, node.environment)?.id ?? '';
+  const chosenBy = node.environment === undefined ? node.group : id;
+  return { group: node.group, key: variableKey(node.group, port), environment, chosenBy };
+}
+
+/** `variableOf` with what it gives; null where it has no value */
+export function variableAt(
+  sheet: Pick<BmSheet, 'nodes' | 'variables'>,
+  from: PortRef
+): GivenVariable | null {
+  const node = nodeIn(sheet.nodes, from.node);
+  const given = node?.kind === 'variables' && outputGiven(node, from.port);
+  const variable = given && variableOf(sheet, from);
+  return variable ? { ...variable, ...given } : null;
 }
 
 /** The variable wired straight into a port, or taken there by name, with nothing but reroutes between */

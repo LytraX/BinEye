@@ -6,13 +6,7 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { VariablesRead } from '@shared/format/bitsmixer/variables';
 import { valueSet } from '@shared/tools/bitsmixer/edit/variables-edits';
-import { useVariables } from '@/bitsmixer/stores/variables';
-
-export interface ValuePlace {
-  group: string;
-  variable: string;
-  environment: string;
-}
+import { useVariables, type ValuePlace } from '@/bitsmixer/stores/variables';
 
 interface Draft extends ValuePlace {
   text: string;

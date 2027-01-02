@@ -10,6 +10,7 @@ import {
   withGroup,
   withNewGroup,
   type VariableGroup,
+  type SecretValue,
   type VariableEnvironment,
   type VariablesRead,
 } from '@shared/format/bitsmixer/variables';
@@ -27,6 +28,7 @@ import {
   takenNames,
   valueIn,
   withGroups,
+  type VariableValue,
 } from '@shared/tools/bitsmixer/projection/variables';
 import { mapNode, nodesRemoved, tidyChecks, type SheetGraph } from './sheet-edits';
 import { renamedTemplateSlot } from './template-edits';
@@ -273,11 +275,18 @@ export function variableRemoved(
   };
 }
 
-/** A variable's value in one environment; null for none, which the empty text isn't */
+function isSameValue(value: VariableValue, to: string | SecretValue | null): boolean {
+  if (value === null || to === null) return value === to;
+  if ('problem' in value) return false;
+  if (typeof to === 'string') return 'text' in value && value.text === to;
+  return 'secret' in value && value.secret === to.secret;
+}
+
+/** A variable's value in one environment: a text, a secret by its name, or null for none */
 export function valueSet(
   read: VariablesRead,
   at: { group: string; environment: string; variable: string },
-  text: string | null
+  to: string | SecretValue | null
 ): VariablesEdited {
   const found = editable(read, at.group);
   if ('refused' in found) return found;
@@ -286,10 +295,12 @@ export function valueSet(
   if (!environment || !group.variables.some(one => one.id === at.variable)) return refused('gone');
   const value = valueIn(environment, at.variable);
   if (value && 'problem' in value && value.problem === 'newer') return refused('locked');
-  if (text === (value && 'text' in value ? value.text : null) && !(value && 'problem' in value))
-    return { variables: read };
+  if (isSameValue(value, to)) return { variables: read };
   const others = without(environment.values, at.variable);
-  const values = text === null ? others : { ...environment.values, [at.variable]: text };
+  // What a newer BinEye added to a secret's name stays with it
+  const was = value && 'secret' in value && Object(environment.values[at.variable]);
+  const next = typeof to === 'object' && was ? { ...was, ...to } : to;
+  const values = to === null ? others : { ...environment.values, [at.variable]: next };
   return {
     variables: put(read, {
       ...group,

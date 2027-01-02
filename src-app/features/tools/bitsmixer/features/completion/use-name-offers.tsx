@@ -4,7 +4,6 @@
  * picked goes in as if it was typed, so the field's own undo and its sending go on as they are.
  */
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { PopperProps } from '@mui/base/Popper';
 import { environmentOf, valueIn } from '@shared/tools/bitsmixer/projection/variables';
 import {
@@ -12,6 +11,7 @@ import {
   slotWord,
   type SlotSyntax,
 } from '@shared/tools/bitsmixer/projection/text-slots';
+import { valueText } from '@/bitsmixer/features/variables/named-values';
 import { variablesNow } from '@/bitsmixer/stores/variables';
 import { completionKeyAction } from './completion-keys';
 import { CompletionMenu } from './completion-menu';
@@ -41,13 +41,14 @@ export function namePlaceAt(text: string, caret: number, syntax: SlotSyntax): Na
 }
 
 /** Each name once: the variable it stands for, with what it gives now */
-function offersFor(typed: string): { name: string; value: string | null }[] {
-  const names = new Map<string, string | null>();
+function offersFor(typed: string): { name: string; value: string }[] {
+  const names = new Map<string, string>();
   for (const group of variablesNow().groups) {
     const environment = environmentOf(group);
     for (const { id, name } of group.variables) {
       const value = valueIn(environment, id);
-      if (!names.has(name)) names.set(name, value && 'text' in value ? value.text : null);
+      const text = value && 'text' in value ? value.text : valueText(value);
+      if (!names.has(name)) names.set(name, text);
     }
   }
   const part = typed.toLowerCase();
@@ -103,7 +104,6 @@ export interface NameOffers {
 }
 
 export function useNameOffers(syntax: SlotSyntax = 'mustache'): NameOffers {
-  const { t } = useTranslation();
   const [list, setList] = useState<{
     area: HTMLTextAreaElement;
     place: NamePlace;
@@ -143,7 +143,7 @@ export function useNameOffers(syntax: SlotSyntax = 'mustache'): NameOffers {
         options={options.map(({ name, value }) => ({
           label: name,
           insert: name,
-          note: value ?? t('tools.bitsmixer.nodes.variables.noValue'),
+          note: value,
         }))}
         active={list.active}
         typed={list.place.typed}

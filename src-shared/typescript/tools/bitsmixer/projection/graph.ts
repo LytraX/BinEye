@@ -43,7 +43,7 @@ import {
 } from './hidden-ids';
 import { numberInputHex } from './number-input';
 import { secretInput, type SecretOf } from './secret';
-import { outputText, withNames } from './variables';
+import { outputGiven, withNames } from './variables';
 import { isRequestNode, replyEnd } from './request';
 import { addReply, addSentTexts, type ReplyValues } from './request-graph';
 import { listIndexOf } from './list-index';
@@ -283,12 +283,13 @@ export function graphProjection(specOf: OpLookup) {
         nodes[n.id] = secretInput(n, secretOf(n.name));
       } else if (n.kind === 'variables') {
         for (const { from } of sheet.edges) {
-          const text = from.node === n.id ? outputText(n, from.port) : null;
-          if (text !== null)
-            nodes[variableTextId(n.id, from.port)] = {
-              type: 'input',
-              value: { text, valueType: 'text' },
-            };
+          const given = from.node === n.id ? outputGiven(n, from.port) : null;
+          if (!given) continue;
+          const id = variableTextId(n.id, from.port);
+          nodes[id] =
+            'secret' in given
+              ? secretInput({ name: given.secret, form: 'text' }, secretOf(given.secret))
+              : { type: 'input', value: { text: given.text, valueType: 'text' } };
         }
       } else if (isRequestNode(n)) {
         const reply = replyOf(n.id);

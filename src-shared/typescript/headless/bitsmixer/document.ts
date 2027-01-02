@@ -4,7 +4,13 @@ import { parseManifest, type ManifestReadError } from '../../format/bitsmixer';
 import { definitionsIn, type ChainRead } from '../../format/bitsmixer/chains';
 import { loadChainTexts } from '../../tools/bitsmixer/projection/inline-data';
 import { isEmbedded, type ChainDoc, type SourceDoc } from '../../format/bitsmixer/schema';
-import type { VariablesRead } from '../../format/bitsmixer/variables';
+import {
+  secretNamed,
+  variableSecrets,
+  type Variable,
+  type VariableEnvironment,
+  type VariablesRead,
+} from '../../format/bitsmixer/variables';
 import { readStoredReply } from '../../format/bitsmixer/stored-reply';
 import type { BmInputValue } from '../../tools/bitsmixer/client/types';
 import {
@@ -26,7 +32,8 @@ import { patchOfRef } from '../../tools/bitsmixer/projection/embedded-data';
 import { nodeSources } from '../../tools/bitsmixer/projection/node-sources';
 import { isRequestNode } from '../../tools/bitsmixer/projection/request';
 import type { ReplyValues } from '../../tools/bitsmixer/projection/request-graph';
-import { environmentOf, valueIn } from '../../tools/bitsmixer/projection/variables';
+import { sheetSecrets } from '../../tools/bitsmixer/projection/secret';
+import { environmentOf, valueIn, withNames } from '../../tools/bitsmixer/projection/variables';
 import { portNameOf } from '../../tools/bitsmixer/port-names';
 import { storedPorts } from '../../tools/bitsmixer/stored-reply';
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
@@ -51,7 +58,7 @@ import {
 } from '../document';
 import { framesOf } from '../frames';
 import { headlessClient } from './client';
-import { probePrefix } from '../../tools/bitsmixer/projection/hidden-ids';
+import { probePrefix, variableTextId } from '../../tools/bitsmixer/projection/hidden-ids';
 import { bytesToHex } from '../../utils/hex';
 import { EngineRefusal, engineCommand, runError, type EngineError } from '../host';
 import {
@@ -148,6 +155,18 @@ function portTitle(node: BmUiNode, port: string): string | undefined {
 
 const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
+/** The names of a group's secrets in one environment, by their variables */
+function secretsNamed(
+  variables: readonly Variable[],
+  values: VariableEnvironment['values']
+): { secrets?: Record<string, string> } {
+  const named = variables.flatMap(({ id }) => {
+    const secret = secretNamed(values[id]);
+    return secret === null ? [] : [[id, secret]];
+  });
+  return named.length ? { secrets: Object.fromEntries(named) } : {};
+}
+
 function graphVariables(read: VariablesRead): { variables?: GraphVariables } {
   const { state, groups, unreadable } = read;
   if (state === 'none') return {};
@@ -163,6 +182,7 @@ function graphVariables(read: VariablesRead): { variables?: GraphVariables } {
         environments: group.environments.map(({ id, name, values }) => ({
           id,
           name,
+          ...secretsNamed(group.variables, values),
           values: Object.fromEntries(
             group.variables.flatMap(variable =>
               valueIn({ id, name, values }, variable.id) === null
@@ -222,7 +242,7 @@ class BitsMixerDocument implements OpenDocument {
     this.outputs = sheets.flatMap(sheet =>
       sheet.nodes.flatMap(node => this.outputsOf(sheet, node))
     );
-    this.secrets = sheets.flatMap(sheet =>
+    const ofNodes = sheets.flatMap((sheet): DocumentSecret[] =>
       sheet.nodes.flatMap(node =>
         node.kind === 'secret'
           ? [
@@ -236,6 +256,29 @@ class BitsMixerDocument implements OpenDocument {
           : []
       )
     );
+    this.secrets = [...ofNodes, ...this.environmentSecrets()];
+  }
+
+  /** Those that the variables name, in every environment, also where this build can't use the group */
+  private environmentSecrets(): DocumentSecret[] {
+    const { groups, raw } = this.variables;
+    const places = new Map<unknown, Omit<DocumentSecret, 'name' | 'form'>>();
+    for (const group of groups)
+      for (const { id, name, values } of group.environments)
+        for (const variable of group.variables)
+          places.set(values[variable.id], {
+            ...{ sheet: `${group.name}, ${name}`, sheetId: variable.id, id: variable.id },
+            environment: {
+              ...{ group: group.id, groupName: group.name, id, name },
+              ...{ variable: variable.id, variableName: variable.name },
+            },
+          });
+    return variableSecrets(raw).map(({ name, value }) => ({
+      ...(places.get(value) ?? { sheet: '', sheetId: '', id: '' }),
+      name,
+      form: 'text',
+      ...this.keptOf(name),
+    }));
   }
 
   private keptOf(name: string): { keptInDocument?: true } {
@@ -275,8 +318,21 @@ class BitsMixerDocument implements OpenDocument {
   secretsBefore(outputs: readonly DocumentOutput[]): DocumentSecret[] {
     return this.own.flatMap(sheet => {
       const asked = outputs.filter(({ sheetId }) => sheetId === sheet.id).map(({ id }) => id);
-      const before = withBefore(sheet.edges, asked);
-      return this.secrets.filter(({ sheetId, id }) => sheetId === sheet.id && before.has(id));
+      const { nodes, edges } = withNames(sheet);
+      const before = withBefore(edges, asked);
+      const named = sheetSecrets(sheet);
+      const environment = edges.flatMap(({ from, to }): DocumentSecret[] => {
+        const secret = named.get(variableTextId(from.node, from.port));
+        const reader = nodeIn(nodes, to.node);
+        if (!secret || !reader || !before.has(reader.id)) return [];
+        const { name } = secret;
+        const at = namedNode(this.placeOf(sheet, reader));
+        return [{ ...at, name, form: 'text', ...this.keptOf(name) }];
+      });
+      return [
+        ...this.secrets.filter(({ sheetId, id }) => sheetId === sheet.id && before.has(id)),
+        ...new Map(environment.map(secret => [secret.name, secret])).values(),
+      ];
     });
   }
 
@@ -737,10 +793,9 @@ class BitsMixerDocument implements OpenDocument {
     if ('needs' in given && given.needs !== undefined)
       return answer(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
     if ('secrets' in given) {
-      const names = this.secrets.filter(
-        ({ sheetId, id }) => sheetId === sheet.id && given.secrets.includes(id)
-      );
-      const covered = [...new Set(names.map(({ name }) => name))].sort();
+      const secrets = sheetSecrets(sheet);
+      const names = given.secrets.flatMap(id => secrets.get(id)?.name ?? []);
+      const covered = [...new Set(names)].sort();
       return answer(output, {
         ...at,
         ...(given.type ? { type: given.type } : {}),
