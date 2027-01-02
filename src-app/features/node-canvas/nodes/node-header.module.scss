@@ -8,8 +8,8 @@
   &::after {
     content: '';
     position: absolute;
-    inset: 0 0 -1px;
-    clip-path: inset(-2px -2px 1px);
+    inset: 0 0 -2px;
+    clip-path: inset(-2px -2px 2px);
     border: 1px solid var(--node-accent-color);
     border-radius: 8px 8px 0 0;
     pointer-events: none;

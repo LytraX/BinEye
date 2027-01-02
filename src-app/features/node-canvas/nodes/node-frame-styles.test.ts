@@ -23,8 +23,8 @@ const borders = (set: Record<string, string>) =>
   Object.keys(set).filter(prop => prop.startsWith('border') && !prop.endsWith('radius'));
 
 it.each([
-  ['body', 'nodes.module.scss', '.container::after', '-2px 0 0', 'inset(1px -2px -2px)'],
-  ['header', 'node-header.module.scss', '.frame::after', '0 0 -1px', 'inset(-2px -2px 1px)'],
+  ['body', 'nodes.module.scss', '.container::after', '-3px 0 0', 'inset(2px -2px -2px)'],
+  ['header', 'node-header.module.scss', '.frame::after', '0 0 -2px', 'inset(-2px -2px 2px)'],
 ])('draws the %s’s frame with its four sides, and cuts one away', (_, file, after, inset, cut) => {
   const frame = rule(file, after);
   expect(borders(frame)).toEqual(['border']);
