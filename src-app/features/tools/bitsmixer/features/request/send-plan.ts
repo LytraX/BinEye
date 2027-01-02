@@ -38,5 +38,8 @@ function planOf(sheet: Pick<BmSheet, 'nodes' | 'edges'>, id: string): SendPlan {
 /** Drawn again only when a word of it changes, not as nodes move */
 export function useSendPlan(id: string): SendPlan {
   const said = useSheetStore(sheet => JSON.stringify(planOf(sheet, id)));
-  return useMemo(() => JSON.parse(said) as SendPlan, [said]);
+  return useMemo(() => {
+    const plan: SendPlan = JSON.parse(said);
+    return plan;
+  }, [said]);
 }
