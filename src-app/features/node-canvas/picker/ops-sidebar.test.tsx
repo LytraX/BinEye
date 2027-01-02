@@ -233,6 +233,7 @@ it('draws the tool’s parts in their slots', () => {
       slots={{
         mark: e => e.key === 'soup' && <i data-mark />,
         trail: e => e.price && <b>{e.price} coins</b>,
+        end: e => (e.key === 'salad' ? <button type="button">More</button> : undefined),
         rowProps: e =>
           e.key === 'pie'
             ? { ownHint: true, onKeyDown: ev => ev.key === 'Enter' && ev.preventDefault() }
@@ -247,6 +248,9 @@ it('draws the tool’s parts in their slots', () => {
   expect(row('salad').querySelector('b')).toBeNull();
   expect(anchorText(row('pie'))).toBeUndefined();
   expect(anchorText(row('fries'), false)).toContain('With salt');
+  // The pin is named only where there is one
+  expect(anchorText(row('fries'))).toContain('the pin on the right');
+  expect(anchorText(row('salad'))).not.toContain('the pin on the right');
   // A key the tool's handler takes isn't the sidebar's
   fireEvent.keyDown(row('pie'), { key: 'Enter' });
   expect(onAdd).not.toHaveBeenCalled();
