@@ -36,9 +36,37 @@ add_subdirectory("${CLI_REPO}/src-shared/cpp" shared-cpp)
 
 add_subdirectory("${CLI_REPO}/src-shared/cpp/headless" shared-headless)
 
+# The secrets kept on this computer, read only: the app's own sources, C++17 as they are there
+set(CLI_SECRETS "${CLI_REPO}/src-bin/secrets")
+add_library(bineye_read_stores STATIC
+  "${CLI_SECRETS}/DeviceSecrets.cpp"
+  "${CLI_SECRETS}/ReadStores.cpp"
+  "${CLI_SECRETS}/SecretsFile.cpp"
+  "${CLI_REPO}/src-bin/infrastructure/AtomicFile.cpp"
+  "${CLI_REPO}/src-bin/infrastructure/FileLock.cpp"
+)
+target_compile_features(bineye_read_stores PRIVATE cxx_std_17)
+set_target_properties(bineye_read_stores PROPERTIES CXX_EXTENSIONS OFF)
+target_link_libraries(bineye_read_stores PUBLIC bineye_secrets bineye_running)
+if(WIN32)
+  target_sources(bineye_read_stores PRIVATE "${CLI_SECRETS}/SystemKeyWin.cpp")
+  target_link_libraries(bineye_read_stores PRIVATE crypt32)
+elseif(APPLE)
+  target_sources(bineye_read_stores PRIVATE "${CLI_SECRETS}/SystemKeyMac.cpp")
+  target_link_libraries(bineye_read_stores PRIVATE "-framework Security" "-framework CoreFoundation")
+else()
+  # GLib's headers alone: the library is looked for while the program runs
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(GIO REQUIRED gio-2.0)
+  target_sources(bineye_read_stores PRIVATE "${CLI_SECRETS}/SystemKeyLinux.cpp")
+  target_include_directories(bineye_read_stores SYSTEM PRIVATE ${GIO_INCLUDE_DIRS})
+  target_compile_definitions(bineye_read_stores PRIVATE BINEYE_GIO_AT_RUN_TIME)
+  target_link_libraries(bineye_read_stores PRIVATE ${CMAKE_DL_LIBS})
+endif()
+
 add_executable(bineye-cli main.cpp)
 bineye_cpp_settings(bineye-cli)
-target_link_libraries(bineye-cli PRIVATE bineye_headless)
+target_link_libraries(bineye-cli PRIVATE bineye_headless bineye_read_stores)
 if(WIN32)
   configure_file("${CLI_REPO}/src-bin/version.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/version.rc" @ONLY)
   target_sources(bineye-cli PRIVATE bineye-cli.rc)
@@ -47,3 +75,11 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # A container or a server may have neither library; only glibc stays the system's
   target_link_options(bineye-cli PRIVATE -static-libstdc++ -static-libgcc)
 endif()
+
+# This computer's secrets as the program reads them, and that a server for an agent can't. Built only
+# when asked for (`--target read-stores-tests`), never shipped
+add_executable(read-stores-tests EXCLUDE_FROM_ALL tests/read_stores_tests.cpp)
+bineye_cpp_settings(read-stores-tests)
+target_link_libraries(read-stores-tests PRIVATE bineye_headless bineye_read_stores)
+target_compile_definitions(read-stores-tests PRIVATE
+  DEVICE_SECRETS_FILES="${CLI_SECRETS}/tests/files")
