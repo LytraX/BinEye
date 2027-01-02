@@ -137,6 +137,11 @@ export function variableTextId(node: string, port: string): string {
   return `${node}~var~${port.replace(/\./g, '~')}`;
 }
 
+/** The input a variable's text is, which a view wired to it waits for */
+export function isVariableTextNode(id: string): boolean {
+  return id.includes('~var~');
+}
+
 /** A part of a Request's reply beside its body: its status, its headers, all it says, or its bytes */
 export function replyPartId(request: string, part: string): string {
   return `${request}~reply~${part}`;

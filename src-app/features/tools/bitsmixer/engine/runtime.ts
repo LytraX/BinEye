@@ -61,6 +61,7 @@ import {
   isImagePixelsNode,
   isRecordJsonNode,
   isReplyPartNode,
+  isVariableTextNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { checkGraphsOf, engineEndOf, wireSource } from './graph-glue';
 import { coversOfNode } from '@/bitsmixer/features/secrets/covers';
@@ -1324,6 +1325,7 @@ class Runtime {
       !isRecordJsonNode(id) &&
       !isImagePixelsNode(id) &&
       !isReplyPartNode(id) &&
+      !isVariableTextNode(id) &&
       !isConverterNode(id)
     )
       return;

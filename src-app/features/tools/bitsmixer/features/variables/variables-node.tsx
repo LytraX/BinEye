@@ -2,6 +2,7 @@
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
+import { outputText } from '@shared/tools/bitsmixer/projection/variables';
 import type { VariablesNode as VariablesNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { VARIABLES_WIDTH } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
@@ -12,10 +13,43 @@ import {
   useNodePortWiring,
   usePortAnchors,
 } from '@/bitsmixer/features/nodes/node-ports';
-import { ResultStrip } from '@/bitsmixer/features/nodes/result-strip';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 
 const K = 'tools.bitsmixer.nodes.variables';
+
+/** What an output gives, from the document: the engine has only those that something takes */
+function VariableRow({
+  ref,
+  node,
+  port,
+  name,
+}: {
+  ref?: React.Ref<HTMLDivElement>;
+  node: VariablesNodeModel;
+  port: string;
+  name: string;
+}) {
+  const { t } = useTranslation();
+  const text = outputText(node, port);
+  return (
+    <div
+      ref={ref}
+      className={nodeStyles.strip}
+      data-node-canvas-port-row
+      data-bm-result-node={node.id}
+      data-bm-result-port={port}
+    >
+      <span className={nodeStyles.stripName} data-bm-output-name>
+        {name}
+      </span>
+      <span className={text ? nodeStyles.stripText : nodeStyles.stripQuiet}>
+        {text === null
+          ? t(`${K}.noValue`)
+          : text || t('tools.bitsmixer.strip.empty')}
+      </span>
+    </div>
+  );
+}
 
 function VariablesNodeComponent(props: BmNodeProps<VariablesNodeModel>) {
   const { node } = props;
@@ -43,16 +77,13 @@ function VariablesNodeComponent(props: BmNodeProps<VariablesNodeModel>) {
           {t(node.definition ? `${K}.none` : `${K}.missing`)}
         </div>
       )}
-      {ports.map(({ id, type, label = id }) => (
-        <ResultStrip
+      {ports.map(({ id, label = id }) => (
+        <VariableRow
           key={id}
           ref={anchors.get(id) as React.Ref<HTMLDivElement>}
-          nodeId={node.id}
+          node={node}
           port={id}
-          firstPortId={ports[0].id}
           name={label}
-          nameTitle={label}
-          type={types.outs.get(id) ?? type}
         />
       ))}
     </BmNodeFrame>

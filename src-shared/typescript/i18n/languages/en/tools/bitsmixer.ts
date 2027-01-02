@@ -731,6 +731,7 @@ export default {
       title: 'Variables',
       missing: 'These variables aren’t in the document',
       none: 'No variables yet',
+      noValue: 'no value',
     },
     secret: {
       title: 'Secret',
