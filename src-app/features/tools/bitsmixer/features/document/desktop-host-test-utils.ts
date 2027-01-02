@@ -7,6 +7,7 @@
  *
  * `jest.mock('@/bitsmixer/engine/runtime', …)` gives the page `runtime` from here.
  */
+import { engineWith } from '@shared/tools/bitsmixer/client/engine-test-utils';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { calls, documentsOver, failing, heldOf, mayFail, waste } from './container-test-utils';
 
@@ -393,7 +394,11 @@ export const client = {
   closeFile: (file: string) => Promise.resolve(void handles.delete(file)),
 };
 const engine = failing(client);
-export const runtime = { ensureClient: () => Promise.resolve(engine) };
+export const runtime = {
+  ensureClient: () => Promise.resolve(engine),
+  engineClient: () => Promise.resolve(engineWith()),
+  whenSynced: () => Promise.resolve(),
+};
 
 /** BinEye's process ends here: what is on the disk now. The function starts the next one on it */
 export function killed(): () => void {

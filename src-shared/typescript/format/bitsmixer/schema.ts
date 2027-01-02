@@ -386,6 +386,8 @@ export const RequestNodeSchema = looseObject({
       largest: number(),
       /** Whether the document keeps the reply */
       save: boolean(),
+      /** Sent after the requests in front of it, by the same press */
+      after: optional(literal(true)),
     }),
   }),
 });

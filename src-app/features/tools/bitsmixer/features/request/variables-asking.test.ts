@@ -12,7 +12,6 @@ import {
   type FakeRequests,
   type FakeValue,
 } from '@shared/tools/bitsmixer/requests-test-utils';
-import { runtime } from '@/bitsmixer/engine/runtime';
 import { putAgentContent } from '@/bitsmixer/features/document/agent-content';
 import {
   openInStores,
@@ -28,13 +27,17 @@ import { clearReplies, factsOf } from '@/bitsmixer/stores/replies';
 import { secretNamesInUse, setSecret } from '@/bitsmixer/stores/secrets';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import * as variables from '@/bitsmixer/stores/variables';
+import { engineHas } from './engine-test-utils';
 import { isSameRequest, requestKey, send } from './send';
 import { forgetAllowed, tellOwn } from './tell-own';
 
 let mockAnswer: 'once' | 'always' | null = null;
 const mockRead = jest.fn<Promise<Uint8Array>, [string]>();
 jest.mock('@shared/ui/dialog-system/ask', () => ({ ask: () => Promise.resolve(mockAnswer) }));
-jest.mock('./read-output', () => ({ readOutput: (node: string) => mockRead(node) }));
+jest.mock('./read-output', () => ({
+  readOnTab: (node: string) => mockRead(node),
+  isComputed: () => Promise.resolve(true),
+}));
 
 const SERVERS = {
   ...{ id: 'servers', name: 'Servers', picked: 'local' },
@@ -84,7 +87,7 @@ async function pressed(answer: typeof mockAnswer = null) {
 }
 
 beforeEach(() => {
-  jest.spyOn(runtime, 'whenSynced').mockResolvedValue();
+  engineHas();
   clearReplies();
   mockRead.mockReset();
   mockRead.mockRejectedValue(new Error('nothing to read'));

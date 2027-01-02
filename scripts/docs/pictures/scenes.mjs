@@ -21,6 +21,19 @@ const SIDEBAR = { width: 1617 };
 
 const JSON_REPLY = { 'Content-Type': 'application/json' };
 const TIMES = { name: 12, connect: 22, tls: 38, send: 1, wait: 110, receive: 1 };
+/** What a login and the basket after it get */
+const SHOP = {
+  'https://shop.example.com/login': {
+    headers: { ...JSON_REPLY, 'Set-Cookie': 'session=blue-kettle-42-blue; HttpOnly; Secure' },
+    times: TIMES,
+    body: '{"user":"alex"}',
+  },
+  'https://shop.example.com/basket': {
+    headers: JSON_REPLY,
+    times: TIMES,
+    body: '{"items":[]}',
+  },
+};
 
 /** Sends a node's request and answers the question, as its document came from a file */
 async function sendOnce(app, title) {
@@ -120,23 +133,27 @@ export const SCENES = {
     },
   },
   'bitsmixer/requests-login': {
-    replies: {
-      'https://shop.example.com/login': {
-        headers: { ...JSON_REPLY, 'Set-Cookie': 'session=blue-kettle-42-blue; HttpOnly; Secure' },
-        times: TIMES,
-        body: '{"user":"alex"}',
-      },
-      'https://shop.example.com/basket': {
-        headers: JSON_REPLY,
-        times: TIMES,
-        body: '{"items":[]}',
-      },
-    },
+    replies: SHOP,
     steps: async app => {
       await app.press('[data-export-text-start] [role="button"]', { within: 'PASSWORD' });
       await app.enter('blue-kettle-42');
       await sendOnce(app, 'Login');
       await sendOnce(app, 'Basket');
+      await app.leave();
+    },
+  },
+  'bitsmixer/requests-follow': {
+    replies: {
+      ...SHOP,
+      'https://shop.example.com/delivery': {
+        headers: JSON_REPLY,
+        times: TIMES,
+        body: '{"days":2}',
+      },
+    },
+    steps: async app => {
+      await sendOnce(app, 'Login');
+      for (let after = 0; after < 2; after++) await app.press('button', { says: 'Send once' });
       await app.leave();
     },
   },

@@ -65,6 +65,8 @@ export interface RequestOptions {
   largest: number;
   /** Whether the document keeps the reply */
   save: boolean;
+  /** Sent after those in front of it, by the same press; absent when only its own Send sends it */
+  after?: true;
 }
 export const LIMIT_SECONDS = { min: 1, max: 3600 } as const;
 export const LARGEST_MIB = { min: 1, max: 256 } as const;

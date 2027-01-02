@@ -1,8 +1,8 @@
 /**
- * Sends a Request: by the press of its Send and by nothing else. An edit, a run of the sheet, Open,
- * undo and paste never come here.
+ * Sends one Request: by a press of Send (`press.ts`) and by nothing else. An edit, a run of the sheet,
+ * Open, undo and paste never come here.
  */
-import { isRequestNode, sentNames } from '@shared/tools/bitsmixer/projection/request';
+import { sentNames } from '@shared/tools/bitsmixer/projection/request';
 import { base64ToBytes } from '@shared/utils/base64';
 import { bytesToHex } from '@shared/utils/hex';
 import { sha256 } from '@shared/format/bitsmixer/sha256';
@@ -27,9 +27,7 @@ import {
   type SendRequest,
 } from '@shared/tools/bitsmixer/requests';
 import { replyToStore } from '@shared/tools/bitsmixer/stored-reply';
-import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { closeUnread } from '@/bitsmixer/engine/close-unread';
-import { runtime } from '@/bitsmixer/engine/runtime';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import {
   cookiesName,
@@ -43,13 +41,15 @@ import {
   useReplies,
   whenWritten,
   type KeptReply,
+  type NotSent,
   type RequestFacts,
 } from '@/bitsmixer/stores/replies';
-import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { allSheets, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { askToSend } from './ask-to-send';
 import { headerRecord, replyRecord } from '@shared/tools/bitsmixer/reply-record';
-import { lackOf, readWires } from './request-wires';
+import { prepare, type Prepared } from './prepare';
+import { Missing } from './request-wires';
 import { linkedFiles, openDocument, tellOwn } from './tell-own';
 
 /** How `requestKey` is made: one of another way compares with none */
@@ -114,11 +114,6 @@ function sentText(node: RequestNode, into: readonly WiredIn[]): string {
       port,
     ]),
   ]);
-}
-
-function requestNode(id: string): RequestNode | undefined {
-  const node = useSheetStore.getState().nodes.find(n => n.id === id);
-  return isRequestNode(node) ? node : undefined;
 }
 
 /** From this size on a part is a file for the engine, and no text in its graph */
@@ -261,17 +256,16 @@ useSheetStore.subscribe(({ nodes }, before) => {
 useSheetsStore.subscribe(() => queueMicrotask(cancelGone));
 
 /** The secrets that go into it, by what the engine has them by: what the host may find in its values */
-function secretsOf(request: string): {
+function secretsOf({ node: { id: request }, of }: Prepared): {
   secrets: Record<string, string>;
   cookies: string[];
   /** The Requests that cookies are of, by the name they go under */
   from: ReadonlyMap<string, string>;
 } {
-  const { nodes } = useSheetStore.getState();
-  const ids = coversInto(request);
+  const ids = coversInto(request, undefined, of);
   const from = new Map<string, string>();
   for (const id of ids) {
-    const node = nodes.find(n => n.id === replyOwner(id));
+    const node = of.sheet.nodes.find(n => n.id === replyOwner(id));
     if (node) from.set(cookiesName(node), nodeTitle(node));
   }
   return {
@@ -285,17 +279,47 @@ function secretsOf(request: string): {
 const firstHost = ({ redirects, address }: HttpReply): string =>
   new URL(redirects?.[0]?.address ?? address).hostname;
 
-/** `from`: the window of the button, where its question is asked */
-export async function send(node: string, from: Window): Promise<void> {
-  flushInputs();
-  const typed = requestNode(node);
-  if (!typed || factsOf(node).sending || lackOf(typed)) return;
+/** The question that the user is asked now: one at a time, and the next one may be settled by then */
+let asking: Promise<unknown> | null = null;
+
+async function askAlone<T>(question: () => Promise<T>): Promise<T> {
+  const answer = question();
+  asking = answer;
+  try {
+    return await answer;
+  } finally {
+    asking = null;
+  }
+}
+
+/** It isn't to be sent any more */
+export class Stopped extends Error {
+  constructor(readonly why: NotSent | null) {
+    super('not to be sent any more');
+  }
+}
+
+/** What came of it; `why` is null when all is as it was before */
+export type Sent =
+  | { is: 'answered'; status: number }
+  | { is: 'failed' | 'cancelled' | 'declined' }
+  | { is: 'stopped'; why: NotSent | null };
+
+/**
+ * `from`: the window of the button, where its question is asked. `check` throws a `Stopped` once it
+ * isn't to be sent any more; it's asked until it goes out
+ */
+export async function send(
+  node: string,
+  from: Window,
+  check: () => void = () => undefined
+): Promise<Sent> {
   const id = crypto.randomUUID();
   const control = new AbortController();
   const since = performance.now();
   const sending = {
     id,
-    state: 'connecting',
+    state: 'values',
     done: 0,
     since,
     cancel: () => control.abort(),
@@ -307,24 +331,26 @@ export async function send(node: string, from: Window): Promise<void> {
     void _sending;
     if (isOurs()) setFacts(node, { ...now, ...change });
   };
-  setFacts(node, { ...factsOf(node), sending });
+  setFacts(node, { ...factsOf(node), sending, notSent: undefined });
   let hasReply = false;
   try {
-    const key = requestKey(typed, currentSheet());
-    await runtime.whenSynced(control.signal);
-    const wires = await readWires(typed);
-    const { secrets, cookies: given, from: cookiesFrom } = secretsOf(node);
+    const prepared = await prepare(node, control.signal, check);
+    const { node: typed, request, wires, of } = prepared;
+    const key = requestKey(typed, of.sheet);
+    const { secrets, cookies: given, from: cookiesFrom } = secretsOf(prepared);
     const call: Omit<SendRequest, 'op'> = {
       id,
       ...openDocument(),
-      request: builtRequest(typed, wires),
+      request,
       secrets,
       ...(given.length && { cookies: given }),
-      files: linkedFiles(requestGoal(currentSheet(), typed).sources),
+      files: linkedFiles(requestGoal(of.sheet, typed).sources),
     };
     await tellOwn();
     if (wires.isServerHidden)
       await requests({ op: 'forget', target: 'fromValues', ...openDocument() });
+    check();
+    settle({ sending: { ...sending, state: 'connecting' } });
     const onProgress = ({ state, done, total }: RequestProgress) =>
       settle({ sending: { ...sending, state, done, total } });
     let answer: SendRequest['answer'];
@@ -333,35 +359,60 @@ export async function send(node: string, from: Window): Promise<void> {
         { ...call, ...(answer && { answer }) },
         { onProgress, signal: control.signal }
       );
-      if (!result || !isOurs()) return settle();
-      if ('error' in result) return settle({ error: result.error });
+      answer = undefined;
+      if (!result || !isOurs()) {
+        settle();
+        return { is: 'cancelled' };
+      }
+      if ('error' in result) {
+        settle({ error: result.error });
+        return { is: result.error.code === 'cancelled' ? 'cancelled' : 'failed' };
+      }
       if ('reply' in result) {
         const { reply } = result;
         hasReply = true;
         const { parts, around } = await readParts(id, reply);
-        if (!isOurs()) return await closeFiles(parts);
+        if (!isOurs()) {
+          await closeFiles(parts);
+          return { is: 'cancelled' };
+        }
         const host = firstHost(reply);
         const came = wires.cookies.map(one => (one.host ? one : { ...one, host }));
         const cookies = cookiesAfter(came, reply.cookies);
         const values = valuesOf(reply, parts, cookies);
         const toStore = replyToStore(reply, around, { key, hadCookies: cookies.length > 0 });
         const kept: KeptReply = { reply, values, cookies, key, ...(toStore && { toStore }) };
-        return settle({ kept, saved: undefined, error: undefined });
+        settle({ kept, saved: undefined, error: undefined });
+        return { is: 'answered', status: reply.status };
       }
       settle({ sending: { ...sending, state: 'asking' } });
-      const allow = await askToSend(result.ask, cookiesFrom, from);
+      if (asking) {
+        await asking.catch(() => undefined);
+        continue;
+      }
+      const { ask } = result;
+      const allow = await askAlone(() => askToSend(ask, cookiesFrom, from.closed ? window : from));
       // Not sent: all is as it was before the press
-      if (!allow) return settle();
-      answer = { question: result.ask.id, allow };
+      if (!allow) {
+        settle();
+        return { is: 'declined' };
+      }
+      answer = { question: ask.id, allow };
     }
   } catch (error) {
-    const isCancelled = control.signal.aborted;
-    if (!isCancelled) console.warn(error);
-    const code = isCancelled ? 'cancelled' : 'failed';
-    settle({ error: { code, wasSent: hasReply } });
+    if (control.signal.aborted) {
+      settle({ error: { code: 'cancelled', wasSent: hasReply } });
+      return { is: 'cancelled' };
+    }
+    if (error instanceof Stopped || error instanceof Missing) {
+      const why = error instanceof Missing ? { why: 'lack' as const, lack: error.lack } : error.why;
+      settle(why ? { notSent: why } : {});
+      return { is: 'stopped', why };
+    }
+    console.warn(error);
+    settle({ error: { code: 'failed', wasSent: hasReply } });
+    return { is: 'failed' };
   } finally {
     void requests({ op: 'drop', id });
   }
 }
-
-export const cancelSend = (node: string): void => factsOf(node).sending?.cancel();

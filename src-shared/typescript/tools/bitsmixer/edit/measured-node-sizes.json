@@ -327,6 +327,23 @@
       "redirects": 344
     }
   },
+  "request, after another one": {
+    "node": { "kind": "request.http" },
+    "set": { "address": "https://example.com/{{id}}" },
+    "isAfter": true,
+    "width": 380,
+    "height": 393,
+    "ports": {
+      "address": 46,
+      "slot:id": 107,
+      "out": 243,
+      "status": 276,
+      "replyHeaders": 300,
+      "replyCookies": 324,
+      "reply": 348,
+      "raw": 372
+    }
+  },
   "request, with names": {
     "node": { "kind": "request.http" },
     "set": { "address": "https://{{server}}/{{id}}" },
@@ -2355,49 +2372,49 @@
     "height": 176,
     "ports": { "in": 45, "uri": 112, "query": 154 }
   },
-  "bits.rotate.bits, all environments": {
+  "bits.rotate.bits, all options": {
     "node": { "kind": "op", "op": "bits.rotate.bits" },
     "set": { "advanced": true },
     "width": 311,
     "height": 242,
     "ports": { "in": 45, "amount": 101, "out": 220 }
   },
-  "bytes.find.find, all environments": {
+  "bytes.find.find, all options": {
     "node": { "kind": "op", "op": "bytes.find.find" },
     "set": { "advanced": true },
     "width": 353,
     "height": 344,
     "ports": { "in": 45, "offsets": 238, "matches": 280, "count": 322 }
   },
-  "cipher.aes.encrypt, all environments": {
+  "cipher.aes.encrypt, all options": {
     "node": { "kind": "op", "op": "cipher.aes.encrypt" },
     "set": { "advanced": true },
     "width": 349,
     "height": 257,
     "ports": { "in": 45, "key": 112, "iv": 156, "out": 235 }
   },
-  "cipher.chacha20.crypt, all environments": {
+  "cipher.chacha20.crypt, all options": {
     "node": { "kind": "op", "op": "cipher.chacha20.crypt" },
     "set": { "advanced": true },
     "width": 368,
     "height": 276,
     "ports": { "in": 45, "key": 76, "nonce": 120, "counter": 188, "out": 254 }
   },
-  "cipher.rc4.crypt, all environments": {
+  "cipher.rc4.crypt, all options": {
     "node": { "kind": "op", "op": "cipher.rc4.crypt" },
     "set": { "advanced": true },
     "width": 349,
     "height": 232,
     "ports": { "in": 45, "key": 76, "drop": 144, "out": 210 }
   },
-  "compress.archive.extract, all environments": {
+  "compress.archive.extract, all options": {
     "node": { "kind": "op", "op": "compress.archive.extract" },
     "set": { "advanced": true },
     "width": 325,
     "height": 394,
     "ports": { "in": 44, "password": 72, "entry": 132, "out": 372 }
   },
-  "compress.archive.list, all environments": {
+  "compress.archive.list, all options": {
     "node": { "kind": "op", "op": "compress.archive.list" },
     "set": { "advanced": true },
     "width": 300,
@@ -2411,49 +2428,49 @@
       "archive": 347
     }
   },
-  "encode.base32.decode, all environments": {
+  "encode.base32.decode, all options": {
     "node": { "kind": "op", "op": "encode.base32.decode" },
     "set": { "advanced": true },
     "width": 300,
     "height": 230,
     "ports": { "in": 45, "out": 208 }
   },
-  "encode.base64.decode, all environments": {
+  "encode.base64.decode, all options": {
     "node": { "kind": "op", "op": "encode.base64.decode" },
     "set": { "advanced": true },
     "width": 300,
     "height": 230,
     "ports": { "in": 45, "out": 208 }
   },
-  "extract.strings.find, all environments": {
+  "extract.strings.find, all options": {
     "node": { "kind": "op", "op": "extract.strings.find" },
     "set": { "advanced": true },
     "width": 311,
     "height": 328,
     "ports": { "in": 44, "matches": 221, "values": 263, "count": 305 }
   },
-  "format.json.format, all environments": {
+  "format.json.format, all options": {
     "node": { "kind": "op", "op": "format.json.format" },
     "set": { "advanced": true },
     "width": 300,
     "height": 214,
     "ports": { "in": 45, "out": 192 }
   },
-  "hash.blake2.blake2b, all environments": {
+  "hash.blake2.blake2b, all options": {
     "node": { "kind": "op", "op": "hash.blake2.blake2b" },
     "set": { "advanced": true },
     "width": 425,
     "height": 319,
     "ports": { "in": 44, "length": 76, "key": 134, "out": 297 }
   },
-  "hash.blake2.blake2s, all environments": {
+  "hash.blake2.blake2s, all options": {
     "node": { "kind": "op", "op": "hash.blake2.blake2s" },
     "set": { "advanced": true },
     "width": 425,
     "height": 319,
     "ports": { "in": 44, "length": 76, "key": 134, "out": 297 }
   },
-  "kdf.argon2.derive, all environments": {
+  "kdf.argon2.derive, all options": {
     "node": { "kind": "op", "op": "kdf.argon2.derive" },
     "set": { "advanced": true },
     "width": 431,
@@ -2471,7 +2488,7 @@
       "encoded": 544
     }
   },
-  "kdf.argon2.verify, all environments": {
+  "kdf.argon2.verify, all options": {
     "node": { "kind": "op", "op": "kdf.argon2.verify" },
     "set": { "advanced": true },
     "width": 431,
@@ -2485,112 +2502,112 @@
       "info": 266
     }
   },
-  "list.split.split, all environments": {
+  "list.split.split, all options": {
     "node": { "kind": "op", "op": "list.split.split" },
     "set": { "advanced": true },
     "width": 347,
     "height": 244,
     "ports": { "in": 45, "limit": 156, "out": 222 }
   },
-  "parse.html.parse, all environments": {
+  "parse.html.parse, all options": {
     "node": { "kind": "op", "op": "parse.html.parse" },
     "set": { "advanced": true },
     "width": 326,
     "height": 288,
     "ports": { "in": 45, "out": 225, "comments": 267 }
   },
-  "parse.json.parse, all environments": {
+  "parse.json.parse, all options": {
     "node": { "kind": "op", "op": "parse.json.parse" },
     "set": { "advanced": true },
     "width": 326,
     "height": 316,
     "ports": { "in": 45, "out": 253, "comments": 295 }
   },
-  "parse.media.parse, all environments": {
+  "parse.media.parse, all options": {
     "node": { "kind": "op", "op": "parse.media.parse" },
     "set": { "advanced": true },
     "width": 300,
     "height": 338,
     "ports": { "in": 44, "media": 231, "formatName": 273, "pictures": 315 }
   },
-  "parse.plist.parse, all environments": {
+  "parse.plist.parse, all options": {
     "node": { "kind": "op", "op": "parse.plist.parse" },
     "set": { "advanced": true },
     "width": 326,
     "height": 246,
     "ports": { "in": 45, "out": 225 }
   },
-  "parse.toml.parse, all environments": {
+  "parse.toml.parse, all options": {
     "node": { "kind": "op", "op": "parse.toml.parse" },
     "set": { "advanced": true },
     "width": 326,
     "height": 230,
     "ports": { "in": 45, "out": 166, "comments": 208 }
   },
-  "parse.xml.parse, all environments": {
+  "parse.xml.parse, all options": {
     "node": { "kind": "op", "op": "parse.xml.parse" },
     "set": { "advanced": true },
     "width": 326,
     "height": 288,
     "ports": { "in": 45, "out": 225, "comments": 267 }
   },
-  "parse.yaml.parse, all environments": {
+  "parse.yaml.parse, all options": {
     "node": { "kind": "op", "op": "parse.yaml.parse" },
     "set": { "advanced": true },
     "width": 326,
     "height": 316,
     "ports": { "in": 45, "out": 253, "comments": 295 }
   },
-  "record.path.query, all environments": {
+  "record.path.query, all options": {
     "node": { "kind": "op", "op": "record.path.query" },
     "set": { "advanced": true },
     "width": 311,
     "height": 383,
     "ports": { "in": 44, "expression": 73, "out": 360, "count": 283, "values": 318 }
   },
-  "text.encoding.decode, all environments": {
+  "text.encoding.decode, all options": {
     "node": { "kind": "op", "op": "text.encoding.decode" },
     "set": { "advanced": true },
     "width": 493,
     "height": 224,
     "ports": { "in": 44, "out": 201 }
   },
-  "text.encoding.encode, all environments": {
+  "text.encoding.encode, all options": {
     "node": { "kind": "op", "op": "text.encoding.encode" },
     "set": { "advanced": true },
     "width": 300,
     "height": 216,
     "ports": { "in": 45, "out": 194 }
   },
-  "text.regex.find, all environments": {
+  "text.regex.find, all options": {
     "node": { "kind": "op", "op": "text.regex.find" },
     "set": { "advanced": true },
     "width": 330,
     "height": 422,
     "ports": { "in": 45, "matches": 316, "values": 358, "count": 400 }
   },
-  "text.regex.replace, all environments": {
+  "text.regex.replace, all options": {
     "node": { "kind": "op", "op": "text.regex.replace" },
     "set": { "advanced": true },
     "width": 374,
     "height": 320,
     "ports": { "in": 45, "out": 298 }
   },
-  "text.regex.test, all environments": {
+  "text.regex.test, all options": {
     "node": { "kind": "op", "op": "text.regex.test" },
     "set": { "advanced": true },
     "width": 300,
     "height": 248,
     "ports": { "in": 45, "out": 226 }
   },
-  "token.jwt.sign, all environments": {
+  "token.jwt.sign, all options": {
     "node": { "kind": "op", "op": "token.jwt.sign" },
     "set": { "advanced": true },
     "width": 338,
     "height": 329,
     "ports": { "in": 45, "key": 73, "out": 308 }
   },
-  "token.jwt.verify, all environments": {
+  "token.jwt.verify, all options": {
     "node": { "kind": "op", "op": "token.jwt.verify" },
     "set": { "advanced": true },
     "width": 394,

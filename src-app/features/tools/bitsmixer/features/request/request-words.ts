@@ -19,9 +19,8 @@ import type { RequestError } from '@shared/tools/bitsmixer/requests';
 import { formatSize } from '@shared/utils/format-size';
 import { clockText, daysAgo } from '@utils/when';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
-import { replyOf } from '@/bitsmixer/stores/replies';
+import { replyOf, type Lack, type NotSent } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { Lack } from './request-wires';
 
 const K = 'tools.bitsmixer.nodes.request';
 
@@ -159,6 +158,26 @@ export function lackText(node: RequestNode, lack: Lack): string {
   const port = lack.kind !== 'slot' && portsOf(node).find(({ id }) => id === lack.port);
   const name = lack.kind === 'slot' ? slotText(lack.name) : port && portLabel(node, port);
   return i18n.t(`${K}.off.${lack.kind === 'covered' ? 'covered' : 'value'}`, { name });
+}
+
+/** Why one wasn't sent that a press would have sent */
+export function unsentText(node: RequestNode, unsent: NotSent): string {
+  if (unsent.why === 'lack') return lackText(node, unsent.lack);
+  return i18n.t(`${K}.unsent.${unsent.why}`, { ...unsent });
+}
+
+/** "Login, then User details and Orders, then Invoice" */
+export function orderText(groups: readonly (readonly string[])[]): string {
+  return groups
+    .map(names =>
+      names.length < 2
+        ? names.join()
+        : i18n.t('tools.bitsmixer.covered.two', {
+            first: names.slice(0, -1).join(', '),
+            second: names[names.length - 1],
+          })
+    )
+    .reduce((first, next) => i18n.t(`${K}.then`, { first, next }));
 }
 
 const utf8 = new TextEncoder();

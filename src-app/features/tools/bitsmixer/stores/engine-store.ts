@@ -147,6 +147,11 @@ export type Covered = Readonly<Record<string, Readonly<Record<string, readonly s
 
 export const NONE_COVERED: Covered = {};
 
+export const coveredIn = (nodes: Record<string, BmNodeStatus>): Covered =>
+  Object.fromEntries(
+    Object.entries(nodes).flatMap(([id, s]) => (s.covered ? [[id, s.covered]] : []))
+  );
+
 const EMPTY = {
   status: {},
   results: {},

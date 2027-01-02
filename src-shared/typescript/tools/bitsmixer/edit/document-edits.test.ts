@@ -490,7 +490,7 @@ describe('a node’s size', () => {
 describe('a folded option', () => {
   const RC4 = 'cipher.rc4.crypt';
   const drawnAs = (doc: edits.EditedDocument, id: string) => {
-    const drawing = bmDrawing(edits.sourcesOf(doc), edits.sheetOf(doc, SHEET).edges);
+    const drawing = bmDrawing(edits.sourcesOf(doc), edits.sheetOf(doc, SHEET));
     const node = edits.nodeOf(doc, SHEET, id);
     const { height } = rectOf(node, drawing);
     return { height, dropAt: drawing.portHeight(node, height)('drop', 'in') };
@@ -531,7 +531,7 @@ describe('a folded option', () => {
 describe('an output that is drawn while it is wired', () => {
   const DECODE = 'image.file.decode';
   const drawnAs = (doc: edits.EditedDocument, id: string) => {
-    const drawing = bmDrawing(edits.sourcesOf(doc), edits.sheetOf(doc, SHEET).edges);
+    const drawing = bmDrawing(edits.sourcesOf(doc), edits.sheetOf(doc, SHEET));
     const node = edits.nodeOf(doc, SHEET, id);
     const { height } = rectOf(node, drawing);
     return { height, portAt: drawing.portHeight(node, height)('orientation', 'out') };

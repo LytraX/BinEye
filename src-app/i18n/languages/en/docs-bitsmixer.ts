@@ -214,7 +214,8 @@ const texts: BitsmixerDocsTexts = {
     },
     'request.http': {
       about: [
-        'Sends a request to an address when you press Send, and gives the reply to what is wired to it. Nothing else sends it: not a wire, and not opening the document.',
+        'Sends a request to an address when you press Send, and gives the reply to what is wired to it. A wire never sends it, and neither does opening the document.',
+        'A request that uses the reply of another one can be set to follow it: one press of Send then sends both, one after the other.',
         'A name in double braces makes an input, in the address and in any other text of it: wire a value into it, and it’s sent in that place.',
         'The desktop app sends. In VS Code, in the browser and on the command line, the reply that the document has is there, and Send is off. See the guide about requests.',
       ],
@@ -273,7 +274,11 @@ const texts: BitsmixerDocsTexts = {
       ],
       controls: {
         method: 'What the server is asked to do, such as GET or POST.',
-        send: 'Sends the request, and is Cancel until the reply is there. For a request that came with the document it asks first.',
+        send: 'Sends the request, and then those that follow it. It’s Cancel until all of that is over. For a request that came with the document it asks first.',
+        only: 'In the menu at the arrow beside Send, when other requests follow: sends this one without them.',
+        start:
+          'In the same menu, when the request uses the reply of another one: sends that one first, and all that it needs itself.',
+        when: 'When it’s sent: only when you press Send, or also after the requests whose replies it uses, such as After Login. It’s there once one of them is wired in, also through other nodes.',
         edit: 'Opens the whole request in the sidebar, where the rest of it is.',
         parameters:
           'What the address has after its question mark, as a table. A parameter switched off stays in the document and isn’t sent.',

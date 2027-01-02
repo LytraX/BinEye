@@ -31,6 +31,7 @@ import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
 import { patchOfRef } from '../../tools/bitsmixer/projection/embedded-data';
 import { nodeSources } from '../../tools/bitsmixer/projection/node-sources';
 import { isRequestNode } from '../../tools/bitsmixer/projection/request';
+import { isAfterRequest } from '../../tools/bitsmixer/projection/request-press';
 import type { ReplyValues } from '../../tools/bitsmixer/projection/request-graph';
 import { sheetSecrets } from '../../tools/bitsmixer/projection/secret';
 import { environmentOf, valueIn, withNames } from '../../tools/bitsmixer/projection/variables';
@@ -387,6 +388,7 @@ class BitsMixerDocument implements OpenDocument {
           const { width, height } = estimatedSize(node, {
             sourceOf: this.refOf,
             wired: wiredAt(sheet.edges, node.id),
+            isAfter: isAfterRequest(sheet, node),
           });
           return { ...this.graphNode(node), x: node.x, y: node.y, width, height };
         });

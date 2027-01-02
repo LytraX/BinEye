@@ -8,7 +8,12 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import i18n from 'i18next';
 import { ask } from '@shared/ui/dialog-system/ask';
-import type { BmEdge, BmUiNode, RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type {
+  BmEdge,
+  BmSheet,
+  BmUiNode,
+  RequestNode,
+} from '@shared/tools/bitsmixer/projection/sheet';
 import { replyOwner, replyPartId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { sheetSecrets, type SheetSecret } from '@shared/tools/bitsmixer/projection/secret';
 import { withNames } from '@shared/tools/bitsmixer/projection/variables';
@@ -40,11 +45,25 @@ export function coversOf(covered: Covered, node: string | null, port: string): S
 export const coversOfNode = (node: string): SecretIds =>
   union(Object.values(useEngineStore.getState().covered[node] ?? {}));
 
-/** The secrets that what's wired into a node is made with: all its inputs, or `input` alone */
-export function coversInto(node: string, input?: BmEdge['to']): SecretIds {
-  const { covered } = useEngineStore.getState();
+/** A sheet with what the engine covers of it */
+export interface CoveredSheet {
+  sheet: BmSheet;
+  covered: Covered;
+}
+
+const shownSheet = (): CoveredSheet => ({
+  sheet: currentSheet(),
+  covered: useEngineStore.getState().covered,
+});
+
+/**
+ * The secrets that what's wired into a node is made with: all its inputs, or `input` alone. `of`: a
+ * sheet that isn't the one shown
+ */
+export function coversInto(node: string, input?: BmEdge['to'], of = shownSheet()): SecretIds {
+  const { covered } = of;
   if (covered === NONE_COVERED) return NONE;
-  const sheet = withNames(currentSheet());
+  const sheet = withNames(of.sheet);
   const to = input ?? { node, port: null };
   const wires = sheet.edges.filter(
     e => e.to.node === to.node && (to.port === null || e.to.port === to.port)
@@ -65,9 +84,11 @@ export function useCoversInto(node: string, input?: BmEdge['to']): SecretIds {
   return useMemo(() => (key ? key.split(',') : NONE), [key]);
 }
 
+/** Secrets and Requests are on the tab's own sheet, whatever level is open */
+const onTab = () => useOpenChain.getState().above[0] ?? useSheetStore.getState();
+
 function secretsFor(ids: SecretIds): SheetSecret[] {
-  // Secrets are on the tab's own sheet, whatever level is open
-  const secrets = sheetSecrets(useOpenChain.getState().above[0] ?? useSheetStore.getState());
+  const secrets = sheetSecrets(onTab());
   return ids.flatMap(id => secrets.get(id) ?? []);
 }
 
@@ -77,9 +98,7 @@ export const cookiesName = (request: BmUiNode): string =>
 
 const requestOf = (id: string): RequestNode | undefined => {
   const owner = replyOwner(id) ?? id;
-  return useSheetStore
-    .getState()
-    .nodes.find((n): n is RequestNode => n.id === owner && isRequestNode(n));
+  return onTab().nodes.find((n): n is RequestNode => n.id === owner && isRequestNode(n));
 };
 
 /**

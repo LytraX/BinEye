@@ -18,10 +18,10 @@ import { hexToBytes } from '@shared/utils/hex';
 import type { BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
 import { savedReply } from '@/bitsmixer/features/document/kept-replies';
-import { runtime } from '@/bitsmixer/engine/runtime';
 import { clearOwn } from '@/bitsmixer/stores/own-requests';
 import { clearReplies, factsOf, setFacts } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { engineHas } from './engine-test-utils';
 import { RequestNode } from './request-node';
 import { holdsText, replyDetails, tookText } from './request-words';
 
@@ -71,7 +71,7 @@ beforeEach(() => {
   host = fakeRequests({ answer: () => answer });
   Object.assign(globalThis, host);
   mockAsk.mockReset().mockResolvedValue('once');
-  jest.spyOn(runtime, 'whenSynced').mockResolvedValue();
+  engineHas();
   act(() => {
     clearReplies();
     useSheetStore.getState().reset();

@@ -5,9 +5,9 @@ import {
   type FakeReply,
   type FakeRequests,
 } from '@shared/tools/bitsmixer/requests-test-utils';
-import { runtime } from '@/bitsmixer/engine/runtime';
 import { clearReplies, factsOf } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { engineHas } from './engine-test-utils';
 import { send } from './send';
 
 const mockClose = jest.fn();
@@ -25,7 +25,7 @@ const parts = () => factsOf(id).kept?.values ?? {};
 const closed = () => mockClose.mock.calls.flat() as string[];
 
 beforeEach(() => {
-  jest.spyOn(runtime, 'whenSynced').mockResolvedValue();
+  engineHas();
   clearReplies();
   mockClose.mockClear();
   host = fakeRequests({ answer: () => answer });

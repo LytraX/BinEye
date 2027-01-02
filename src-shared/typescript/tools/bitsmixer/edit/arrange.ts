@@ -12,10 +12,10 @@ type SourceOf = SizeFacts['sourceOf'];
 type Sheet = Pick<BmSheet, 'nodes' | 'edges'> & { frames?: readonly SheetFrame[] };
 
 export const arrangedPlaces = (sheet: Sheet, sourceOf: SourceOf) =>
-  layout.arrangedPlaces(sheet, bmDrawing(sourceOf, sheet.edges));
+  layout.arrangedPlaces(sheet, bmDrawing(sourceOf, sheet));
 
 export const arrangedAmong = (sheet: Sheet, ids: readonly string[], sourceOf: SourceOf) =>
-  layout.arrangedAmong(sheet, ids, bmDrawing(sourceOf, sheet.edges));
+  layout.arrangedAmong(sheet, ids, bmDrawing(sourceOf, sheet));
 
 export const placeNear = (
   node: BmUiNode,
@@ -23,4 +23,7 @@ export const placeNear = (
   edges: BmSheet['edges'],
   sourceOf: SourceOf,
   given?: (edge: BmEdge) => GivenEnds | null
-) => layout.placeNear(node, others, edges, bmDrawing(sourceOf, edges), given);
+) => {
+  const drawing = bmDrawing(sourceOf, { nodes: [...others, node], edges });
+  return layout.placeNear(node, others, edges, drawing, given);
+};

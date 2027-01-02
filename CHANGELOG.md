@@ -43,8 +43,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   says how it works.
 - BitsMixer: **HTTP request** sends a request from the sheet when you press *Send*, and gives the reply's body, status,
   headers and cookies to what is wired to it. Names in double braces take values by a wire or from the document's
-  variables, a Secret signs in, and the cookies of a login go on to the next request. BinEye asks before it sends what
-  came with a document. The document keeps the last reply, so it's there in VS Code, in the browser, for `bineye-cli` and
+  variables, a Secret signs in, and the cookies of a login go on to the next request. One press can send several: a
+  request that uses another one's reply can follow it, with the values that it just brought. BinEye asks before it sends
+  what came with a document. The document keeps the last reply, so it's there in VS Code, in the browser, for `bineye-cli` and
   without a network, but never cookies or a reply with one of your secrets in it. The desktop app sends. The new example
   *HTTP request* has a reply to look at, and the guide *Requests* says how it works.
 - BitsMixer: **Variables** holds values with a name, such as a server's address, for the whole document. An HTTP request and a

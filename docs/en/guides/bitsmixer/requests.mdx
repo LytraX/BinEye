@@ -25,8 +25,8 @@ nothing is sent when you open it. *Parse JSON* and *Query* take the prices out o
 The method is the menu before the address. **Edit in sidebar** opens the rest: parameters, a sign-in, headers, the body and the
 options. Names and values of common headers are offered as you type, and the arrow in a field shows them all.
 
-The node sends only when you press Send, never by itself. When you change the request after that, the old reply stays and the
-node says *The request changed after this reply*.
+Nothing is sent before you press a Send: not by a wire, and not when a document opens. When you change the request after that, the
+old reply stays and the node says *The request changed after this reply*.
 
 | Output | What it gives |
 | --- | --- |
@@ -106,6 +106,30 @@ so you can go on from there.
 
 Cookies are never saved. To use them again tomorrow, choose **Keep the cookies as a secret…** in the login's *⋯* menu.
 
+## Send one after another
+
+The login and what comes after it can go with one press. Take the two requests of the section above:
+
+1. Under **Send** of the second one is a menu, *When I press Send*. It's there because the login is wired into it.
+2. Open it and choose **After Login**. It has the name of your request. The login now says *1 request follows*.
+3. Press **Send** on the login. Once its reply is there, the second one is sent with the new cookies.
+
+<Picture src="requests-follow.png" caption="One press on Login sent all three, each with what the one before it brought" />
+
+A third request can follow the second one in the same way. It also works when there are other nodes between two requests, such as
+those that take a token out of the reply: BinEye waits until they have the new value.
+
+When a request gets no reply, or a status of 400 or more, those after it aren't sent and say why, such as *Not sent: Login answered
+401*. Their earlier replies stay.
+
+**Cancel** on the request you pressed stops all of it. On one that still waits, it takes out that one and those after it. Those
+that still wait also stop when you open another sheet.
+
+The arrow beside **Send** has two more ways:
+
+- **Send only this** leaves out those that follow.
+- **Send from the start** first sends the requests whose replies this one uses. It doesn't matter when you set those to be sent.
+
 ## Follow redirects
 
 A redirect is a reply that names another address. Without more, you get it as it is. Turn on **Follow redirects** under
@@ -117,7 +141,8 @@ server gets neither your headers, apart from a few such as `Accept`, nor your bo
 
 ## What BinEye asks
 
-What you typed or wired yourself is sent when you press Send. What came with a document that you opened, or from an agent, is asked about first:
+What you typed or wired yourself is sent when you press Send. What came with a document that you opened, or from an agent, is asked about first,
+each request in its turn:
 
 <Picture src="requests-question.png" caption="The document came from somebody else: BinEye says where it sends, and which secret goes along" />
 

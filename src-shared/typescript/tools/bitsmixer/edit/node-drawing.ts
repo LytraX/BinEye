@@ -4,19 +4,25 @@
  */
 import type { NodeDrawing } from '@shared/domain/wire-paths';
 import { unnamedNodeTitle } from '@shared/tools/bitsmixer/node-titles';
+import { isAfterRequest } from '@shared/tools/bitsmixer/projection/request-press';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { wiredAt } from '@shared/tools/bitsmixer/param-rows';
-import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { estimatedSize, type SizeFacts } from './node-sizes';
 import { portHeight, VIEWS } from './port-places';
 import { hasTwinSockets, portsOf } from './wires';
 
-/** `edges`: the sheet's wires, as a wired option's row is drawn though the others are folded */
+/** `edges`: of the whole sheet, as a wired option's row is drawn though the others are folded */
 export const bmDrawing = (
   sourceOf: SizeFacts['sourceOf'],
-  edges: readonly BmEdge[]
+  { nodes, edges }: Pick<BmSheet, 'nodes' | 'edges'>
 ): NodeDrawing<BmUiNode> => ({
-  size: node => estimatedSize(node, { sourceOf, wired: wiredAt(edges, node.id) }),
+  size: node =>
+    estimatedSize(node, {
+      sourceOf,
+      wired: wiredAt(edges, node.id),
+      isAfter: isAfterRequest({ nodes, edges }, node),
+    }),
   ports: portsOf,
   portHeight: (node, height) => portHeight(node, height, wiredAt(edges, node.id)),
   title: node =>
