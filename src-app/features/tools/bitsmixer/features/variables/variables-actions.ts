@@ -55,7 +55,11 @@ export function nameGroup(id: string, text: string): string | null {
 }
 
 export const askGroupName = (group: VariableGroup, title: HTMLElement): void =>
-  openTitleEditor(title, { value: group.name, onName: text => nameGroup(group.id, text) });
+  openTitleEditor(title, {
+    value: group.name,
+    onName: text => nameGroup(group.id, text),
+    popperProps: { placement: 'bottom-start' },
+  });
 
 /** The environment for the document, or for the node that always shows one */
 export function chooseEnvironment(

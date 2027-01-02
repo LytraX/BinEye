@@ -5,9 +5,9 @@
  */
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuPin } from 'react-icons/lu';
 import type { VariableGroup, VariableEnvironment } from '@shared/format/bitsmixer/variables';
 import type { VariablesNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { PinnedIcon } from '@features/node-canvas/picker/ops-sidebar-parts';
 import { RowButton, RowChoice } from '@/bitsmixer/features/tree/row-parts';
 import { fixNode } from '@/bitsmixer/stores/variables';
 import {
@@ -84,7 +84,7 @@ export function EnvironmentChoice({
           data-bm-variables-fixed={shown.id}
           onClick={() => fixNode(node.id, null)}
         >
-          <LuPin />
+          <PinnedIcon />
         </RowButton>
       )}
     </span>

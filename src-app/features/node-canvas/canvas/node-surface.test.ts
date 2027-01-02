@@ -16,7 +16,6 @@ const OFF_CANVAS = [
   'features/node-canvas/monitor-sidebar/sidebar-panes.tsx',
   'features/node-canvas/picker/',
   'features/node-canvas/ui/port-legend.tsx',
-  'features/tools/bitsmixer/features/variables/variables-tab.tsx',
   'features/tools/words/features/bitnum/',
   'features/tools/words/features/colornum/',
   'features/tools/words/ui/blocks-minimap/',

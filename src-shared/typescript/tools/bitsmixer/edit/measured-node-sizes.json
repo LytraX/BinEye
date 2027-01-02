@@ -313,7 +313,7 @@
   },
   "request, its redirects": {
     "node": { "kind": "request.http" },
-    "set": { "environments": { "follow": true, "limit": 60, "keep": 16 } },
+    "set": { "options": { "follow": true, "limit": 60, "keep": 16 } },
     "width": 380,
     "height": 365,
     "ports": {
