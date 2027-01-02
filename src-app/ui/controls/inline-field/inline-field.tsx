@@ -130,7 +130,7 @@ export function InlineField({
           onText?.(text);
           onTyping?.(target, () => {
             if (
-              document.activeElement === target &&
+              target.ownerDocument.activeElement === target &&
               text === target.value &&
               text !== value &&
               !check?.(text)
