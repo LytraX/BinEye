@@ -133,7 +133,7 @@ export const SCENES = {
       },
     },
     steps: async app => {
-      await app.press('[data-export-text-start]', { within: 'PASSWORD' });
+      await app.press('[data-export-text-start] [role="button"]', { within: 'PASSWORD' });
       await app.enter('blue-kettle-42');
       await sendOnce(app, 'Login');
       await sendOnce(app, 'Basket');
@@ -145,7 +145,7 @@ export const SCENES = {
     // The question is in the middle of the window, here below the nodes
     window: { width: 1800, height: 1500 },
     steps: async app => {
-      await app.press('[data-export-text-start]', { within: 'API_TOKEN' });
+      await app.press('[data-export-text-start] [role="button"]', { within: 'API_TOKEN' });
       await app.enter('blue-kettle-42');
       await app.press('button', { within: 'Orders', says: 'Send' });
     },
@@ -154,7 +154,7 @@ export const SCENES = {
   'bitsmixer/save-an-animation': { margin: 20 },
   'bitsmixer/secrets': {
     steps: async app => {
-      await app.press('[data-export-text-start]', { within: 'WEBHOOK_KEY' });
+      await app.press('[data-export-text-start] [role="button"]', { within: 'WEBHOOK_KEY' });
       await app.enter('blue-kettle-42');
       await app.leave();
     },
