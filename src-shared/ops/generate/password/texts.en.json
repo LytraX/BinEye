@@ -1,0 +1,146 @@
+{
+  "title": "Generate password",
+  "description": "Makes one password, or a list of them, of characters or of words, with the options you choose. The same seed gives the same passwords on every system, and one of a list doesn't depend on how many there are.\n\nWhoever has the document can get these passwords from it: the seed and the options are in it. For a password to keep, use Generate on a Secret: its value isn't in the document. You can also wire a Secret to the seed.\n\nEvery node that you place has a seed of its own. Press Generate there for other passwords.",
+  "ports": {
+    "out": {
+      "label": "Password",
+      "tooltip": "The password, as text"
+    },
+    "list": {
+      "label": "Passwords",
+      "tooltip": "A list of texts, one for each password"
+    },
+    "strength": {
+      "label": "Strength",
+      "tooltip": "In bits: each bit doubles how many passwords these options can give. It's rounded down"
+    }
+  },
+  "params": {
+    "give": {
+      "label": "Give",
+      "tooltip": "One password as text, or a list of many",
+      "values": {
+        "one": "One",
+        "list": "A list"
+      }
+    },
+    "count": {
+      "label": "Count",
+      "tooltip": "How many passwords, 1 to 100,000. More passwords leave the first ones as they are"
+    },
+    "of": {
+      "label": "Made of",
+      "tooltip": "Characters for the strongest of a length, or words, which are easier to read and to type",
+      "values": {
+        "characters": "Characters",
+        "words": "Words"
+      }
+    },
+    "length": {
+      "label": "Length",
+      "tooltip": "How many characters, 1 to 256. The separators of groups aren't counted"
+    },
+    "lower": {
+      "label": "Lowercase",
+      "tooltip": "The letters a to z"
+    },
+    "upper": {
+      "label": "Uppercase",
+      "tooltip": "The letters A to Z"
+    },
+    "digits": {
+      "label": "Digits",
+      "tooltip": "The digits 0 to 9"
+    },
+    "symbols": {
+      "label": "Symbols",
+      "tooltip": "The symbols of the set below"
+    },
+    "symbolSet": {
+      "label": "Which symbols",
+      "tooltip": "Symbols that the place where you use the password takes. A safe set puts none first or last",
+      "values": {
+        "everywhere": "Safe everywhere",
+        "url": "Safe in URLs",
+        "shell": "Safe on a command line",
+        "file": "Safe in file names",
+        "all": "All",
+        "own": "Your own"
+      }
+    },
+    "ownSymbols": {
+      "label": "Your symbols",
+      "tooltip": "The symbols to choose from, such as !?#",
+      "empty": "!?#"
+    },
+    "words": {
+      "label": "Words",
+      "tooltip": "How many words, 1 to 64"
+    },
+    "wordSeparator": {
+      "label": "Separator",
+      "tooltip": "What is between the words: up to 16 characters, and no letters"
+    },
+    "capitals": {
+      "label": "Capitals",
+      "tooltip": "Starts each word with a capital letter"
+    },
+    "addDigit": {
+      "label": "Add a digit",
+      "tooltip": "Puts a digit after the last word"
+    },
+    "seed": {
+      "label": "Seed",
+      "tooltip": "64 hex digits (256 bits). Press Generate for a new seed, or wire a Secret here"
+    },
+    "oneOfEach": {
+      "label": "At least one of each",
+      "tooltip": "Each kind that is on is in the password at least once"
+    },
+    "noLookAlikes": {
+      "label": "Leave out look-alikes",
+      "tooltip": "Without 0 O o 1 l I and |, which are easy to mix up"
+    },
+    "leaveOut": {
+      "label": "Leave out",
+      "tooltip": "Other characters that the password must not have"
+    },
+    "letterFirst": {
+      "label": "Start with a letter",
+      "tooltip": "The first character is a letter"
+    },
+    "groups": {
+      "label": "In groups",
+      "tooltip": "Splits the password into groups, such as abcd-efgh"
+    },
+    "groupSize": {
+      "label": "Group of",
+      "tooltip": "How many characters are in a group, 1 to 64"
+    },
+    "groupSeparator": {
+      "label": "Between groups",
+      "tooltip": "What is between the groups, up to 16 characters"
+    }
+  },
+  "errors": {
+    "emptySeed": "There is no seed. Press Generate, or wire one of 64 hex digits",
+    "seedLength": "The seed must be exactly 64 hex digits",
+    "seedCharacter": "The seed contains a character that is not a hex digit",
+    "noCharacters": "Turn on at least one kind of character",
+    "lowerEmpty": "Every lowercase letter is left out. Leave out fewer, or turn Lowercase off",
+    "upperEmpty": "Every uppercase letter is left out. Leave out fewer, or turn Uppercase off",
+    "digitsEmpty": "Every digit is left out. Leave out fewer, or turn Digits off",
+    "symbolsEmpty": "Every symbol is left out. Leave out fewer, or turn Symbols off",
+    "ownEmpty": "Type the symbols to choose from",
+    "ownInvalid": "“{{character}}” isn't one of the symbols a password can have",
+    "noLetters": "To start with a letter, turn on Lowercase or Uppercase",
+    "separatorInvalid": "A separator has up to {{most}} characters, each a letter, a digit, a symbol or a space",
+    "separatorLetters": "Use no letters between the words: they can't be told from the words",
+    "separatorNeeded": "Type a separator or turn on Capitals, to tell where a word ends",
+    "tooShort": "{{length}} characters can't have one of each. Use {{least}} or more, or turn off At least one of each"
+  },
+  "examples": {
+    "one": "Make a password of 20 characters. Press Generate for one of your own",
+    "list": "Make three passwords of words as a list"
+  }
+}

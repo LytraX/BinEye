@@ -40,7 +40,7 @@ export function askPasswordTwice({
   return askFields({
     ...asked,
     fields: [
-      { name: 'password', label, isSecret: true },
+      { name: 'password', label, generates: { also: ['again'] } },
       { name: 'again', label: i18n.t(`${K}.again`), isSecret: true },
     ],
     note: i18n.t(`${K}.forgotten`),
@@ -64,11 +64,11 @@ export function askToChangePassword({
   const label = (field: Field) => i18n.t(`${K}.changePassword.${field}`);
   return askFields<Field>({
     title,
-    fields: (['current', 'password', 'again'] as const).map(name => ({
-      name,
-      label: label(name),
-      isSecret: true,
-    })),
+    fields: [
+      { name: 'current', label: label('current'), isSecret: true },
+      { name: 'password', label: label('password'), generates: { also: ['again'] } },
+      { name: 'again', label: label('again'), isSecret: true },
+    ],
     note: i18n.t(`${K}.forgotten`),
     confirm: i18n.t(`${K}.changePassword.confirm`),
     run: async (typed, _isOn, signal): Promise<FieldProblem<Field> | null> => {

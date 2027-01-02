@@ -38,6 +38,18 @@ constexpr uint64_t kStepBytes = 1u << 20;
         {"tooManyItems", spec::errors::tooManyItems},
         {"patternLong", spec::errors::patternLong},
         {"patternEnd", spec::errors::patternEnd},
+        {"noCharacters", spec::errors::noCharacters},
+        {"lowerEmpty", spec::errors::lowerEmpty},
+        {"upperEmpty", spec::errors::upperEmpty},
+        {"digitsEmpty", spec::errors::digitsEmpty},
+        {"symbolsEmpty", spec::errors::symbolsEmpty},
+        {"ownEmpty", spec::errors::ownEmpty},
+        {"ownInvalid", spec::errors::ownInvalid},
+        {"noLetters", spec::errors::noLetters},
+        {"separatorInvalid", spec::errors::separatorInvalid},
+        {"separatorLetters", spec::errors::separatorLetters},
+        {"separatorNeeded", spec::errors::separatorNeeded},
+        {"tooShort", spec::errors::tooShort},
     };
     std::vector<ErrorValue> values;
     for (const auto& [key, value] : p.values) values.push_back({key, value});

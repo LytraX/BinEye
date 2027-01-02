@@ -7,6 +7,10 @@ export function bytesToHex(bytes: Uint8Array): string {
   return s;
 }
 
+/** Random bytes as hex, from the system's own source of chance */
+export const randomHex = (bytes: number): string =>
+  bytesToHex(crypto.getRandomValues(new Uint8Array(bytes)));
+
 /** The bytes of a hex text: two digits each */
 export function hexToBytes(hex: string): Uint8Array {
   const native = (Uint8Array as Uint8ArrayConstructor & { fromHex?: (text: string) => Uint8Array })

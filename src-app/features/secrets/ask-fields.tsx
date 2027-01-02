@@ -9,6 +9,7 @@ import i18n from 'i18next';
 import { ask } from '@shared/ui/dialog-system/ask';
 import { confirmDialog, useDialogStore } from '@shared/ui/dialog-system/store';
 import { DialogField } from '@ui/controls/dialog-field/dialog-field';
+import { NewPasswordField } from '@features/passwords/new-password-field';
 import { SettingSwitch } from '@ui/settings-page/setting-switch';
 import { focusedWindow } from '@ui/owner-window';
 
@@ -19,6 +20,8 @@ interface AskedField<Name extends string> {
   text?: string;
   isSecret?: boolean;
   lines?: boolean;
+  /** One can be made here: `also` are the fields that it's filled into besides */
+  generates?: { also?: readonly Name[]; atStart?: boolean };
 }
 
 /** What is wrong with what was typed, and in which field */
@@ -69,6 +72,12 @@ function Fields<Name extends string>({
   useEffect(() => {
     useDialogStore.setState({ confirmButtonProps: { disabled: !isReady } });
   }, [isReady]);
+  const fill = (text: string, names: readonly Name[]) => {
+    shown.typed = { ...shown.typed };
+    for (const name of names) shown.typed[name] = text;
+    setTyped(shown.typed);
+    setProblem(null);
+  };
   // Joy's dialog gives a level inside it the dialog's own size
   const line = (text: string) => (
     <Typography
@@ -83,22 +92,27 @@ function Fields<Name extends string>({
   return (
     <Box sx={{ display: 'grid', gap: 2, width: 380, maxWidth: '100%', mt: 0.5 }}>
       {config.about && line(config.about)}
-      {config.fields.map(({ name, text: _start, ...field }, at) => (
-        <DialogField
-          key={name}
-          {...field}
-          value={typed[name]}
-          autoFocus={at === 0}
-          readOnly={isRunning}
-          problem={problem?.field === name ? problem.text : null}
-          onChange={text => {
-            shown.typed = { ...typed, [name]: text };
-            setTyped(shown.typed);
-            setProblem(null);
-          }}
-          onEnter={() => void confirmDialog()}
-        />
-      ))}
+      {config.fields.map(({ name, text: _start, generates, isSecret, ...rest }, at) => {
+        const field = {
+          ...rest,
+          value: typed[name],
+          autoFocus: at === 0,
+          readOnly: isRunning,
+          problem: problem?.field === name ? problem.text : null,
+          onChange: (text: string) => fill(text, [name]),
+          onEnter: () => void confirmDialog(),
+        };
+        return generates ? (
+          <NewPasswordField
+            key={name}
+            {...field}
+            startsMade={generates.atStart}
+            onMade={text => fill(text, [name, ...(generates.also ?? [])])}
+          />
+        ) : (
+          <DialogField key={name} {...field} isSecret={isSecret} />
+        );
+      })}
       {config.choice && (
         <FormControl orientation="horizontal" sx={{ justifyContent: 'space-between', gap: 2 }}>
           <FormLabel>{config.choice.label}</FormLabel>

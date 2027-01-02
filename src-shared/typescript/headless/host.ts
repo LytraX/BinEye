@@ -253,6 +253,8 @@ export interface HeadlessHost {
   ): string | null;
   /** The lowercase SHA-256 of bytes, by the engine */
   sha256(bytes: ArrayBufferLike, offset: number, length: number): string;
+  /** Fills the window with the system's random bytes */
+  fillRandom(bytes: ArrayBufferLike, offset: number, length: number): void;
 }
 
 /**

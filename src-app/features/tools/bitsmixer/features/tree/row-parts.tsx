@@ -12,6 +12,7 @@ import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { isHTMLElement } from '@ui/owner-window';
 import { ChoiceChip, type ChoiceChipProps } from '../check/choice-chip';
+import chipStyles from '../check/check.module.scss';
 import styles from './row-parts.module.scss';
 
 export const rowClasses = { row: styles.row, actions: styles.actions, spacer: styles.spacer };
@@ -72,6 +73,29 @@ export function RowChoice<V extends string>({
       trail={<LuChevronDown className={styles.chevron} aria-hidden />}
       tone="kind"
     />
+  );
+}
+
+/** As a choice in a row, for what opens more than a list */
+export function RowOpener({
+  label,
+  hint,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  ref?: React.Ref<HTMLButtonElement>;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={`${chipStyles.chip} ${chipStyles.chip_kind}`}
+      aria-haspopup="dialog"
+      {...props}
+    >
+      <span className={chipStyles.chipText}>{label}</span>
+      <HoverHint kind="help" hint={() => hint} />
+    </button>
   );
 }
 

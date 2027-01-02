@@ -6,6 +6,8 @@ export const layers = {
   valuePopover: 1200,
   valuePopoverListbox: 1201,
   modal: 1300,
+  modalPopover: 1301,
+  modalPopoverListbox: 1302,
   snackbar: 1400,
   tooltip: 1500,
   dragCover: 1600,

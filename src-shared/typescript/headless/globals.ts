@@ -9,13 +9,13 @@ globalThis.URL ??= HostURL as unknown as typeof URL;
 installIntl();
 setHostSha256(bytes => bineyeHost.sha256(bytes.buffer, bytes.byteOffset, bytes.byteLength));
 
-// Only the ids of new documents, sheets and chains ask for random values: they need to differ, not
-// to be secret, so the engine's clock-seeded Math.random is enough
+// The seed of a node that makes passwords comes from here, so it's the system's chance: the
+// script engine's Math.random starts from the clock
 globalThis.crypto ??= {
   getRandomValues<T extends ArrayBufferView | null>(array: T): T {
-    if (array) {
-      const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
-      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    if (array?.byteLength) {
+      const { buffer, byteOffset, byteLength } = array;
+      bineyeHost.fillRandom(buffer, byteOffset, byteLength);
     }
     return array;
   },

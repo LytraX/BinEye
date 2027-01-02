@@ -324,7 +324,7 @@ export function estimatedSize(
     case 'input.number':
       return { width: 300, height: 162 };
     case 'secret':
-      return { width: 300, height: 167 };
+      return { width: 300, height: 174 };
     case 'variables': {
       const isPlaced = 'id' in node;
       const rows = (isPlaced && node.definition?.variables.length) || 0;

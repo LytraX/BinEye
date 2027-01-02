@@ -18,7 +18,7 @@ import {
 } from '@shared/format/bitsmixer/schema';
 import { type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import { movedTo } from '@shared/domain/geometry';
-import { bytesToHex } from '@shared/utils/hex';
+import { randomHex } from '@shared/utils/hex';
 import { nameTaken } from '@shared/utils/names';
 import { NO_FRAMES, type SheetFrame } from '@shared/format/common/frames';
 import {
@@ -261,8 +261,7 @@ function dropUnread(doc: EditedDocument, sources: readonly string[]): void {
 }
 
 // `randomUUID` isn't in the command-line program (headless/globals.ts)
-const newRequestId = (): string =>
-  `request-${bytesToHex(crypto.getRandomValues(new Uint8Array(16)))}`;
+const newRequestId = (): string => `request-${randomHex(16)}`;
 
 /**
  * Adds a node at `at`, as the picker adds it: its kind's defaults, its id the sheet's next. An

@@ -8,6 +8,8 @@ import { Popover } from './popover';
 import { observeRowAnchor } from './row-anchor';
 import styles from './value-popover.module.scss';
 
+const MODAL = '.MuiModal-root, [aria-modal="true"]';
+
 export function ValuePopover({
   anchor,
   position,
@@ -29,7 +31,7 @@ export function ValuePopover({
   onClose: () => void;
   restoreFocus?: () => void;
   className?: string;
-  placement?: 'bottom-start' | 'bottom-end';
+  placement?: 'bottom-start' | 'bottom-end' | 'right-start';
   /** Beside its close button */
   actions?: ReactNode;
   children: ReactNode;
@@ -53,6 +55,9 @@ export function ValuePopover({
   }, []);
   // The window the anchor is in, where the reader works with the popover
   const win = ownerWindowOf(anchor);
+  const [layer, listboxLayer] = anchor.closest(MODAL)
+    ? [layers.modalPopover, layers.modalPopoverListbox]
+    : [layers.valuePopover, layers.valuePopoverListbox];
   const close = () => {
     onClose();
     win.requestAnimationFrame(() => {
@@ -79,20 +84,25 @@ export function ValuePopover({
   useLayoutEffect(() => {
     let pressedOutside: PointerEvent | null = null;
     let dismissFrame = 0;
-    const modal = '.MuiModal-root, [aria-modal="true"]';
     const listbox = '[data-value-popover-listbox], [role="menu"]';
+    // A dialog that opened over it, not the one that it was opened from
+    const own = anchor.closest(MODAL);
+    const isInModal = (target: Element) => {
+      const of = target.closest(MODAL);
+      return !!of && of !== own;
+    };
     const ignoresPress = (target: EventTarget | null) =>
       isElement(target) &&
       (box.current?.contains(target) ||
         triggerEl?.contains(target) ||
         target.closest(listbox) ||
         target.closest('[data-keep-value-popover]') ||
-        target.closest(modal));
+        isInModal(target));
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       // An open menu of its own is closed first
       if (win.document.querySelector('[data-menu-root]')) return;
-      if (isElement(e.target) && e.target.closest(`${modal}, ${listbox}`)) return;
+      if (isElement(e.target) && (isInModal(e.target) || e.target.closest(listbox))) return;
       e.preventDefault();
       e.stopPropagation();
       handlers.current();
@@ -110,7 +120,8 @@ export function ValuePopover({
         win.cancelAnimationFrame(dismissFrame);
         // The click can open a modal. Let it take the focus while the reader stays beneath it.
         dismissFrame = win.requestAnimationFrame(() => {
-          if (!win.document.activeElement?.closest(modal)) handlers.current();
+          const { activeElement } = win.document;
+          if (!activeElement || !isInModal(activeElement)) handlers.current();
         });
       }
       pressedOutside = null;
@@ -124,7 +135,7 @@ export function ValuePopover({
       win.removeEventListener('pointerdown', down, true);
       win.removeEventListener('pointerup', up, true);
     };
-  }, [triggerEl, win]);
+  }, [anchor, triggerEl, win]);
   return (
     <Popover
       open
@@ -132,7 +143,7 @@ export function ValuePopover({
       popperRef={popper}
       placement={placement}
       onDismiss={onClose}
-      slotProps={{ root: { style: { zIndex: layers.valuePopover } } }}
+      slotProps={{ root: { style: { zIndex: layer } } }}
     >
       <div
         ref={attach}
@@ -154,7 +165,7 @@ export function ValuePopover({
             <LuX />
           </button>
         </header>
-        <MenuLayer.Provider value={layers.valuePopoverListbox}>{children}</MenuLayer.Provider>
+        <MenuLayer.Provider value={listboxLayer}>{children}</MenuLayer.Provider>
       </div>
     </Popover>
   );

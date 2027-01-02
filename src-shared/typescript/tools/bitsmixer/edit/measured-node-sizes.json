@@ -269,7 +269,7 @@
     "height": 179,
     "ports": { "out": 157 }
   },
-  "secret": { "node": { "kind": "secret" }, "width": 300, "height": 167, "ports": { "out": 145 } },
+  "secret": { "node": { "kind": "secret" }, "width": 300, "height": 174, "ports": { "out": 152 } },
   "variables": { "node": { "kind": "variables" }, "width": 340, "height": 68, "ports": {} },
   "variables, several environments": {
     "node": { "kind": "variables" },
@@ -1478,6 +1478,12 @@
     "width": 323,
     "height": 174,
     "ports": { "from": 48, "to": 80, "step": 112, "out": 152 }
+  },
+  "generate.password.make": {
+    "node": { "kind": "op", "op": "generate.password.make" },
+    "width": 323,
+    "height": 467,
+    "ports": { "seed": 310, "out": 403, "strength": 445 }
   },
   "generate.qr.make": {
     "node": { "kind": "op", "op": "generate.qr.make" },

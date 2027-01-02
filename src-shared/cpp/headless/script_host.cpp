@@ -8,6 +8,7 @@
 #include "core/rope.h"
 #include "entry.h"
 #include "hash/digest.h"
+#include "secrets/crypto.h"
 #include "session/replies.h"
 #include "settings.h"
 #include "text/codec.h"
@@ -656,6 +657,20 @@ JSValue hostSha256(JSContext* context, ScriptHost&, JSValueConst* a) {
     return textValue(context, hex);
 }
 
+// (buffer, offset, length): random bytes written there
+JSValue hostFillRandom(JSContext* context, ScriptHost&, JSValueConst* a) {
+    size_t size = 0;
+    uint8_t* buffer = JS_GetArrayBuffer(context, &size, a[0]);
+    const uint64_t offset = offsetOf(context, a[1]);
+    const uint64_t length = offsetOf(context, a[2]);
+    if (!buffer || offset > size || length > size - offset) {
+        return JS_ThrowInternalError(context, "fillRandom: bytes inside the buffer");
+    }
+    const std::string bytes = secrets::randomBytes(static_cast<size_t>(length));
+    std::copy(bytes.begin(), bytes.end(), buffer + offset);
+    return JS_UNDEFINED;
+}
+
 // What stdin has now, at least a byte, or 0 at its end. Not fread, which waits for the whole block:
 // a client sends a message and waits for its answer
 size_t readSome(char* buffer, size_t size) {
@@ -760,6 +775,7 @@ ScriptHost::ScriptHost() {
     add("encodeUtf8", hostFunction<hostEncodeUtf8>, 1);
     add("decodeText", hostFunction<hostDecodeText>, 6);
     add("sha256", hostFunction<hostSha256>, 3);
+    add("fillRandom", hostFunction<hostFillRandom>, 3);
     JS_SetPropertyStr(context_, global.get(), "bineyeHost", host);
 }
 

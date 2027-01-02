@@ -290,6 +290,8 @@ export const paramSchema = z.strictObject({
    */
   actionBytes: z.number().int().min(1).max(MOST_GENERATED).optional(),
   actionFills: z.record(z.string().regex(ID), z.literal('now')).optional(),
+  /** A node that is placed has a generated value from the start, where the default gives no result */
+  fresh: z.literal(true).optional(),
   /**
    * A bytes parameter whose exact length follows an enum parameter's value (SLH-DSA's seed, by its
    * set): a length for each of the enum's values. The page's length and Generate's byte count are
@@ -822,6 +824,8 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     } else if (p.actionBytes !== undefined || p.actionFills !== undefined) {
       say(`param "${p.id}": actionBytes and actionFills are for Generate`);
     }
+    if (p.fresh && (p.action !== 'generate' || p.type !== 'text'))
+      say(`param "${p.id}": fresh is for a text that Generate fills`);
     if (p.action && (p.offsetPresets || p.internal))
       say(`param "${p.id}": a page action needs its own visible control`);
     for (const id of Object.keys(p.actionFills ?? {})) {

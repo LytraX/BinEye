@@ -858,6 +858,12 @@ export default {
       forgetText: 'What needs it waits until you type it again.',
       forgetConfirm: 'Forget',
       another: 'Type another value…',
+      generate: {
+        open: 'Generate…',
+        title: 'Generate {{name}}',
+        value: 'The value',
+        confirm: 'Use it',
+      },
       // An Input made one
       make: {
         open: 'Make this a secret…',
@@ -1940,6 +1946,7 @@ export default {
         pattern: 'Pattern',
         uuid: 'UUID',
         ip: 'IP address',
+        password: 'Password',
       },
       parts: { full: 'Full', first: 'First', last: 'Last' },
       version: 'IPv{{version}}',
@@ -1954,6 +1961,13 @@ export default {
         items: 'Values',
         pattern: 'Pattern',
         empty: 'Empty %',
+      },
+      password: {
+        characters_one: '{{count}} character',
+        characters_other: '{{count}} characters',
+        words_one: '{{count}} word',
+        words_other: '{{count}} words',
+        hint: 'What the passwords are made of. They are for tests only',
       },
       time: 'With time',
       emptyHint: 'In how many of 100 rows the value is left out',

@@ -11,6 +11,8 @@ import type {
 import type { VariableGroup } from '@shared/format/bitsmixer/variables';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { wholePlace } from '@shared/domain/geometry';
+import { randomHex } from '@shared/utils/hex';
+import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { TREE_ROOT } from '@shared/tools/bitsmixer/projection/tree-rows';
@@ -99,6 +101,14 @@ export const withSecretName = (node: NewNode, names: () => ReadonlySet<string>):
     ? { ...node, name: newSecretName(names()) }
     : node;
 
+/** The defaults, with a seed of its own where the op asks for one */
+function newParams(spec: OpSpec): Record<string, BmParam> {
+  const params = defaultParams(spec);
+  for (const { id, fresh, actionBytes } of spec.params)
+    if (fresh && actionBytes) params[id] = randomHex(actionBytes);
+  return params;
+}
+
 /**
  * The node a picker entry makes, as the sheet holds it (no side effects): what `addNode` adds, and
  * what Quick add asks the ports of (`portsOf`), so both see one node. `source`: an Input's or List
@@ -132,7 +142,7 @@ export function newNodeOf(
       y: at.y,
       kind: 'op',
       op: node.op,
-      params: { ...(spec ? defaultParams(spec) : {}), ...(node.params ?? {}) },
+      params: { ...(spec ? newParams(spec) : {}), ...(node.params ?? {}) },
       ...(node.opVersion !== undefined ? { opVersion: node.opVersion } : {}),
     };
   } else if (node.kind === 'file') {
