@@ -907,11 +907,16 @@ expect('it covered', ['run', NAMING, '--out', 'Filled', ...OF_STAGING], {
   ...{ exit: 1, out: '', err: [HINT('Filled', 'secret NOT_HERE')] },
 });
 expect('no value for that environment’s', naming('--secrets-env', ...STAGING), {
-  ...{ exit: 1, out: '', err: /“NOT_HERE”: It has no value\. .* Add --device-secret NOT_HERE / },
+  ...{
+    exit: 1,
+    out: '',
+    err: /“NOT_HERE”: It has no value\. .* This computer has it: add --device-secret NOT_HERE\.\n$/,
+  },
 });
 expect('describe which environment takes which', ['describe', NAMING], {
   out: /\n {2}API_KEY +Text +Servers: Local +on this computer\n[^]*\n {2}NOT_HERE +Text +Servers: Staging +on this computer\n/,
 });
+rmSync(DATA, { recursive: true });
 
 // `describe` says what to give
 expect('describe', ['describe', DOC], {

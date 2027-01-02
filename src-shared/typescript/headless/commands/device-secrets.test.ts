@@ -337,10 +337,7 @@ describe('a secret that only an environment names', () => {
     's1',
     'One',
     [vars, opNode('hex', 'encode.hex.encode'), viewNode('v', 'hex', 'Token')],
-    [
-      { from: { node: 'vars', port: 'v-token' }, to: { node: 'hex', port: 'in' } },
-      wire('hex', 'v'),
-    ]
+    [{ from: { node: 'vars', port: 'v-token' }, to: { node: 'hex', port: 'in' } }, wire('hex', 'v')]
   );
   const named = (secret: string) => ({ 'v-token': { secret } });
   const servers = {
