@@ -41,13 +41,13 @@ input values, which may contain secrets.
 
 The value of a [Secret](/help/en/guides/bitsmixer/secrets) isn't printed with the others. `describe` lists the secrets by
 name, and `run` takes their values from a file with `--secrets-file .env`, or from an environment variable with
-`--secret-env API_KEY`. The values that the document keeps itself are opened with its password, from the environment
-variable you name with `--password-env`. Without a value, an output that needs one fails with *API_KEY is a secret and has
+`--secret-env API_KEY`. On your own computer, `--device-secrets` takes those you keep there in BinEye. The values that the
+document keeps itself are opened with its password, from the environment variable you name with `--password-env`. Without a value, an output that needs one fails with *API_KEY is a secret and has
 no value here*. What is made with a secret is printed only when you add `--show-secret` with the output's name: see
 [Secrets, On the command line](/help/en/guides/bitsmixer/secrets#on-the-command-line).
 
 `describe` also lists the document's [variables](/help/en/guides/bitsmixer/requests#one-request-several-servers), and which environment is
-chosen. `run` uses that one.
+chosen. `run` uses that one, or the one you name with `--environment "Test server"`. The document stays as it is.
 
 An <Node id="bitsmixer/request.http" /> sends nothing here. It gives the reply that the document was saved with, and without one
 it has no value.
