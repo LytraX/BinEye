@@ -20,8 +20,8 @@ import {
 import { REPORT_HTML } from './projection/report-markdown';
 import type { CATEGORIES } from './op-spec';
 
-/** What gives a node its colour: an op category, or the inputs', the views' or a chain's */
-export type NodeCategory = (typeof CATEGORIES)[number] | 'input' | 'monitor' | 'chain';
+/** What gives a node its colour: an op category, or the inputs', the requests', the views' or a chain's */
+export type NodeCategory = (typeof CATEGORIES)[number] | 'input' | 'request' | 'monitor' | 'chain';
 
 /** The kinds with an entry of their own: an op and a chain have theirs from their definitions */
 export type EntryKind = Exclude<BmNodeKind, 'op' | 'chain' | 'opaque'>;
@@ -43,7 +43,7 @@ export interface NodeEntry {
   descriptionKey: TranslationKey;
   aliases: readonly string[];
   /** Its group in the picker */
-  group: 'inputs' | 'wiring' | 'monitors' | 'record';
+  group: 'inputs' | 'requests' | 'wiring' | 'monitors' | 'record';
   /** By which it has its colour */
   category: NodeCategory;
   inputs: readonly NodeEntryPort[];
@@ -114,6 +114,62 @@ export const NODE_ENTRIES: Record<EntryKind, NodeEntry> = {
     // Its value is the document's, as a file is
     only: 'sheet',
     page: 'secret',
+  },
+  'request.http': {
+    titleKey: 'tools.bitsmixer.nodes.request.title',
+    descriptionKey: 'tools.bitsmixer.nodes.request.description',
+    aliases: [
+      'request',
+      'http',
+      'https',
+      'rest',
+      'api',
+      'url',
+      'fetch',
+      'curl',
+      'get',
+      'post',
+      'web',
+      'download',
+    ],
+    group: 'requests',
+    category: 'request',
+    inputs: [
+      { id: 'address', type: 'text', nameKey: 'tools.bitsmixer.nodes.request.inputs.address' },
+      {
+        id: 'parameters',
+        type: 'record',
+        nameKey: 'tools.bitsmixer.nodes.request.inputs.parameters',
+      },
+      { id: 'headers', type: 'record', nameKey: 'tools.bitsmixer.nodes.request.inputs.headers' },
+      { id: 'cookies', type: 'text', nameKey: 'tools.bitsmixer.nodes.request.inputs.cookies' },
+      { id: 'fields', type: 'record', nameKey: 'tools.bitsmixer.nodes.request.inputs.fields' },
+      { id: 'body', type: 'bytes', nameKey: 'tools.bitsmixer.nodes.request.inputs.body' },
+    ],
+    outputs: [
+      { id: FILE_OUT, type: 'bytes', nameKey: 'tools.bitsmixer.nodes.request.outputs.out' },
+      { id: 'status', type: 'number', nameKey: 'tools.bitsmixer.nodes.request.outputs.status' },
+      {
+        id: 'replyHeaders',
+        type: 'record',
+        nameKey: 'tools.bitsmixer.nodes.request.outputs.replyHeaders',
+      },
+      {
+        id: 'replyCookies',
+        type: 'text',
+        nameKey: 'tools.bitsmixer.nodes.request.outputs.replyCookies',
+      },
+      { id: 'reply', type: 'record', nameKey: 'tools.bitsmixer.nodes.request.outputs.reply' },
+      { id: 'raw', type: 'bytes', nameKey: 'tools.bitsmixer.nodes.request.outputs.raw' },
+      {
+        id: 'redirects',
+        type: 'list<bytes>',
+        nameKey: 'tools.bitsmixer.nodes.request.outputs.redirects',
+      },
+    ],
+    // What it sends and when is the user's, at the sheet
+    only: 'sheet',
+    page: 'http-request',
   },
   reroute: {
     titleKey: 'tools.bitsmixer.nodes.reroute.title',

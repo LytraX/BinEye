@@ -9,6 +9,7 @@
 //   without  the titles of nodes that the picture needs but doesn't show, left out with their wires
 //   window   another size of the app's window
 //   exported the picture is the app's own export of the sheet
+//   replies  what a request gets when a step presses its Send, by its address. Nothing is sent
 
 import { around } from './stage.mjs';
 
@@ -17,6 +18,15 @@ const NARROW = { width: 865 };
 
 /** Beside the monitor sidebar, the sheet's part from *Export* on has room for one node */
 const SIDEBAR = { width: 1617 };
+
+const JSON_REPLY = { 'Content-Type': 'application/json' };
+const TIMES = { name: 12, connect: 22, tls: 38, send: 1, wait: 110, receive: 1 };
+
+/** Sends a node's request and answers the question, as its document came from a file */
+async function sendOnce(app, title) {
+  await app.press('button', { within: title, says: 'Send' });
+  await app.press('button', { says: 'Send once' });
+}
 
 /** A number sheet with its first number in use, and its rows of these widths */
 const numbers = (...widths) => ({
@@ -96,6 +106,51 @@ export const SCENES = {
   'bitsmixer/pictures-from-bytes': { margin: 20 },
   'bitsmixer/put-together': { margin: 20 },
   'bitsmixer/read-qr-codes': { margin: 20 },
+  'bitsmixer/requests': {
+    replies: {
+      'https://api.example.com/items?page=2': {
+        headers: JSON_REPLY,
+        times: TIMES,
+        body: '{"page":2,"items":[\n  {"name":"Kettle","price":24.5},\n  {"name":"Teapot","price":18}]}',
+      },
+    },
+    steps: async app => {
+      await sendOnce(app, 'Items');
+      await app.leave();
+    },
+  },
+  'bitsmixer/requests-login': {
+    replies: {
+      'https://shop.example.com/login': {
+        headers: { ...JSON_REPLY, 'Set-Cookie': 'session=blue-kettle-42-blue; HttpOnly; Secure' },
+        times: TIMES,
+        body: '{"user":"alex"}',
+      },
+      'https://shop.example.com/basket': {
+        headers: JSON_REPLY,
+        times: TIMES,
+        body: '{"items":[]}',
+      },
+    },
+    steps: async app => {
+      await app.press('[data-export-text-start]', { within: 'PASSWORD' });
+      await app.enter('blue-kettle-42');
+      await sendOnce(app, 'Login');
+      await sendOnce(app, 'Basket');
+      await app.leave();
+    },
+  },
+  'bitsmixer/requests-question': {
+    replies: {},
+    // The question is in the middle of the window, here below the nodes
+    window: { width: 1800, height: 1500 },
+    steps: async app => {
+      await app.press('[data-export-text-start]', { within: 'API_TOKEN' });
+      await app.enter('blue-kettle-42');
+      await app.press('button', { within: 'Orders', says: 'Send' });
+    },
+    part: async app => around([await app.box('[role="dialog"], [role="alertdialog"]')], 24),
+  },
   'bitsmixer/save-an-animation': { margin: 20 },
   'bitsmixer/secrets': {
     steps: async app => {

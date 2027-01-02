@@ -395,7 +395,7 @@ describe('Quick add offers what the picker lists', () => {
     const runs = offered
       .map(k => groupOf.get(k) as string)
       .filter((g, k, all) => k === 0 || all[k - 1] !== g);
-    const order = ['inputs', 'wiring', 'monitors', 'chains', ...CATEGORY_ORDER];
+    const order = ['inputs', 'requests', 'wiring', 'monitors', 'chains', ...CATEGORY_ORDER];
     expect(runs).toEqual(order.filter(g => runs.includes(g)));
     // The inputs first: the Input, the Number and List inputs, a definition's ports among them
     const first = everyCandidate(entries)

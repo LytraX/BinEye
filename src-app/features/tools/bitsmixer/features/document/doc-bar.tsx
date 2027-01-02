@@ -25,6 +25,7 @@ import { closeDocument } from './close-document';
 import { docErrorText } from './document-errors';
 import { documents } from './document';
 import { lockedLeftovers, unlockDocument } from '@/bitsmixer/features/secrets/in-document';
+import { allowedServers } from '@/bitsmixer/features/request/allowed-servers';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { isWindowOf } from '@features/node-canvas/monitor-sidebar/sidebar-window-state';
 import { useCopyCommands } from '@features/node-canvas/ui/use-copy-commands';
@@ -315,6 +316,7 @@ function DocRow() {
       dirty={dirty}
       nameHint={path ?? (dirty && !web ? t('tools.bitsmixer.document.unsaved') : name)}
       nameData={{ 'data-bm-doc-name': '' }}
+      nameAbout={allowedServers}
       marks={marks}
     >
       {lines}

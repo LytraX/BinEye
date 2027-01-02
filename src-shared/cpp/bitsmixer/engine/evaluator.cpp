@@ -4096,10 +4096,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (!main && !streamedMain && st.mainIndex >= 0)
             if (auto it = st.sides.find(st.spec->inputs[st.mainIndex].id); it != st.sides.end())
                 main = it->second;
-        if (main && !main->failed) {
+        if (main) {
+            // Another job may still be making it, and fails it under the lock
             std::lock_guard<std::mutex> l(mu);
-            st.kept = std::make_unique<StageKept>(cache, *st.spec, main->key, sourcesOf(st.node));
-            st.ctx->kept = st.kept.get();
+            if (!main->failed) {
+                st.kept =
+                    std::make_unique<StageKept>(cache, *st.spec, main->key, sourcesOf(st.node));
+                st.ctx->kept = st.kept.get();
+            }
         }
         st.begun = true;
     }

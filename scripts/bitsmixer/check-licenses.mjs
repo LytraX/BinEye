@@ -32,6 +32,7 @@ export const ALLOWED = new Set([
   'bzip2-1.0.6',
   'libpng-2.0',
   'IJG',
+  'curl',
   // Placed in the public domain by its author (the file says so): no license to name
   'LicenseRef-Public-Domain',
 ]);

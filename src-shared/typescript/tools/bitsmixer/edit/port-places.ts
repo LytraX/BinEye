@@ -1,9 +1,10 @@
 /** How far down its node each port is, before the node is drawn */
 import type { NodeSize } from '@shared/docs/drawing-layout';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { showsOutput } from '@shared/tools/bitsmixer/projection/request';
 import type { Wired } from '@shared/tools/bitsmixer/param-rows';
 import { NODE_HEADER } from './node-rows';
-import { rowsOf } from './node-sizes';
+import { REQUEST_ROW, rowsOf } from './node-sizes';
 import { portsOf } from './wires';
 
 /**
@@ -17,6 +18,8 @@ const VIEW_IN_TOP = 40;
 const IN_ROW = 31;
 const OUT_FOOT = 22;
 const OUT_ROW = 24;
+/** A Request's `{{name}}` are under its address and what goes with it */
+const NAMES_TOP = 80;
 /** A Tree view's pins, a port each */
 const PIN_ROW = 28;
 const HEADER_PORTS: Partial<Record<BmUiNode['kind'], { top: number; row: number }>> = {
@@ -38,7 +41,12 @@ export const VIEWS: ReadonlySet<BmUiNode['kind']> = new Set([
 
 /** How far down a node of `height`, with these ports `wired`, its port is */
 export function portHeight(node: BmUiNode, height: number, wired?: Wired): NodeSize['portY'] {
-  const ports = portsOf(node);
+  const isWired = (port: string) => !!wired?.has(port);
+  const all = portsOf(node);
+  const ports =
+    node.kind === 'request.http'
+      ? all.filter(({ id, direction }) => direction === 'in' || showsOutput(id, node, isWired))
+      : all;
   const rowOf = (port: string, side: 'in' | 'out') => {
     const row = ports.filter(p => p.direction === side).findIndex(p => p.id === port);
     return row < 0 ? 0 : row;
@@ -52,6 +60,8 @@ export function portHeight(node: BmUiNode, height: number, wired?: Wired): NodeS
   return (port, side) => {
     const row = rowOf(port, side);
     if (header) return header.top + row * header.row;
+    if (node.kind === 'request.http' && side === 'in' && row > 0)
+      return NAMES_TOP + row * REQUEST_ROW;
     if (side === 'in')
       return (
         (VIEWS.has(node.kind) && node.kind !== 'monitor.save' ? VIEW_IN_TOP : IN_TOP) + row * IN_ROW

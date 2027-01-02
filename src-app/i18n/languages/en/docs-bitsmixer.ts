@@ -55,6 +55,7 @@ const texts: BitsmixerDocsTexts = {
   groups: {
     inputs:
       'Where values come from: a file, bytes or text you type, a number, a list, and a chain’s own ports.',
+    requests: 'What goes out for a value, when you press Send.',
     wiring: 'What bends a wire and splits it.',
     monitors: 'What shows a value, compares it, checks it, reports it or writes it to a file.',
     record: 'Put a record together from names and values.',
@@ -65,6 +66,7 @@ const texts: BitsmixerDocsTexts = {
     bar: 'on its bar',
     options: 'on its bar, under ⋯',
     menu: 'in its menu',
+    sidebar: 'in the sidebar',
   },
   chain: 'Bytes to hex',
   kinds: {
@@ -174,6 +176,95 @@ const texts: BitsmixerDocsTexts = {
         'A chain can’t hold a Secret. Wire the value in through a Chain input.',
       ],
       captions: {},
+    },
+    'request.http': {
+      about: [
+        'Sends a request to an address when you press Send, and gives the reply to what is wired to it. Nothing else sends it: not a wire, and not opening the document.',
+        'A name in double braces makes an input, in the address and in any other text of it: wire a value into it, and it’s sent in that place.',
+        'The desktop app sends. In VS Code, in the browser and on the command line, the reply that the document has is there, and Send is off. See the guide about requests.',
+      ],
+      inputs: [
+        { id: 'address', name: 'Address', text: 'The address, in the place of the one typed.' },
+        {
+          id: 'parameters',
+          name: 'Parameters',
+          text: 'A record. Each of its keys is sent as a parameter, after those you typed.',
+        },
+        {
+          id: 'headers',
+          name: 'Headers',
+          text: 'A record. Each of its keys is sent as a header, besides those you typed.',
+        },
+        {
+          id: 'cookies',
+          name: 'Cookies',
+          text: 'The cookies of another request’s reply, a text such as sid=42, or a record of names and values.',
+        },
+        {
+          id: 'fields',
+          name: 'Form fields',
+          text: 'A record. Each of its keys is sent as a field of a form, in the body.',
+        },
+        { id: 'body', name: 'Body', text: 'The bytes that are sent as the body, as they are.' },
+      ],
+      outputs: [
+        { id: 'out', name: 'Body', text: 'What came back, such as a page, a JSON or a picture.' },
+        { id: 'status', name: 'Status', text: 'The number the server answered with, such as 200.' },
+        {
+          id: 'replyHeaders',
+          name: 'Headers',
+          text: 'The reply’s headers by their names, as the server wrote them. A name that came twice has a list.',
+        },
+        {
+          id: 'replyCookies',
+          name: 'Cookies',
+          text: 'The cookies for the next request: wire them into its Cookies. They are covered, and never saved in the document.',
+        },
+        {
+          id: 'reply',
+          name: 'Reply',
+          text: 'All that is known of the reply, as a record: its status and headers, the address that answered, how long each part took, and what was sent.',
+        },
+        {
+          id: 'raw',
+          name: 'Raw',
+          text: 'The whole reply in bytes as it came, with its first line and its headers.',
+        },
+        {
+          id: 'redirects',
+          name: 'Redirects',
+          text: 'The redirects that were followed, each as the whole reply it was. It’s there when Follow redirects is on.',
+        },
+      ],
+      controls: {
+        method: 'What the server is asked to do, such as GET or POST.',
+        send: 'Sends the request, and is Cancel until the reply is there. For a request that came with the document it asks first.',
+        edit: 'Opens the whole request in the sidebar, where the rest of it is.',
+        parameters:
+          'What the address has after its question mark, as a table. A parameter switched off stays in the document and isn’t sent.',
+        signIn:
+          'Bearer, Basic or an API key. Use a secret puts the token or the password into a Secret.',
+        headers: 'The headers to send. While you type, the usual names and values are offered.',
+        body: 'None, a text, the fields of a form, or the bytes that are wired into Body.',
+        follow:
+          'Goes on to the address that a redirect gives, up to five times. Off, the redirect is the reply.',
+        limit: 'How long it waits for all of the reply: 1 to 3,600 seconds.',
+        largest: 'A reply with a larger body is an error: 1 to 256 MiB.',
+        save: 'On, the next Save puts the reply into the document. Off, the reply is there until you close the document.',
+        keepCopy: 'Makes an Input of the body, which stays as it is when you send again.',
+        keepCookies: 'Makes a Secret of the cookies, which you can keep as any other.',
+        remove:
+          'Takes the reply away, after a question. It’s no longer in the document after the next Save.',
+      },
+      limits: [
+        'HTTP/1.1, and for https:// TLS 1.2 or newer. A certificate that isn’t right is an error.',
+        'A secret is never sent in an address, and without encryption only to this computer.',
+        'Cookies, and a reply that one of your secrets came back in, are never saved in the document.',
+        'A chain can’t hold an HTTP request. Wire the reply in through a Chain input.',
+      ],
+      captions: {
+        item: 'The number goes into the address, and the reply’s body is parsed. The reply is saved in the document, so you see it without sending anything.',
+      },
     },
     reroute: {
       about: [

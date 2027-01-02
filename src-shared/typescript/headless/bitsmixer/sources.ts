@@ -5,6 +5,7 @@ import {
   type LinkedFileDoc,
   type SourceDoc,
 } from '../../format/bitsmixer/schema';
+import { readStoredReply, type UnreadReply } from '../../format/bitsmixer/stored-reply';
 import type { BmInputValue } from '../../tools/bitsmixer/client/types';
 import { encodingOf, loadEncoding } from '../../tools/bitsmixer/encodings/encodings';
 import {
@@ -22,9 +23,12 @@ import {
   type UnreadSource,
 } from '../../tools/bitsmixer/links/unread-source';
 import { inlineBytes } from '../../tools/bitsmixer/projection/inline-data';
+import type { ReplyValues } from '../../tools/bitsmixer/projection/request-graph';
+import { readRest, storedValues } from '../../tools/bitsmixer/stored-reply';
 import { bytesToHex } from '../../utils/hex';
 import { isGuardFailure, refusedFile } from '../host';
 import type { RunError } from '../output';
+import { headlessClient } from './client';
 import type { Embedded } from './embedded';
 
 const SOURCE_TEXTS = 'tools.bitsmixer.sources';
@@ -147,8 +151,34 @@ export async function sourceValue(
   return linkedValue(ref, embedded.path, embedded.doc, opened);
 }
 
+const REQUEST_TEXTS = 'tools.bitsmixer.nodes.request';
+
+/** Why a Request gives nothing here: only the app sends one */
+export const noReply = (why: UnreadReply | 'none' | 'part'): RunError => ({
+  key: `${REQUEST_TEXTS}.saved.${why}`,
+});
+
+/** The reply that a Request's source has, or why there is none */
+export async function replyValues(
+  ref: SourceDoc | undefined,
+  embedded: Embedded
+): Promise<ReplyValues | RunError> {
+  const read = readStoredReply(ref);
+  if (!read) return noReply('none');
+  if ('unread' in read) return noReply(read.unread);
+  const entry = embedded.value(read.ref);
+  if (!entry) return noReply('missing');
+  if ('key' in entry) return entry;
+  // The app still has the bytes of one that it got just now
+  if (!('entry' in entry)) return noReply('none');
+  const rest = await readRest(headlessClient(), entry, read.reply);
+  return (rest && storedValues(read.reply, entry, rest)) ?? noReply('damaged');
+}
+
 /** The document's sources: the values of those that have one, and why the others have none */
 export interface Sources {
   values: ReadonlyMap<string, BmInputValue>;
   unread: ReadonlyMap<string, RunError>;
+  /** What the Requests got, or why there is nothing of it, by the source that each names */
+  replies: ReadonlyMap<string, ReplyValues | RunError>;
 }

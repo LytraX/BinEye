@@ -7,6 +7,8 @@
   come from your project's `.env` file, VS Code can keep it on your device for the documents that you let use it, or the
   document keeps it with a password. **BinEye: Secrets on This Device** lists what is kept. In Restricted Mode it
   takes nothing from this device or from a `.env` file.
+- BitsMixer: **HTTP request** shows the reply that BinEye's desktop app saved in the document, and gives it to the nodes
+  that are wired to it. VS Code doesn't send requests.
 - **Fixes:** Save asks first when another program has changed a BitsMixer file while it was open, and no longer asks
   when the file has only another time.
 

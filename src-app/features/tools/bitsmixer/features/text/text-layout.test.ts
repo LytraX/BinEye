@@ -11,11 +11,10 @@ function blocksOf(enc: string, bytes: Uint8Array, cols = 80): BlockLayout[] {
   const out: BlockLayout[] = [];
   for (let b = 0; b < n; b++) {
     const w = bytes.subarray(b * BLOCK, (b + 1) * BLOCK);
-    // The whole previous window, as the view gives it
     const prev = b > 0 ? bytes.subarray((b - 1) * BLOCK, b * BLOCK) : null;
     const next =
-      (b + 1) * BLOCK < bytes.length ? bytes.subarray((b + 1) * BLOCK, (b + 1) * BLOCK + 3) : null;
-    out.push(layoutBlock({ enc: e, block: b, bytes: w, prevTail: prev, nextHead: next, cols }));
+      (b + 1) * BLOCK < bytes.length ? bytes.subarray((b + 1) * BLOCK, (b + 2) * BLOCK) : null;
+    out.push(layoutBlock({ enc: e, block: b, bytes: w, prevTail: prev, next, cols }));
   }
   return out;
 }
@@ -119,6 +118,55 @@ describe("the text monitor's layout", () => {
     const [a, b] = blocksOf('utf-8', bytes, 1 << 20);
     expect(a.newlines).toBe(1);
     expect(b.rows[0].lineStart).toBe(true);
+  });
+
+  it.each(['utf-8', 'utf-16le', 'shift_jis'])(
+    'a line over a block’s edge is whole in the block it starts in, and numbered: %s',
+    async id => {
+      const enc = await loadEncoding(id);
+      const line = (n: number) => `${String(n).padStart(6, '0')} a line of some length`;
+      const count = Math.ceil((3 * BLOCK) / 30);
+      const all = Array.from({ length: count }, (_, n) => line(n));
+      const made = enc?.encode(all.map(text => `${text}\n`).join(''));
+      if (!made?.ok) throw new Error(id);
+      const blocks = blocksOf(id, made.bytes);
+      expect(blocks.flatMap(rowText)).toEqual([...all, '']);
+      let before = 0;
+      const numbers = blocks.flatMap((l, b) => {
+        const rows = l.rows.map(row => before + row.newlinesBefore);
+        // As the engine counts them: those in the block's own bytes
+        const own = made.bytes.subarray(b * BLOCK, (b + 1) * BLOCK);
+        before += own.reduce((sum, byte) => sum + (byte === 0x0a ? 1 : 0), 0);
+        return rows;
+      });
+      expect(numbers).toEqual(Array.from({ length: count + 1 }, (_, n) => n));
+      for (let b = 1; b < blocks.length; b++) expect(blocks[b].start).toBe(blocks[b - 1].end);
+    }
+  );
+
+  it('cuts a line at the edge when much of it is on a side, or when it has no end', () => {
+    const cut = (before: number, after: number, end = '\n') => {
+      const text = `${'a'.repeat(BLOCK - before - 1)}\n${'b'.repeat(before + after)}${end}c`;
+      return blocksOf('utf-8', utf8(text), 1 << 20)[1].start - BLOCK;
+    };
+    expect(cut(10, 20)).toBe(21);
+    expect(cut(5000, 20)).toBe(0);
+    expect(cut(10, 5000)).toBe(0);
+    expect(cut(10, 20, '')).toBe(0);
+  });
+
+  it('has the same rows before the block before it is here', () => {
+    const bytes = utf8('a line of some length\n'.repeat(6000));
+    const [, whole] = blocksOf('utf-8', bytes);
+    const own = bytes.subarray(BLOCK, 2 * BLOCK);
+    const enc = encodingOrDefault('utf-8');
+    const alone = layoutBlock({
+      ...{ enc, block: 1, bytes: own, cols: 80 },
+      ...{ prevTail: undefined, next: null },
+    });
+    expect(alone.provisional).toBe(true);
+    expect(rowText(alone).slice(0, 3)).toEqual(rowText(whole).slice(0, 3));
+    expect(alone.start).toBe(whole.start);
   });
 
   it('reads a newline in UTF-16 BE and UTF-32 LE by its unit', () => {

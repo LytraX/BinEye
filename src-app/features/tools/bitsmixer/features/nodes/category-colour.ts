@@ -1,12 +1,11 @@
 import { themeCssColor } from '@shared/theme/theme';
 import type { NodeCategory } from '@shared/tools/bitsmixer/node-entries';
-import type { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
 
 /**
- * The header colours: each op category's, the inputs' (a file: where data comes in) and
- * the monitors' (views: a dark header with light text, so a monitor never reads as an input)
+ * The header colours: each op category's, the inputs' (a file: where data comes in), the
+ * requests' and the monitors' (views: a dark header with light text, so a monitor never reads as an input)
  */
-export function categoryColor(category: (typeof CATEGORIES)[number] | 'input' | 'monitor'): string {
+export function categoryColor(category: Exclude<NodeCategory, 'chain'>): string {
   return themeCssColor(`tools.bitsmixer.categories.${category}`);
 }
 

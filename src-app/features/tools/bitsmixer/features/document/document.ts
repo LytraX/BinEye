@@ -118,6 +118,15 @@ import {
   type SecretsFileHost,
 } from '@/bitsmixer/features/secrets/secrets-file-hosts';
 import { askExtensionForDevice } from '@/bitsmixer/features/secrets/vscode-device';
+import { clearOwn } from '@/bitsmixer/stores/own-requests';
+import {
+  clearReplies,
+  factsOf,
+  forgetReply,
+  onWritten,
+  setFacts,
+  useReplies,
+} from '@/bitsmixer/stores/replies';
 import { clearSecrets, secretNamesInUse } from '@/bitsmixer/stores/secrets';
 import { allSheets, onBeforeSwitch, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { type DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
@@ -183,6 +192,7 @@ import {
   type InUseFile,
 } from './reopen-reason';
 import { folderOf } from '@utils/dialog-folders';
+import { tellOwn } from '@/bitsmixer/features/request/tell-own';
 import { noteRecent } from '@features/recent/recent-documents';
 import { loadMarked, markLoad, markToolPainted } from '@utils/load-marks';
 import { reportStartFailure, useStartStore } from '@ui/start-loader/start-status';
@@ -224,6 +234,21 @@ import {
   VIEW_PERSIST_DELAY_MS,
 } from './document-limits';
 import { EntryChecks, isEntryLost } from './entry-checks';
+import {
+  allReplies,
+  isSavedFor,
+  nameReplies,
+  neverSave,
+  putReply,
+  readReplies,
+  repliesOf,
+  savedReply,
+  showExampleReplies,
+  switchedOffEntries,
+  takeReplies,
+  withReplies,
+  type TakenReplies,
+} from './kept-replies';
 import { foldDue } from './patch-fold';
 import {
   newDocumentWaits,
@@ -454,6 +479,9 @@ export class Documents {
   private saveAnew = false;
   /** The secrets' block that the last save wrote */
   private savedSecrets: ReturnType<typeof secretsBlock> = null;
+  /** Replies that came and went, as no step tells of one, and how many the last save knew of */
+  private repliesChanged = 0;
+  private savedReplies = 0;
   /** The names in it that the user was told no Secret uses */
   private toldLeftovers = '';
   private pending = new Map<string, PendingEmbed>();
@@ -700,6 +728,10 @@ export class Documents {
       await Promise.all([checkLinkedDocuments(), checkSecretsFile(), checkDeviceSecrets()]);
     });
     onDocumentSecrets(isOldGone => this.changedForGood(isOldGone));
+    onWritten(() => this.run(() => Promise.resolve()));
+    useReplies.subscribe(({ byNode }, { byNode: before }) => {
+      if (byNode !== before && !this.loading) this.replyChanged(before);
+    });
     if (this.host === 'desktop') watchWordsLinks(() => this.loading > 0 || this.retired);
     if (this.host === 'vscode') {
       let tokens: string[] = [];
@@ -864,6 +896,38 @@ export class Documents {
     this.changed();
     if (this.host === 'vscode') void vs.request({ op: 'unsaved' }).catch(error => this.fail(error));
     if (isOldGone) void this.leaveNothingOld();
+  }
+
+  /** A reply came for the document to keep, or one that it has is replaced or removed */
+  private replyChanged(before: ReturnType<typeof useReplies.getState>['byNode']): void {
+    if (this.retired || this.waits || this.hostOff) return;
+    const isOn = (node: string) =>
+      allSheets().some(({ nodes }) =>
+        nodes.some(one => one.id === node && one.kind === 'request.http' && isSavedFor(one))
+      );
+    const { byNode } = useReplies.getState();
+    const isOther = (node: string) => {
+      const [was, is] = [before[node], byNode[node]];
+      const isNew = is?.kept !== was?.kept && !!is?.kept?.toStore && !is.saved;
+      return isNew || (!!was?.saved && is?.saved?.source !== was.saved.source);
+    };
+    const nodes = Object.keys({ ...before, ...byNode }).filter(node => isOther(node) && isOn(node));
+    for (const node of nodes) this.pending.delete(before[node]?.saved?.source ?? '');
+    if (!nodes.length) return;
+    this.repliesChanged++;
+    this.changedForGood(false);
+  }
+
+  /** *Remove the reply*: it leaves the file with the next Save. An undo's values stay as they are */
+  removeReply(node: string): void {
+    if (factsOf(node).saved && this.host !== 'vscode') this.saveAnew = true;
+    forgetReply(node);
+  }
+
+  /** What came back may have what is a secret from now on: no file gets it, and the document's no more */
+  neverSaveReply(node: string): void {
+    if (factsOf(node).saved && this.host !== 'vscode') this.saveAnew = true;
+    neverSave(node);
   }
 
   /** An Input became a secret, and every step before it is gone */
@@ -1125,11 +1189,15 @@ export class Documents {
       this.openedChains = shown.chains;
       if (!this.keepHistory) {
         clearSecrets();
+        clearReplies();
+        clearOwn();
         coverAllViews();
         void this.releaseHistoryArchive().catch(error => console.warn(error));
       }
       showDocumentSecrets(m.secrets, this.keepHistory);
-      const read = fromManifest(shown);
+      const whole = fromManifest(shown);
+      const taken = takeReplies(whole);
+      const read = { ...whole, sheets: taken.sheets, sources: taken.sources };
       const sources: Record<string, SourceRuntime> = {};
       for (const ref of read.sources) sources[ref.id] = this.runtimeOf(ref);
       // Nodes that name a source the manifest doesn't hold, or one whose entry isn't in the file:
@@ -1145,10 +1213,11 @@ export class Documents {
           isEmbedded(ref) && sources[ref.id].detail === 'entryMissing' ? ref.entry : []
         )
       );
-      this.checks.begin(read.sources.filter(isEmbedded), this.keepHistory);
+      this.checks.begin(whole.sources.filter(isEmbedded), this.keepHistory);
       useSourceStore.getState().replaceAll(sources);
       useChainsStore.getState().loadRead(read.chains);
       useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
+      this.showReplies(taken);
       if (!this.keepHistory) {
         this.openSecrets(secretNamesOf(shown).length > 0);
       }
@@ -1160,6 +1229,26 @@ export class Documents {
     }
     if (resolve) void resolveAll();
     followWordsLinks(this.host === 'desktop');
+  }
+
+  /** The replies of the document that was read, in the place of those its Requests had */
+  private showReplies({ sheets, replies }: TakenReplies<DocSheet>): void {
+    for (const node of sheets.flatMap(({ nodes }) => nodes)) {
+      if (node.kind !== 'request.http') continue;
+      const reply = replies.get(node.id);
+      const { sending, error, saved, kept } = factsOf(node.id);
+      if (!reply && !saved && !kept) continue;
+      setFacts(node.id, {
+        ...(sending && { sending }),
+        ...(error && { error }),
+        ...(reply && { saved: savedReply(reply, ref => this.runtimeOf(ref)) }),
+      });
+    }
+    // In its turn, as a write moves the entries
+    if (replies.size)
+      void this.run(() => readReplies(() => this.client())).catch((error: unknown) =>
+        console.warn('bitsmixer: the replies', error)
+      );
   }
 
   /** The embedded sources read from the containers they are in now */
@@ -1178,6 +1267,14 @@ export class Documents {
             : { value: null, state: 'error', detail: 'entryMissing' }
         );
       }
+    }
+    for (const { node, source, runtime } of allReplies()) {
+      const { ref, value } = runtime;
+      if (!isEmbedded(ref) || this.pending.has(source)) continue;
+      const own = value && !('entry' in value) ? value : null;
+      const now = this.embeddedValue(ref) ?? own;
+      if (JSON.stringify(now) !== JSON.stringify(value))
+        this.withoutEdits(() => putReply(node, { ...this.runtimeOf(ref), value: now }));
     }
   }
 
@@ -1416,7 +1513,12 @@ export class Documents {
     path = useDocStore.getState().path
   ): { manifest: ManifestDoc; add: BmDocAdd[] } {
     const sources = useSourceStore.getState().sources;
-    const sheets = withNumbersNow(this.guard(target), path);
+    const guarded = this.guard(target);
+    this.withoutEdits(() => nameReplies(id => this.nextEntry(id), this.maskEmbedded()));
+    const replies = [...repliesOf(guarded)].flatMap(([id, runtime]) =>
+      runtime ? [[id, runtime] as const] : []
+    );
+    const sheets = withReplies(withNumbersNow(guarded, path));
     if (target === 'save') markNumbersSaved();
     const add: BmDocAdd[] = [];
     const refs: SourceDoc[] = [];
@@ -1424,14 +1526,16 @@ export class Documents {
     // What no node uses stays in the page, for undo, and out of the file
     const isUsed =
       target === 'save' ? sourceUse(toManifest(this.manifest, sheets, activeId, [])) : () => true;
-    for (const [id, s] of Object.entries(sources)) {
+    for (const [id, s] of [...Object.entries(sources), ...replies]) {
       // An open chain definition's own constants are its own, never the document's
       if (isScopedSource(id) || (isKnownSourceDoc(s.ref) && !isUsed(id))) continue;
       let ref = s.ref;
       if (isEmbedded(ref) && !this.homes.has(ref.entry) && s.value) {
+        // A source's own patch is folded later; a reply's has what the file lacks of its entry
+        const more = 'file' in s.value && !patchOfRef(ref).length && s.value.patch;
         const from =
           'file' in s.value
-            ? { file: s.value.file }
+            ? { file: s.value.file, ...(more && { patch: more }) }
             : 'hex' in s.value
               ? { hex: s.value.hex }
               : null;
@@ -1483,7 +1587,10 @@ export class Documents {
     if (chains) manifest.chains = chains;
     else delete manifest.chains;
     withSecrets(manifest);
-    if (target === 'save') this.savedSecrets = secretsBlock();
+    if (target === 'save') {
+      this.savedSecrets = secretsBlock();
+      this.savedReplies = this.repliesChanged;
+    }
     return { manifest, add };
   }
 
@@ -1502,8 +1609,16 @@ export class Documents {
     );
     const entries: Record<string, EntryPlace> = {};
     const refs: SourceDoc[] = [];
-    for (const [id, { ref, value }] of Object.entries(useSourceStore.getState().sources)) {
-      if (isScopedSource(id)) continue;
+    // One that isn't in a container yet is in the next copy
+    const replies = new Map(
+      [...repliesOf(allSheets())].filter(
+        ([, runtime]) => !runtime || !isEmbedded(runtime.ref) || this.homes.has(runtime.ref.entry)
+      )
+    );
+    const sources = [...Object.entries(useSourceStore.getState().sources), ...replies];
+    for (const [id, runtime] of sources) {
+      if (!runtime || isScopedSource(id)) continue;
+      const { ref, value } = runtime;
       refs.push(ref);
       if (!isEmbedded(ref)) continue;
       const home = this.homes.get(ref.entry);
@@ -1518,7 +1633,7 @@ export class Documents {
     }
     const manifest = toManifest(
       this.manifest,
-      withNumbersNow(allSheets(), useDocStore.getState().path),
+      withReplies(withNumbersNow(allSheets(), useDocStore.getState().path), id => replies.has(id)),
       useSheetsStore.getState().activeId,
       refs
     );
@@ -1864,10 +1979,12 @@ export class Documents {
   /** Sources whose bytes just went into an entry: they read from it now, with their hash */
   private applyWritten(add: BmDocAdd[], written: { name: string; blake3?: string }[]): void {
     const store = useSourceStore.getState();
+    const replies = new Map(allReplies().map(reply => [reply.source, reply]));
     for (const [id, p] of [...this.pending]) {
       if (!add.some(a => a.name === p.entry)) continue;
       this.pending.delete(id);
-      const s = store.sources[id];
+      const reply = replies.get(id);
+      const s = reply?.runtime ?? store.sources[id];
       if (!s) continue;
       const w = written.find(e => e.name === p.entry);
       let ref: SourceDoc;
@@ -1894,7 +2011,8 @@ export class Documents {
       rewriteHistorySource(s.ref, next);
       this.loading++;
       try {
-        store.put(id, next);
+        if (reply) putReply(reply.node, next);
+        else store.put(id, next);
       } finally {
         this.loading--;
       }
@@ -2457,6 +2575,7 @@ export class Documents {
         reopen: null,
       });
       this.show(m);
+      if (example) this.withoutEdits(showExampleReplies);
     });
     if (example) {
       const { tabs, activeId } = useSheetsStore.getState();
@@ -2525,6 +2644,8 @@ export class Documents {
     } else if (this.work && this.viewTimer !== null && !this.sessionViewFile()) {
       await this.persistView();
     }
+    // A Save As takes what the host has of the document along
+    await tellOwn().catch(error => console.warn(error));
   }
 
   /**
@@ -2868,6 +2989,8 @@ export class Documents {
     // A source that no node uses is in the page, and the next step made names it
     for (const { ref } of Object.values(useSourceStore.getState().sources))
       if (isEmbedded(ref)) retained.add(ref.entry);
+    for (const { runtime } of allReplies())
+      if (isEmbedded(runtime.ref)) retained.add(runtime.ref.entry);
     const previous = this.historyArchive?.container.doc;
     const add: BmDocAdd[] = [];
     for (const entry of retained) {
@@ -2924,7 +3047,8 @@ export class Documents {
     this.sayUnsaved();
     this.sayLeftovers();
     // Kept in the document, or taken out, while the save wrote
-    markHistorySaved(this.savedSecrets === secretsBlock() ? snapshot : undefined);
+    const isAll = this.savedSecrets === secretsBlock() && this.savedReplies === this.repliesChanged;
+    markHistorySaved(isAll ? snapshot : undefined);
     flushHistory();
     return { dirty: historyDirty(), ...(isNumberNewer() && { viewChanged: true }) };
   }
@@ -2980,6 +3104,9 @@ export class Documents {
 
   private async beforeSave(): Promise<void> {
     this.guard('save');
+    // What is switched off is to be gone from the file too
+    const isInFile = (entry: string) => !!this.base && this.homes.get(entry) === this.base.doc;
+    if (this.host === 'desktop' && switchedOffEntries().some(isInFile)) this.saveAnew = true;
     await this.persistNow();
     // Edits applied to bytes that aren't the document's any more would look like a whole value
     if (!(await this.isBaseLost())) await this.foldAll();

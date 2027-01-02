@@ -96,7 +96,10 @@ export function useLineIndex(
     const have = counts.prefix.length - 1;
     // Counts that ended before the value's size was known, short of it: counted on from there
     const ended = counts.complete && !(exact && have < wanted);
-    if (!active || paused || counts.key !== key || ended || pending.current) return;
+    // Without a key the engine hasn't the index yet (a Text view's Auto adds it once it has its
+    // answer): the key comes with it
+    if (!active || paused || key === undefined || counts.key !== key || ended || pending.current)
+      return;
     if (have >= wanted) return;
     const blocks = Math.min(INDEX_CHUNK, wanted - have);
     let gone = false;
@@ -146,14 +149,8 @@ export function useLineIndex(
           if (pending.current !== r) return;
           pending.current = null;
           setCounting(false);
-          // The engine restarted, or the value changed under the request, or the engine hasn't the
-          // index yet (a Text view's Auto adds it once it has its answer): ask again
-          if (
-            e instanceof BmError &&
-            (e.code === 'engine-gone' ||
-              e.code === 'stale' ||
-              e.key === 'engine.errors.graphUnknownNode')
-          ) {
+          // The engine restarted, or the value changed under the request: ask again
+          if (e instanceof BmError && (e.code === 'engine-gone' || e.code === 'stale')) {
             setTimeout(() => setRetry(n => n + 1), e.code === 'engine-gone' ? 100 : 20);
           }
         }

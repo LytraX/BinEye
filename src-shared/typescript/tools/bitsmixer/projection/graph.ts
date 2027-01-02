@@ -42,6 +42,8 @@ import {
 } from './hidden-ids';
 import { numberInputHex } from './number-input';
 import { secretInput, type SecretOf } from './secret';
+import { isRequestNode, replyEnd } from './request';
+import { addReply, addSentTexts, type ReplyValues } from './request-graph';
 import { listIndexOf } from './list-index';
 import { edgeTo, nodeIn } from './lookup';
 import { checkGraph, checkOutputEnd, isCheckQuery, type CheckGraph } from './check';
@@ -131,6 +133,8 @@ interface ProjectionOptions {
   numberOf?: (node: NumberInputNode) => NumberInputNode | null;
   /** What the secrets are, for the engine alone; one without a value says so to what it feeds */
   secretOf?: SecretOf;
+  /** The reply each Request has here; undefined for one that has none */
+  replyOf?: (request: string) => ReplyValues | undefined;
 }
 
 function usedDefinitions(
@@ -158,6 +162,7 @@ export function graphProjection(specOf: OpLookup) {
   const {
     flowOf,
     portOf,
+    portsOf,
     outputTypeOf,
     leftOutAt,
     typeKnown,
@@ -196,6 +201,17 @@ export function graphProjection(specOf: OpLookup) {
     }
   }
 
+  /** All of a reply is as large as it, and each change of the graph goes through all that it holds */
+  const withoutUnused = ({ edges }: BmSheet, request: string, reply: ReplyValues): ReplyValues => {
+    const isRead = (port: string) =>
+      edges.some(({ from }) => from.node === request && from.port === port);
+    return {
+      ...reply,
+      ...(!isRead('raw') && { raw: undefined }),
+      ...(!isRead('redirects') && { redirects: undefined }),
+    };
+  };
+
   /**
    * `typed` is the sheet with the wires that the engine's graph has: a list that never comes makes
    * what it feeds give single values there, where the sheet still has lists. The engine refuses the
@@ -217,6 +233,7 @@ export function graphProjection(specOf: OpLookup) {
       outputs,
       numberOf = node => node,
       secretOf = () => undefined,
+      replyOf = () => undefined,
     }: ProjectionOptions
   ): { graph: BmGraph; stopped: ReadonlySet<BmEdge> } {
     if (outputs) outputs.length = 0;
@@ -225,6 +242,7 @@ export function graphProjection(specOf: OpLookup) {
     const drifts = (from: PortRef) =>
       typed !== sheet && outputTypeOf(typed, from) !== outputTypeOf(sheet, from);
     const nodes: Record<string, BmNode> = {};
+    const wires: BmWire[] = [];
     const treeSlots = new Map<string, ReadonlyMap<string, string>>();
     const boundaryIds = new Set(sheet.nodes.filter(n => n.kind === 'chainInput').map(n => n.id));
     for (const n of sheet.nodes) {
@@ -260,6 +278,9 @@ export function graphProjection(specOf: OpLookup) {
           };
       } else if (n.kind === 'secret') {
         nodes[n.id] = secretInput(n, secretOf(n.name));
+      } else if (isRequestNode(n)) {
+        const reply = replyOf(n.id);
+        if (reply) addReply(nodes, wires, n.id, withoutUnused(sheet, n.id, reply), specOf);
       } else if (n.kind === 'monitor.report') {
         nodes[n.id] = { type: 'input', value: { pending: 'report', valueType: 'text' } };
       } else if (n.kind === 'tree') {
@@ -274,7 +295,6 @@ export function graphProjection(specOf: OpLookup) {
         treeSlots.set(n.id, slots);
       }
     }
-    const wires: BmWire[] = [];
     // The List input: its text a hidden input, read by the internal op list.make.lines,
     // which is the node itself in the engine's graph (so a wire from it is that op's)
     for (const n of sheet.nodes) {
@@ -424,6 +444,7 @@ export function graphProjection(specOf: OpLookup) {
     const facts = {
       source: (id: string | null) => valueOf(id) !== null,
       number: (node: NumberInputNode) => numberOf(node) !== null,
+      reply: (request: string) => replyOf(request) !== undefined,
       pin: (tree: string, pin: string) => pinNodeId(tree, pin) in nodes,
     };
     // The Check monitors: each checkable row a chain of hidden ops, and the summary
@@ -590,6 +611,9 @@ export function graphProjection(specOf: OpLookup) {
       }
       if (!nodes[e.to.node]) continue;
       const target = nodeIn(sheet.nodes, e.to.node);
+      // Its node there is the reply's body, an input: the engine refuses the whole graph for a wire
+      // to it. What a request is sent with is read by the host
+      if (target && isRequestNode(target)) continue;
       const template = target?.kind === 'op' && target.op === TEMPLATE_OP ? target : null;
       const start = engineStart(e);
       const drifted = drifts(e.from);
@@ -714,6 +738,17 @@ export function graphProjection(specOf: OpLookup) {
         wires.push({ from, to: hint + '.in' });
       }
     }
+    // What a Request sends in the place of each text wired into it, and its records' JSON
+    for (const n of sheet.nodes) {
+      if (!isRequestNode(n)) continue;
+      const wired = sheet.edges.filter(e => e.to.node === n.id);
+      const isRecord = (e: BmEdge) => outputTypeOf(sheet, e.from) === 'record';
+      addSentTexts(nodes, wires, n, wired, isRecord, intoEnd, specOf);
+      for (const e of wired) {
+        const from = startOf(e);
+        if (from && isRecord(e)) recordJson(from);
+      }
+    }
     // A Query field completing: the prefix's query, from the Query's own record
     for (const [query, expression] of Object.entries(completes)) {
       const e = edgeTo(sheet.edges, { node: query, port: 'in' });
@@ -790,7 +825,9 @@ export function graphProjection(specOf: OpLookup) {
           ? (specOf(n.op)?.outputs ?? []).filter(p => !p.internal && p.id !== 'comments')
           : n.kind === 'chain'
             ? chainPorts(n.definition).outputs.map(p => ({ id: p.port, type: p.valueType }))
-            : [];
+            : isRequestNode(n)
+              ? portsOf(n).filter(p => p.direction === 'out')
+              : [];
       for (const p of ports) {
         if (p.type !== 'record') continue;
         if (outputTypeOf(sheet, { node: n.id, port: p.id }) !== 'record') continue;
@@ -1033,6 +1070,7 @@ export function graphProjection(specOf: OpLookup) {
     if (node?.kind === 'monitor.check') return checkOutputEnd(node.id, cur.port);
     // The Diff monitor's outputs are its pick's (the diff that ran), and its patch's
     if (node?.kind === 'monitor.diff') return diffOutputEnd(node.id, cur.port);
+    if (isRequestNode(node)) return replyEnd(node.id, cur.port);
     if (node?.kind === 'monitor.report' && cur.port === REPORT_HTML)
       return { node: node.id, port: 'out' };
     return cur;

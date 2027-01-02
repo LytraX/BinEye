@@ -7,10 +7,9 @@
  * The list is read from the record's parse errors' table (record.ts, decodeHtmlError) when it's
  * first shown, a window of it.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { hintProps } from '@ui/controls/hint-tooltip';
-import { Popover } from '@ui/popover/popover';
 import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import {
   decodeHtmlError,
@@ -24,6 +23,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { useHighlight, useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { RecordFacts } from '@shared/tools/bitsmixer/record/record-facts';
+import { HoverNote } from './hover-note';
 import styles from './bm-node.module.scss';
 
 /** The errors the list shows (the count says how many in all) */
@@ -37,9 +37,7 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<HtmlParseError[] | null>(null);
   const [retry, setRetry] = useState(0);
-  const anchor = useRef<HTMLSpanElement>(null);
   useMarksGoWith(nodeId);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The value the offsets are in: the parser's input
   const source = useSheetStore(s => {
     const e = s.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
@@ -76,14 +74,6 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
   }, [open, list, count, facts, nodeId, retry]);
 
   if (count === 0) return null;
-  const show = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(true), 250);
-  };
-  const hide = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(false), 200);
-  };
   const locate = (e: HtmlParseError) => {
     if (!source) return;
     useHighlight
@@ -92,73 +82,49 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
   };
   const names = HTML_ERROR_NAMES_TREE_FIRST;
   return (
-    <>
-      <span
-        ref={anchor}
-        className={styles.stripNote}
-        onPointerEnter={show}
-        onPointerLeave={hide}
-        onMouseDown={e => e.stopPropagation()}
-        data-bm-html-errors={count}
-      >
-        {t('tools.bitsmixer.record.parseErrors', { count, n: count.toLocaleString('en-US') })}
-      </span>
-      {open && anchor.current && (
-        <Popover
-          onDismiss={() => setOpen(false)}
-          open
-          anchorEl={anchor.current}
-          placement="bottom-start"
-          className={styles.notePopper}
-          modifiers={[{ name: 'offset', options: { offset: [0, 6] } }]}
+    <HoverNote
+      label={t('tools.bitsmixer.record.parseErrors', { count, n: count.toLocaleString('en-US') })}
+      title={t('tools.bitsmixer.record.parseErrorsTitle')}
+      isOpen={open}
+      onOpen={setOpen}
+      marks={{ 'data-bm-html-errors': count }}
+      listMarks={{ 'data-bm-html-errors-list': true }}
+    >
+      {list === null && <div className={styles.noteQuiet}>…</div>}
+      {list?.map((e, k) => (
+        <button
+          key={k}
+          type="button"
+          className={styles.noteEntry}
+          {...hintProps({
+            state: t(
+              names.indexOf(e.code) >= 0
+                ? 'tools.bitsmixer.record.parseErrorOurs'
+                : 'tools.bitsmixer.record.parseErrorSpec'
+            ),
+          })}
+          onClick={() => locate(e)}
+          data-bm-html-error={e.code}
+          data-bm-html-error-offset={e.offset}
         >
-          <div
-            className={styles.noteList}
-            onPointerEnter={show}
-            onPointerLeave={hide}
-            onMouseDown={e => e.stopPropagation()}
-            onWheel={e => e.stopPropagation()}
-            data-bm-html-errors-list
-          >
-            <div className={styles.noteTitle}>{t('tools.bitsmixer.record.parseErrorsTitle')}</div>
-            {list === null && <div className={styles.noteQuiet}>…</div>}
-            {list?.map((e, k) => (
-              <button
-                key={k}
-                type="button"
-                className={styles.noteEntry}
-                {...hintProps({
-                  state: t(
-                    names.indexOf(e.code) >= 0
-                      ? 'tools.bitsmixer.record.parseErrorOurs'
-                      : 'tools.bitsmixer.record.parseErrorSpec'
-                  ),
-                })}
-                onClick={() => locate(e)}
-                data-bm-html-error={e.code}
-                data-bm-html-error-offset={e.offset}
-              >
-                <code>{e.code}</code>
-                <span className={styles.noteWhere}>
-                  {t('tools.bitsmixer.record.parseErrorAt', {
-                    line: e.line,
-                    column: e.column,
-                    offset: e.offset,
-                  })}
-                </span>
-              </button>
-            ))}
-            {list !== null && count > list.length && (
-              <div className={styles.noteQuiet}>
-                {t('tools.bitsmixer.record.parseErrorsMore', {
-                  n: (count - list.length).toLocaleString('en-US'),
-                })}
-              </div>
-            )}
-          </div>
-        </Popover>
+          <code>{e.code}</code>
+          <span className={styles.noteWhere}>
+            {t('tools.bitsmixer.record.parseErrorAt', {
+              line: e.line,
+              column: e.column,
+              offset: e.offset,
+            })}
+          </span>
+        </button>
+      ))}
+      {list !== null && count > list.length && (
+        <div className={styles.noteQuiet}>
+          {t('tools.bitsmixer.record.parseErrorsMore', {
+            n: (count - list.length).toLocaleString('en-US'),
+          })}
+        </div>
       )}
-    </>
+    </HoverNote>
   );
 }
 

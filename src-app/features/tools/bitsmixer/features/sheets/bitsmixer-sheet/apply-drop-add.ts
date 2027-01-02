@@ -19,8 +19,7 @@ export function applyDropAdd(
 ) {
   const { node, port } = drop.port;
   const landingTwin =
-    landingSocket(drop.origin, drop.world, drag.direction, hasTwinSockets(candidate.node.kind)) ===
-    'twin';
+    landingSocket(drop, drop.world, hasTwinSockets(candidate.node.kind)) === 'twin';
   const id = useSheetStore.getState().addNode(candidate.node, roughAt(candidate.node, drop.world));
   if (!id) return;
   const landing = { node: id, port: candidate.landing };

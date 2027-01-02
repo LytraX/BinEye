@@ -1564,10 +1564,12 @@ here are the canvas's, the same in Words (`canvas/drop-place.ts`); `place-new.ts
 The dragged end keeps its socket. The new end follows the release direction from that socket,
 in world coordinates:
 
-- From an output, use the new input's top twin when the release is below the dragged socket and
-  goes at most as far right as it goes down. Otherwise use the left socket.
-- From an empty input, use the new output's bottom twin when the release is above the dragged
-  socket and goes at most as far left as it goes up. Otherwise use the right socket.
+- From an output's side socket, use the new input's top twin when the release is below the dragged
+  socket and goes at least three times as far down as right, or to the left. Otherwise use the left
+  socket. From its bottom twin, the top one already when it goes at most as far right as down.
+- From an empty input's side socket, use the new output's bottom twin when the release is above the
+  dragged socket and goes at least three times as far up as left, or to the right. Otherwise use the
+  right socket. From its top twin, the bottom one already when it goes at most as far left as up.
 - If the landing port has only a side socket, as on a Tree record node or a Reroute, use it.
 
 Undo removes the node and wire in one step. If the connection fails, the candidate node is removed.
@@ -2724,8 +2726,8 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
   (the selector shows it, locked); a `bytes` value is decoded here, in the page, with the encodings'
   table (`src-shared/typescript/tools/bitsmixer/encodings/`), the engine's table too. A new view is on
   **Auto** ("The Text view's Auto"): the engine's Detect encoding names the encoding.
-- **A block at a time:** the view lays out one 64 KiB block (a window) on its own, with up to 3
-  bytes of each neighbour. A character that starts in a block and ends in the next belongs to the
+- **A block at a time:** the view lays out one 64 KiB block (a window) on its own, with the ends of
+  its neighbours. A character that starts in a block and ends in the next belongs to the
   block it starts in: that block reads the next one's first bytes, and the next block starts after
   them (`carryBytes` in `encodings.ts`: a UTF-8 sequence still incomplete at the edge, a UTF-16 high
   surrogate as the last unit). So a character split by the windows decodes once, whole. **A CJK
@@ -2736,7 +2738,9 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
   neighbour's window is here, the block is laid out _provisionally_ (drawn, and laid out again when
   it comes).
 - **Rows:** a newline (LF, its CR before it drawn as nothing) ends a row; a row wraps at the view's
-  columns; a block's end ends its last row, which goes on in the next block's first row. **Long
+  columns. A line over a block's edge belongs whole to the block it starts in: both blocks look for its
+  ends within 4 KiB of the edge. A longer one, and the value's last line when no newline ends it, is cut
+  at the edge: it goes on in the next block's first row. **Long
   lines wrap, never scroll sideways:** a minified file or a 10 MB log line is one line, and with
   wrapping every byte of it is reached by scrolling down, with no horizontal position to keep across
   windows (finding column N of a line would mean decoding the line from its start). A row that goes
@@ -2749,7 +2753,8 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
   are asked for, so a scroll never waits long). At the value's end the anchor moves up so the last
   rows fill the view. The scrollbar's thumb stands for the first row's **byte offset** in the value
   (the rows of a value aren't counted, so its offset is what's known); a drag on it or a click on the
-  track jumps to an offset, and the row holding it comes first.
+  track jumps to an offset, and the row holding it comes first. Until that row's block is here the
+  thumb stands for the offset itself.
 - **The bar:** the size and the lines (`42874 lines`, or `Counting lines… 3 MiB of 10 MiB`), the
   encoding, Go to line (the edit popper: a line number, or `0x…` for a byte offset), Start, End and
   Copy. The node's size is the corner handle's, as the hex monitor's (`TEXT_MONITOR_MIN_SIZE`): the
@@ -3909,6 +3914,34 @@ the canvas and in the sidebar are one. _Cover again_ is in the view's bar.
 - **A Report** writes `(covered)` for such a value, so its own page isn't covered.
 - **Saving** a covered value asks first. For a file that the view itself makes (a Diff's patch, a
   list's lines, counts), it is off until the view shows it.
+
+## The HTTP request node
+
+`features/request/`, kind `request.http`: a request as it's typed, *Send*, and the reply's parts as outputs. Only the desktop's host
+sends ([HOST.md, Requests](HOST.md#requests)); elsewhere *Send* is off and says so, and a saved reply works all the same.
+
+- **Nothing is sent but by *Send*.** No run, no opening and no wire does it. The reply is beside the sheet (`stores/replies.ts`), so
+  it's no step of undo, and a wired node reads it as an Input's value. Until there is one, what is wired to it says that it has no input.
+- **The node** has the method, the address, one line for what goes with it, *Send* with two lines in every state, and the outputs. An input has a
+  row once a wire or a `{{name}}` needs it; the others are behind *More inputs*. *Redirects* has one only when they
+  are followed, or when it's wired.
+- **The editor** is the sidebar's (`request-editor.tsx`): the rest of the request, a tab at a time. The parameters are the address's own, so
+  an edit of one is an edit of the other. Its rows are the Tree node's (`tree/row-parts.tsx`), and a header's name and value are
+  completed with the Query node's menu; the chevron in a cell opens all of them.
+- **`{{name}}`** in any text is an input, read and edited as a Template's slots are (`request-slots.ts`). A text that would take a wired name
+  away waits until the field is left.
+- **A secret** comes by a wire to such a name. *Use a secret* in a row makes the Secret, its wire and the name in one step of undo, and
+  what was typed there becomes its value. A reply that came for the typed text is never saved.
+- **What the user put in themselves** is marked as it's typed or wired (`stores/own-requests.ts`) and told to the host before a send and with a save
+  (`tell-own.ts`). What a file or an agent brought has no mark, so the host asks. The popover of the document's name
+  lists the servers, each with *Remove* (`allowed-servers.tsx`).
+- **The cookies** of a reply are covered as a secret is, and go to the next request by a wire. *Keep as a secret…* makes a Secret of them.
+- **The reply and the document** (`features/document/kept-replies.ts`; [DOCUMENT.md, A reply](DOCUMENT.md#a-reply)): a Request gets the name of its
+  source in what is written and loses it in what is read, so neither the sheet nor the undo knows of it. A row says what wasn't
+  saved. *Kept until you close the document* stands in the second line when none of it is saved. *Keep a copy of the reply*
+  makes an Input of the body, and *Remove the reply…* asks, as nothing brings it back.
+- **That the request changed after its reply** is the comparison of two keys (`requestKey` in `send.ts`): what would be sent, with the wires and the
+  secrets by their names.
 
 ## The Tree node
 

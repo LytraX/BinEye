@@ -27,6 +27,7 @@ import { HoverHint } from '../hint-tooltip';
 import { isFieldReplacement } from '../field-replacement';
 import { useUncommitted } from '../uncommitted';
 import { breaksAtSpaces } from '@shared/utils/field-text';
+import { SEVERAL_LINES, watchLines } from './several-lines';
 import styles from './edge-field.module.scss';
 import { caretAt } from '@ui/caret-at';
 import { ownerWindowOf } from '@ui/owner-window';
@@ -333,6 +334,7 @@ export function EdgeField({
     el.style.height = `${shown * lineHeight + pad + (el.offsetHeight - el.clientHeight)}px`;
     el.style.overflowY = rows > shown ? 'auto' : 'hidden';
     el.toggleAttribute('data-from-left', words && rows > 1);
+    el.toggleAttribute(SEVERAL_LINES, shown > 1);
     if (caretRef.current !== null) {
       el.focus({ preventScroll: true });
       const at = Math.min(caretRef.current, el.value.length);
@@ -340,6 +342,10 @@ export function EdgeField({
       caretRef.current = null;
     }
   }, [editing, multiline, typed, words]);
+
+  useLayoutEffect(() => {
+    if (!editing && viewRef.current) return watchLines(viewRef.current);
+  }, [editing]);
 
   const editLines = useCallback(() => {
     if (!lines) return;

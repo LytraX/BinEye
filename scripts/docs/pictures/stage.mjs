@@ -66,6 +66,56 @@ function sceneHelpers() {
     });
   }
 
+  /** What the engine has at the outputs named in a request, by node and port; null: it's covered */
+  async function valuesIn(request) {
+    const client = await window.__bitsmixer.runtime.engineClient();
+    const values = new Map();
+    for (const [, node, port] of JSON.stringify(request).matchAll(
+      /"node":"(.+?)","port":"(.+?)"/g
+    )) {
+      const read = client.request(node, port, 0, 65536, {}).result;
+      const value = await read.catch(() => null);
+      values.set(`${node} ${port}`, value && new Uint8Array(value.bytes.slice(0, value.size)));
+    }
+    return values;
+  }
+
+  /** The page sends its requests to a stand-in, as the desktop app does to its host: nothing goes out */
+  async function answerRequests(replies) {
+    const { fakeRequests } = await window.__e2e.mod(
+      `/@fs/${window.__e2eRoot}/src-shared/typescript/tools/bitsmixer/requests-test-utils.ts`
+    );
+    const sentAt = new Date().setHours(9, 14, 30);
+    let took = 0;
+    let values;
+    let secrets;
+    const host = fakeRequests({
+      answer: ({ address }) => {
+        const reply = replies[address];
+        if (!reply) throw new Error(`the scene has no reply of ${address}`);
+        took = Object.values(reply.times ?? {}).reduce((sum, ms) => sum + ms, 0);
+        return reply;
+      },
+      nodeValue: (node, port) => {
+        const value = values.get(`${node} ${port}`);
+        return value ? { value } : { value: 'covered', madeWith: secrets };
+      },
+      // Asked as it's sent, and again once it has the answer
+      now: () => {
+        const at = sentAt + took;
+        took = 0;
+        return at;
+      },
+    });
+    window.bmRequests = async call => {
+      if (call.op === 'send') {
+        values = await valuesIn(call.request);
+        secrets = Object.keys(call.secrets);
+      }
+      return host.bmRequests(call);
+    };
+  }
+
   /** The canvas moved so that its nodes, at 100 %, start at `x`, `y` of the sheet's place on the screen */
   async function place(x, y) {
     const engine = window.__e2e.engine();
@@ -126,6 +176,7 @@ function sceneHelpers() {
   }
 
   window.__scene = {
+    answerRequests,
     box,
     find,
     leaveOut,
@@ -285,6 +336,7 @@ async function take(page, { document, scene, mode, url }) {
   await page.evaluate(`__scene.still(${JSON.stringify(STILL)})`);
 
   const app = appOf(page, window);
+  if (scene.replies) await app.call('answerRequests', scene.replies);
   const bytes = readFileSync(document).toString('base64');
   if (tool === 'words') await app.call('openWords', bytes);
   else await app.call('openBitsMixer', bytes, basename(document));

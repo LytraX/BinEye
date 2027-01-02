@@ -2,13 +2,23 @@
  * What the engine covers (ENGINE.md, "The cover") as the page says it: which outputs are made with
  * which secrets, their names, and the views that the user chose to show.
  */
+import type { ReplyStep } from '@shared/format/bitsmixer/request';
+import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import i18n from 'i18next';
 import { ask } from '@shared/ui/dialog-system/ask';
-import type { BmEdge, BmUiNode, SecretNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type {
+  BmEdge,
+  BmUiNode,
+  RequestNode,
+  SecretNode,
+} from '@shared/tools/bitsmixer/projection/sheet';
+import { replyOwner, replyPartId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { wireSource } from '@/bitsmixer/engine/graph-glue';
 import { NONE_COVERED, useEngineStore, type Covered } from '@/bitsmixer/stores/engine-store';
+import { factsOf } from '@/bitsmixer/stores/replies';
 import { pageStateKey, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { secretMark } from '@/bitsmixer/stores/secrets';
@@ -65,13 +75,45 @@ function secretNodes(ids: SecretIds): SecretNode[] {
   return nodes.filter(n => n.kind === 'secret').filter(n => ids.includes(n.id));
 }
 
+/** *Cookies of Login* */
+export const cookiesName = (request: BmUiNode): string =>
+  i18n.t('tools.bitsmixer.covered.cookiesOf', { name: nodeTitle(request) });
+
+const requestOf = (id: string): RequestNode | undefined => {
+  const owner = replyOwner(id) ?? id;
+  return useSheetStore
+    .getState()
+    .nodes.find((n): n is RequestNode => n.id === owner && isRequestNode(n));
+};
+
+/**
+ * The names of what a part of a reply is covered for: its cookies, and the secrets that came back in
+ * it. That one can be the cookies of a redirect on the way
+ */
+function replyNames(id: string): string[] {
+  const request = requestOf(id);
+  if (!request) return [];
+  const { reply } = factsOf(request.id).kept ?? {};
+  if (id.startsWith(replyPartId(request.id, 'redirects'))) {
+    const steps = reply?.redirects ?? [];
+    const names = steps.flatMap(({ covered = [] }) => covered);
+    const isCookie = ({ covered, raw }: ReplyStep) => !!raw.covered || covered?.length === 0;
+    return steps.some(isCookie) ? [...names, cookiesName(request)] : names;
+  }
+  const back = id === replyPartId(request.id, 'replyCookies') ? [] : (reply?.covered ?? []);
+  const hasCookies = id === replyPartId(request.id, 'raw') && reply?.cookies?.length;
+  return back.length && !hasCookies ? [...back] : [...back, cookiesName(request)];
+}
+
 /** The names of the secrets, each once: two nodes can be the same one */
 export const secretNames = (ids: SecretIds): string[] =>
-  [...new Set(secretNodes(ids).map(n => n.name))].sort();
+  [...new Set([...secretNodes(ids).map(n => n.name), ...ids.flatMap(replyNames)])].sort();
 
 /** Which secrets the nodes are: a node that takes the name of another one is that one from then */
 export const secretMarks = (ids: SecretIds): string =>
-  ids.length ? secretNodes(ids).map(secretMark).join() : '';
+  ids.length
+    ? [...secretNodes(ids).map(secretMark), ...ids.filter(id => replyNames(id).length)].join()
+    : '';
 
 /** "API_KEY", "API_KEY and SALT", "API_KEY, SALT and 3 more" */
 export function namesText(names: readonly string[]): string {
@@ -93,11 +135,12 @@ export function coveredText(ids: SecretIds): string {
 export async function mayBeSaved(ids: SecretIds): Promise<boolean> {
   if (!ids.length) return true;
   const names = secretNames(ids);
+  let text: 'saveText' | 'saveTextMany' | 'saveTextCookies' = 'saveText';
+  if (ids.some(requestOf)) text = 'saveTextCookies';
+  else if (names.length > 1) text = 'saveTextMany';
   const answer = await ask({
     title: i18n.t('tools.bitsmixer.covered.saveTitle'),
-    content: i18n.t(`tools.bitsmixer.covered.${names.length > 1 ? 'saveTextMany' : 'saveText'}`, {
-      names: namesText(names),
-    }),
+    content: i18n.t(`tools.bitsmixer.covered.${text}`, { names: namesText(names) }),
     buttons: [{ label: i18n.t('tools.bitsmixer.covered.save'), value: true }],
     cancel: i18n.t('ui.cancel'),
     icon: 'prompt',

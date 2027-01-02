@@ -7,10 +7,13 @@
 .root {
   display: flex;
   min-width: 0;
+  // The frame is there only on hover and while typing: it takes no more room than its text
+  margin-block: -3px -4px;
 }
 
-// The number: tabular figures, read from the right
-.value {
+// The number: tabular figures, read from the right; as high as the fields that have a pill
+.root .value.value {
+  padding-block: 4px 5px;
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -21,7 +24,6 @@
   align-self: stretch;
   flex: none;
   width: 14px;
-  // The value's bottom padding keeps clear of the edge's pill; the buttons span the frame
   margin: 1px 1px 1px 0;
   opacity: 0.45;
   @include webkitgtk.fade(0.15s);

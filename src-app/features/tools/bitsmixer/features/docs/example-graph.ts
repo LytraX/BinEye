@@ -21,7 +21,9 @@ import {
   type EntryKind,
   type NodeEntryPort,
 } from '@shared/tools/bitsmixer/node-entries';
-import type { ExampleNode, ExampleView, NodeExample } from './examples';
+import { newRequest } from '@shared/tools/bitsmixer/projection/request';
+import type { StoredReply } from '@shared/format/bitsmixer/stored-reply';
+import type { ExampleNode, ExampleReply, ExampleView, NodeExample } from './examples';
 
 /** What a drawing needs of the app: an op by its id, and the words */
 export interface GraphTools {
@@ -39,6 +41,32 @@ const isOp = (node: ExampleNode): node is Extract<ExampleNode, { kind: 'op' }> =
   node.kind === 'op';
 const isViewKind = (kind: string) => kind.startsWith('monitor.');
 const isView = (node: ExampleNode): node is ExampleView => isViewKind(node.kind);
+
+/** A GET's reply as a document without entries has it: the bytes as its source's text, the body first */
+function replySource({ address, body }: ExampleReply): Json {
+  const size = new TextEncoder().encode(body).length;
+  const headers = [
+    { name: 'Content-Type', value: 'application/json' },
+    { name: 'Content-Length', value: String(size) },
+  ];
+  const lines = ['HTTP/1.1 200 OK', ...headers.map(({ name, value }) => `${name}: ${value}`)];
+  const head = `${lines.join('\r\n')}\r\n\r\n`;
+  const reply: StoredReply = {
+    version: 1,
+    // No request's: it says nothing of a change of the node
+    requestKey: 'example',
+    ...{ http: '1.1', status: 200, reason: 'OK', headers, size },
+    ...{ sentAt: Date.UTC(2026, 11, 15, 9), tookMs: 42 },
+    times: { name: 3.1, connect: 8.4, tls: 11.2, send: 0.1, wait: 18.9, receive: 0.3 },
+    address,
+    request: {
+      ...{ version: 1, method: 'GET', address },
+      headers: [{ name: 'Host', value: [{ text: new URL(address).host }] }],
+    },
+    raw: { head: head.length },
+  };
+  return { form: 'text', value: `${body}${head}`, reply };
+}
 
 /** A node's own ports, and those it has because of what it holds */
 function portsOf(
@@ -81,7 +109,9 @@ function drawnKind(kind: EntryKind, ports: Pick<DrawnNode, 'inputs' | 'outputs'>
     : 'op';
 }
 
-function valueOf(node: Exclude<ExampleNode, { kind: 'op' | 'reroute' }>): DrawnNode['value'] {
+function valueOf(
+  node: Exclude<ExampleNode, { kind: 'op' | 'reroute' | 'request.http' }>
+): DrawnNode['value'] {
   switch (node.kind) {
     case 'input':
       return node.hex === undefined
@@ -150,6 +180,17 @@ export function exampleDrawing(example: NodeExample, tools: GraphTools): Drawing
         return opNode(id, tools.opOf(node.op), tools.words, node.params ?? {}, wiredOn(id));
       const name = 'name' in node ? node.name : undefined;
       const title = name ?? tools.t(NODE_ENTRIES[node.kind].titleKey);
+      if (node.kind === 'request.http') {
+        const wired = wiredOn(id);
+        const drawn = drawnEntry(id, node.kind, title, example, tools, { wired });
+        const label = tools.t('tools.bitsmixer.nodes.request.inputs.address');
+        return {
+          ...drawn,
+          // As on the node, which shows the others once they are asked for
+          inputs: drawn.inputs.filter(port => wired.has(port.id)),
+          params: [{ id: 'address', label, value: node.address }],
+        };
+      }
       const value = node.kind === 'reroute' ? undefined : valueOf(node);
       const drawn = drawnEntry(id, node.kind, title, example, tools, {
         ...(value ? { value } : {}),
@@ -260,6 +301,16 @@ function manifestNode(
         node: { type: 'tree', kindVersion: 1, width: 480, height: 200, ...node.fields },
         size: sized(480, 224),
       };
+    case 'request.http': {
+      const own = `src-${id}`;
+      const inline = { id: own, kind: 'data', kindVersion: 1, mode: 'inline' };
+      sources.push({ ...inline, ...replySource(node.reply) });
+      const request = { ...newRequest(), address: node.address };
+      return {
+        node: { type: 'request.http', kindVersion: 1, source: own, request },
+        size: sized(380, 370),
+      };
+    }
     case 'reroute':
       return { node: { type: 'reroute' }, size: { width: 32, height: 32, portY: () => 16 } };
     default:

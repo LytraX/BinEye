@@ -4,6 +4,7 @@ import { parseManifest, type ManifestReadError } from '../../format/bitsmixer';
 import { definitionsIn, type ChainRead } from '../../format/bitsmixer/chains';
 import { loadChainTexts } from '../../tools/bitsmixer/projection/inline-data';
 import { isEmbedded, type ChainDoc, type SourceDoc } from '../../format/bitsmixer/schema';
+import { readStoredReply } from '../../format/bitsmixer/stored-reply';
 import type { BmInputValue } from '../../tools/bitsmixer/client/types';
 import {
   readSecretsBlock,
@@ -22,6 +23,10 @@ import { engineRepeat } from '../../tools/bitsmixer/projection/repeat-form';
 import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
 import { patchOfRef } from '../../tools/bitsmixer/projection/embedded-data';
 import { nodeSources } from '../../tools/bitsmixer/projection/node-sources';
+import { isRequestNode } from '../../tools/bitsmixer/projection/request';
+import type { ReplyValues } from '../../tools/bitsmixer/projection/request-graph';
+import { portNameOf } from '../../tools/bitsmixer/port-names';
+import { storedPorts } from '../../tools/bitsmixer/stored-reply';
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
 import {
   FILE_OUT,
@@ -70,7 +75,7 @@ import {
   type AnswerView,
 } from './sheet-run';
 import { shownText } from './shown-text';
-import { sourceValue, type Sources } from './sources';
+import { replyValues, sourceValue, type Sources } from './sources';
 import {
   DOC,
   chainGraphs,
@@ -132,6 +137,7 @@ const withNode = (sheet: ReadSheet, node: BmUiNode): ReadSheet => ({
 function portTitle(node: BmUiNode, port: string): string | undefined {
   if (node.kind === 'op') return opText(node.op, `ports.${port}.label`);
   if (node.kind === 'monitor.tree') return node.pins.find(({ id }) => id === port)?.name;
+  if (isRequestNode(node)) return portNameOf(node, port);
   if (node.kind !== 'chain') return undefined;
   const { label } = portsOf(node).find(p => p.id === port && p.direction === 'out') ?? {};
   return chainPortLabel(node.definition, { port, name: label ?? port });
@@ -148,7 +154,8 @@ class BitsMixerDocument implements OpenDocument {
   private readonly sources: Sources & {
     values: Map<string, BmInputValue>;
     unread: Map<string, RunError>;
-  } = { values: new Map(), unread: new Map() };
+    replies: Map<string, ReplyValues | RunError>;
+  } = { values: new Map(), unread: new Map(), replies: new Map() };
   /** Lists whose items only the engine can read */
   private readonly lists: DocumentInput[] = [];
   private last:
@@ -218,6 +225,7 @@ class BitsMixerDocument implements OpenDocument {
     for (const [id, value] of [...this.sources.values])
       if (found(id) || 'file' in value) this.sources.values.delete(id);
     for (const id of [...this.sources.unread.keys()]) if (found(id)) this.sources.unread.delete(id);
+    this.sources.replies.clear();
     for (const file of this.opened.splice(0)) bineyeHost.releaseFile(file);
     this.lists.length = 0;
     this.last = undefined;
@@ -483,8 +491,12 @@ class BitsMixerDocument implements OpenDocument {
         notRun: () => this.notRun(sheet, node),
       });
     }
-    if (!GIVES_VALUES.has(node.kind)) return found;
-    const ports = portsOf(node).filter(({ direction }) => direction === 'out');
+    const reply = isRequestNode(node) && node.source && readStoredReply(this.refs.get(node.source));
+    const given = reply && 'reply' in reply ? storedPorts(reply.reply) : null;
+    if (!GIVES_VALUES.has(node.kind) && !given) return found;
+    const ports = portsOf(node).filter(
+      ({ id, direction }) => direction === 'out' && (!given || given.has(id))
+    );
     for (const { id: port } of ports) {
       const label = ports.length > 1 || found.length ? portTitle(node, port) : undefined;
       found.push({
@@ -546,7 +558,7 @@ class BitsMixerDocument implements OpenDocument {
   }
 
   private async loadSources(sheet: ReadSheet): Promise<void> {
-    const { values, unread } = this.sources;
+    const { values, unread, replies } = this.sources;
     const loading = loadChainTexts(definitionsIn(this.chains));
     if (loading && sheet.chains) {
       await loading;
@@ -557,10 +569,15 @@ class BitsMixerDocument implements OpenDocument {
     const ids = sheet.nodes.flatMap(node =>
       node.kind === 'monitor.report'
         ? node.images.map(image => image.source)
-        : 'source' in node && node.source !== null
+        : 'source' in node && !isRequestNode(node) && node.source !== null
           ? [node.source]
           : []
     );
+    for (const node of sheet.nodes) {
+      if (!isRequestNode(node) || !node.source || replies.has(node.source)) continue;
+      const { source } = node;
+      replies.set(source, await replyValues(this.refs.get(source), this.embedded));
+    }
     for (const id of ids) {
       const ref = this.refs.get(id);
       if (!ref || values.has(ref.id) || unread.has(ref.id)) continue;

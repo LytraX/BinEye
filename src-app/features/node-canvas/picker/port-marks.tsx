@@ -41,6 +41,10 @@ export function PortMark({ port }: { port: PortMarkSpec }) {
   );
 }
 
+/** With more of them than this a row has no room for its name: the first of each side then */
+const MOST = 10;
+const MOST_OF_SIDE = 1;
+
 /** An entry's signature in its row: its inputs, an arrow, its outputs */
 export function PortMarks({
   inputs,
@@ -49,15 +53,20 @@ export function PortMarks({
   inputs: readonly PortMarkSpec[];
   outputs: readonly PortMarkSpec[];
 }) {
+  const most = inputs.length + outputs.length > MOST ? MOST_OF_SIDE : MOST;
+  const more = (ports: readonly PortMarkSpec[]) =>
+    ports.length > most && <span className={styles.arrow}>…</span>;
   return (
     <span className={styles.ports}>
-      {inputs.map((port, i) => (
+      {inputs.slice(0, most).map((port, i) => (
         <PortMark key={`i${i}`} port={port} />
       ))}
+      {more(inputs)}
       {(inputs.length > 0 || outputs.length > 0) && <span className={styles.arrow}>→</span>}
-      {outputs.map((port, i) => (
+      {outputs.slice(0, most).map((port, i) => (
         <PortMark key={`o${i}`} port={port} />
       ))}
+      {more(outputs)}
     </span>
   );
 }

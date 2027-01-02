@@ -8,6 +8,7 @@
 #include "../../src-shared/cpp/bineye/secrets/json_text.h"
 #include "EngineHost.h"
 #include "Links.h"
+#include "RequestsBinding.h"
 #include "Process.h"
 #include "Routes.h"
 
@@ -160,6 +161,7 @@ void bindDeviceSecrets(webview::webview& w) {
 } // namespace
 
 void detach() {
+    detachRequests();
     deviceSecrets().end();
     {
         std::lock_guard<std::mutex> l(secretsPage().mu);
@@ -273,6 +275,7 @@ void registerBindings(webview::webview& w, const Options& options) {
     }
 
     bindDeviceSecrets(w);
+    bindRequests(w, options.version);
 
     // Events: from the host's threads to the page, on the UI thread. A dispatched call can still
     // be queued when the window goes (the webview runs its queue in its destructor, after its

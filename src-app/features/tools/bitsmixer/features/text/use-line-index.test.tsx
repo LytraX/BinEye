@@ -98,3 +98,17 @@ it('counts again when the same value is read in another encoding', async () => {
   act(() => useEngineStore.getState().setKeys({ [id]: 'as UTF-8' }));
   await waitFor(() => expect(result.current.total).toBe(7));
 });
+
+it('asks nothing while the engine hasn’t the index, and asks when it has', async () => {
+  const id = lineIndexId('t4');
+  mockRequest.mockImplementation((_node, _port, offset) => ({
+    id: 5,
+    result: Promise.resolve({ bytes: COUNTS.subarray(offset), size: COUNTS.length }),
+    cancel: () => undefined,
+  }));
+  const { result } = renderHook(() => useLineIndex('t4', true, 3, true));
+  await act(() => new Promise<void>(r => setTimeout(r)));
+  expect(mockRequest).not.toHaveBeenCalled();
+  act(() => useEngineStore.getState().setKeys({ [id]: 'value-1' }));
+  await waitFor(() => expect(result.current.total).toBe(7));
+});

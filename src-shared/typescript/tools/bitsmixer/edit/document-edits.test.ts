@@ -94,6 +94,14 @@ function refused(edit: () => unknown): string {
   return 'made';
 }
 
+it('a Request has an id that none has had: what came back goes by it', () => {
+  const [doc, other] = [opened(), opened()];
+  const ids = [doc, doc, other].map(to => edits.addNode(to, SHEET, { kind: 'request.http' }, at));
+  for (const id of ids) expect(id).toMatch(/^request-[0-9a-f]{32}$/);
+  expect(new Set(ids).size).toBe(3);
+  expect(op(doc, 'encode.hex.encode')).toBe('n3');
+});
+
 describe('a wire', () => {
   it('from bytes into a text port goes through Decode text, and is refused with converters off', () => {
     const on = opened();

@@ -318,10 +318,8 @@ function TextMonitorViewImpl({
         enc,
         block,
         bytes,
-        // The whole previous window: the UTF encodings read its last bytes, the CJK ones the
-        // context their decoder starts from (text-layout.ts)
         prevTail: block === 0 ? null : (prevWin ?? undefined),
-        nextHead: nextWin ? nextWin.subarray(0, 3) : ended ? null : undefined,
+        next: nextWin ?? (ended ? null : undefined),
         cols,
       });
       cache.current.set(block, { layout, keys });
@@ -337,13 +335,25 @@ function TextMonitorViewImpl({
     [windows, windows.version, extent, size, enc, encReady, cols]
   );
 
+  /** The row that an offset is in; null while its block isn't here */
+  const rowOf = useCallback(
+    (offset: number): Anchor | null => {
+      const at = Math.min(lastBlock, Math.floor(offset / BLOCK));
+      let l = layoutOf(at);
+      // The end of a line, or of a letter, of the block before
+      if (l && at && offset < l.start) l = layoutOf(at - 1);
+      return l && { block: l.block, row: rowAt(l, offset) };
+    },
+    [layoutOf, lastBlock]
+  );
+
   // A jump lands once its block is laid out: an offset's row, or a line's
   useEffect(() => {
     if (!pending) return;
     if ('offset' in pending) {
-      const l = layoutOf(Math.min(lastBlock, Math.floor(pending.offset / BLOCK)));
-      if (!l) return;
-      setAnchor({ block: l.block, row: rowAt(l, pending.offset) });
+      const row = rowOf(pending.offset);
+      if (!row) return;
+      setAnchor(row);
       setPending(null);
       return;
     }
@@ -370,7 +380,7 @@ function TextMonitorViewImpl({
     const row = l.rows.findIndex(r => r.lineStart && before + r.newlinesBefore === want);
     setAnchor({ block, row: Math.max(0, row) });
     setPending(null);
-  }, [pending, layoutOf, lastBlock, index, anchor.block, setAnchor]);
+  }, [pending, layoutOf, rowOf, lastBlock, index, anchor.block, setAnchor]);
 
   const jumpToOffset = useCallback(
     (offset: number) => {
@@ -383,10 +393,11 @@ function TextMonitorViewImpl({
         return;
       }
       const o = Math.max(0, Math.min(offset, Math.max(0, extent - 1)));
-      setAnchor({ block: Math.floor(o / BLOCK), row: 0 });
-      setPending({ offset: o });
+      const row = rowOf(o);
+      setAnchor(row ?? { block: Math.floor(o / BLOCK), row: 0 });
+      setPending(row ? null : { offset: o });
     },
-    [windows, extent, lastBlock, setAnchor]
+    [windows, extent, lastBlock, rowOf, setAnchor]
   );
 
   const onScroll = useCallback(
@@ -635,6 +646,7 @@ function TextMonitorViewImpl({
           layoutOf={layoutOf}
           lastBlock={lastBlock}
           extent={extent}
+          goingTo={pending && 'offset' in pending ? pending.offset : null}
           index={index}
           selection={selection}
           version={windows.version}

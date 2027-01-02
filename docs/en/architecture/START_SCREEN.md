@@ -121,7 +121,10 @@ out (`vite.config.ts`).
 ### Adding one
 
 1. Make the document in the app and save it. A Words file is JSON: it's `document.json` as it is. A
-   BitsMixer file is a ZIP: take its `manifest.json`. An example has no embedded or linked files.
+   BitsMixer file is a ZIP: take its `manifest.json`. An example has no embedded or linked files. A
+   request's reply is the exception: its source is `inline`, `form` `text`, its `value` the body and the
+   head as the entry has them, with the file's `reply` ([DOCUMENT.md](bitsmixer/DOCUMENT.md#a-reply)).
+   It opens as a reply that has just come, and nothing is sent.
 2. Write `example.json` and `texts.en.json` beside it, in a folder of its own.
 3. Work the values out **outside the app** (a script, another program, a published check value) and
    write them in `expected.json`.

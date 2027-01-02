@@ -204,10 +204,12 @@ export function sharePatchPieces(
 export function refWithPatch(ref: SourceDoc, patch: BmPatchPiece[], size: number): SourceDoc {
   const r = ref as SourceDoc & { kind?: unknown; mode?: unknown };
   if (r.kind !== 'data' || r.mode !== 'embedded') return ref;
-  const { patch: _old, ...rest } = r as EmbeddedDataDoc;
+  const { patch: _old, reply, ...rest } = r as EmbeddedDataDoc;
   void _old;
   return {
     ...rest,
+    // Edited, its bytes are no reply any more
+    ...(reply !== undefined && !patch.length && { reply }),
     kindVersion: embeddedDataVersion(patch),
     size,
     ...(patch.length ? { patch } : {}),

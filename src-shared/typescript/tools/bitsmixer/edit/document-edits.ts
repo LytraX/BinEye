@@ -18,6 +18,7 @@ import {
 } from '@shared/format/bitsmixer/schema';
 import { type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import { movedTo } from '@shared/domain/geometry';
+import { bytesToHex } from '@shared/utils/hex';
 import { nameTaken } from '@shared/utils/names';
 import { NO_FRAMES, type SheetFrame } from '@shared/format/common/frames';
 import {
@@ -258,6 +259,10 @@ function dropUnread(doc: EditedDocument, sources: readonly string[]): void {
   if (gone.size) doc.sources = doc.sources.filter(s => !gone.has(s.id));
 }
 
+// `randomUUID` isn't in the command-line program (headless/globals.ts)
+const newRequestId = (): string =>
+  `request-${bytesToHex(crypto.getRandomValues(new Uint8Array(16)))}`;
+
 /**
  * Adds a node at `at`, as the picker adds it: its kind's defaults, its id the sheet's next. An
  * Input's or a List input's bytes are a new empty inline source. A chain's version must be one
@@ -271,7 +276,9 @@ export function addNode(
 ): string {
   const on = sheetOf(doc, sheet);
   if (node.kind === 'op' && !specOf(node.op)) throw new EditRefusal('noOp', { op: node.op });
-  const id = `n${doc.nextIds.get(sheet) ?? nextNodeId(on.nodes)}`;
+  const next = doc.nextIds.get(sheet) ?? nextNodeId(on.nodes);
+  // What came back for a Request goes by its id in the whole document
+  const id = node.kind === 'request.http' ? newRequestId() : `n${next}`;
   let source: string | null = null;
   if (node.kind === 'input' || node.kind === 'input.list') {
     source = newSourceId(doc);
@@ -287,7 +294,7 @@ export function addNode(
   );
   const created = newNodeOf(named, { id, at, nodes: on.nodes, source });
   if (!created) throw new EditRefusal('cantAdd');
-  doc.nextIds.set(sheet, Number(id.slice(1)) + 1);
+  doc.nextIds.set(sheet, next + 1);
   change(doc, sheet, { nodes: [...on.nodes, created] });
   return id;
 }

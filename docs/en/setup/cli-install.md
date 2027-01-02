@@ -18,7 +18,13 @@ Each download has one folder, `bineye-cli-<version>-<system>`, with the program,
 
 ## Install on Windows
 
-Unpack the `.zip` (right-click → **Extract All**), or in PowerShell:
+```powershell
+winget install LytraX.BinEye.CLI
+```
+
+Open a new terminal, and `bineye-cli --version` answers. `winget upgrade LytraX.BinEye.CLI` brings a newer version.
+
+Without winget, unpack the `.zip` (right-click → **Extract All**), or in PowerShell:
 
 ```powershell
 Expand-Archive .\bineye-cli-4.4.0-win64.zip -DestinationPath $HOME\Tools

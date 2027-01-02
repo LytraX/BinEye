@@ -318,7 +318,7 @@ export function EditorTextArea({
       style={style?.height !== undefined ? { height: style.height } : undefined}
       data-bm-composing={composingShown ? '' : undefined}
     >
-      <div ref={layerRef} className={styles.layer} aria-hidden>
+      <div ref={layerRef} className={styles.layer} aria-hidden data-bm-text-layer>
         {layer}
         {/* A last line break takes a line in the area: the layer's takes one too */}
         {text.endsWith('\n') ? ' ' : ''}

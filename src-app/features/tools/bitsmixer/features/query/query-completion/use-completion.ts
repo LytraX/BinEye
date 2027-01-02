@@ -29,7 +29,10 @@ import {
   type CssCompletionContext,
 } from '../css-completion';
 import { useCompletionData } from './use-completion-data';
-import { completionKeyAction, reopensAfterAccept } from './completion-keys';
+import {
+  completionKeyAction,
+  reopensAfterAccept,
+} from '@/bitsmixer/features/completion/completion-keys';
 
 /** How long after the last key the prefix is asked */
 const ASK_MS = 80;

@@ -34,6 +34,7 @@ import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
 import { heldActive, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { factsOf } from '@/bitsmixer/stores/replies';
 import { showOnSheet } from '@/bitsmixer/features/sheets/bitsmixer-sheet/show-on-sheet';
 import { shownCanvas, shownSheet } from '@/bitsmixer/features/sheets/bitsmixer-sheet/shown-sheet';
 import { leaveForNow, useOpenChain } from '@/bitsmixer/stores/open-chain';
@@ -84,6 +85,9 @@ const ended = (save: Promise<void>): Promise<string | null> =>
     }
   );
 
+const isReplyCovered = (request: string): boolean =>
+  factsOf(request).kept?.reply.covered !== undefined;
+
 const live: LiveDocument<HistorySnapshot> = {
   content() {
     flushInputs();
@@ -95,7 +99,7 @@ const live: LiveDocument<HistorySnapshot> = {
     noteGivenSources();
     const shown = useSheetStore.getState();
     // How large a node is tells whether what is made with a secret failed
-    const secret = madeWithSecrets(shown);
+    const secret = madeWithSecrets(shown, isReplyCovered);
     // With a definition open over it, the tab's own nodes aren't drawn
     const sizes = useOpenChain.getState().levels.length
       ? null
@@ -150,7 +154,7 @@ const live: LiveDocument<HistorySnapshot> = {
       if (!tabs.some(tab => tab.id === sheet)) return 'missing';
       return sheetNow(sheet).nodes.map(node => node.id);
     },
-    secret: sheet => madeWithSecrets(sheetNow(sheet)),
+    secret: sheet => madeWithSecrets(sheetNow(sheet), isReplyCovered),
     isShown: sheet =>
       useSheetsStore.getState().activeId === sheet && !useOpenChain.getState().levels.length,
     // A run would start again, also one the user stopped

@@ -30,14 +30,16 @@ A Words document is a plain text file. Any text editor shows what is in it.
 | A **linked** file | its name, size and checksum, and when it was changed, but not its bytes |
 | A file's full path | of linked files and of those in the sheet, when chosen in the desktop app or VS Code. A browser doesn't tell a page where a file is, so there it's the name only |
 | Chains | every chain of the document, also one that no node uses |
+| [Requests](/help/en/guides/bitsmixer/requests#what-is-in-the-document-afterwards) | the address, the headers and the body as you typed them, and the last reply, without its cookies |
 | Secrets | the name of each, and the values you [keep in the document](/help/en/guides/bitsmixer/secrets#keep-a-value-in-the-document), encrypted with its password |
 
 A path can say more than where the file is: `C:\Users\alex\Clients\…` has a name in it.
 
 Words' documents hold numbers, nodes, names and frames. They have no files and no paths.
 
-Not in the document: any other value of a <Node id="bitsmixer/secret" /> and where your `.env` file is, the steps of undo,
-the file that a <Node id="bitsmixer/monitor.save" /> writes to, your library of chains, and your settings.
+Not in the document: any other value of a <Node id="bitsmixer/secret" /> and where your `.env` file is, cookies, a reply with your
+secret in it, the steps of undo, the file that a <Node id="bitsmixer/monitor.save" /> writes to, your library of chains,
+and your settings.
 
 Searching the file for a word doesn't show that it isn't there. Keys are hex digits, and the bytes of files are
 stored in a scrambled form. That isn't encryption: whoever opens the document in BinEye sees them all.
@@ -47,7 +49,7 @@ stored in a scrambled form. That isn't encryption: whoever opens the document in
 In the desktop app, **Save** adds the new state of a BitsMixer document at the end of its file. That's quick, also with
 large files in it, but what earlier saves wrote can still be there. BinEye shows only the last state; another program
 can read the earlier ones. When more than a quarter of a larger file is no longer used, Save writes the file anew
-without it. It also does after **Make this a secret…** ([Secrets](/help/en/guides/bitsmixer/secrets)). For anything
+without it. It also does after **Make this a secret…** ([Secrets](/help/en/guides/bitsmixer/secrets)) and **Remove the reply…**. For anything
 else you removed, save a copy:
 
 1. Take out what the copy shouldn't have.

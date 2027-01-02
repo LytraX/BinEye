@@ -30,6 +30,7 @@ import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/sto
 import { finishTemplateBytes, finishTreeBytes } from '@/bitsmixer/stores/history';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useSecrets } from '@/bitsmixer/stores/secrets';
+import { repliesKept, useReplies } from '@/bitsmixer/stores/replies';
 import { numbersKey, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { ReportRuntime } from './report-runtime';
 import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
@@ -59,6 +60,7 @@ import {
   isPinNode,
   isImagePixelsNode,
   isRecordJsonNode,
+  isReplyPartNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { checkGraphsOf, engineEndOf, wireSource } from './graph-glue';
 import { coversOfNode } from '@/bitsmixer/features/secrets/covers';
@@ -304,6 +306,28 @@ class Runtime {
       if (signal?.aborted) abort();
       else check();
     });
+  }
+
+  /**
+   * Resolves once the engine has the sheet as it is now and the page knows what is covered of it, for
+   * who has the host read a value there
+   */
+  async whenSynced(signal: AbortSignal): Promise<void> {
+    this.start();
+    await new Promise<void>((resolve, reject) => {
+      const look = () => {
+        const { problem } = useEngineStore.getState();
+        if (signal.aborted || (problem && !isAboutNodes(problem))) reject(new Error('no engine'));
+        else if (this.sync?.settled) resolve();
+        else return;
+        off();
+        signal.removeEventListener('abort', look);
+      };
+      const off = this.onSyncChange(look);
+      signal.addEventListener('abort', look);
+      look();
+    });
+    await (this.scope.prefix ? this.innerStatus() : this.tabStatus());
   }
 
   private cancelledByLevel = new Map<string, Record<string, string>>();
@@ -730,6 +754,9 @@ class Runtime {
     });
     useSecrets.subscribe((state, prev) => {
       if (state.values !== prev.values) changed();
+    });
+    useReplies.subscribe((state, prev) => {
+      if (repliesKept(state) !== repliesKept(prev)) changed();
     });
     // Also under a definition shown: the tab's sheet feeds it
     useLinkedValues.subscribe((state, prev) => {
@@ -1293,6 +1320,7 @@ class Runtime {
       !patchWired(currentSheet(), id) &&
       !isRecordJsonNode(id) &&
       !isImagePixelsNode(id) &&
+      !isReplyPartNode(id) &&
       !isConverterNode(id)
     )
       return;

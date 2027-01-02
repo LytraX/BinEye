@@ -14,6 +14,7 @@ import { unreadSourceLine } from '@shared/tools/bitsmixer/links/unread-source';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { TEMPLATE_OP, templateRules } from '@shared/tools/bitsmixer/projection/template';
+import { requestNames, showsOutput } from '@shared/tools/bitsmixer/projection/request';
 import { formatSize } from '@shared/utils/format-size';
 import type { Wired } from '@shared/tools/bitsmixer/param-rows';
 import { textWidth, wrappedLines } from '@shared/utils/text-width';
@@ -54,6 +55,11 @@ export const CHECK_MONITOR_DEFAULT_SIZE = { width: 560, height: 380 };
 export const CHECK_MONITOR_MIN_SIZE = { width: 400, height: 200 };
 export const TREE_NODE_DEFAULT_SIZE = { width: 540, height: 300 };
 export const TREE_NODE_MIN_SIZE = CHECK_MONITOR_MIN_SIZE;
+/** A Request with nothing wired into it, its address on one line; each `{{name}}` has a row */
+export const REQUEST_WIDTH = 380;
+const REQUEST_HEIGHT = 341;
+export const REQUEST_ROW = 26;
+const REQUEST_OUTPUT = 24;
 /**
  * The Input node: its width, and its field's greatest height. 600 px holds a row of
  * 16 bytes; under it a row holds 8. The field's height is a maximum: a short value takes less,
@@ -308,6 +314,15 @@ export function estimatedSize(
       return { width: 300, height: 162 };
     case 'secret':
       return { width: 300, height: 167 };
+    case 'request.http': {
+      const isNew = !('address' in node);
+      const names = isNew ? 0 : requestNames(node).length;
+      const hasRedirects = !isNew && showsOutput('redirects', node, port => !!wired?.has(port));
+      return {
+        width: REQUEST_WIDTH,
+        height: REQUEST_HEIGHT + names * REQUEST_ROW + (hasRedirects ? REQUEST_OUTPUT : 0),
+      };
+    }
     case 'input.list': {
       const text = listText(source);
       const lines =

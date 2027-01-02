@@ -7,7 +7,9 @@
  * a request can meet: a request counts while the node's key is the page's in all of them, and ends
  * as `stale` with the first where it isn't.
  *
- * What is asked of a node that the user cancelled waits until it isn't cancelled any more.
+ * What is asked of a node that the user cancelled waits until it isn't cancelled any more, and what
+ * is asked while the page has no graph (another sheet is on its way to the engine, or was refused by
+ * it) until it has one: nobody is to ask again and again meanwhile.
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmGraph, BmRequest } from '@shared/tools/bitsmixer/client/types';
@@ -51,6 +53,8 @@ export class ValueAsks {
   /** The last graph sent to the engine, taken or not */
   private engine = NONE;
   private readonly open = new Set<Ask>();
+  /** Ends each ask that waits for the page to have a graph */
+  private readonly early = new Set<(error: BmError) => void>();
   private cancelled: Readonly<Record<string, true>> = {};
   /** The shown nodes with a request that ended as stale since `pageHas` */
   readonly ended = new Set<string>();
@@ -67,6 +71,21 @@ export class ValueAsks {
     this.page = graph === this.engine.graph ? this.engine : new KeyedGraph(graph);
     this.apart = apart;
     this.ended.clear();
+    if (graph) for (const end of [...this.early]) end(staleError());
+  }
+
+  /** One that ends as stale once the page has a graph: its asker knows then what to ask */
+  private askEarly(): BmRequest {
+    let cancel!: () => void;
+    const result = new Promise<never>((_resolve, reject) => {
+      const end = (error: BmError) => {
+        if (this.early.delete(end)) reject(error);
+      };
+      this.early.add(end);
+      cancel = () => end(cancelledError());
+    });
+    result.catch(() => undefined);
+    return { id: nextId--, result, cancel };
   }
 
   private stale(ask: Ask): void {
@@ -82,6 +101,7 @@ export class ValueAsks {
     port: string | undefined,
     send: (key: string | undefined) => BmRequest
   ): BmRequest {
+    if (!this.page.graph) return this.askEarly();
     const key = this.engine.key(node, port);
     if (this.apart.has(shown) || this.page.key(node, port) !== key) {
       this.ended.add(shown);
@@ -161,6 +181,7 @@ export class ValueAsks {
   leaves(): void {
     this.cancelled = {};
     for (const ask of [...this.open]) ask.leave();
+    for (const end of [...this.early]) end(cancelledError());
   }
 }
 

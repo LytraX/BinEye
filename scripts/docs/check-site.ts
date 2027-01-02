@@ -253,6 +253,13 @@ export function checkSite(site: LoadedSite): string[] {
   return problems;
 }
 
+/** The `{{name}}`s that a page shows as they are: in its code, and an example's inputs of that name */
+function namesShown(page: string): Set<string> {
+  const inCode = page.matchAll(/"kind":"code","children":\["\{\{(\w+)\}\}"\]/g);
+  const inputs = page.matchAll(/"slot:(\w+)"/g);
+  return new Set([...inCode, ...inputs].map(([, name]) => `{{${name}}}`));
+}
+
 /** What's wrong with a page's text form */
 function textProblems(page: DocPage): string[] {
   const text = renderText(page);
@@ -262,7 +269,11 @@ function textProblems(page: DocPage): string[] {
   if (!rest.join('').trim()) problems.push('nothing but a title in its text form');
   if (/\[object |undefined|\bNaN\b(?!\W*which)/.test(text) && !/NaN/.test(JSON.stringify(page)))
     problems.push('its text form has a value that isn’t text');
-  if (/\{\{\w+\}\}|<\/?[A-Z]\w+[^>]*\/?>/.test(text) && !/<[A-Z]/.test(JSON.stringify(page.body)))
+  const json = JSON.stringify(page);
+  const shown = namesShown(json);
+  const names = text.match(/\{\{\w+\}\}/g) ?? [];
+  const hasTag = /<\/?[A-Z]\w+[^>]*\/?>/.test(text);
+  if ((names.some(name => !shown.has(name)) || hasTag) && !/<[A-Z]/.test(JSON.stringify(page.body)))
     problems.push('its text form has markup left');
   // Words that can't be cut (an address, a command, a key) may pass the width
   const long = rest.find(

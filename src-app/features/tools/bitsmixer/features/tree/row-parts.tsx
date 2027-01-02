@@ -103,10 +103,12 @@ export function RowSwitch({
 
 export interface RowMenuItem {
   label: string;
-  action: () => void;
+  action?: () => void;
   disabled?: boolean;
   /** Greyed, still hovered: why it can't be done */
   reason?: string;
+  /** What its submenu has, in place of an action of its own */
+  items?: readonly Omit<RowMenuItem, 'items'>[];
 }
 
 /** Where a row's menu is open: at its button, or where the row was right-clicked */
@@ -138,14 +140,20 @@ export function useRowMenu(items: readonly RowMenuItem[], label: string) {
         open
         onClose={() => setPlace(null)}
       >
-        {items.map(({ label, action, disabled, reason }) => (
+        {items.map(({ label, action, disabled, reason, items: under }) => (
           <ContextMenu.Item
             key={label}
             label={label}
             onAction={action}
             disabled={disabled || !!reason}
             hint={reason}
-          />
+          >
+            {reason
+              ? undefined
+              : under?.map(item => (
+                  <ContextMenu.Item key={item.label} label={item.label} onAction={item.action} />
+                ))}
+          </ContextMenu.Item>
         ))}
       </ContextMenu>
     ),

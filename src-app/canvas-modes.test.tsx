@@ -134,7 +134,7 @@ const TEXT = layoutBlock({
   // A letter, a control character, a byte that's no text, a line
   bytes: Uint8Array.of(0x61, 0x00, 0x62, 0xff, 0x0a, 0x63, 0x64, 0x65, 0x66, 0x67, 0x0a),
   prevTail: null,
-  nextHead: null,
+  next: null,
   cols: 40,
 });
 const DIFF_ROWS: ByteRow[] = [
@@ -193,6 +193,7 @@ const DRAWINGS: Record<string, () => ReactElement> = {
       layoutOf={block => (block ? null : TEXT)}
       lastBlock={0}
       extent={11}
+      goingTo={null}
       index={{ before: () => 0, counted: 1, total: 2, counting: false }}
       selection={{ from: 2, to: 9 }}
       version={0}

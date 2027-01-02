@@ -69,73 +69,26 @@
 </head>
 <body>
     <h1>Privacy Policy for BinEye</h1>
-<p class="last-updated"><strong>Last Updated: December 2026</strong></p>
-<p>This policy is for BinEye everywhere it runs: the desktop app on Windows, macOS and Linux, the web app, and the VS Code extension.</p>
-<h2>In short</h2>
+<p class="last-updated"><strong>Last Updated: January 2027</strong></p>
+<p>BinEye works on your device. There are no accounts, no analytics and no crash reports. <strong>The files you open and the documents you make are never sent anywhere.</strong></p>
+<h2>What BinEye connects to by itself</h2>
 <ul>
-<li>BinEye works on your device. <strong>The files you open and the documents you make are never sent anywhere.</strong></li>
-<li>There are no accounts, no analytics, no telemetry and no crash reports.</li>
-<li>BinEye makes the few requests listed here, and no others.</li>
+<li><strong>Updates.</strong> The desktop app can look for a new version once a day, if you say yes. It sends the version you have and nothing else. You can change this in Settings → General → Updates. The Microsoft Store, the Snap Store and VS Code update BinEye themselves.</li>
+<li><strong>The web app.</strong> Your browser loads it from bineye.lytrax.io and looks there for a new version.</li>
 </ul>
-<h2>What BinEye requests</h2>
-<div class="table"><table>
-<thead>
-<tr>
-<th>What</th>
-<th>When</th>
-<th>Where to</th>
-<th>What it contains</th>
-<th>How to turn it off</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><strong>The check for updates</strong>, in the Windows installer and portable versions, the macOS app and the AppImage</td>
-<td>At most once a day, and only after you answered yes. Also when you press <em>Check now</em></td>
-<td>bineye.lytrax.io</td>
-<td>The version of BinEye you have</td>
-<td>Settings → General → Updates. It is off until you say yes</td>
-</tr>
-<tr>
-<td><strong>The web app&#39;s own files</strong></td>
-<td>When you open the web app, and while it is open, to look for a new version</td>
-<td>bineye.lytrax.io</td>
-<td>What your browser sends for any page, like its name and language. Nothing about you or your documents</td>
-<td>It can&#39;t be turned off: it is how a web app gets to you. The desktop app has its files with it</td>
-</tr>
-<tr>
-<td><strong>A picture from the web in a BitsMixer report</strong></td>
-<td>When you press <em>Embed</em> on that picture</td>
-<td>The picture&#39;s address, which is in the report</td>
-<td>What a browser sends for any picture, without cookies and without saying where it was asked from</td>
-<td>Don&#39;t press <em>Embed</em>. Until then the picture isn&#39;t loaded</td>
-</tr>
-</tbody></table></div>
-<p>A link opens in your browser when you click it, and from there it is a visit like any other. The download links go through our site to GitHub, so that the links in older versions of BinEye keep working. GitHub sees the download as it sees any visit.</p>
-<p>The Microsoft Store, the Snap Store and VS Code update BinEye themselves, by their own rules. BinEye asks for nothing there; the extension&#39;s page shows pictures from bineye.lytrax.io.</p>
-<p>The desktop app is drawn by the web view that comes with your system. That part of the system may make requests of its own, for example for its own updates. They aren&#39;t BinEye&#39;s: BinEye doesn&#39;t start them and puts nothing in them.</p>
-<h2>What our server sees</h2>
-<p>Any server sees the internet address a request comes from, and the time. Ours also sees the address that was asked for and the name and version of the program that asked: your browser&#39;s, or <code>BinEye/4.4.0</code> for the check for updates. Our web server&#39;s access log keeps this for up to three months, then deletes it.</p>
-<p>The site is served through a content delivery network, which passes the requests on and so sees the same. It may ask your browser to report to it when the site can&#39;t be reached.</p>
-<h2>What stays on your device</h2>
+<p>Like any web server, ours keeps a log: the internet address, the time, the page, and the browser or the version of BinEye. We delete it after three months. The site uses a content delivery network, which sees the same.</p>
+<h2>What BinEye keeps on your device</h2>
 <ul>
-<li>BinEye reads and writes the files that you choose to open or save.</li>
-<li>BinEye reads your clipboard when you paste. To know whether <em>Paste</em> has something to offer, it also looks at what kind of thing is on it, such as a picture, a text or files, and not at what is in it.</li>
-<li>It keeps your settings, and the documents you are working on, so they are there the next time you start it. The desktop app keeps them in your user folder, the web app in your browser&#39;s storage, and the extension in VS Code&#39;s.</li>
-<li>The desktop app also keeps a list of the last 20 documents you opened or saved: the name of each, where it is on your device and when you last used it. It stays on your device. <strong>Clear the list</strong>, in the menu beside <strong>Open</strong>, empties it, and Settings → General turns it off.</li>
-<li>The desktop app can keep secrets, such as keys and passwords, when you ask it to. They are encrypted in a file on your device, and the key is with your system or made from your master password. Settings → Secrets lists them and deletes them. In VS Code, the extension gives such secrets to VS Code, which keeps them encrypted on your device. The command <em>BinEye: Secrets on This Device</em> lists them and deletes them.</li>
-<li>The web app also keeps a copy of itself in your browser, so it starts and works offline.</li>
-<li>The desktop app keeps a small file in its own folder while it runs, so that BinEye&#39;s other programs on your device don&#39;t write over a document you have open. It names no document.</li>
-<li>An AI agent can use the BinEye app only after you turn that on in Settings → Agents. Once you let it in, it can read and change the documents open in BinEye, also those you haven&#39;t saved, and take pictures of their sheets or export them to files in the folders it may write to. It can also see the names of the documents in the list above and when you last used them, and open one, also outside those folders. It learns where such a document is only when it saves it.</li>
-<li>BinEye&#39;s servers for agents run on your device and talk only to the agent&#39;s program there. Of your other files an agent reads only those in the folders you choose in Settings → Agents. The separate command-line program, <code>bineye-cli</code>, goes by the same folders whether that switch is on or off, and by any folders you give it when you start it. BinEye keeps those folders, and the names of the agents you always allow, with your settings. What an agent reads, it may send to the service it runs on: that is the agent&#39;s doing, by its own policy.</li>
+<li>Your settings, and the documents you are working on, so they are there the next time.</li>
+<li>A list of the last 20 documents you used. You can clear it, or turn it off in Settings → General.</li>
+<li>The passwords and keys you ask it to keep, encrypted. You can delete them in Settings → Secrets.</li>
 </ul>
-<p>A document holds what you put in it, keys and passwords included, so look it over before you share it.</p>
-<h2>Changes to this policy</h2>
-<p>When BinEye requests something new, or no longer does, this page says so: <a href="https://bineye.lytrax.io/docs/en/app/privacy-policy.html">https://bineye.lytrax.io/docs/en/app/privacy-policy.html</a></p>
-<h2>Contact</h2>
-<p>If you have a question about this policy, contact us through our website: <a href="https://bineye.lytrax.io">https://bineye.lytrax.io</a></p>
+<p>The desktop app keeps these in your user folder, the web app in your browser&#39;s storage, and the extension in VS Code&#39;s.</p>
+<h2>AI agents</h2>
+<p>An AI agent can use BinEye only after you turn that on in Settings → Agents. It can then work with your open and recent documents, and with files in the folders you choose. What it reads, it may send to its own service, under that service&#39;s policy.</p>
+<h2>Changes and contact</h2>
+<p>When something here changes, this page says so: <a href="https://bineye.lytrax.io/docs/en/app/privacy-policy.html">https://bineye.lytrax.io/docs/en/app/privacy-policy.html</a></p>
+<p>Questions? Contact us at <a href="https://bineye.lytrax.io">https://bineye.lytrax.io</a></p>
 
-    <div class="summary">
-        <strong>Summary: your files and documents never leave your device. BinEye asks for updates only if you say yes, and the request says which version you have.</strong>
-    </div>
 </body>
 </html>

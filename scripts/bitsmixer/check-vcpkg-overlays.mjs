@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// BitsMixer's vcpkg overlay ports (src-shared/cpp/vcpkg-ports: the trimmed OpenSSL, and zstd
-// without its legacy decoders; README.md there) against vcpkg's own ports at the
+// BitsMixer's vcpkg overlay ports (src-shared/cpp/vcpkg-ports: the trimmed OpenSSL and libcurl, and
+// zstd without its legacy decoders; README.md there) against vcpkg's own ports at the
 // baseline of vcpkg-configuration.json. For each port folder there, fails when:
 // - the overlay's version or port-version isn't the baseline's (a baseline bump must update the
 //   overlay: see the README). So the version-bump check, which reads the baseline, sees the
 //   library's version;
-// - a file of vcpkg's port is missing from the overlay or differs, apart from portfile.cmake;
+// - a file of vcpkg's port is missing from the overlay or differs, apart from portfile.cmake, and
+//   from vcpkg.json where MANIFESTS below says what we change in it;
 // - the overlay has a file vcpkg's port doesn't;
 // - portfile.cmake differs from vcpkg's anywhere but its one block, from a "# BinEye: <why>" line
 //   to "# BinEye: end".
@@ -24,6 +25,7 @@ import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import zlib from 'node:zlib';
 import { REPO } from './lib/ops.mjs';
 import { parseArgs } from './lib/toolchain.mjs';
@@ -81,6 +83,20 @@ function checkOwn(overlay, port) {
   );
   return found;
 }
+
+/** What we change in a port's vcpkg.json, done to vcpkg's own */
+const MANIFESTS = {
+  // A feature of ours, so that only who asks for it gets another library
+  openssl(port) {
+    port.features.tls = {
+      description: "BinEye: TLS, for the app's requests on macOS and Linux",
+    };
+  },
+  // Turned off in the portfile: without this it's built for nobody
+  curl(port) {
+    port.dependencies = port.dependencies.filter(d => d !== 'zlib');
+  },
+};
 
 const versions = JSON.parse(git('show', `${baseline}:versions/baseline.json`).toString());
 
@@ -151,6 +167,11 @@ for (const overlay of overlays) {
       else if (stripped !== theirs.toString('utf8')) {
         found.push("portfile.cmake differs from vcpkg's outside the BinEye block");
       }
+    } else if (f === 'vcpkg.json' && MANIFESTS[port]) {
+      const changed = JSON.parse(theirs.toString('utf8'));
+      MANIFESTS[port](changed);
+      if (!isDeepStrictEqual(ours, changed))
+        found.push("vcpkg.json differs from vcpkg's in more than what MANIFESTS says");
     } else if (!local.equals(theirs)) {
       found.push(`${f} differs from vcpkg's`);
     }

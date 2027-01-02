@@ -170,6 +170,8 @@ src-shared/cpp/running/    the running BinEyes and how a server reaches them, wi
   tests/              both sides against a simple model, seeded
 src-bin/secrets/      the desktop's secrets on this device (bitsmixer/HOST.md): the encrypted file, its key
                       with the system or from a password
+src-bin/requests/     the HTTP requests a user sends from the desktop (bitsmixer/HOST.md): libcurl, the questions, the
+                      approvals, with nothing of the window or the engine in it
 src-bin/agents/       the app's: McpMain.* (`BinEye --mcp`), AgentHost.* (a window's side and its page)
 src-app/features/agents/    the page's: what is open, the question, the icon and its popover
 src-shared/typescript/headless/

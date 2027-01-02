@@ -3,7 +3,6 @@ import { BrowserRouter, MemoryRouter } from 'react-router';
 import { SnackbarProvider } from 'notistack';
 import CssBaseline from '@mui/joy/CssBaseline';
 import { HintHost } from '@ui/controls/hint-tooltip';
-import { DialogSystem } from '@shared/ui/dialog-system';
 import { useAppKeyboardShortcuts } from '@ui/use-menu-shortcuts';
 import { noDragSelect } from '@ui/no-drag-select';
 import { noStrayDrops } from '@ui/no-stray-drops';
@@ -20,6 +19,7 @@ import { isCppBackend, isVSCode, isVSCodeDocs } from '@utils/system';
 import { markLoad } from '@utils/load-marks';
 import { StartLoaderHost } from '@ui/start-loader/start-loader-host';
 import { AppColours } from '@ui/app-colours';
+import { AppDialog } from '@ui/app-dialog';
 import { StartQuestions } from '@features/start-questions/start-questions';
 import { SettingsMenu } from '@features/settings/settings-menu';
 import { AgentNavigation } from '@features/agents/agent-navigation';
@@ -79,7 +79,7 @@ export function App() {
         {isCppBackend && <SettingsMenu />}
       </Router>
       <EditPopper />
-      <DialogSystem />
+      <AppDialog />
       <StartQuestions />
     </AppColours>
   );

@@ -160,6 +160,11 @@ const CASES = {
   'input.number': { node: { kind: 'input.number' } },
   'input.list': { node: { kind: 'input.list' } },
   secret: { node: { kind: 'secret' } },
+  request: { node: { kind: 'request.http' } },
+  'request, with names': {
+    node: { kind: 'request.http' },
+    set: { address: 'https://{{server}}/{{id}}' },
+  },
   'input.list, lines': {
     node: { kind: 'input.list' },
     source: text('one\ntwo\nthree\nfour\nfive'),

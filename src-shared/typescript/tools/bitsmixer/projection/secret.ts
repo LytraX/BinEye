@@ -4,6 +4,7 @@ import { base64ToBytes } from '../../../utils/base64';
 import { bytesToHex, hexToBytes, parseHexInput } from '../../../utils/hex';
 import type { BmNode } from '../client/types';
 import type { FlowSheet } from './ports';
+import { isRequestNode, hasCookies } from './request';
 import type { BmUiNode } from './sheet';
 
 const SECRET_NAME_MAX = 64;
@@ -17,14 +18,31 @@ export type SecretOf = (name: string) => string | undefined;
 export const secretType = (form: SecretForm): 'text' | 'bytes' =>
   form === 'text' ? 'text' : 'bytes';
 
-/** The Secrets of a sheet, and every node that something made with one is wired into */
-export function madeWithSecrets({ nodes, edges }: FlowSheet): ReadonlySet<string> {
-  const made = new Set(nodes.filter(({ kind }) => kind === 'secret').map(({ id }) => id));
+/**
+ * The Secrets of a sheet, and every node that something made with one is wired into. So is a reply's
+ * text with cookies in it, and all of a reply that a secret came back in (`isReplyCovered`)
+ */
+export function madeWithSecrets(
+  { nodes, edges }: FlowSheet,
+  isReplyCovered: (request: string) => boolean = () => false
+): ReadonlySet<string> {
+  const requests = new Set(nodes.filter(isRequestNode).map(({ id }) => id));
+  const made = new Set([
+    ...nodes.filter(({ kind }) => kind === 'secret').map(({ id }) => id),
+    ...[...requests].filter(isReplyCovered),
+    ...edges
+      .filter(({ from }) => requests.has(from.node) && hasCookies(from.port))
+      .map(({ to }) => to.node),
+  ]);
   if (!made.size) return made;
   const into = new Map<string, string[]>();
   for (const { from, to } of edges) into.set(from.node, [...(into.get(from.node) ?? []), to.node]);
   // Those added meanwhile are gone through too
-  for (const id of made) for (const next of into.get(id) ?? []) made.add(next);
+  for (const id of made) {
+    // A reply isn't made of what was sent
+    if (requests.has(id) && !isReplyCovered(id)) continue;
+    for (const next of into.get(id) ?? []) made.add(next);
+  }
   return made;
 }
 

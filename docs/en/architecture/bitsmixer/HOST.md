@@ -20,10 +20,25 @@ src-bin/bitsmixer/
   Links.*           paths: refused kinds, network paths, real paths; the approvals file
   WorkCopies.*      the working copies' names by owner (the id and the file), old names moved
   Library.*         the chain library: its files, the lock, the revision check, Removed
+  EngineValue.*     a node's value for a request, and the Secrets it's made with
+  RequestsBinding.* `bmRequests`, between the page, the engine and src-bin/requests
 src-bin/secrets/     the secrets kept on this device (below, "Secrets on this device")
   DeviceSecrets.*   what the page asks, the key in memory, several windows
   SecretsFile.*     the file's text (../formats/DEVICE_SECRETS.md)
   SystemKey*        the key with Windows, macOS or the Linux desktop
+src-bin/requests/    the HTTP requests a user sends (below, "Requests"): a library of its own
+  RequestService.*  what the page asks, the questions, the redirects, the replies' bodies
+  Ready.*           a call read and checked, with its values, and what in it isn't allowed yet
+  Pieces.*          what an address, a header or a body is made of
+  Going.*           one request of a send, and what a redirect makes of it
+  Answers.*         the JSON of the answers
+  Approvals.*       what documents may send, on this device
+  Transfer.*        one request with libcurl, and why it failed
+  Certificate.*     what isn't right with a certificate
+  Address.*         an address and its parts
+  NetworkPlace.*    an IP address: out on the internet, in the user's network, or this computer
+  Proxy*            the system's proxy, one file per system
+  SecretSearch.*    the sent secrets in a reply
 src-shared/cpp/bineye/secrets/  for these and for the secrets in a document
   crypto.*          AES-GCM, Argon2id and HKDF, and memory that is wiped
   json_text.*       a file's JSON, read into such memory
@@ -412,6 +427,108 @@ offer ignore it.
 `Links.cpp` classifies paths (refused, network, plain), normalizes them, finds the real path and
 keeps the approvals (`approvals.json`, by document id; a network path's in memory); DOCUMENT.md, "Security".
 
+### Requests
+
+`bmRequests(call)` sends the HTTP requests that a user writes and presses *Send* for. The calls and the answers are typed in
+`src-shared/typescript/tools/bitsmixer/requests.ts`, a reply in `src-shared/typescript/format/bitsmixer/request.ts`; how far one
+is comes as `window.onBmRequestProgress(progress)`, at most ten times a second. An error is a code, never words: what libcurl
+or the system says goes nowhere. A host without the binding sends nothing. Tests and the page's own work have a host of the
+same shape without a network: `requests-test-utils.ts`.
+
+| `op` | What |
+| --- | --- |
+| `send` | answered once the reply is there, or with a question (`ask`), or an error that says whether the server may have it (`wasSent`) |
+| `cancel` | ends one at once |
+| `body` | a piece of a reply's body, or with `part: "raw"` of the whole reply as it came; `file`: all of the body, or with the same `part` of the whole reply, as a file for the engine; `drop`: it goes |
+| `allow` | what the user put in themselves, as the page says: it's sent without a question |
+| `approvals`, `forget` | what the document may without one, by where it goes; one of them taken back |
+
+- **The page names the values, and the host reads them** (`EngineValue`), as the last thing before the request goes. The engine refuses
+  a covered value with the ids of its secrets ([ENGINE.md](ENGINE.md), "The cover"), so the host knows what each value is made with,
+  whatever the page says. A secret whose name the page doesn't give is refused. A long value is read in windows: an edit
+  between two of them begins it again, so it's never half of one value and half of another.
+- **What the user put in themselves never asks. What came with a file or from an agent asks once,** and the host looks at each send
+  whether it's allowed:
+
+| What | What happens |
+| --- | --- |
+| The host was typed or pasted here, and so was each secret's place | sent, also to this computer, into the user's network, without encryption, and with a secret in the body |
+| The host or a secret's place came with a file, or from an agent | one question |
+| A value says which host it is, by a wire or a `{{name}}` that the user put there | sent when it has no secret and no linked file and goes out to the internet; else one question for each new server |
+| The same, and it came with a file | one question for each new server |
+| A secret in the address, or to another computer without encryption; a certificate that isn't right | refused |
+| A cookie of a reply that came without encryption, back to the host that set it | sent the same way; never one with `Secure`, nor one that was made a Secret |
+
+- **The user's own** is the page's word (`allow`), and the host believes it: the page is BinEye's own code. Whatever isn't covered is a question, whatever
+  the page thinks. What a value gives is never said as the user's: for servers from values there is one word for the document (`fromValues`).
+- **A question** is made from what the host found: the address, the secrets and where each goes, the linked files, whether it leads into the user's network
+  or to this computer. An answer names its question, holds once, for this document, method and address, and for nothing that wasn't in the question.
+- **What is allowed** is kept by the scheme, host and port, with the secrets by their places, in
+  `<app data>/BinEye/bitsmixer/request-approvals.json`: the user's own and *Always allow* alike, by the same owner as
+  [a link's approval](DOCUMENT.md): a copy of the file at another path starts with none, and *Save As* takes them along, also none: those of a file that is replaced don't stay. The file is read at each send, so what
+  another window takes back counts at once. A header's place is its name. A body's is the method and the path as it's written, with `{{}}` for a value
+  (`POST /items/{{}}`), so a file that somebody changed to another path asks again. A value that gives the path may give any, also in such a file.
+- **A secret is never in an address, and never goes to another computer unencrypted.** Both are refused. The cookies in the table are told from others by what
+  the host saw come since the page's start.
+- **Where it leads** is looked at twice: by libcurl's callback before each connection, with the address it connects to, and once
+  more when it's connected. So a name that is looked up again to somewhere else doesn't get past it. Everything that isn't given out for the internet
+  (`src-shared/iana/`) counts as near and is asked about. `localhost` is always this computer. Behind a proxy the
+  host never learns the address, and only one that is written in numbers is noticed.
+- **Redirects are the host's own**, off unless the request asks for them, and at most five. To the same host, port and scheme, and from HTTP to HTTPS of one host at their
+  usual ports, everything goes along. To another server only `Accept`, `Accept-Language`, `Accept-Encoding`, `User-Agent` and `Range` do, so it's followed without a
+  question; not so one that would take the body along (307 and 308), one whose address has a sent secret in it, one into the user's network or to this
+  computer that isn't allowed, and the step from HTTPS to HTTP. There the redirect is the reply, with `stoppedAt`. 303, and 301 and 302 after a POST, go on as
+  a GET without the body. A `Location` with spaces or UTF-8 in its path or query is read as browsers do, percent-encoded first, and all of the above looks at
+  that address. Each that was followed is told and kept as the reply is (`redirects`): its status and headers, its own times, its request as it was sent, and
+  its bytes as they came (`part: { redirect: n }`). Their bodies and the reply's together are held to the largest reply's limit. What came back in one
+  covers that one alone. An error after a redirect says at which server it was (`server`), without the path and the query.
+- **Cookies** that a reply on the way sets go along to every host they are for (RFC 6265, 5.1.3), within this one send, and `cookies` has each with the address that
+  set it. A `Domain` must cover the host that set it and have a dot in it; paths aren't looked at. The host keeps none for the next send: the page does, and a wire takes them
+  there (`cookies` in the call names the nodes whose value they are).
+- **Nothing is sent twice.** Each request has a connection of its own: libcurl sends again by itself on a kept one that turns out
+  closed. It also does after a 417, when a request has `Expect: 100-continue`. So that header goes out as it's written, but the body follows
+  at once, without waiting for a 100, and the 417 is the reply.
+- **A cancel** counts until the answer is given, also while the reply is searched: it's then `cancelled` with `wasSent`, and nothing of the reply is kept.
+- **Limits:** TLS 1.2 or newer, HTTP/1.1; 10 s to connect and 60 s for everything (a request can say 1 s to an hour); a reply's body to 16 MiB (to
+  256 MiB); what is sent to 256 MiB, its headers to 256 KiB. A reply that breaks off, or is larger, leaves nothing.
+- **Certificates are the system's matter**: Schannel on Windows, SecTrust on macOS, OpenSSL with the distribution's list on Linux. There
+  is no way past a bad one. Schannel doesn't give the certificate that it refused, so a second connection, which isn't checked and on
+  which nothing is sent, reads it for the sentence and its day.
+- **The proxy is the system's**: WinHTTP's on Windows, CFNetwork's on macOS, GIO's on Linux, scripts too. Never the
+  environment's, never for this computer. One that wants a sign-in is an error.
+- **A reply with a secret in it is covered.** Each secret that was sent, and each value made with one, is looked for in the body, the headers and the
+  addresses: as it is, in hex, Base64 (also within other bytes), percent-encoded and as JSON escapes it, from 8 bytes on. Spaces and line ends at its ends
+  don't count, and one that is itself percent-encoded is looked for decoded too. Such a
+  reply isn't given to the engine as a file, as that one is on the disk as it is. A server that changes a secret in another way isn't noticed.
+  A compressed reply (to a request with an `Accept-Encoding` of the user's) isn't searched inside, so a secret in it isn't noticed.
+  `Set-Cookie` isn't searched, as it's covered anyway, and servers send the same session again with each reply. A cookie that was sent counts from 16 bytes on, each
+  value by itself. So does each that this reply or one of its redirects sets: a login often says in its text, too, the session that its `Set-Cookie` sets. Cookies
+  that no wire brought cover without a name (`covered` is empty then).
+- **The reply as it came** (`raw`) is the last one's bytes: what libcurl's header callback gets up to the empty line, then the body. When it came in
+  chunks, those bytes are kept beside the body, from libcurl's debug callback, which gets them before the chunks are taken apart: nothing here reads
+  HTTP a second time. They may take twice the limit and 1 MiB; past that `raw` has the body without its chunks, and says so (`isJoined`). libcurl puts a header
+  that is folded over several lines on one. `covered` names the stretches with the values of `Set-Cookie`, for who saves it.
+  With one of these, or a secret in the reply, it isn't given to the engine as a file; the body alone is, when only the cookies are covered.
+- **The time** (`tookMs`) goes from the send to the reply's last byte, with the redirects; what is done with the reply afterwards isn't in it. `times` has its parts for
+  the last request, from libcurl's clock. The search for the proxy is ours. libcurl counts the way through a proxy's tunnel as TLS; here it's part of the
+  connection, by the moment the proxy's answer comes. With a SOCKS proxy nothing tells that moment.
+- **What is kept of a request** is what was sent with the secrets' names in the place of their values. When one is in the body, the
+  size and the hash are left out, which tell something of it. No value goes into a log, an error or a file. What a document keeps of a reply is in
+  [DOCUMENT.md, A reply](DOCUMENT.md#a-reply). libcurl's own memory isn't wiped.
+- **A page's start** cancels what the page before it sent, and its replies and questions go. Closing the app cancels and waits at most 2 s.
+
+`requests-tests` (`src-bin/requests/tests/`) has the service and libcurl against a server on this computer that answers as servers do and as
+they mustn't, and counts what arrives; certificates and names are its own, so nothing leaves the computer:
+
+```
+cmake --build <build> --target requests-tests bm-engine-value-tests
+node src-bin/requests/tests/run.mjs <build>/requests-tests
+<build>/bm-engine-value-tests
+```
+
+`bm-engine-value-tests` reads from a real engine. `node src-bin/requests/tests/server.mjs` is that server by hand, and
+`requests-tests --get <address>` one GET.
+
 ### A page's start
 
 The engine and the host live as long as the app; a page doesn't. A reload of the page (the
@@ -531,6 +648,7 @@ the two always match.
   - 12: `bmChooseSecretsFile`, and `__bmDocFile`'s `secretsFile`, `secretsRead` and `secretsForget`.
   - 13: `bmDeviceSecrets`, and `savePrune`'s `secrets`.
   - 14: `__bmCommand` takes `secretsOpen`, `secretsSeal` and `secretsLock`; `__bmCancel` cancels the first two by their `rid`.
+  - 15: `bmRequests`.
 
 Proven: the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the

@@ -163,6 +163,22 @@ function fieldsToDoc(n: BmUiNode): NodeDoc {
       };
     case 'secret':
       return { id: n.id, type: 'secret', x: n.x, y: n.y, name: n.name, form: n.form, ...n.extra };
+    case 'request.http': {
+      const { id, kind: _kind, x, y, name: _name, advanced, source, extra, ...request } = n;
+      void [_kind, _name];
+      return {
+        ...extra,
+        id,
+        type: 'request.http',
+        kindVersion: 1,
+        x,
+        y,
+        // Switched off, what came back goes from the document with its next write
+        ...(source !== undefined && n.options.save ? { source } : {}),
+        request,
+        ...(advanced !== undefined ? { advanced } : {}),
+      };
+    }
     case 'reroute':
       // Write only angles that differ from their defaults.
       return {

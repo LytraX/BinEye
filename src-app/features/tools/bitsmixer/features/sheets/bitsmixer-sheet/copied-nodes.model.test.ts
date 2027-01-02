@@ -125,6 +125,10 @@ const nodesOf = (ids: readonly string[]) =>
     );
   });
 
+/** What a copy of it is: an HTTP request goes without its reply */
+const copyOfNode = (node: BmUiNode | null | undefined) =>
+  node?.kind === 'request.http' ? { ...node, source: undefined } : node;
+
 /** The wires into nodes, with what the converters and the sockets are; `nameOf` names their nodes */
 const wiresInto = (ids: readonly string[], nameOf = (id: string) => id) =>
   sheet()
@@ -181,7 +185,7 @@ describe.each(cases)('%s, sheet %i', (_name, tab, document) => {
       const same = whole(ids);
       const before = reads(same);
       const kinds = kindsOf(ids);
-      const nodes = nodesOf(same);
+      const nodes = nodesOf(same).map(copyOfNode);
       open(createManifest('doc-empty'), 0);
       await paste(text);
       const made = sheet().selected;
@@ -207,7 +211,7 @@ describe.each(cases)('%s, sheet %i', (_name, tab, document) => {
       const wires = sheet().edges;
       const areAlike = () => {
         expect(reads(sheet().selected)).toEqual(before);
-        expect(nodesOf(sheet().selected)).toEqual(nodes);
+        expect(nodesOf(sheet().selected)).toEqual(nodes.map(copyOfNode));
       };
       await paste(sheetCopies.copy(ids));
       areAlike();
@@ -279,6 +283,10 @@ describe.each(cases)('%s, sheet %i', (_name, tab, document) => {
         };
       };
       const before = stateOf(all);
+      const pasted = {
+        ...before,
+        nodes: before.nodes.map((n, i) => (ids.includes(all[i]) ? copyOfNode(n) : n)),
+      };
       const text = sheetCopies.copy(ids);
       sheetCopies.remove(ids);
       await settle();
@@ -288,13 +296,13 @@ describe.each(cases)('%s, sheet %i', (_name, tab, document) => {
         const ofCopy = new Map(ids.map((id, i) => [id, made[i]]));
         return stateOf(all.map(id => ofCopy.get(id) ?? id));
       };
-      expect(await now()).toEqual(before);
+      expect(await now()).toEqual(pasted);
       // The cut undone, and made again
       applyHistory('undo');
       applyHistory('undo');
       expect(stateOf(all)).toEqual(before);
       applyHistory('redo');
-      expect(await now()).toEqual(before);
+      expect(await now()).toEqual(pasted);
     }
   });
 });

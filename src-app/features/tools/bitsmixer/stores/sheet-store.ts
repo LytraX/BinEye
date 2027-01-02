@@ -1,5 +1,6 @@
 import { opText } from '@shared/tools/bitsmixer/ops';
 import { nameHistoryEdit } from './history-hint';
+import { byUser } from './own-requests';
 /**
  * BitsMixer's sheet and its canvas state: the sheet shown (the active one of the
  * document's sheets, the others are held in sheets-store.ts). One store for the
@@ -81,6 +82,11 @@ import {
   templateTextOf,
   type TemplateRule,
 } from '@shared/tools/bitsmixer/projection/template';
+import {
+  changedRequest,
+  requestRemovedWires,
+  type RequestFields,
+} from '@shared/tools/bitsmixer/projection/request';
 import { slotSyntaxOf, type SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { canConnect, insertingConverters } from './ports';
@@ -219,6 +225,11 @@ export interface SheetState extends BmSheet, FrameActions {
    * the new syntax takes, goes with it: one change. False when it changes nothing
    */
   setTemplateSyntax(id: string, syntax: SlotSyntax, text?: string): boolean;
+  /**
+   * Fields of a Request, and its wires with them: a `{{name}}` that is no longer in its texts takes
+   * its wire along (counted on the node, `requestRemovedWires`)
+   */
+  editRequest(id: string, change: Partial<RequestFields>): void;
   /** Every occurrence of a Template's slot renamed, its rules and wire kept */
   renameTemplateSlot(id: string, from: string, to: string): boolean;
   /** A Template slot's escaping, bytes rule or missing rule */
@@ -390,7 +401,10 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   addNode(node, at) {
     if (!editable('addNode')) return '';
     // Save destinations follow the node id across a document, including its other sheets.
-    const id = node.kind === 'monitor.save' ? `save-${crypto.randomUUID()}` : `n${get().nextId}`;
+    // So do a Request's replies
+    const own =
+      node.kind === 'monitor.save' ? 'save' : node.kind === 'request.http' ? 'request' : null;
+    const id = own ? `${own}-${crypto.randomUUID()}` : `n${get().nextId}`;
     // An Input's or a List input's bytes: an inline data source, empty, typed as text (an Input
     // asked for in hex: as hex)
     let source: string | null = null;
@@ -577,6 +591,14 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     if (!result || !editable('setParam', id, 'syntax')) return false;
     set({ nodes: result.nodes, edges: result.edges });
     return true;
+  },
+
+  editRequest(id, change) {
+    const node = get().nodes.find(n => n.id === id);
+    if (node?.kind !== 'request.http' || !editable('editRequest', id)) return;
+    const { edges, node: next, removed } = changedRequest(node, change, get().edges);
+    if (removed) requestRemovedWires.set(next, removed);
+    set({ nodes: mapNode(get().nodes, id, () => next), edges });
   },
 
   renameTemplateSlot(id, from, to) {
@@ -917,7 +939,9 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   setAdvanced(id, shown) {
     if (!editable('setAdvanced', id)) return;
     set(s => ({
-      nodes: mapNode(s.nodes, id, n => (n.kind === 'op' ? { ...n, advanced: shown } : n)),
+      nodes: mapNode(s.nodes, id, n =>
+        n.kind === 'op' || n.kind === 'request.http' ? { ...n, advanced: shown } : n
+      ),
     }));
   },
 
@@ -1091,6 +1115,22 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   },
 });
 
+/** What the user types, wires or names here is theirs in the Requests it goes into */
+const withOwnRequests =
+  (make: StateCreator<SheetState>): StateCreator<SheetState> =>
+  (set, get, api) => {
+    const made = make(set, get, api);
+    const own = <R>(edit: () => R) => byUser(get, edit);
+    return {
+      ...made,
+      editRequest: (id, change) => own(() => made.editRequest(id, change)),
+      connect: (from, to, sockets) => own(() => made.connect(from, to, sockets)),
+      editTree: (id, edit, wire) => own(() => made.editTree(id, edit, wire)),
+      setNodeName: (id, name) => own(() => made.setNodeName(id, name)),
+      setSource: (id, source) => own(() => made.setSource(id, source)),
+    };
+  };
+
 const selectionEvent = createSelectionEvent(() => useSheetStore.getState().selected);
 
 /** The user's selections, for what follows them; the returned function stops it */
@@ -1099,7 +1139,7 @@ export const onNodeSelect = selectionEvent.onSelect;
 /** The selection is made: a click's at once, a box's at its release */
 export const selectionSettled = selectionEvent.settled;
 
-export const useSheetStore = create<SheetState>()(withTreeWires(createSheet));
+export const useSheetStore = create<SheetState>()(withOwnRequests(withTreeWires(createSheet)));
 
 /**
  * A wire's converter goes when its types stop differing (converters.ts), whatever changed
@@ -1203,6 +1243,7 @@ export type SheetAction =
   | 'removeCheckRow'
   | 'removeNode'
   | 'removePin'
+  | 'editRequest'
   | 'renameTemplateSlot'
   | 'resizeNode'
   | 'rotateReroutes'

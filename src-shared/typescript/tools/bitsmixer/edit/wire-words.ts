@@ -32,6 +32,7 @@ export function dropHintText(t: Say, refusal: DropRefusal, target: string): stri
     case 'formatJson':
     case 'recordListJson':
     case 'pixels':
+    case 'requestList':
       return t(`${base}.${refusal.kind}`);
     case 'toNumber':
       return t(`${base}.toNumber`);

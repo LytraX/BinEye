@@ -10,26 +10,35 @@ import type { DropDrag } from './drop-add';
 
 describe('landingSocket', () => {
   const origin = { x: 120, y: 80 };
+  /** A wire drawn by (dx, dy) from an output, and its mirror from an input, which land alike */
+  const landings = (dx: number, dy: number, twin: boolean, hasTwin = true) =>
+    (['transmitter', 'receiver'] as const).map(type => {
+      const way = type === 'transmitter' ? 1 : -1;
+      const release = { x: origin.x + way * dx, y: origin.y + way * dy };
+      return landingSocket(
+        { origin, port: { node: 'a', port: 'p', type, ...(twin ? { twin } : {}) } },
+        release,
+        hasTwin
+      );
+    });
 
   it.each([
-    ['straight down', 0, 40, 'twin'],
-    ['down-left', -90, 40, 'twin'],
-    ['down-right at 45 degrees', 40, 40, 'twin'],
-    ['farther right than down', 41, 40, 'side'],
-    ['straight right', 40, 0, 'side'],
-    ['straight up', 0, -40, 'side'],
-  ] as const)('handles %s from an output and its mirror from an input', (_, dx, dy, socket) => {
-    expect(landingSocket(origin, { x: origin.x + dx, y: origin.y + dy }, 'output', true)).toBe(
-      socket
-    );
-    expect(landingSocket(origin, { x: origin.x - dx, y: origin.y - dy }, 'input', true)).toBe(
-      socket
-    );
+    ['straight down', 0, 40, 'twin', 'twin'],
+    ['down-left', -90, 40, 'twin', 'twin'],
+    ['three times as far down as right', 40, 120, 'twin', 'twin'],
+    ['a little less than that', 41, 120, 'side', 'twin'],
+    ['more down than right', 409, 540, 'side', 'twin'],
+    ['down-right at 45 degrees', 40, 40, 'side', 'twin'],
+    ['farther right than down', 41, 40, 'side', 'side'],
+    ['straight right', 40, 0, 'side', 'side'],
+    ['straight up', 0, -40, 'side', 'side'],
+  ] as const)('%s, from a side socket and from a twin', (_, dx, dy, side, twin) => {
+    expect(landings(dx, dy, false)).toEqual([side, side]);
+    expect(landings(dx, dy, true)).toEqual([twin, twin]);
   });
 
   it('uses the side when the new port has no twin', () => {
-    expect(landingSocket(origin, { x: origin.x, y: origin.y + 40 }, 'output', false)).toBe('side');
-    expect(landingSocket(origin, { x: origin.x, y: origin.y - 40 }, 'input', false)).toBe('side');
+    expect(landings(0, 40, false, false)).toEqual(['side', 'side']);
   });
 });
 
@@ -98,6 +107,13 @@ describe('applyDropAdd', () => {
       draggedTwin: false,
       delta: { x: 0, y: 160 },
       landingTwin: true,
+    },
+    {
+      name: 'right to left',
+      direction: 'output',
+      draggedTwin: false,
+      delta: { x: 409, y: 540 },
+      landingTwin: false,
     },
     {
       name: 'top from bottom',

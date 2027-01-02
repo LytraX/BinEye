@@ -16,6 +16,7 @@ import { LIST_ITEM_TYPES } from '@shared/tools/bitsmixer/op-spec';
 import { howTaken, isList, itemOf, type NoListOf } from '@shared/tools/bitsmixer/list-types';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
+import { replyEnd } from '@shared/tools/bitsmixer/projection/request';
 import { diffOutputEnd } from '@shared/tools/bitsmixer/projection/diff';
 import { BmSheet, BmUiNode, MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeIn } from '@shared/tools/bitsmixer/projection/lookup';
@@ -277,6 +278,8 @@ export type DropRefusal =
   | { kind: 'pixels' }
   | { kind: 'treeSlots' }
   | { kind: 'treeKeyList' }
+  /** A list where a Request takes one value */
+  | { kind: 'requestList' }
   | { kind: 'types'; takes: string[]; carries: string }
   | { kind: 'items'; takes: readonly string[]; carries: string }
   | { kind: 'loop' }
@@ -319,6 +322,8 @@ export function wireRefusal(
   if (left) return noList(left, a);
   const carried = outputTypeOf(sheet, from);
   if (!inputTakes(inp, carried)) {
+    if (b.kind === 'request.http' && inp.scalarOnly && isList(carried))
+      return { kind: 'requestList' };
     if (b.kind === 'tree' && inp.scalarOnly && isList(carried)) return { kind: 'treeKeyList' };
     if (
       (itemOf(carried) ?? carried) === 'image' &&
@@ -439,6 +444,10 @@ export function sourceBeforeConverter(
     // The Diff monitor's outputs are its pick's (the diff that ran), and its patch's
     const { node, port } = diffOutputEnd(from.id, edge.from.port);
     return { resultId: node, port, first: port === 'out', type, pin: null };
+  }
+  if (from?.kind === 'request.http') {
+    const { node, port } = replyEnd(from.id, edge.from.port);
+    return { resultId: node, port, first: true, type, pin: null };
   }
   if (from?.kind === 'monitor.report') {
     return { resultId: from.id, port: 'out', first: true, type: 'text', pin: null };

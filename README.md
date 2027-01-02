@@ -33,7 +33,7 @@ rest.
 - **The web:** [bineye.lytrax.io](https://bineye.lytrax.io), which installs as an app and works
   offline once loaded. [How to install it](docs/en/setup/pwa-install.md).
 - **The command line:** `bineye-cli`, for scripts, servers and CI, on Windows, macOS and Linux.
-  [Install notes](docs/en/setup/cli-install.md).
+  On Windows: `winget install LytraX.BinEye.CLI`. [Install notes](docs/en/setup/cli-install.md).
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 

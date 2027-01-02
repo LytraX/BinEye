@@ -275,6 +275,32 @@ calculator's monitor sidebar, the panel's and those of its own window, on this d
     read as `[]`.
   - `windowStacked`: the panes are one above the other (`true`) or side by side (`false`, the default).
 
+### What a document may send: `bitsmixer/request-approvals.json`
+
+In the desktop's data folder, beside the links' `approvals.json` (`src-bin/requests/Approvals.cpp`): where each document's HTTP
+requests may go [without a question](../bitsmixer/HOST.md#requests). It's the user's own on this device and never in the document.
+
+```json
+{
+  "version": 1,
+  "documents": {
+    "doc-7f2c… D:\\work\\items.bitsmixer.bineye": {"fromValues": false, "servers": [
+      {"scheme": "https", "host": "api.example.com", "port": 443, "secrets": [{"secret": "TOKEN", "place": "header authorization"}], "files": [], "near": []}
+    ]}
+  }
+}
+```
+
+- The key is the document's id and the real path of its file, as a link's approval has it.
+- `fromValues`: a value may say which server it is, for a request without a secret and without a linked file.
+- `secrets`: by the secret's name and the place it goes to, `header <name in small letters>` or `body <METHOD> <path>`, where the path has
+  `{{}}` for a value. Never its value.
+- `files`: the paths of the linked files that may be sent there. `near`: `computer` and `network`, when it may lead to this
+  computer or into the user's network.
+- A document without an entry may send nothing unasked. A file that can't be read, or of a newer version, counts as empty and is left as
+  it is: each request asks then.
+- It's written whole, by one window at a time (`request-approvals.json.lock`), and read again at each send.
+
 ### Panes of pinned monitors: `tool-words-panes` and `tool-bitsmixer-panes`
 
 `src-app/features/node-canvas/monitor-sidebar/pane-places.ts`: which pane of the sidebar's own window each

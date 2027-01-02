@@ -189,7 +189,8 @@ export class EntryChecks {
     if (this.values.has(wholeEntry(ref) ?? '') || this.compared.has(ref)) return [];
     return [...useDamagedValues.getState().entries].flatMap(entry => {
       const damaged = this.values.get(entry);
-      return damaged?.size === size && this.document.homeOf(entry) ? damaged : [];
+      const isOther = !damaged || 'reply' in damaged || damaged.size !== size;
+      return !isOther && this.document.homeOf(entry) ? damaged : [];
     });
   }
 

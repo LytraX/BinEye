@@ -1,0 +1,12 @@
+{
+  "items.out": {
+    "size": 131,
+    "sha256": "9bae10233048e10d7e5dcc45349afa519c0e511c3dcdcb55ec07ab1560ee740d"
+  },
+  "sum.out": {
+    "hex": "010140000000000000004940"
+  },
+  "check.passed": {
+    "bool": true
+  }
+}

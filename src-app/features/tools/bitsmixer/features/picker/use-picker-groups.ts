@@ -8,7 +8,7 @@ import type { SidebarGroupSpec } from '@features/node-canvas/picker/ops-sidebar-
 import type { ArrangeGroups } from '@features/node-canvas/picker/use-sidebar-groups';
 import { GROUP_ORDER, type Entry, type Group } from './entry';
 
-const OWN_GROUPS = ['inputs', 'wiring', 'monitors', 'chains'] as const;
+const OWN_GROUPS = ['inputs', 'requests', 'wiring', 'monitors', 'chains'] as const;
 const isOwnGroup = (group: Group): group is (typeof OWN_GROUPS)[number] =>
   (OWN_GROUPS as readonly Group[]).includes(group);
 

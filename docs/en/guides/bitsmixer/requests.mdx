@@ -1,0 +1,137 @@
+---
+title: Requests
+description: Send an HTTP request from a sheet, use its reply as any other value, and choose what the document keeps of it.
+order: 17
+words: http, https, request, send, GET, POST, PUT, DELETE, API, REST, curl, reply, response, status, header, headers, query, parameter, body, form, JSON, token, bearer, basic, sign in, login, cookie, cookies, session, redirect, redirects, 301, 302, certificate, server, localhost, saved reply
+---
+
+An <Node id="bitsmixer/request.http" /> sends a request when you press **Send**, and gives each part of the reply on an
+output of its own. The desktop app sends requests. In the browser and in VS Code a request can't be sent, but the reply that
+a document keeps is there and works.
+
+## Look at a reply
+
+Press **HTTP request** among the examples on the start screen. It holds a request that was sent before, and its reply, so
+nothing is sent when you open it. *Parse JSON* and *Query* take the prices out of the body, and a Check looks at the status.
+
+## Send a request
+
+1. Press **HTTP request** in the list at the left.
+2. Type `https://example.com/` as its address and press **Send**. Beside the button you see the status, how large the
+   reply is and how long it took. Rest the pointer on it for the time of each step.
+3. Drag a wire out of **Body**, let it go on the empty sheet and choose **Text view**: that's the page as the server sent
+   it.
+
+The method is the menu before the address. **Edit in sidebar** opens the rest: parameters, a sign-in, headers, the body and the
+options. Names and values of common headers are offered as you type, and the arrow in a field shows them all.
+
+The node sends only when you press Send, never by itself. When you change the request after that, the old reply stays and the
+node says *The request changed after this reply*.
+
+| Output | What it gives |
+| --- | --- |
+| Body | the bytes of the reply |
+| Status | its number, such as 200 |
+| Headers | a record of the headers |
+| Cookies | the cookies for the next request, covered |
+| Reply | a record with everything about the reply: the times, the address, what was sent |
+| Raw | the whole reply as it came, with its first line and its headers |
+
+## Put a value into it
+
+Write a name in double braces anywhere in the address, a header or the body: `{{page}}`. The node gets an input of that name.
+Wire a value into it, and it goes into that place. In the address and in a form it's encoded as it must be there.
+
+<Picture src="requests.png" caption="The page's number goes into the address" />
+
+To send bytes that other nodes made, such as a packed file, choose **Bytes** under **Body** in the sidebar and wire them into **Body**.
+*More inputs* on the node also has one for the whole address, and for parameters, headers and form fields from a record.
+
+## Sign in with a token
+
+What you type into a request is saved in the document. A token belongs in a <Node id="bitsmixer/secret" />:
+
+1. Open **Edit in sidebar**, **Sign-in**, and choose **Bearer**.
+2. Open **Use a secret** above the token and choose **New secret**. A Secret is made and wired in.
+3. Type the token into the Secret and press **Send**.
+
+A header or a form field takes a secret the same way: open the *⋯* menu of its row and choose **Use a secret**. [Secrets](/help/en/guides/bitsmixer/secrets)
+says how to keep its value.
+
+A secret never goes into an address, and never to another computer without encryption: BinEye refuses both. When the server sends it back
+in its reply, the reply is covered too.
+
+## Log in, and use the cookies
+
+1. Make a request for the login. Under **Body**, choose **Form fields** and add the name and the password, with a secret for the
+   password.
+2. Make a second request, for what you want to read.
+3. Wire **Cookies** of the login into **Cookies** of the second one, which is under *More inputs*.
+4. Send the login, then the other one.
+
+<Picture src="requests-login.png" caption="The cookies of the login go along with the second request" />
+
+The second request gets only the cookies that are for its server. Its own **Cookies** output has them all, with what its reply changed,
+so you can go on from there.
+
+Cookies are never saved. To use them again tomorrow, choose **Keep the cookies as a secret…** in the login's *⋯* menu.
+
+## Follow redirects
+
+A redirect is a reply that names another address. Without more, you get it as it is. Turn on **Follow redirects** under
+**Options** to go on to that address, at most five times. Then the node says how many there were: press *2 redirects* to see each
+step, and the output **Redirects** has them as they came.
+
+BinEye stops at a redirect that isn't encrypted after one that was, and at one into your own network that you didn't allow. Another
+server gets neither your headers, apart from a few such as `Accept`, nor your body. The node says why it stopped.
+
+## What BinEye asks
+
+What you typed or wired yourself is sent when you press Send. What came with a document that you opened, or from an agent, is asked about first:
+
+<Picture src="requests-question.png" caption="The document came from somebody else: BinEye says where it sends, and which secret goes along" />
+
+- **Send once** is for this press only.
+- **Always allow in this document** doesn't ask again for this server and these secrets.
+
+BinEye also asks when a value gives an address in your own network or on this computer, and when a secret or a linked file goes along to a server that a
+value gives. Press the document's name to see where it *sends without asking to*, and to remove one.
+
+## What is in the document afterwards
+
+The document keeps the request as you typed it, and its last reply with it. So it's there for whoever opens the document,
+also without a network. Some parts are never saved, and the node says so in their place:
+
+| Not saved | Until when you have it |
+| --- | --- |
+| Cookies, and a reply that says one of them in its text | you close the document |
+| A reply that one of your secrets came back in | you close the document |
+| Redirects before the reply, when they are over 1 MiB together | you close the document |
+
+**What you type in clear is in the document**, in the request and in its reply: a token in a header, or a password in a form
+field. Use a Secret for it before you press Send.
+
+When a login gives you its token in the body of the reply, turn off **Keep the reply in the document** under **Options**. BinEye can't know that it's a
+secret, also when you copy the token into an Input and make a secret of it later.
+
+To take a reply out, choose **Remove the reply…** in the node's *⋯* menu, and save. **Keep a copy of the reply** makes an
+Input of its body, which the next reply doesn't change.
+
+On the command line and for an agent, a document has the replies that it was saved with. Nothing is sent there.
+
+## When it doesn't work
+
+- **The certificate…**: this computer doesn't trust the server, or its certificate has expired. BinEye has no switch to go on
+  all the same.
+- **No answer in 60 seconds**: give it more time under **Options**, **Time limit**.
+- **The reply is over 16 MiB**: raise **Largest reply** there, up to 256 MiB.
+- **Nothing was sent** means that the server never got it. *The server may have received it* means that you should look there before you
+  send it again.
+
+BinEye uses the proxy of your system. A proxy that wants a password doesn't work.
+
+## Where to go next
+
+- [Secrets](/help/en/guides/bitsmixer/secrets): tokens and passwords that stay out of the document.
+- [Trees and records](/help/en/guides/bitsmixer/trees-and-records): take values out of JSON and XML.
+- [What a document holds](/help/en/guides/app/what-a-document-holds): what else is in the file you send.

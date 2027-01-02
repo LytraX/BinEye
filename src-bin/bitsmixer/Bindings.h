@@ -26,6 +26,8 @@
 //                         "clipboard", which the page has the bytes of. Windows: those the page
 //                         posted with chrome.webview.postMessageWithAdditionalObjects just before
 //   bmDeviceSecrets(req)  the secrets on this device (src-bin/secrets/DeviceSecrets.h)
+//   bmRequests(call)      the HTTP requests a user sends (src-bin/requests/RequestService.h); how
+//                         far one is comes as window.onBmRequestProgress({ ... })
 //   __bmSharedInit()      E only: posts the SharedBuffer to the page
 //   __bmTest(op)          the self-test only (BinEye --bm-selftest)
 // Events come as window.__bineyeBm.onEvent({ event: "engine" | "status", ... }).
@@ -64,13 +66,15 @@ constexpr const char* kScheme = "bineye-bm";
 // - 13: bmDeviceSecrets, and `savePrune`'s `secrets`.
 // - 14: __bmCommand takes `secretsOpen`, `secretsSeal` (with a `rid`, as `valueWrite`) and
 //   `secretsLock`.
-constexpr int kBindingsVersion = 14;
+// - 15: bmRequests.
+constexpr int kBindingsVersion = 15;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a
     // debug build)
     std::string appOrigin;
     std::string serverOrigin;
+    std::string version; // the app's
     bool selfTest = false;
 };
 

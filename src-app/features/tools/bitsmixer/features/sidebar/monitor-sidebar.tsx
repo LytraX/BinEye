@@ -45,6 +45,7 @@ import { EntropyMonitorView } from '@/bitsmixer/features/entropy/entropy-monitor
 import { CheckMonitorView } from '@/bitsmixer/features/check/check-monitor-node';
 import { DiffMonitorView } from '@/bitsmixer/features/diff/diff-monitor-node';
 import { ReportMonitorView } from '@/bitsmixer/features/report/report-monitor-node';
+import { RequestTab } from '@/bitsmixer/features/request/request-editor';
 import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
 import { outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
@@ -109,8 +110,14 @@ function useParts(
     },
     view(id, keys) {
       const edited = byId.get(editedNode(id) ?? '');
-      if (edited && isSidebarInput(edited))
-        return <InputTab node={edited} place={tabs === windowTabs ? 'window' : 'panel'} />;
+      if (edited && isSidebarInput(edited)) {
+        const place = tabs === windowTabs ? 'window' : 'panel';
+        return edited.kind === 'request.http' ? (
+          <RequestTab node={edited} place={place} />
+        ) : (
+          <InputTab node={edited} place={place} />
+        );
+      }
       const node = byId.get(id);
       return (
         node && isSidebarMonitor(node) && <SidebarMonitor node={node} tabs={tabs} keys={keys} />

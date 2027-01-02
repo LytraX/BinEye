@@ -15,6 +15,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace bineye::bitsmixer::host {
@@ -118,8 +119,21 @@ public:
     void setSecretIds(SecretIdsFn idsOf);
     // Opens an approved file for the engine: { ok, file, size } or an error
     std::string openFile(const std::string& utf8Path);
-    // The path of a file the host has open for the engine, by its id there; empty for none
-    std::string pathOf(const std::string& file) const;
+    // The path of a file the host has open for the engine, by its id there: "" for one that came
+    // without (dropped, pasted), nothing for an id it doesn't know
+    std::optional<std::string> pathOf(const std::string& file) const;
+    // Bytes of the host's own, `more` behind the first, as a file for the engine, as `take` makes
+    // one of the page's: { ok, file, size } or an error
+    std::string giveBytes(std::string_view bytes, std::string_view more = {});
+    // Under which key this device keeps what the user allowed a document (Links.h, ownerKey); empty
+    // for a document the user didn't choose. Any thread
+    std::string documentOwner(const std::string& doc, const std::string& docPath);
+    // What else goes by the page and its documents: `onPage` at a page's start, `onSavedAs` with
+    // the owners from and to, as the approvals follow a document. Set before the first page
+    void setFollowers(std::function<void()> onPage,
+                      std::function<void(const std::string&, const std::string&)> onSavedAs);
+    // How often the graph was changed: two windows of one value are of one only when it's the same
+    uint64_t edits() const;
 
     // The engine's state: { running, pid, starts, protocol, route limits }
     std::string info();
@@ -142,7 +156,6 @@ public:
 
 private:
     std::string takeBytes(const std::string& id, const std::string& base64, bool last, bool drop);
-    std::string documentOwner(const std::string& doc, const std::string& docPath);
     EngineHost();
     ~EngineHost();
     struct Impl;

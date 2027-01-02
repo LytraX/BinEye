@@ -4,6 +4,7 @@
  */
 import type { PortRef } from '@shared/domain/edges';
 import type { BmPort, ValueFacts } from '@shared/tools/bitsmixer/projection/ports';
+import { hasPart } from '@shared/tools/bitsmixer/projection/request-graph';
 import type { BmSheet, NumberInputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import {
@@ -18,6 +19,7 @@ import {
 } from '@shared/tools/bitsmixer/edit/wires';
 import { sourceValue } from './source-store';
 import { shownNumber } from './linked-values';
+import { replyOf } from './replies';
 import { useEngineStore } from './engine-store';
 import { useBmSettings } from './bm-settings';
 
@@ -59,6 +61,7 @@ export function setInstanceFacts(facts: InstanceFacts): void {
 const values = {
   source: (id: string | null) => sourceValue(id) !== null,
   number: (node: NumberInputNode) => shownNumber(node) !== null,
+  reply: (request: string, port?: string) => hasPart(replyOf(request), port),
 };
 
 const pageFacts = (): ValueFacts => ({

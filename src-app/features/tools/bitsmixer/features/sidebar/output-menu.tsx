@@ -3,12 +3,16 @@
  * twin socket or its result strip. *Show in sidebar* opens the value in its view; *Show in sidebar
  * as…* lists the other views that take it.
  */
+import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import type { PortRef } from '@shared/domain/edges';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
+import { keepCookies } from '@/bitsmixer/features/request/keep-cookies';
+import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
+import { useRequestFacts } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { firstOutputPort } from '@shared/tools/bitsmixer/edit/wires';
 import { outputViews, showOutput, type SidebarView } from './show-in-sidebar';
@@ -38,6 +42,9 @@ export function OutputMenu({ menu, engine, onClose }: OutputMenuProps) {
     showOutput(engine, menu.from, kind, menu.twin);
   };
   const { view, others } = views;
+  const request = nodes.find(n => n.id === menu.from.node);
+  const { kept } = useRequestFacts(menu.from.node);
+  const readOnly = useShownReadOnly();
   if (!view) return null;
   return (
     <ContextMenu open anchorEl={virtualAnchor(menu.at)} placement="bottom-start" onClose={onClose}>
@@ -54,6 +61,18 @@ export function OutputMenu({ menu, engine, onClose }: OutputMenuProps) {
           ))}
         </ContextMenu.Item>
       )}
+      {isRequestNode(request) &&
+        menu.from.port === 'replyCookies' &&
+        !readOnly &&
+        kept?.cookies.length && (
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.nodes.request.keepCookies.open')}
+            onAction={() => {
+              onClose();
+              void keepCookies(request);
+            }}
+          />
+        )}
     </ContextMenu>
   );
 }

@@ -6,7 +6,10 @@ import {
   type CompletionContext,
   type CompletionData,
 } from './completion-model';
-import { completionKeyAction, reopensAfterAccept } from './query-completion/completion-keys';
+import {
+  completionKeyAction,
+  reopensAfterAccept,
+} from '@/bitsmixer/features/completion/completion-keys';
 import { xpathContextAt } from './xpath-completion';
 import { cssContextAt } from './css-completion';
 

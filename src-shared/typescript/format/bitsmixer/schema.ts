@@ -322,6 +322,58 @@ export const SecretNodeSchema = looseObject({
   form: zEnum(['text', 'hex', 'base64']),
 });
 
+const RequestRowSchema = looseObject({
+  name: string(),
+  value: string(),
+  /** Stays in the table and isn't sent */
+  off: optional(literal(true)),
+});
+
+/**
+ * An HTTP request as it is typed, `{{name}}` in a text being a port of the node. `source`: the reply
+ * it got, a `data` source with the field `reply` (stored-reply.ts). An older build keeps the node as
+ * an opaque frame
+ */
+export const RequestNodeSchema = looseObject({
+  id: Id,
+  type: literal('request.http'),
+  kindVersion: literal(1),
+  x: number(),
+  y: number(),
+  source: optional(string()),
+  advanced: optional(boolean()),
+  request: looseObject({
+    method: string(),
+    address: string(),
+    /** The parameters switched off, each with its place among all of them */
+    parked: array(looseObject({ at: SafeIntSchema, text: string() })),
+    signIn: looseObject({
+      kind: zEnum(['none', 'bearer', 'basic', 'key']),
+      token: string(),
+      user: string(),
+      password: string(),
+      header: string(),
+      key: string(),
+    }),
+    headers: array(RequestRowSchema),
+    body: looseObject({
+      kind: zEnum(['none', 'text', 'form', 'bytes']),
+      text: string(),
+      textAs: zEnum(['json', 'xml', 'html', 'text']),
+      form: array(RequestRowSchema),
+    }),
+    options: looseObject({
+      follow: boolean(),
+      /** In seconds */
+      limit: number(),
+      /** In MiB */
+      largest: number(),
+      /** Whether the document keeps the reply */
+      save: boolean(),
+    }),
+  }),
+});
+
 export const HexMonitorNodeSchema = looseObject({
   id: Id,
   type: literal('monitor'),
@@ -648,6 +700,7 @@ export type InputNodeDoc = zInfer<typeof InputNodeSchema>;
 export type NumberInputNodeDoc = zInfer<typeof NumberInputNodeSchema>;
 export type ListInputNodeDoc = zInfer<typeof ListInputNodeSchema>;
 export type SecretNodeDoc = zInfer<typeof SecretNodeSchema>;
+export type RequestNodeDoc = zInfer<typeof RequestNodeSchema>;
 export type HexMonitorNodeDoc = zInfer<typeof HexMonitorNodeSchema>;
 export type TextMonitorNodeDoc = zInfer<typeof TextMonitorNodeSchema>;
 export type TreeMonitorNodeDoc = zInfer<typeof TreeMonitorNodeSchema>;
@@ -668,6 +721,7 @@ export type KnownNodeDoc =
   | NumberInputNodeDoc
   | ListInputNodeDoc
   | SecretNodeDoc
+  | RequestNodeDoc
   | HexMonitorNodeDoc
   | TextMonitorNodeDoc
   | TreeMonitorNodeDoc
@@ -686,7 +740,7 @@ export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
  * knows. Null for any other: the node is opaque, kept as it is
  */
 export function nodeSchemaOf(node: Record<string, unknown>) {
-  const unversioned = node.type !== 'monitor' && node.type !== 'tree';
+  const unversioned = !['monitor', 'tree', 'request.http'].includes(String(node.type));
   if (unversioned && !firstVersion(node)) return null;
   switch (node.type) {
     case 'op':
@@ -703,6 +757,8 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       return ListInputNodeSchema;
     case 'secret':
       return SecretNodeSchema;
+    case 'request.http':
+      return node.kindVersion === 1 ? RequestNodeSchema : null;
     case 'reroute':
       return RerouteNodeSchema;
     case 'tree':
@@ -984,6 +1040,8 @@ export const EmbeddedDataSchema = looseObject({
   origin: optional(OriginSchema),
   /** The edits over the entry (version 2 only) */
   patch: optional(array(PatchPieceSchema)),
+  /** What a Request that names this source got: the entry is the reply's bytes (stored-reply.ts) */
+  reply: optional(zUnknown()),
 }).check(
   refine(
     v => (v.patch === undefined || v.patch.length === 0 ? true : v.kindVersion === 2),

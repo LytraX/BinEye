@@ -34,6 +34,7 @@ const TEXTS: Record<DocLanguage, { docs: BitsmixerDocsTexts; app: unknown }> = {
 /** The picker's groups: their names there, and here */
 const GROUPS: Record<NodeEntry['group'], { name: string; titleKey: TranslationKey }> = {
   inputs: { name: 'inputs', titleKey: 'tools.bitsmixer.picker.groups.inputs' },
+  requests: { name: 'requests', titleKey: 'tools.bitsmixer.picker.groups.requests' },
   wiring: { name: 'wiring', titleKey: 'tools.bitsmixer.picker.groups.wiring' },
   monitors: { name: 'monitors', titleKey: 'tools.bitsmixer.picker.groups.monitors' },
   record: { name: 'records', titleKey: 'tools.bitsmixer.picker.categories.record' },

@@ -30,6 +30,18 @@
     "headless": {
       "description": "BinEye's own TypeScript without a page (src-shared/cpp/headless), in the command-line program and the app's server for agents: the JavaScript engine that runs it, and the script embedded in the program",
       "dependencies": [{ "name": "quickjs-ng", "default-features": false }, "cmakerc"]
+    },
+    "requests": {
+      "description": "The HTTP requests a user sends from the desktop app (src-bin/requests): libcurl, with the system's TLS on Windows and OpenSSL's elsewhere",
+      "dependencies": [
+        { "name": "curl", "default-features": false, "features": ["ssl"] },
+        {
+          "name": "openssl",
+          "default-features": false,
+          "features": ["tls"],
+          "platform": "!windows"
+        }
+      ]
     }
   }
 }

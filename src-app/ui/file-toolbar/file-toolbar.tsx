@@ -20,7 +20,7 @@ import {
 } from '@ui/controls/flat-button/split-button';
 import { CopyIndicator } from '@ui/copy-feedback';
 import { useCloseCommand } from './use-close-command';
-import { DocumentName } from './document-name';
+import { DocumentName, type DocumentNameProps } from './document-name';
 import { useSaveKey, type SaveKey } from './use-save-key';
 import styles from './file-toolbar.module.scss';
 
@@ -65,6 +65,8 @@ export interface FileToolbarProps {
   nameHint: ReactNode;
   /** `data-*` attributes for the name */
   nameData?: DataAttributes;
+  /** What more the popover of the name says (`DocumentName`) */
+  nameAbout?: DocumentNameProps['about'];
   /** A tool's marks at the right edge (BitsMixer: busy, saved in the browser) */
   marks?: ReactNode;
   /** Lines under the row (a progress bar, a message) */
@@ -140,6 +142,7 @@ export function FileToolbar({
   dirty,
   nameHint,
   nameData,
+  nameAbout,
   marks,
   children,
   className,
@@ -191,7 +194,7 @@ export function FileToolbar({
           <span className={styles.unsaved}>
             {dirty && <span role="img" aria-label={t('ui.fileToolbar.unsaved')} />}
           </span>
-          <DocumentName name={name} path={path} hint={nameHint} data={nameData} />
+          <DocumentName name={name} path={path} hint={nameHint} data={nameData} about={nameAbout} />
           <FlatButton
             className={styles.close}
             aria-label={t('ui.close')}

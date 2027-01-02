@@ -17,7 +17,11 @@ import { chainsOf, entryKey, nestedRefs, refKey } from '@shared/format/bitsmixer
 import { FRAMES_MAX, type SheetFrame } from '@shared/format/common/frames';
 import { withoutDocumentFlags } from '@shared/tools/bitsmixer/chain-edit';
 import { portNames } from '@shared/tools/bitsmixer/projection/node-names';
-import { mapNodeSources, nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
+import {
+  mapNodeSources,
+  nodeSources,
+  withoutReply,
+} from '@shared/tools/bitsmixer/projection/node-sources';
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   treeOutline,
@@ -57,10 +61,11 @@ const isBetween =
 /** The chosen nodes in the order of `ids`, back to front, with all that they need */
 export function copiedDocument(ids: readonly string[], from: CopyFrom): ManifestDoc {
   const chosen = new Set(ids);
+  const there = from.sheet.nodes.map(withoutReply);
   // A Reroute left behind is a bend of the wire between two that go
-  const bends = from.sheet.nodes.filter(n => n.kind === 'reroute' && !chosen.has(n.id));
+  const bends = there.filter(n => n.kind === 'reroute' && !chosen.has(n.id));
   const whole = nodesRemoved(
-    from.sheet,
+    { ...from.sheet, nodes: there },
     bends.map(n => n.id)
   );
   // One node can be all that is in a frame, and choosing it says nothing about the frame
@@ -81,7 +86,7 @@ export function copiedDocument(ids: readonly string[], from: CopyFrom): Manifest
     ...(doc.twinSockets && { twinSockets: doc.twinSockets.filter(own) }),
     ...(doc.exactHeights && { exactHeights: doc.exactHeights.filter(id => chosen.has(id)) }),
   };
-  const used = new Set(from.sheet.nodes.flatMap(n => (chosen.has(n.id) ? nodeSources(n) : [])));
+  const used = new Set(there.flatMap(n => (chosen.has(n.id) ? nodeSources(n) : [])));
   const { chains: _none, ...manifest } = createManifest('copied');
   void _none;
   const chains = usedChains(nodes, from);
@@ -199,9 +204,14 @@ export function placedCopies(
     const isSave =
       node.kind === 'monitor.save' || (node.kind === 'opaque' && node.id.startsWith('save-'));
     while (taken.has(`n${nextId}`)) nextId++;
-    const id = isSave ? `save-${crypto.randomUUID()}` : `n${nextId++}`;
+    const id = isSave
+      ? `save-${crypto.randomUUID()}`
+      : node.kind === 'request.http'
+        ? `request-${crypto.randomUUID()}`
+        : `n${nextId++}`;
     ids.set(node.id, id);
-    const moved = withNodeId(mapNodeSources(node, into.sourceOf), id, by.x, by.y);
+    const own = withoutReply(node);
+    const moved = withNodeId(mapNodeSources(own, into.sourceOf), id, by.x, by.y);
     const copy = { ...moved, ...wholePlace(moved) };
     if (copy.kind !== 'chainInput' && copy.kind !== 'chainOutput') {
       nodes.push(copy);

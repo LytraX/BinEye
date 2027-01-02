@@ -31,6 +31,7 @@ export const useDialogStore = create<DialogStore>(set => ({
       actions: undefined,
       aside: undefined,
       cancelWhileLoading: undefined,
+      window: undefined,
       ...config,
       open: true,
       isLoading: false,
@@ -53,6 +54,7 @@ export const useDialogStore = create<DialogStore>(set => ({
       actions: undefined,
       aside: undefined,
       cancelWhileLoading: undefined,
+      window: undefined,
       isLoading: false,
     }),
 

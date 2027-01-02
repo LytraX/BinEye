@@ -25,6 +25,7 @@ import {
   approve,
   disk,
   killed,
+  ops,
   resetDesktopHost,
 } from '@/bitsmixer/features/document/desktop-host-test-utils';
 import type * as DocumentModule from '@/bitsmixer/features/document/document';
@@ -38,7 +39,19 @@ import {
   lastCopy,
   placeNow,
 } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-nodes';
+import {
+  addRequest,
+  getReply,
+  readPart,
+  repliesIn,
+  startServer,
+  stopServer,
+} from '@/bitsmixer/features/document/kept-replies-test-utils';
+import { putInSecret } from '@/bitsmixer/features/request/use-secret';
+import { runtime } from '@/bitsmixer/engine/runtime';
+import { templatePortId } from '@shared/tools/bitsmixer/projection/template';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { applyHistory, flushHistory, useHistoryStore } from '@/bitsmixer/stores/history';
 import { clearSecrets, useSecrets } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -205,6 +218,72 @@ it.each([
   await doc().save();
   expect(findsOf(VALUE)).toEqual([]);
   expect(useDocStore.getState()).toMatchObject({ dirty: false, message: null });
+});
+
+describe('a reply to what it was sent in', () => {
+  const engineStore = useEngineStore.getState();
+  beforeEach(() => {
+    startServer(() => ({ value: VALUE }));
+    Object.assign(runtime, { whenSynced: () => Promise.resolve() });
+    mockReply = () => 'once' as unknown as boolean;
+    // The engine has a value for all that is wired
+    useEngineStore.setState({ resultOf: () => ({}) as StripResult });
+  });
+  afterEach(() => {
+    stopServer();
+    useEngineStore.setState(engineStore);
+    Reflect.deleteProperty(runtime, 'whenSynced');
+  });
+  const sendWith = async (input: InputNode) => {
+    const id = addRequest();
+    sheet().editRequest(id, { headers: [{ name: 'X-Key', value: '{{key}}' }] });
+    sheet().connect({ node: input.id, port: 'out' }, { node: id, port: templatePortId('key') });
+    await getReply(id, { body: `you sent ${VALUE}` });
+    return id;
+  };
+
+  it.each([
+    ['as it came', () => Promise.resolve()],
+    [
+      'once it isn’t wired any more',
+      (id: string) => Promise.resolve(sheet().editRequest(id, { headers: [] })),
+    ],
+    ['after the document was opened again', () => doc().openPath(FILE, true)],
+  ])('isn’t in the document any more, and another one is: %s', async (_, happens) => {
+    const input = await typedInput(VALUE);
+    const other = addRequest();
+    await getReply(other, { body: 'kingfisher' });
+    const id = await sendWith(input);
+    await doc().save();
+    expect(repliesIn(disk.files.get(FILE))[id]).toContain(VALUE);
+    await happens(id);
+    await doc().flush();
+    await makeSecret(inputOf(input.id));
+    await doc().save();
+    expect(findsOf(VALUE)).toEqual([]);
+    expect(Object.keys(repliesIn(disk.files.get(FILE)))).toEqual([other]);
+  });
+
+  it('is shown until the document is closed, and a text put in a secret does the same', async () => {
+    const input = await typedInput(VALUE);
+    const id = await sendWith(input);
+    await makeSecret(inputOf(input.id));
+    expect(await readPart(id)).toContain(VALUE);
+    const typed = addRequest();
+    const headers = [{ name: 'X-Token', value: VALUE }];
+    sheet().editRequest(typed, { headers });
+    await getReply(typed, { body: 'kingfisher' });
+    await doc().save();
+    expect(findsOf(VALUE)).toEqual([FILE]);
+    putInSecret({
+      ...{ request: typed, meant: 'X-Token', typed: VALUE },
+      change: value => ({ headers: [{ name: 'X-Token', value }] }),
+    });
+    ops.length = 0;
+    await doc().save();
+    expect(ops.some(({ op }) => op === 'saveCommit')).toBe(true);
+    expect(findsOf(VALUE)).toEqual([]);
+  });
 });
 
 it('no undo and no redo brings it back', async () => {

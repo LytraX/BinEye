@@ -7,8 +7,16 @@ import { bypassRules } from './bypass';
 import { edgesInto, edgeTo, nodeIn } from './lookup';
 import { chainPair, chainPorts, enginePair, promotedParams } from './chain-interface';
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
+import { isRequestNode, requestNames } from './request';
 import { secretType } from './secret';
-import { nodeSpec, TEMPLATE_OP, templateSlotOf, templateSlotWord } from './template';
+import {
+  nodeSpec,
+  TEMPLATE_OP,
+  templatePortId,
+  templateSlotOf,
+  templateSlotWord,
+} from './template';
+import { slotWord } from './text-slots';
 import { REPORT_HTML, reportMarkdown, reportPortId } from './report-markdown';
 import { treeOutline, treeSockets, treePorts, TREE_SLOTS_MAX } from './tree-rows';
 import { definitionOfProjection } from './projected-definitions';
@@ -63,6 +71,8 @@ export interface NodeFlow {
   unknown?: ReadonlySet<string>;
 }
 
+/** What a text is written from as it is, without a converter */
+const AS_TEXT = ['bytes', 'number', 'bool'] as const;
 /** What a view that shows no pixels doesn't take */
 const NO_PIXELS = ['image'] as const;
 
@@ -74,6 +84,8 @@ export interface ValueFacts {
   source?: (id: string | null) => boolean;
   /** Whether a Number has one: a linked one may not */
   number?: (node: NumberInputNode) => boolean;
+  /** Whether a Request has a reply, and with `port` whether that is in it */
+  reply?: (request: string, port?: string) => boolean;
   /** Whether a Tree view's pin found its value */
   pin?: (tree: string, pin: string) => boolean;
   /** A Chain input's value inside an instance (its port's wire, else its default) */
@@ -103,6 +115,30 @@ export function portRules(specOf: OpLookup) {
         return [{ id: FILE_OUT, direction: 'out', type: `list<${node.itemType}>` }];
       case 'secret':
         return [{ id: FILE_OUT, direction: 'out', type: secretType(node.form) }];
+      case 'request.http': {
+        const text = { direction: 'in', type: 'text', accepts: AS_TEXT, scalarOnly: true } as const;
+        const rows = { direction: 'in', type: 'record' } as const;
+        return [
+          { id: 'address', ...text },
+          ...requestNames(node).map(name => ({
+            id: templatePortId(name),
+            label: slotWord(name, 'mustache'),
+            ...text,
+          })),
+          { id: 'parameters', ...rows },
+          { id: 'headers', ...rows },
+          { id: 'cookies', ...text, accepts: [...AS_TEXT, 'record'] },
+          { id: 'fields', ...rows },
+          { id: 'body', direction: 'in', type: 'bytes', accepts: ['text'], scalarOnly: true },
+          { id: FILE_OUT, direction: 'out', type: 'bytes' },
+          { id: 'status', direction: 'out', type: 'number' },
+          { id: 'replyHeaders', direction: 'out', type: 'record' },
+          { id: 'replyCookies', direction: 'out', type: 'text' },
+          { id: 'reply', direction: 'out', type: 'record' },
+          { id: 'raw', direction: 'out', type: 'bytes' },
+          { id: 'redirects', direction: 'out', type: 'list<bytes>' },
+        ];
+      }
       // The Reroute: a wire's dot — its input in, any number of wires out
       case 'reroute':
         return [
@@ -597,6 +633,7 @@ export function portRules(specOf: OpLookup) {
     // A Tree monitor's pin with no value (not in this data, no data, a wrong kind, several
     // matches): its wire stays and gives what an unwired input gives
     if (from?.kind === 'monitor.tree') return facts.pin?.(from.id, edge.from.port) === false;
+    if (isRequestNode(from)) return facts.reply?.(from.id, edge.from.port) === false;
     if (from?.kind !== 'chain' || pair) return false;
     const chain = sheet.chains?.graph[from.definition.hash];
     return !!chain && emptyOutputs(sheet, chain, [], !!from.repeat).has(edge.from.port);
@@ -668,6 +705,8 @@ export function portRules(specOf: OpLookup) {
     if (node.kind === 'file' || node.kind === 'input' || node.kind === 'input.list')
       return source(node.source) ? null : FILE_OUT;
     if (node.kind === 'input.number') return facts.number?.(node) === false ? FILE_OUT : null;
+    if (isRequestNode(node) && onlyPort === undefined)
+      return facts.reply?.(node.id) === false ? FILE_OUT : null;
     if (node.kind === 'chainInput') return boundary(node.id) ? null : FILE_OUT;
     if (node.kind === 'chainOutput' && onlyPort === undefined) return null;
     if (node.kind === 'opaque') return FILE_OUT;
