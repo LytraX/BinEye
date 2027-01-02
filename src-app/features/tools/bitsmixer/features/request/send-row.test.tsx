@@ -61,7 +61,7 @@ const show = (nodes: Fields[], wires: ReturnType<typeof wire>[]) => {
   return render(
     <>
       {nodes.map(({ id }) => (
-        <Row key={`${id}`} id={`${id}`} />
+        <Row key={String(id)} id={String(id)} />
       ))}
     </>
   );
@@ -100,19 +100,19 @@ it('the choice is there with a request in front, one step of undo, and stays as 
   await click(screen.getByRole('option', { name: 'After Login' }));
   expect(choice()).toHaveTextContent('After Login');
   expect(nodeOf('Orders')?.options.after).toBe(true);
-  act(() => applyHistory('undo'));
+  act(() => void applyHistory('undo'));
   expect(nodeOf('Orders')).toEqual(before);
-  act(() => applyHistory('redo'));
-  act(() => useSheetStore.getState().disconnect(wire('Login', 'Orders').to));
+  act(() => void applyHistory('redo'));
+  act(() => void useSheetStore.getState().disconnect(wire('Login', 'Orders').to));
   expect(row('Orders').queryByRole('button', { name: 'When to send it' })).toBeNull();
   expect(nodeOf('Orders')?.options.after).toBe(true);
-  act(() => applyHistory('undo'));
+  act(() => void applyHistory('undo'));
   await click(choice());
   await click(screen.getByRole('option', { name: 'When I press Send' }));
   expect(nodeOf('Orders')?.options).not.toHaveProperty('after');
 });
 
-it('is saved only while it’s set, and the reply is still that of the same request', async () => {
+it('is saved only while it’s set, and the reply is still that of the same request', () => {
   const wires = [wire('Login', 'Orders')];
   const optionsOf = (isAfter: boolean) => {
     const made = request('Orders', { isAfter, slot: true });
