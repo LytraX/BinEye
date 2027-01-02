@@ -16,6 +16,7 @@ import {
 } from '@shared/tools/bitsmixer/device-secrets';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { ask } from '@shared/ui/dialog-system/ask';
+import { focusedWindow } from '@ui/owner-window';
 import { showSnack } from '@shared/ui/snack';
 import {
   askPasswordInstead,
@@ -154,6 +155,7 @@ const askToReplace = (name: string) =>
     icon: 'warning',
     buttons: [{ label: i18n.t('tools.bitsmixer.nodes.secret.device.replaceConfirm'), value: true }],
     cancel: i18n.t('ui.cancel'),
+    window: focusedWindow(),
   });
 
 /** Makes or replaces the secret of a name. Its id; null when the user leaves it, or it failed */

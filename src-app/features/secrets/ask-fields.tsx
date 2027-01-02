@@ -10,6 +10,7 @@ import { ask } from '@shared/ui/dialog-system/ask';
 import { confirmDialog, useDialogStore } from '@shared/ui/dialog-system/store';
 import { DialogField } from '@ui/controls/dialog-field/dialog-field';
 import { SettingSwitch } from '@ui/settings-page/setting-switch';
+import { focusedWindow } from '@ui/owner-window';
 
 interface AskedField<Name extends string> {
   name: Name;
@@ -150,6 +151,7 @@ export async function askFields<Name extends string>(
     content: <Fields config={config} shown={shown} />,
     buttons: [{ label: config.confirm, value: true }],
     cancel: i18n.t('ui.cancel'),
+    window: focusedWindow(),
     running: async signal => {
       const problem = await config.run(shown.typed, shown.isOn, signal);
       if (!problem) return;
