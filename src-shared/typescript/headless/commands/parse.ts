@@ -100,9 +100,10 @@ export function parseCommandLine(commands: readonly Command[], words: readonly s
   }
 
   // `--secret-env API_KEY the-value`: the word that is one too many isn't repeated
-  const mayHoldSecret = ['secret-env', 'secrets-file', 'password-env'].some(name =>
-    found.has(name)
-  );
+  const has = (names: readonly string[]) => names.some(name => found.has(name));
+  const isOfDevice = has(['device-secret', 'device-secrets', 'device-password-env']);
+  const mayHoldSecret =
+    isOfDevice || has(['secret-env', 'secrets-env', 'secrets-file', 'password-env']);
   if (found.has('help')) return { kind: 'help', command };
   if (found.has('version')) return { kind: 'version' };
   if (!command) {
@@ -127,7 +128,7 @@ export function parseCommandLine(commands: readonly Command[], words: readonly s
       say('cli.usage.missingArgument', { command: command.name, line: usageLine(command) })
     );
   if (many < 0 && args.length > specs.length && mayHoldSecret)
-    throw fail(say('cli.secrets.extraArgument'));
+    throw fail(say(`cli.secrets.extraArgument${isOfDevice ? 'Device' : ''}`));
   if (many < 0 && args.length > specs.length)
     throw fail(say('cli.usage.extraArgument', { given: args[specs.length] }));
   const given = specs.flatMap(({ name }, i) => (i < args.length ? [[name, args[i]]] : []));
