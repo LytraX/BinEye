@@ -506,7 +506,9 @@
   grid-template-columns: auto auto 1fr;
   grid-auto-rows: minmax(30px, auto);
   align-items: center;
+  align-self: stretch;
   gap: 4px 8px;
+  container-type: inline-size;
 }
 
 // Its parts are in the columns of all the rows: the longest label makes the first one
@@ -525,6 +527,13 @@
 .unit {
   color: var(--joy-palette-text-tertiary);
   font-size: 0.75rem;
+}
+
+// In a narrow sidebar on a row of its own
+@container (max-width: 340px) {
+  .note {
+    grid-column: 1 / -1;
+  }
 }
 
 // In the popover of the document's name, under where its file is

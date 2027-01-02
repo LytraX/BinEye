@@ -337,7 +337,9 @@ function Options({ node, set }: PartProps) {
           word=""
           onChange={follow => change({ follow })}
         />
-        <span className={styles.unit}>{!options.follow && t(`${K}.options.followNote`)}</span>
+        {!options.follow && (
+          <span className={`${styles.unit} ${styles.note}`}>{t(`${K}.options.followNote`)}</span>
+        )}
       </div>
       {number('limit', 'limitUnit', LIMIT_SECONDS)}
       {number('largest', 'largestUnit', LARGEST_MIB)}
