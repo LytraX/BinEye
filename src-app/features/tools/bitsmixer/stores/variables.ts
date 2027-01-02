@@ -4,9 +4,15 @@
  * catalogue and an instance's definition are: what reads a sheet needs nothing else. An edit changes
  * all of them at once, which is one step.
  */
+import i18n from 'i18next';
 import { create } from 'zustand';
 import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
-import { NO_VARIABLES, type VariablesRead } from '@shared/format/bitsmixer/variables';
+import {
+  canEditVariables,
+  NO_VARIABLES,
+  type VariableGroup,
+  type VariablesRead,
+} from '@shared/format/bitsmixer/variables';
 import {
   groupAdded,
   groupDeleted,
@@ -20,6 +26,7 @@ import {
   valueSet,
   variableAdded,
   variableMoved,
+  variableNameRefusal,
   variableRemoved,
   variableRenamed,
   variableUses,
@@ -31,7 +38,7 @@ import {
 import { nameHistoryEdit } from './history-hint';
 import { variablesByUser } from './own-requests';
 import { allSheets, changeDocumentSheets } from './sheets-store';
-import { useSheetStore } from './sheet-store';
+import { setGroupMaker, useSheetStore } from './sheet-store';
 import { variableKey, type GivenVariable } from '@shared/tools/bitsmixer/projection/variables';
 
 export const useVariables = create<{ read: VariablesRead }>(() => ({ read: NO_VARIABLES }));
@@ -110,6 +117,17 @@ const optionName = ({ group, option }: OptionPlace): string | undefined =>
 export const addGroup = (name: string, option: string): Added =>
   add('newVariables', name, groupAdded(variablesNow(), { name, option }));
 
+/** A group with a name that is free, for the node that is added with it */
+export function newGroup(): VariableGroup | null {
+  const option = i18n.t('tools.bitsmixer.nodes.variables.optionName', { number: 1 });
+  const added = addGroup(i18n.t('tools.bitsmixer.nodes.variables.title'), option);
+  return ('id' in added && groupNow(added.id)) || null;
+}
+setGroupMaker(node => {
+  const group = newGroup();
+  return group && { ...node, group };
+});
+
 export const renameGroup = (id: string, name: string): VariablesRefusal | null =>
   commit('renameVariables', nameOf(id), groupRenamed(variablesNow(), id, name));
 
@@ -127,6 +145,14 @@ export const renameVariable = (at: VariablePlace, name: string): VariablesRefusa
     variableName(at),
     variableRenamed(variablesNow(), allSheets(), at, name)
   );
+
+/** Why a variable can't get this name; `at`: the one that has another now */
+export function variableNameWhy(name: string, at?: VariablePlace): VariablesRefusal | null {
+  const read = variablesNow();
+  if (!at) return canEditVariables(read) ? variableNameRefusal(read, name) : 'locked';
+  const edited = variableRenamed(read, allSheets(), at, name);
+  return 'refused' in edited ? edited.refused : null;
+}
 
 export const moveVariable = (at: VariablePlace, to: number): VariablesRefusal | null =>
   commit('moveVariable', variableName(at), variableMoved(variablesNow(), at, to));

@@ -359,6 +359,8 @@ describe('Quick add offers what the picker lists', () => {
       port.type === 'list' ? `list<${port.items?.[0] ?? 'bytes'}>` : port.type;
     for (const entry of pickerEntries()) {
       if (entry.searchOnly || entry.node.kind === 'reroute') continue;
+      // A new group has no variable to wire yet
+      if (entry.key === 'variables') continue;
       const input = entry.inputs[0];
       const output = entry.outputs[0];
       if (!input && !output) {

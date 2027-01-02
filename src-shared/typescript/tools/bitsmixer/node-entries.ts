@@ -23,11 +23,8 @@ import type { CATEGORIES } from './op-spec';
 /** What gives a node its colour: an op category, or the inputs', the requests', the views' or a chain's */
 export type NodeCategory = (typeof CATEGORIES)[number] | 'input' | 'request' | 'monitor' | 'chain';
 
-/**
- * The kinds with an entry of their own: an op and a chain have theirs from their definitions, and a
- * Variables node shows a group that the document has
- */
-export type EntryKind = Exclude<BmNodeKind, 'op' | 'chain' | 'opaque' | 'variables'>;
+/** The kinds with an entry of their own: an op and a chain have theirs from their definitions */
+export type EntryKind = Exclude<BmNodeKind, 'op' | 'chain' | 'opaque'>;
 
 export interface NodeEntryPort {
   id: string;
@@ -117,6 +114,28 @@ export const NODE_ENTRIES: Record<EntryKind, NodeEntry> = {
     // Its value is the document's, as a file is
     only: 'sheet',
     page: 'secret',
+  },
+  variables: {
+    titleKey: 'tools.bitsmixer.nodes.variables.title',
+    descriptionKey: 'tools.bitsmixer.nodes.variables.description',
+    aliases: [
+      'variable',
+      'environment',
+      'environments',
+      'settings',
+      'names',
+      'options',
+      'server',
+      'host',
+      'base url',
+    ],
+    group: 'inputs',
+    category: 'input',
+    inputs: [],
+    outputs: [{ id: 'variable', type: 'text' }],
+    // They are the document's, as a secret is
+    only: 'sheet',
+    page: 'variables',
   },
   'request.http': {
     titleKey: 'tools.bitsmixer.nodes.request.title',

@@ -17,17 +17,27 @@ export interface Entry extends SidebarEntry {
   outputs: SignaturePort[];
   /** A chain's entry: the chain as listed (chain-list.ts) */
   chain?: ListedChain;
+  /** A group of the document's variables: its id */
+  variables?: string;
   /** Listed quietly under "In this document" in the *Chains* group */
   inDocument?: boolean;
 }
 
-export type Group = OpCategory | 'inputs' | 'requests' | 'wiring' | 'monitors' | 'chains';
+export type Group =
+  | OpCategory
+  | 'inputs'
+  | 'requests'
+  | 'wiring'
+  | 'monitors'
+  | 'chains'
+  | 'variables';
 
 export const GROUP_ORDER: readonly Group[] = [
   'inputs',
   'requests',
   'wiring',
   'monitors',
+  'variables',
   'chains',
   ...CATEGORY_ORDER,
 ];

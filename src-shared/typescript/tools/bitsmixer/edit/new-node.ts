@@ -44,8 +44,9 @@ export type NewNode =
   | { kind: 'input.list' }
   | { kind: 'secret'; name?: string; form?: SecretForm }
   | { kind: 'request.http' }
-  // One that shows a group that the document has; `option`: always that one of its options
-  | { kind: 'variables'; group: VariableGroup; option?: string }
+  // One that shows a group that the document has, or without it a new one, made as the node is
+  // added; `option`: always that one of its options
+  | { kind: 'variables'; group?: VariableGroup; option?: string }
   // The Reroute: a dot on the sheet — its sides are all it is
   | { kind: 'reroute' }
   | { kind: 'monitor.hex' }
@@ -157,7 +158,7 @@ export function newNodeOf(
       x: at.x,
       y: at.y,
       kind: 'variables',
-      group: group.id,
+      group: group?.id ?? '',
       ...(option === undefined ? {} : { option }),
       definition: group,
     };

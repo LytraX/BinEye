@@ -34,6 +34,8 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { hostPins, windowPins } from './pins-host';
 import { settingsLayout } from '@features/node-canvas/monitor-sidebar/monitor-sidebar-settings';
+import { paneOf, tabsIn } from '@features/node-canvas/monitor-sidebar/panes';
+import type { ShownSheet } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 import { editorTab } from '@features/node-canvas/monitor-sidebar/tab-model';
 import {
   followingTabs,
@@ -51,6 +53,13 @@ export function isSidebarMonitor(node: BmUiNode | undefined): boolean {
 export function isSidebarInput(node: BmUiNode): node is InputNode | ListInputNode | RequestNode {
   return node.kind === 'input' || node.kind === 'input.list' || isRequestNode(node);
 }
+
+/**
+ * The tab of all the document's variables, which no node is behind: no node's id has a `~`. It goes
+ * along from sheet to sheet, as they do
+ */
+export const VARIABLES_TAB = editorTab('~variables');
+const takesVariables = () => useOpenChain.getState().levels.length === 0;
 
 /** The panel's tabs */
 export const sidebarTabs = new ReportTabs(hostPins);
@@ -73,6 +82,7 @@ function liveNow(): (id: string) => boolean {
   const ids = new Set([
     ...nodes.filter(isSidebarMonitor).map(n => n.id),
     ...inputs.map(n => editorTab(n.id)),
+    ...(takesVariables() ? [VARIABLES_TAB] : []),
   ]);
   return id => ids.has(id);
 }
@@ -105,7 +115,16 @@ export function syncSidebar(): void {
     level: levelNow(),
   };
   const live = liveNow();
-  for (const tabs of BOTH) tabs.show(shown, live);
+  for (const tabs of BOTH) showKeeping(tabs, shown, live);
+}
+
+/** Another sheet of the document shown, the variables still in view when they were */
+function showKeeping(tabs: ReportTabs, next: ShownSheet, live: (id: string) => boolean): void {
+  const { shown, panes } = tabs.state;
+  const pane = shown?.doc === next.doc ? paneOf(panes, VARIABLES_TAB) : undefined;
+  const isInView = pane !== undefined && tabsIn(panes, pane).active === VARIABLES_TAB;
+  tabs.show(next, live);
+  if (isInView) tabs.choose(VARIABLES_TAB);
 }
 
 export function openSidebar(): void {

@@ -49,7 +49,8 @@ import { RequestTab } from '@/bitsmixer/features/request/request-editor';
 import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
 import { outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
-import { editInSidebar, editInWindow } from './edit-input';
+import { VariablesTab } from '@/bitsmixer/features/variables/variables-tab';
+import { editInSidebar, editInWindow, editVariables } from './edit-input';
 import { InputTab } from './input-tab';
 import type { ReportTabs } from './report-tabs';
 import {
@@ -57,6 +58,7 @@ import {
   isSidebarMonitor,
   startSidebarSync,
   sidebarTabs,
+  VARIABLES_TAB,
   windowTabs,
 } from './sidebar';
 import { sidebarWindow } from './sidebar-window';
@@ -74,6 +76,7 @@ export const reveal = createReveal(id => useSheetStore.getState().select(id, fal
 function useParts(
   tabs: ReportTabs
 ): Omit<MonitorSidebarParts<ReportMode>, 'place' | 'empty' | 'onReveal'> {
+  const { t } = useTranslation();
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
   const byId = new Map(nodes.map(n => [n.id, n]));
@@ -81,6 +84,13 @@ function useParts(
     tabs,
     colors: COLORS,
     tabOf(id) {
+      if (id === VARIABLES_TAB) {
+        const Icon = INPUT_ICONS.variables;
+        return {
+          title: t('tools.bitsmixer.nodes.variables.title'),
+          icon: <Icon aria-hidden />,
+        };
+      }
       const edited = byId.get(editedNode(id) ?? '');
       if (edited && isSidebarInput(edited)) {
         const Icon = INPUT_ICONS[edited.kind];
@@ -109,6 +119,7 @@ function useParts(
         : null;
     },
     view(id, keys) {
+      if (id === VARIABLES_TAB) return <VariablesTab />;
       const edited = byId.get(editedNode(id) ?? '');
       if (edited && isSidebarInput(edited)) {
         const place = tabs === windowTabs ? 'window' : 'panel';
@@ -123,6 +134,7 @@ function useParts(
         node && isSidebarMonitor(node) && <SidebarMonitor node={node} tabs={tabs} keys={keys} />
       );
     },
+    canReveal: id => id !== VARIABLES_TAB,
     onOpenTabs: keepReadingAnchors,
   };
 }
@@ -156,7 +168,8 @@ export function MonitorSidebar() {
             <ContextMenu.Item
               label={t('tools.bitsmixer.sidebar.editInWindow')}
               onAction={() => {
-                editInWindow(edited);
+                if (id === VARIABLES_TAB) editVariables('window');
+                else editInWindow(edited);
                 close();
               }}
             />
@@ -197,7 +210,8 @@ export function MonitorSidebarColumn() {
               label={t('tools.bitsmixer.sidebar.edit')}
               onAction={() => {
                 close();
-                editInSidebar(edited);
+                if (id === VARIABLES_TAB) editVariables('panel');
+                else editInSidebar(edited);
               }}
             />
           )

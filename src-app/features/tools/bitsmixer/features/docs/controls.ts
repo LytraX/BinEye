@@ -71,6 +71,13 @@ export const CONTROLS = {
     password: ['menu', 'tools.bitsmixer.nodes.secret.document.changePassword'],
     env: ['menu', 'tools.bitsmixer.nodes.secret.env.take'],
   },
+  variables: {
+    option: ['node', 'tools.bitsmixer.nodes.variables.option'],
+    newOption: ['menu', 'tools.bitsmixer.nodes.variables.newOption'],
+    always: ['menu', 'tools.bitsmixer.nodes.variables.always'],
+    edit: ['menu', 'tools.bitsmixer.sidebar.edit'],
+    delete: ['menu', 'tools.bitsmixer.nodes.variables.deleteGroup'],
+  },
   reroute: {
     delete: ['menu', 'tools.bitsmixer.nodes.reroute.delete'],
   },

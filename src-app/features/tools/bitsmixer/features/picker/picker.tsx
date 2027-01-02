@@ -13,6 +13,9 @@
  * document"; its title's `+` is *New chain*, its `⋯` the library's place. A chain entry has the
  * chain mark before its title, its hover (chain-entry-hint.tsx, the checks run as it opens) and its
  * menu (a right-click, or its `⋯`: chain-entry-menu.tsx).
+ *
+ * Variables: the document's groups, each with a menu (variables-entry-menu.tsx); the title's `⋯`
+ * opens all of them in the sidebar.
  */
 import { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
@@ -40,13 +43,16 @@ import { openLibraryPlace } from '@/bitsmixer/features/library/library-place';
 import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
 import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { freeSpot } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
+import { editVariables } from '@/bitsmixer/features/sidebar/edit-input';
 import { toDocument } from '@/bitsmixer/features/sheets/bitsmixer-sheet/to-document';
+import { addPicked } from '@/bitsmixer/features/variables/add-picked';
 import { useChainEntries } from './chain-entries';
 import { ChainEntryHint } from './chain-entry-hint';
 import { ChainEntryMenu } from './chain-entry-menu';
 import type { Entry } from './entry';
 import { signatureMark } from './glyph';
 import { useEntries } from './use-entries';
+import { VariablesEntryMenu } from './variables-entry-menu';
 import { arrangeChains, usePickerGroups } from './use-picker-groups';
 import styles from './picker.module.scss';
 
@@ -59,6 +65,8 @@ export function Picker() {
   const anyChains = useChainEntries().rows.some(r => r.place !== 'category');
   return <PickerPanel entries={entries} anyChains={anyChains} />;
 }
+
+const hasMenu = ({ chain, variables }: Entry): boolean => !!chain || variables !== undefined;
 
 const PickerPanel = memo(function PickerPanel({
   entries,
@@ -84,17 +92,19 @@ const PickerPanel = memo(function PickerPanel({
   // press clears it, so a right-click is never taken for one
   const keyMenu = useRef<string | null>(null);
   // The open menu's chain as listed now, so its items follow a change of the library or the
-  // document while it's open; a chain that isn't listed closes it
-  const menuChain = menu ? entries.find(e => e.key === menu.entry.key)?.chain : undefined;
+  // document while it's open; an entry that isn't listed closes it
+  const menuEntry = menu ? entries.find(e => e.key === menu.entry.key) : undefined;
+  const menuChain = menuEntry?.chain;
+  const menuGroup = menuEntry?.node.kind === 'variables' ? menuEntry.node.group : undefined;
   useEffect(() => {
-    if (menu && !menuChain) setMenu(null);
-  }, [menu, menuChain]);
+    if (menu && !menuEntry) setMenu(null);
+  }, [menu, menuEntry]);
 
   const add = (entry: Entry, at?: Point) =>
     void toDocument(placed => {
       const store = useSheetStore.getState();
       const position = at ? placed(at) : freeSpot(engine, store.nodes, entry.node);
-      store.addNode(entry.node, position);
+      addPicked(entry.node, position);
     });
 
   const slots: SidebarSlots<Entry> = {
@@ -109,7 +119,8 @@ const PickerPanel = memo(function PickerPanel({
       <PortMarks inputs={inputs.map(signatureMark)} outputs={outputs.map(signatureMark)} />
     ),
     end: (entry, isPinned) =>
-      entry.chain && (
+      // Nothing, not false: the list puts its own pin there
+      hasMenu(entry) ? (
         <>
           <RowAction
             shown={isPinned}
@@ -125,34 +136,38 @@ const PickerPanel = memo(function PickerPanel({
             <LuEllipsis className={styles.entryMenuIcon} aria-hidden />
             {isPinned && <PinnedIcon className={styles.entryPinIcon} />}
           </RowAction>
-          <ChainEntryHint chain={entry.chain} hidden={menu?.entry.key === entry.key} />
+          {entry.chain && (
+            <ChainEntryHint chain={entry.chain} hidden={menu?.entry.key === entry.key} />
+          )}
         </>
-      ),
+      ) : undefined,
     rowProps: entry =>
-      entry.chain && {
-        className: styles.chainEntry,
-        // Its hover says more (ChainEntryHint)
-        ownHint: true,
-        onPointerDown: () => {
-          keyMenu.current = null;
-        },
-        onContextMenu: e => {
-          e.preventDefault();
-          if (keyMenu.current === entry.key) {
-            keyMenu.current = null;
-            return;
+      hasMenu(entry)
+        ? {
+            className: styles.chainEntry,
+            // Its hover says more (ChainEntryHint)
+            ownHint: !!entry.chain,
+            onPointerDown: () => {
+              keyMenu.current = null;
+            },
+            onContextMenu: e => {
+              e.preventDefault();
+              if (keyMenu.current === entry.key) {
+                keyMenu.current = null;
+                return;
+              }
+              setMenu({ entry, at: { x: e.clientX, y: e.clientY } });
+            },
+            // Its menu: the context menu key, or Shift+F10
+            onKeyDown: e => {
+              if (isShortcut(e, 'menu.open')) {
+                e.preventDefault();
+                keyMenu.current = entry.key;
+                setMenu({ entry, at: e.currentTarget });
+              }
+            },
           }
-          setMenu({ entry, at: { x: e.clientX, y: e.clientY } });
-        },
-        // Its menu: the context menu key, or Shift+F10
-        onKeyDown: e => {
-          if (isShortcut(e, 'menu.open')) {
-            e.preventDefault();
-            keyMenu.current = entry.key;
-            setMenu({ entry, at: e.currentTarget });
-          }
-        },
-      },
+        : undefined,
     // The first of the document's own chains: "In this document" goes before it
     before: (entry, group) =>
       group.key === 'chains' &&
@@ -161,26 +176,39 @@ const PickerPanel = memo(function PickerPanel({
           {t('tools.bitsmixer.picker.chains.inDocument')}
         </div>
       ),
-    groupTools: group =>
-      group === 'chains' && (
-        <>
+    groupTools: group => {
+      if (group === 'variables')
+        return (
           <GroupTool
-            label={t('tools.bitsmixer.chainEdit.newChain')}
-            hint={t('tools.bitsmixer.chainEdit.newChainHint')}
-            data-bm-new-chain
-            onClick={() => void toDocument(newChain)}
-          >
-            <LuPlus aria-hidden />
-          </GroupTool>
-          <GroupTool
-            label={t('tools.bitsmixer.picker.chains.library')}
-            data-bm-library-open
-            onClick={() => openLibraryPlace()}
+            label={t('tools.bitsmixer.sidebar.edit')}
+            data-bm-variables-open
+            onClick={() => editVariables('panel')}
           >
             <LuEllipsis aria-hidden />
           </GroupTool>
-        </>
-      ),
+        );
+      return (
+        group === 'chains' && (
+          <>
+            <GroupTool
+              label={t('tools.bitsmixer.chainEdit.newChain')}
+              hint={t('tools.bitsmixer.chainEdit.newChainHint')}
+              data-bm-new-chain
+              onClick={() => void toDocument(newChain)}
+            >
+              <LuPlus aria-hidden />
+            </GroupTool>
+            <GroupTool
+              label={t('tools.bitsmixer.picker.chains.library')}
+              data-bm-library-open
+              onClick={() => openLibraryPlace()}
+            >
+              <LuEllipsis aria-hidden />
+            </GroupTool>
+          </>
+        )
+      );
+    },
     groupEmpty: group =>
       group === 'chains' &&
       !anyChains && (
@@ -210,6 +238,16 @@ const PickerPanel = memo(function PickerPanel({
         arrange={arrangeChains}
         slots={slots}
       />
+      {open && menuGroup && menu && (
+        <VariablesEntryMenu
+          group={menuGroup}
+          row={document.querySelector(`[data-picker-entry="${menu.entry.key}"]`)}
+          at={menu.at}
+          pinned={pinned.includes(menu.entry.key)}
+          onPin={() => setPicker('pinned', togglePinned(pinned, menu.entry.key))}
+          onClose={() => setMenu(null)}
+        />
+      )}
       {open && menuChain && menu && (
         <ChainEntryMenu
           chain={menuChain}

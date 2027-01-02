@@ -177,6 +177,37 @@ const texts: BitsmixerDocsTexts = {
       ],
       captions: {},
     },
+    variables: {
+      about: [
+        'Names with a value each, kept in the document: the server of your requests, a folder, a user. Every sheet has the same ones, and a value that changes, changes everywhere.',
+        'A request and a Template take a variable by its name, without a wire. The node has an output for each one too. A wire goes before a name.',
+        'The values can have several options, one for each server for example. The option you choose is the whole document’s, and choosing it sends nothing. See the guide about requests.',
+      ],
+      inputs: [],
+      outputs: [
+        {
+          id: 'variable',
+          name: 'Each variable',
+          text: 'Its value in the option that is chosen, a text. One without a value gives nothing.',
+        },
+      ],
+      controls: {
+        option:
+          'Chooses the option for the whole document, adds one, and gives it another name or removes it. It’s there when there are several.',
+        newOption: 'Adds an option, which starts as a copy of the one shown.',
+        always:
+          'This node stays on the option it shows, whatever the document uses. A name in a text always has the document’s.',
+        edit: 'Opens all the document’s variables in the sidebar.',
+        delete:
+          'Takes these variables and their nodes out of the document, after a question. Closing the node keeps them.',
+      },
+      limits: [
+        'A variable’s name has letters, digits and _, starts with no digit and has at most 64 characters. One name is one variable in the whole document.',
+        'The values are saved in the document as you type them. For a password or a key, use a Secret.',
+        'A chain can’t hold a Variables node. Wire the value in through a Chain input.',
+      ],
+      captions: {},
+    },
     'request.http': {
       about: [
         'Sends a request to an address when you press Send, and gives the reply to what is wired to it. Nothing else sends it: not a wire, and not opening the document.',

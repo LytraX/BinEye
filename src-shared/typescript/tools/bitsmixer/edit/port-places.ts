@@ -4,7 +4,7 @@ import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { showsOutput } from '@shared/tools/bitsmixer/projection/request';
 import type { Wired } from '@shared/tools/bitsmixer/param-rows';
 import { NODE_HEADER } from './node-rows';
-import { REQUEST_ROW, rowsOf } from './node-sizes';
+import { hasOptionRow, REQUEST_ROW, rowsOf, VARIABLES_ROW } from './node-sizes';
 import { portsOf } from './wires';
 
 /**
@@ -20,6 +20,8 @@ const OUT_FOOT = 22;
 const OUT_ROW = 24;
 /** A Request's `{{name}}` are under its address and what goes with it */
 const NAMES_TOP = 80;
+/** A variable's output is beside its row */
+const VARIABLES_TOP = 43;
 /** A Tree view's pins, a port each */
 const PIN_ROW = 28;
 const HEADER_PORTS: Partial<Record<BmUiNode['kind'], { top: number; row: number }>> = {
@@ -60,6 +62,8 @@ export function portHeight(node: BmUiNode, height: number, wired?: Wired): NodeS
   return (port, side) => {
     const row = rowOf(port, side);
     if (header) return header.top + row * header.row;
+    if (node.kind === 'variables')
+      return VARIABLES_TOP + (row + (hasOptionRow(node) ? 1 : 0)) * VARIABLES_ROW;
     if (node.kind === 'request.http' && side === 'in' && row > 0)
       return NAMES_TOP + row * REQUEST_ROW;
     if (side === 'in')

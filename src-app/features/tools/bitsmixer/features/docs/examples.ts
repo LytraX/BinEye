@@ -130,6 +130,7 @@ export const EXAMPLES = {
     },
   ],
   secret: [],
+  variables: [],
   'request.http': [
     {
       id: 'item',

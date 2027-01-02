@@ -1,0 +1,73 @@
+// A group of variables, on its node and in the sidebar
+
+.cells {
+  grid-template-columns: 19px minmax(60px, 2fr) minmax(60px, 3fr) 19px;
+}
+
+// Under the name
+.problem {
+  margin-left: -10px;
+}
+
+.option {
+  display: inline-flex;
+  min-width: 0;
+}
+
+// ---- on the node ----
+
+.node {
+  padding: 4px 14px 8px;
+}
+
+.optionRow {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding-inline: 19px;
+}
+
+// ---- in the sidebar ----
+
+.tab {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: 8px 12px 16px;
+  overflow: hidden auto;
+  outline: none;
+  color: var(--joy-palette-text-primary);
+  scrollbar-width: thin;
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding-inline: 2px 0;
+}
+
+.groupName {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-width: 60px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.newGroup {
+  align-self: flex-start;
+}
+
+.note {
+  margin: 8px 2px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
