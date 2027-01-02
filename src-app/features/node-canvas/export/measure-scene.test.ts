@@ -571,6 +571,31 @@ describe('generated boxes', () => {
     expect(clips(framed({ position: 'relative' }))[0].primitives).toHaveLength(2);
   });
 
+  it.each([
+    ['inset(1px -2px -2px)', { x: 18, y: 20, width: 54, height: 52 }],
+    ['inset(-2px -2px 1px)', { x: 18, y: 17, width: 54, height: 52 }],
+    ['inset(0px 3px)', { x: 23, y: 19, width: 44, height: 51 }],
+    ['inset(5px)', { x: 25, y: 24, width: 40, height: 41 }],
+    ['inset(1px round 4px)', null],
+    ['inset(10% 0px)', null],
+    ['circle(40%)', null],
+  ])('cuts one by its clip-path in px, and by no other: %s', (path, rect) => {
+    const frame = {
+      ...{ content: '""', position: 'absolute', left: '0px', top: '-1px', 'clip-path': path },
+      ...{ width: '50px', height: '51px', 'box-sizing': 'border-box' },
+      border: `1px solid ${RED}`,
+    };
+    const scene = walked([
+      el('div', {
+        at: [20, 20, 50, 50],
+        css: { position: 'relative' },
+        pseudo: { '::after': frame },
+      }),
+    ]);
+    expect(boxes(scene)).toMatchObject([{ rect: { x: 20, y: 19, width: 50, height: 51 } }]);
+    expect(clips(scene).map(clip => clip.rect)).toEqual(rect ? [rect] : []);
+  });
+
   const item = (y: number, text: string) =>
     el('li', { at: [40, y, 200, 20], css: { display: 'list-item' } }, text);
 

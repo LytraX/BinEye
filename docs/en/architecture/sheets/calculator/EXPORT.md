@@ -187,7 +187,7 @@ the node's world position from `engine.getNodeRect`:
 
 | DOM | Scene primitive |
 | --- | --- |
-| element with a background colour and/or border | `box`: rect snapped to whole px (see below), per-corner radius, fill, border. A uniform border is one stroke; borders that differ per side are `sides` (widths and paints; the node outline, chip dividers, slider tracks). An `rgba()` colour becomes colour + opacity (Inkscape draws `rgba()` fills black) |
+| element with a background colour and/or border | `box`: rect snapped to whole px (see below), per-corner radius, fill, border. A uniform border is one stroke; borders that differ per side are `sides` (widths and paints; chip dividers, slider tracks). An `rgba()` colour becomes colour + opacity (Inkscape draws `rgba()` fills black) |
 | `box-shadow` (outer; the node container's) | `shadow` before the element's `box`: its rect, radii, offset, blur and spread; one shared SVG filter per blur. An inset shadow that only spreads (no offset, no blur) on a box without a border is a ring, and is drawn as the box's border (a Reroute's); any other inset shadow gets a development warning |
 | `background-image: linear-gradient(...)` | `box` with a gradient `image`: the gradient line in world coordinates over the padding box (`linearGradientImage`: side, corner and angle directions; `%` and `px` stops; stops without a position spread as CSS does) |
 | the alpha checkerboard (`data-export="checkerboard"` on the element that draws it) | `box` with a checkerboard `image` (tile size and the two colours read from the computed `repeating-conic-gradient`), drawn with one shared pattern |
@@ -203,7 +203,7 @@ the node's world position from `engine.getNodeRect`:
 | `textarea` | its text as it wraps and is scrolled, cut at its edges. The DOM doesn't say where its lines break, so a hidden stand-in of the same width and type lays the text out for a moment, outside the sheet |
 | the placeholder of an empty input or text area | `text` in the placeholder's colour and opacity |
 | `<img>` | `image` where `object-fit` and `object-position` put it, cut at its content box, its own pixels (not the screen's) as a data URL: the file never links to anything. The pixels are written again, turned as they're shown, a JPEG as a JPEG (quality 0.95) and all else as PNG: a picture's own file can say where and with what it was taken. Of an SVG only the part its boxes show is written, at four times the size it's drawn at, up to 4096 px a side, always smooth (one that may have no size of its own from its natural 300 × 150, as a canvas would draw it as large as the canvas is); `image-rendering: pixelated` is kept for the others. One that can't be read shows as an empty frame |
-| `::before`, `::after`, `::marker` | a box and its text. The DOM gives no rects for them: a positioned one's come from its used offsets, another's from what is beside it. Bullets as Chromium draws them, numbers counted from the list's `start` |
+| `::before`, `::after`, `::marker` | a box and its text. The DOM gives no rects for them: a positioned one's come from its used offsets, another's from what is beside it. A `clip-path: inset(...)` in px cuts it (a node's two frames: four sides each, without the one between them). Bullets as Chromium draws them, numbers counted from the list's `start` |
 | `background-image: radial-gradient(...)`, several images, an unrepeated one of its own size | the circle in world coordinates; one `box` per image, the topmost last; a `box` over the part it covers |
 | a dashed or dotted border | `stroke`s with the pattern Chromium uses |
 | collapsed table borders | each cell draws its borders to the line it shares |
@@ -219,9 +219,9 @@ the node's world position from `engine.getNodeRect`:
 **Development warnings** (development builds only, once per element, `console.warn` with the element)
 name what the walker meets and can't write: an unreadable `background-image` or colour; a generated
 box it can't place, or whose content is a picture or a counter; `filter`, `mix-blend-mode`,
-`mask-image`, `clip-path` (but one that hides everything), `text-shadow`, vertical writing; a
-`transform` other than translation, rotation and uniform scale; an inset `box-shadow` that isn't a
-ring; a right-to-left ellipsis; a `<select>`; an input of another type; a
+`mask-image`, an element's `clip-path` (but one that hides everything), `text-shadow`, vertical
+writing; a `transform` other than translation, rotation and uniform scale; an inset `box-shadow` that
+isn't a ring; a right-to-left ellipsis; a `<select>`; an input of another type; a
 picture of another origin. The count of canvases exported as bitmaps is one warning per export. Both
 tools' sheets of every kind export without one. **Native scrollbars aren't drawn** (the DOM says
 nothing of them): an Input's text area and a Report's panes show none; the views' own scrollbars are

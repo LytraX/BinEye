@@ -662,10 +662,28 @@ function clippedAway(clip: string): boolean {
 /** `clip-path: inset(50%)` leaves nothing: another way of hiding text from the eye */
 const hiddenByPath = (path: string) => /^inset\((50|100)%\)$/.test(path);
 
+/** What a `clip-path: inset(…)` in px leaves of a box; `null` for a path of another kind */
+function insetPath(path: string, { x, y, width, height }: SceneRect): SceneRect | null {
+  const values = /^inset\(((?:-?[\d.]+(?:px)?\s*){1,4})\)$/.exec(path)?.[1].trim().split(/\s+/);
+  if (!values) return null;
+  const [top, right = top, bottom = top, left = right] = values.map(cssPx);
+  return {
+    x: x + left,
+    y: y + top,
+    width: Math.max(0, width - left - right),
+    height: Math.max(0, height - top - bottom),
+  };
+}
+
 /** An element's children in DOM order, between its generated boxes */
 function walkContent(el: HTMLElement, cs: CSSStyleDeclaration, visible: boolean, ctx: WalkContext) {
   const box = (pseudo: CSSStyleDeclaration, rect: SceneRect) => {
-    if (paintsBox(pseudo)) pushBoxAt(el, pseudo, snapRect(rect), ctx);
+    if (!paintsBox(pseudo)) return;
+    const place = snapRect(rect);
+    const cut = insetPath(pseudo.clipPath, place);
+    const push = () => pushBoxAt(el, pseudo, place, ctx);
+    if (cut) walkClipped(ctx, el, cut, [0, 0, 0, 0], push);
+    else push();
   };
   pushPseudo(el, '::before', ctx, box);
   if (visible) pushListMarker(el, cs, ctx);
