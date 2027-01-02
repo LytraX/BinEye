@@ -3,8 +3,9 @@
  * doesn't depend on the inputs worked out once. A document whose file changed is opened again, and
  * the oldest is let go past a few
  */
+import { openInEnvironments } from '../headless/commands/environments';
 import { fileKey } from '../headless/commands/run-writes';
-import { openDocument, type OpenDocument } from '../headless/document';
+import type { OpenDocument } from '../headless/document';
 import { withDocumentText } from '../headless/document-error';
 import { isHostFailure } from '../headless/host';
 import { DocumentError } from '../headless/output';
@@ -92,12 +93,17 @@ export function keptDocument(
  * The document at a path, with its own values: the one an earlier call opened, unless its file
  * changed since. Throws a `ToolRefusal` for one that can't be read
  */
-export function documentAt(path: string): OpenDocument {
+export function documentAt(path: string, environments: readonly string[] = []): OpenDocument {
   const full = bineyeHost.absolutePath(fullPath(path));
-  return keptDocument(fileKey(full), bineyeHost.fileStamp(full), path, id =>
-    openDocument(full, id)
+  const key = keyIn(fileKey(full), environments);
+  return keptDocument(key, bineyeHost.fileStamp(full), path, id =>
+    openInEnvironments(full, environments, id)
   );
 }
+
+/** A kept document's key with its environments: in others it's another document here */
+export const keyIn = (key: string, environments: readonly string[]): string =>
+  environments.length ? `${key} ${JSON.stringify(environments)}` : key;
 
 /**
  * Lets go of the files each one holds, at the end of a call: their folders are the user's again.

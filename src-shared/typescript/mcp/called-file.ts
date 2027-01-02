@@ -183,7 +183,7 @@ export function calledFile(given: string): CalledDocument {
     inWindow: () => ({}),
     note: bineyeHost.openInApp(path) ? { open: say('mcp.openInApp') } : {},
     revision: () => revisionOf(path),
-    open: () => documentAt(given),
+    open: environments => documentAt(given, environments),
     async change(revision, edit) {
       // The folder's permission before the file is read
       bineyeHost.dropOutput(startWrite(path, true));

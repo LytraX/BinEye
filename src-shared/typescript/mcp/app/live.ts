@@ -5,6 +5,7 @@
  */
 import { fileKey } from '../../headless/commands/run-writes';
 import { CopyEmbedded, CopyOutdated, type ValueBytes } from '../../headless/bitsmixer/embedded';
+import { inEnvironments } from '../../headless/commands/environments';
 import { openCopy, type OpenDocument } from '../../headless/document';
 import type { WindowAnswer } from '../../headless/host';
 import { say } from '../../headless/texts';
@@ -13,7 +14,7 @@ import type { EmbeddedSourceDoc, ManifestDoc } from '../../format/bitsmixer/sche
 import { parseDocument, serializeDocument, type DocumentV2 } from '../../format/words';
 import { noteChanged, noteWritten } from '../../headless/written';
 import type { CalledDocument, Content, Edited } from '../called';
-import { fullPath, keptDocument } from '../documents';
+import { fullPath, keptDocument, keyIn } from '../documents';
 import { existsAlready, madeHere, noteMade } from '../document-writes';
 import { isObject } from '../protocol';
 import { ToolRefusal } from '../tool';
@@ -273,7 +274,7 @@ export class LiveDocuments {
         this.keep(copy.revision, copy.content);
         return copy.revision;
       },
-      open: () => {
+      open: (environments = []) => {
         // The window gave no copy after the change: what it holds now can't be run
         if (isOld) throw documentGone(id);
         for (let tries = 1; ; tries++) {
@@ -281,10 +282,19 @@ export class LiveDocuments {
           const without = tries === TRIES;
           try {
             return keptDocument(
-              `open ${id}`,
+              keyIn(`open ${id}`, environments),
               JSON.stringify([stamp, path, entries]),
               copy.name,
-              engineId => openCopy({ tool, path }, { content, entries }, engineId, without)
+              engineId =>
+                openCopy(
+                  { tool, path },
+                  {
+                    content: environments.length ? inEnvironments(content, environments) : content,
+                    entries,
+                  },
+                  engineId,
+                  without
+                )
             );
           } catch (error) {
             if (!(error instanceof CopyOutdated) || without) throw error;
