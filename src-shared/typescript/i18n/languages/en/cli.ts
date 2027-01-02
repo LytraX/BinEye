@@ -352,7 +352,8 @@ export default {
     // The secrets that the document keeps itself, and --password-env
     keptInDocument:
       'It is kept in the document. Give the document’s password with --password-env NAME, or a value with --secret-env {{name}}.',
-    keepsNone: 'The document keeps no secrets, so it has no password. describe shows where each one is kept.',
+    keepsNone:
+      'The document keeps no secrets, so it has no password. describe shows where each one is kept.',
     noPassword:
       'There is no environment variable with the name given to {{option}}, which takes a variable’s name and never the password.',
     passwordEmpty: 'The environment variable for the document’s password is empty.',

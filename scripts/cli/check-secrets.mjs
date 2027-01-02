@@ -604,7 +604,9 @@ refused('a password in place of a variable', kept('--password-env', PASSWORD), [
 ]);
 refused('a password after its variable', kept(...OPENS, PASSWORD), /There is a word too many/);
 refused('a document that keeps none', run(...OPENS), [
-  usage('The document keeps no secrets, so it has no password. describe shows where each one is kept.'),
+  usage(
+    'The document keeps no secrets, so it has no password. describe shows where each one is kept.'
+  ),
 ]);
 for (const [name, said] of [
   ['newer', 'were made by a newer BinEye. Update to open them.'],
