@@ -566,6 +566,12 @@ export default {
     secretsKept:
       'Secrets, given with --secret-env NAME, --secrets-file FILE or, where the document keeps them, --password-env NAME',
     inDocument: 'in the document',
+    variables: 'Variables',
+    variablesNote: {
+      newer: 'The variables of this document are from a newer BinEye. Update to use them.',
+      damaged: 'The variables of this document are damaged.',
+      unreadable: 'Some variables of this document can’t be read.',
+    },
     outputs: 'Outputs, given with --out NAME',
     outputsById: 'Other outputs, given with --out-id ID',
     notRun: 'Not run here',
@@ -584,6 +590,9 @@ export default {
       kind: 'WHAT',
       form: 'READ AS',
       kept: 'KEPT',
+      inUse: 'IN USE',
+      options: 'OPTIONS',
+      variables: 'VARIABLES',
     },
     types: {
       unknown: 'nothing wired',

@@ -3,6 +3,7 @@ import type {
   DocumentInput,
   DocumentOutput,
   DocumentSecret,
+  GraphVariables,
   OpenDocument,
   SavedValue,
 } from '../document';
@@ -41,6 +42,8 @@ export interface Description extends Warned {
   /** The Checks, which `--checks` runs and `--out` gives like an output */
   checks: Described[];
   notRun: DescribedNotRun[];
+  /** The document's variables, their values only when asked for */
+  variables?: GraphVariables;
 }
 
 /** The named ones first, in the document's order */
@@ -156,12 +159,39 @@ function secretsSection(secrets: readonly DocumentSecret[]): string[][] {
   ];
 }
 
+function variablesSection(found: GraphVariables | undefined, values: boolean): string[][] {
+  if (!found) return [];
+  const { groups, note } = found;
+  const heads = (['name', 'inUse', 'options', 'variables'] as const).map(key =>
+    say(`cli.describe.columns.${key}`)
+  );
+  const names = (all: readonly { name: string }[]) => all.map(({ name }) => name).join(', ');
+  const rows = groups.map(({ name, picked, options, variables }) => {
+    const used = options.find(({ id }) => id === picked);
+    const texts = variables.flatMap(variable => {
+      const text = used?.values?.[variable.id];
+      return typeof text === 'string' ? [`${variable.name} = ${text}`] : [];
+    });
+    return {
+      cells: [name, used?.name ?? '', names(options), names(variables)],
+      under: values ? texts.flatMap(text => text.split(/\r\n|[\r\n]/)) : [],
+    };
+  });
+  return [
+    [
+      `${say('cli.describe.variables')}:`,
+      ...(rows.length ? table(heads, rows) : []),
+      ...(note ? [`  ${note}`] : []),
+    ],
+  ];
+}
+
 function describedText(
   found: Description,
   values: boolean,
   secrets: readonly DocumentSecret[]
 ): string {
-  const { document, inputs, outputs, checks, notRun } = found;
+  const { document, inputs, outputs, checks, notRun, variables } = found;
   const parts = [
     ...sections(
       inputs,
@@ -169,6 +199,7 @@ function describedText(
       values
     ),
     ...secretsSection(secrets),
+    ...variablesSection(variables, values),
     ...sections(
       outputs,
       { name: say('cli.describe.outputs'), id: say('cli.describe.outputsById') },
@@ -196,6 +227,18 @@ function describedText(
   ];
   if (!parts.length) parts.push([say('cli.describe.none')]);
   return `${[[document], ...parts].map(lines => lines.join('\n')).join('\n\n')}\n`;
+}
+
+function describedVariables(
+  found: GraphVariables | undefined,
+  values: boolean
+): Pick<Description, 'variables'> {
+  if (!found || values) return found ? { variables: found } : {};
+  const groups = found.groups.map(group => ({
+    ...group,
+    options: group.options.map(({ id, name }) => ({ id, name })),
+  }));
+  return { variables: { ...found, groups } };
 }
 
 /** What a document takes and gives, as `describe --format json` prints it */
@@ -226,6 +269,7 @@ export function describeDocument(
     outputs: namedFirst(runs),
     checks: namedFirst(checks),
     notRun: namedFirst(notRun),
+    ...describedVariables(opened.graph().variables, values),
     ...warned(damageWarnings(opened.damaged())),
   };
 }

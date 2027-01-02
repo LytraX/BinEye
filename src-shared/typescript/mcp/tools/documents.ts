@@ -16,6 +16,7 @@ import type {
   DocumentOutput,
   GraphChain,
   GraphFrame,
+  GraphVariables,
   OpenDocument,
 } from '../../headless/document';
 import { nameOf, placesCalled } from '../../headless/names';
@@ -418,6 +419,28 @@ function partOf(
   };
 }
 
+/** The document's variables within the budget, a long value by its start */
+function fitVariables(
+  { groups, ...own }: GraphVariables,
+  room: Room,
+  preview: Preview
+): { variables: GraphVariables } {
+  const short = groups.map(group => ({
+    ...group,
+    options: group.options.map(option => {
+      const values = { ...option.values };
+      const cut = Object.keys(values).filter(
+        id => (values[id]?.length ?? 0) > preview.textWhole
+      );
+      for (const id of cut) values[id] = values[id]?.slice(0, preview.textStart) ?? null;
+      return { ...option, ...(option.values ? { values } : {}), ...(cut.length ? { cut } : {}) };
+    }),
+  }));
+  room.take(own);
+  const fits = room.fill('variables', short, ({ id, name }) => ({ ref: `${name} (${id})` }));
+  return { variables: { groups: fits, ...own } };
+}
+
 /** One node's description within the budget: long parameters by their start, then its lists */
 function fitNode(described: Record<string, unknown>, preview: Preview): Record<string, unknown> {
   if (sizeInReply(described) <= REPLY_BUDGET) return described;
@@ -515,6 +538,7 @@ export const describeDocumentTool: McpTool = {
       notRun: { type: 'array', items: OPEN },
       sheets: { type: 'array', items: OPEN },
       chains: { type: 'array', items: OPEN },
+      variables: OPEN,
       node: OPEN,
       chain: OPEN,
       input: { type: 'string' },
@@ -557,7 +581,7 @@ function describeCall(args: Record<string, unknown>, called: CalledDocument): To
     }
     const only = args.sheets === undefined ? null : sheetsCalled(args.sheets as string[], opened);
     const on = ({ sheetId }: { sheetId: string }) => !only || only.has(sheetId);
-    const { inputs, outputs, checks, notRun, warnings, ...described } = describeDocument(
+    const { inputs, outputs, checks, notRun, warnings, variables, ...described } = describeDocument(
       opened,
       document,
       args.values === true
@@ -567,7 +591,12 @@ function describeCall(args: Record<string, unknown>, called: CalledDocument): To
       args.full === true ? opened.graph().sheets.filter(({ id }) => !only || only.has(id)) : null;
     const room = new Room(own);
     const brief = placesIn(opened);
-    const base = { ...own, ...fitWarnings(warnings?.filter(on), room, brief) };
+    const base = {
+      ...own,
+      ...fitWarnings(warnings?.filter(on), room, brief),
+      // The later parts of a sheet go on after the one that had them
+      ...(variables && !from ? fitVariables(variables, room, preview) : {}),
+    };
     const lists: Lists = {
       inputs: inputs.filter(on).map(input => brief(fitSaved(input, preview))),
       outputs: outputs.filter(on).map(brief),
