@@ -3,9 +3,12 @@
  * send after another one. Nothing here knows of a network, or of the kind of a request.
  */
 import { isRequestNode } from './request';
-import type { BmSheet, RequestNode } from './sheet';
+import type { BmEdge, BmUiNode, RequestNode } from './sheet';
 
-type Sheet = Pick<BmSheet, 'nodes' | 'edges'>;
+interface Sheet {
+  nodes: readonly BmUiNode[];
+  edges: readonly BmEdge[];
+}
 
 /** `send`: with those that follow it; `only`: that one; `start`: what it's made from before it */
 export type PressKind = 'send' | 'only' | 'start';
@@ -52,6 +55,10 @@ function inFront(sheet: Sheet, requests: ReadonlyMap<string, RequestNode>, id: s
 
 export const requestsInFront = (sheet: Sheet, id: string): string[] =>
   inFront(sheet, requestsOf(sheet), id);
+
+/** Whether it can be sent after another one: its node has a row for that */
+export const isAfterRequest = (sheet: Sheet, node: { id: string; kind: string }): boolean =>
+  node.kind === 'request.http' && requestsInFront(sheet, node.id).length > 0;
 
 const follows = (node: RequestNode | undefined): boolean => node?.options.after === true;
 

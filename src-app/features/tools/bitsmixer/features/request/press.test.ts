@@ -1,44 +1,30 @@
 /** Presses of Send where the model test can't look: the questions, and another document */
 import '@i18n';
-import { newRequest } from '@shared/tools/bitsmixer/projection/request';
 import { fakeRequests, type FakeReply } from '@shared/tools/bitsmixer/requests-test-utils';
-import { templatePortId } from '@shared/tools/bitsmixer/projection/template';
-import {
-  openInStores,
-  sheetWith,
-  xy,
-  type Fields,
-} from '@/bitsmixer/features/document/newer-parts-test-utils';
+import { openInStores, sheetWith } from '@/bitsmixer/features/document/newer-parts-test-utils';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { clearOwn } from '@/bitsmixer/stores/own-requests';
 import { usePresses } from '@/bitsmixer/stores/presses';
 import { clearReplies, factsOf, useReplies } from '@/bitsmixer/stores/replies';
 import { engineHas } from './engine-test-utils';
 import { press } from './press';
+import { request, SITE, wire } from './request-sheet-test-utils';
 
 const mockAsk = jest.fn<Promise<'once' | 'always' | null>, [{ window: Window }]>();
 jest.mock('@shared/ui/dialog-system/ask', () => ({
   ask: (asked: { window: Window }) => mockAsk(asked),
 }));
 
-const SITE = 'https://api.example.com/';
-const request = (id: string, isAfter = false): Fields => ({
-  ...{ id, type: 'request.http', kindVersion: 1, ...xy, name: id },
-  request: {
-    ...newRequest(),
-    address: SITE + id,
-    headers: isAfter ? [{ name: 'X-Token', value: '{{token}}' }] : [],
-    options: { ...newRequest().options, ...(isAfter && { after: true }) },
-  },
-});
-const wire = (from: string, to: string) => ({
-  from: { node: from, port: 'out' },
-  to: { node: to, port: templatePortId('token') },
-});
+const FOLLOWS = { isAfter: true };
 /** Two side by side after a Login, and one more after the second */
 const SHEET = () =>
   sheetWith(
-    [request('Login'), request('Details', true), request('Orders', true), request('Invoice', true)],
+    [
+      request('Login'),
+      request('Details', FOLLOWS),
+      request('Orders', FOLLOWS),
+      request('Invoice', FOLLOWS),
+    ],
     [wire('Login', 'Details'), wire('Login', 'Orders'), wire('Orders', 'Invoice')]
   );
 

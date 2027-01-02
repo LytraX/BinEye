@@ -162,6 +162,28 @@ div.input {
 
 // ---- Send, and what came of it ----
 
+// As wide while it is a Cancel, which has no arrow
+.button {
+  display: inline-flex;
+  flex: none;
+  gap: 1px;
+  width: 72px;
+}
+
+.hasMore {
+  width: 93px;
+
+  > .arrow:not(:first-child) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  > .send:not(:only-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
 .sendRow {
   display: flex;
   flex: none;
@@ -170,8 +192,8 @@ div.input {
   padding: 6px 16px 10px;
 }
 
-.send.send {
-  width: 72px;
+.send.send,
+.arrow.arrow {
   height: 28px;
   border-color: transparent;
   background-color: var(--joy-palette-primary-solidBg);
@@ -187,6 +209,36 @@ div.input {
     background-color: transparent;
     color: var(--joy-palette-text-tertiary);
   }
+}
+
+.send.send {
+  flex: 1;
+}
+
+.arrow.arrow {
+  flex: none;
+  width: 20px;
+  padding: 0;
+
+  > svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  // Beside a Send that is off
+  .send[aria-disabled='true'] + & {
+    border-color: var(--joy-palette-neutral-outlinedBorder);
+    background-color: transparent;
+    color: var(--joy-palette-text-primary);
+
+    &:hover {
+      background-color: var(--joy-palette-neutral-plainHoverBg);
+    }
+  }
+}
+
+.arrowOpen .arrow.arrow {
+  background-color: var(--joy-palette-primary-solidHoverBg);
 }
 
 .cancel.cancel.cancel {
@@ -263,6 +315,12 @@ div.input {
   }
 }
 
+.follow {
+  position: relative;
+}
+
+// Beside the status
+.first > .follow,
 .redirects {
   flex: none;
   color: var(--joy-palette-text-secondary);
@@ -274,7 +332,9 @@ div.input {
     color: var(--joy-palette-text-tertiary);
     content: ' · ';
   }
+}
 
+.redirects {
   &:hover,
   &[aria-expanded='true'] {
     color: var(--joy-palette-text-primary);
@@ -310,6 +370,13 @@ div.input {
   flex-wrap: wrap;
   height: 18px;
   white-space: pre;
+
+  > span {
+    position: relative;
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
 }
 
 .quiet {
@@ -319,6 +386,14 @@ div.input {
 
 .bad {
   color: var(--joy-colour-app-status-error);
+}
+
+// When it is sent, under Send
+.when {
+  display: flex;
+  flex: none;
+  margin-top: -4px;
+  padding: 0 16px 10px;
 }
 
 // ---- the editor ----
@@ -333,6 +408,11 @@ div.input {
     margin: -10px -12px 0;
     padding: 8px 12px;
     border-top: 1px solid var(--joy-colour-app-line-part);
+  }
+
+  > .when {
+    margin: -12px -12px 0;
+    padding: 0 12px 8px;
   }
 }
 
