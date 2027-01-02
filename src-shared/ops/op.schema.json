@@ -583,6 +583,7 @@
                 "propertyNames": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
                 "additionalProperties": { "type": "string", "const": "now" }
               },
+              "fresh": { "type": "boolean", "const": true },
               "lenBy": {
                 "type": "object",
                 "properties": {

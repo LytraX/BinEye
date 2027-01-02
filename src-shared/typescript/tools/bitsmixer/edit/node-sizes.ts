@@ -59,6 +59,8 @@ export const TREE_NODE_MIN_SIZE = CHECK_MONITOR_MIN_SIZE;
 export const REQUEST_WIDTH = 380;
 const REQUEST_HEIGHT = 341;
 export const REQUEST_ROW = 26;
+/** Under Send, when it is sent: there once another Request is in front of it */
+const REQUEST_AFTER = 26;
 const REQUEST_OUTPUT = 24;
 export const VARIABLES_WIDTH = 340;
 /** A variable's row, and the environment's */
@@ -153,6 +155,8 @@ export interface SizeFacts {
   wired?: Wired;
   /** A Chain input with its values unfolded */
   valuesOpen?: boolean;
+  /** A Request that is made from another one (`isAfterRequest`), which has a row more */
+  isAfter?: boolean;
 }
 
 /** The line under an Input's field that says its bytes aren't text in its encoding */
@@ -274,7 +278,7 @@ const VIEW_SIZES = {
 /** A node's size before it's drawn, as the canvas will draw it: never much less, and little more */
 export function estimatedSize(
   node: BmUiNode | NewNode,
-  { sourceOf, wired, valuesOpen = false }: SizeFacts = {}
+  { sourceOf, wired, valuesOpen = false, isAfter = false }: SizeFacts = {}
 ): { width: number; height: number } {
   const drawn = 'id' in node ? sourceOf?.drawn?.(node, wired) : undefined;
   if (drawn) return drawn;
@@ -320,7 +324,7 @@ export function estimatedSize(
     case 'input.number':
       return { width: 300, height: 162 };
     case 'secret':
-      return { width: 300, height: 167 };
+      return { width: 300, height: 174 };
     case 'variables': {
       const isPlaced = 'id' in node;
       const rows = (isPlaced && node.definition?.variables.length) || 0;
@@ -334,7 +338,11 @@ export function estimatedSize(
       const hasRedirects = !isNew && showsOutput('redirects', node, port => !!wired?.has(port));
       return {
         width: REQUEST_WIDTH,
-        height: REQUEST_HEIGHT + names * REQUEST_ROW + (hasRedirects ? REQUEST_OUTPUT : 0),
+        height:
+          REQUEST_HEIGHT +
+          names * REQUEST_ROW +
+          (isAfter ? REQUEST_AFTER : 0) +
+          (hasRedirects ? REQUEST_OUTPUT : 0),
       };
     }
     case 'input.list': {

@@ -124,8 +124,8 @@ export function askSecret(old?: DeviceSecret): Promise<boolean> {
   const value = {
     name: 'value',
     label: i18n.t(`${K}.value`),
-    isSecret: true,
     lines: true,
+    generates: {},
   } as const;
   type Field = 'name' | 'value';
   const run = async (typed: Record<Field, string>): Promise<FieldProblem<Field> | null> => {

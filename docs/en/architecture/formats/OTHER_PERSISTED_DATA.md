@@ -39,6 +39,7 @@ the key is left as it is until the next change.
 | `bineye.lastTool` | `localStorage` | storage file | not kept (see below) |
 | `joy-mode` | `localStorage` | storage file | not kept: VS Code's theme ([below](#appearance-joy-mode)) |
 | `tooltip-settings` | localStorage | storage file | application setting `bineye.showTooltips` |
+| `password-options` | `localStorage` | storage file: how the last password was made ([below](#password-options)) | `globalState` |
 | `app-settings` | not kept | storage file, in a copy that checks for updates | not kept |
 | `bineye.updates` | not kept | storage file, in a copy that checks for updates | not kept |
 | `bineye.recent` | not kept | storage file: the documents opened or saved last ([below](#recent-documents-bineyerecent)) | not kept |
@@ -57,7 +58,7 @@ the extension's `globalState`:
 
 - `bineye.appState`: an object by storage key, holding the key's app state (for
   `tool-bitsmixer-settings`: `picker` and `sidebar`; for `tool-words-settings`:
-  `sheets.calculator.picker` and `sheets.calculator.sidebar`; `tool-words-pins` whole), with the settings' leaves left out. `bineye.lastTool` would be a string there, but VS Code never writes it: an editor is one
+  `sheets.calculator.picker` and `sheets.calculator.sidebar`; `tool-words-pins` and `password-options` whole), with the settings' leaves left out. `bineye.lastTool` would be a string there, but VS Code never writes it: an editor is one
   document of one tool.
 - `bineye.settings.migrated`: the keys whose values were moved from a webview's `localStorage`
   (the 4.2.x place, one value per webview origin), so each moves once.
@@ -83,6 +84,12 @@ Without `$files` (written before 4.4) the last file is the one the reference mea
 `tooltip-settings` holds `{ "version": 1, "showTooltips": true }` by default. An absent key,
 a missing leaf or a leaf of the wrong type gives true. The same preference applies to both tools
 and the documentation.
+
+### Password options
+
+`password-options` holds `{ "version": 1, "options": { … } }` with the options chosen last in the dialogs that generate a
+password (`src-app/features/passwords/options-store.ts`), never a password. The names, the defaults and the limits are those of
+`src-shared/password/rules.json`; a number or a set of symbols that there isn't is the default.
 
 ### The update check: `app-settings` and `bineye.updates`
 

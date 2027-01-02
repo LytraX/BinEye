@@ -678,6 +678,8 @@ export function installHost(given: StandIn): StandInLog {
       createHash('sha256')
         .update(new Uint8Array(bytes, offset, length))
         .digest('hex'),
+    fillRandom: (bytes, offset, length) =>
+      void crypto.getRandomValues(new Uint8Array(bytes, offset, length)),
   };
   globalThis.bineyeHost = host;
   return log;

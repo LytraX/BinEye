@@ -62,12 +62,9 @@ jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
   hostMatch: () => Promise.resolve('same'),
 }));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
-  runtime: {
-    ...jest.requireActual<typeof DesktopHost>(
-      '@/bitsmixer/features/document/desktop-host-test-utils'
-    ).runtime,
-    whenSynced: () => Promise.resolve(),
-  },
+  runtime: jest.requireActual<typeof DesktopHost>(
+    '@/bitsmixer/features/document/desktop-host-test-utils'
+  ).runtime,
 }));
 // Another window's document takes the place of the one before
 jest.mock('@/bitsmixer/features/document/document', () => ({

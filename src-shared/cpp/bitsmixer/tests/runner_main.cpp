@@ -1014,6 +1014,7 @@ int main(int argc, char** argv) {
                 item("vectors/normalization", [&] { runNormalizationTests(t, opsDir, &out); });
             item("vectors/regex", [&] { runRegexTests(t, opsDir, &out); });
             item("vectors/floats", [&] { runFloatsTests(t, opsDir); });
+            item("vectors/passwords", [&] { runPasswordTests(t, opsDir); });
             item("vectors/format-descriptions", [&] { runFormatInterpTests(t, &out); });
             item("vectors/jsonpath", [&] { runJsonPathTests(t, opsDir, &out); });
             item("vectors/xpath", [&] { runXPathTests(t, opsDir, &out); });

@@ -8,6 +8,7 @@ import type { HttpReply } from '@shared/format/bitsmixer/request';
 import type { StoredReply, UnreadReply } from '@shared/format/bitsmixer/stored-reply';
 import type { KeptCookie } from '@shared/tools/bitsmixer/reply-cookies';
 import type { ReplyValues } from '@shared/tools/bitsmixer/projection/request-graph';
+import type { RequestLack, RowsPort } from '@shared/tools/bitsmixer/projection/request-build';
 import type { RequestError, RequestProgress } from '@shared/tools/bitsmixer/requests';
 import type { ReplyToStore } from '@shared/tools/bitsmixer/stored-reply';
 import type { SourceRuntime } from './source-store';
@@ -38,12 +39,22 @@ export interface SavedReply {
 /** One that is under way: also while the user is asked about it */
 export interface Sending {
   id: string;
-  state: 'asking' | RequestProgress['state'];
+  state: 'values' | 'asking' | RequestProgress['state'];
   done: number;
   total?: number;
   since: number;
   cancel: () => void;
 }
+
+/** What is missing for one to be sent. `covered`: a record with a secret in it; `host`: one that sends */
+export type Lack = RequestLack | { kind: 'covered'; port: RowsPort } | { kind: 'host' };
+
+/** Why one wasn't sent that a press would have sent; `name`: the one in front, as the press had it */
+export type NotSent =
+  | { why: 'status'; name: string; status: number }
+  | { why: 'noReply' | 'cancelled' | 'notSent'; name: string }
+  | { why: 'lack'; lack: Lack }
+  | { why: 'sheet' };
 
 export interface RequestFacts {
   sending?: Sending;
@@ -51,6 +62,8 @@ export interface RequestFacts {
   saved?: SavedReply;
   /** Why the last try brought nothing; the reply before it stays */
   error?: RequestError;
+  /** Or why the last press didn't send it; the reply before it stays too */
+  notSent?: NotSent;
 }
 
 interface RepliesState {

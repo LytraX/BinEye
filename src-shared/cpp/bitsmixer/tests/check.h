@@ -129,6 +129,9 @@ void runRegexTests(Tally& t, const std::string& opsDir, std::ofstream* report);
 // against std::to_chars and std::from_chars where they build; their speed (--bench-floats)
 void runFloatsTests(Tally& t, const std::string& opsDir);
 void runFloatsBench(const std::string& path);
+
+// Passwords of characters and of words (password_tests.cpp): src-shared/password/vectors.json
+void runPasswordTests(Tally& t, const std::string& opsDir);
 // JSONPath against its compliance suite (jsonpath_tests.cpp): src-shared/jsonpath/cts/cts.json,
 // found from the ops folder; its cases go to the report too
 void runJsonPathTests(Tally& t, const std::string& opsDir, std::ofstream* report);

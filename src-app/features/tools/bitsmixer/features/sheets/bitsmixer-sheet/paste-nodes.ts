@@ -23,6 +23,7 @@ import type { LoadedSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
+import { isAfterRequest } from '@shared/tools/bitsmixer/projection/request-press';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { wiredAt } from '@shared/tools/bitsmixer/param-rows';
@@ -192,7 +193,8 @@ function distance(
   const sourceOf = (id: string) => sources.find(s => s.id === id);
   const [first, ...more] = [
     ...nodes.map(n => {
-      const size = estimatedSize(n, { sourceOf, wired: wiredAt(edges, n.id) });
+      const isAfter = isAfterRequest({ nodes, edges }, n);
+      const size = estimatedSize(n, { sourceOf, wired: wiredAt(edges, n.id), isAfter });
       return rects?.get(n.id) ?? { x: n.x, y: n.y, ...size };
     }),
     ...frames,

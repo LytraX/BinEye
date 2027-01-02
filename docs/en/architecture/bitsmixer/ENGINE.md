@@ -67,6 +67,7 @@ src-shared/
                        XML to JSON), JSONPath (RFC 9535), XPath, CSS selectors, Query, and what
                        the Tree monitor's pins share ("Records" below)
       hash/            the digests on OpenSSL, HMAC, BLAKE2's MAC (header-only)
+      password/        the rules and the draw of passwords ("Passwords" below)
     bitsmixer/         BitsMixer's engine (namespace bineye::bitsmixer)
       CMakeLists.txt   the engine's libraries, the op table, the test runner, the fuzz targets, the
                        WebAssembly builds
@@ -93,6 +94,7 @@ src-shared/
   encodings/           the text encodings: encodings.json (the list), data/ (the standards'
                        index and mapping files and tables of ours, SOURCES.md), vectors.json
                        (both engines' codec vectors)
+  password/            the passwords' rules, words and vectors, for C++ and TypeScript
   jsonpath/cts/        the JSONPath Compliance Test Suite, as data (SOURCE.md)
   yaml/test-suite/     the YAML test suite's cases with a JSON form, as data (SOURCE.md); yaml/
                        ryml-fails.json, the cases rapidyaml reads wrong, with the reasons
@@ -8449,6 +8451,7 @@ Each draws from its field's first stream, in the order written here. *One of* a 
 | `pattern` | From left to right: `#` is `choice(10)`, `A` and `a` are `choice(26)` counted from that letter; the character after `\` is itself, as is any other |
 | `uuid` | Two numbers, the first 8 bytes and the last 8, big-endian; then the version, 4, and the variant are set (RFC 9562, 5.4) |
 | `ip` | Version 4: `choice(3)` of 192.0.2.0, 198.51.100.0 and 203.0.113.0 (RFC 5737), then `choice(256)`. Version 6: 2001:db8 (RFC 3849) and six groups, each `choice(65535) + 1`, so none is 0 and there's never a run of zeros to shorten |
+| `password` | A password by its options, each `choice` from the field's stream ([Passwords, The draw](#the-draw-1)). 16 characters when `length` is left out |
 
 **Before the @:** the first and the last name with a dot between, or the one there is. Each loses its
 accents, by the code of Remove diacritics; then ASCII letters are made small and kept with the
@@ -8466,6 +8469,129 @@ version, as a change of the draw does.
 A country is there when the source has names and places for it. Names are in the letters the source
 has them in: Cyrillic for Russia, Ukraine and North Macedonia, Hebrew, Persian, Chinese, Japanese and
 Korean in their own, Greek and Arabic ones in Latin letters.
+
+## Passwords
+
+One set of rules makes every password in BinEye: in the dialogs that ask for a new one, for a
+Secret's value, on the node **Generate password** and as a kind of Fake data. There are two
+implementations of it. The dialogs and a Secret use `src-shared/typescript/utils/password/`, as they
+work without the engine, and what they make mustn't travel through it. The node and Fake data use
+`src-shared/cpp/bineye/password/`. This section says every step, so that another program can make
+the same: `scripts/bitsmixer/password-oracle.py` is written from it, and both implementations run the
+vectors it writes (`src-shared/password/vectors.json`).
+
+`src-shared/password/rules.json` has the characters, the sets of symbols, the limits and the
+defaults. TypeScript reads it, and `scripts/bitsmixer/gen-password.mjs` writes it into `rules.inc` and
+`words.inc` for C++. A test fails when those, or the node's own defaults in its `op.json`, aren't what
+the file says.
+
+### The options
+
+| Option | | Default |
+| --- | --- | --- |
+| `of` | `characters` or `words` | `characters` |
+| `length` | 1 to 256, without the separators of groups | 20, in Fake data 16 |
+| `lower`, `upper`, `digits`, `symbols` | The kinds of characters, at least one of them | all |
+| `symbolSet` | Which symbols: `everywhere`, `url`, `shell`, `file`, `all` or `own` | `everywhere` |
+| `ownSymbols` | For `own`: the symbols, a second one of the same left out | none |
+| `oneOfEach` | At least one of each kind that is on | on |
+| `noLookAlikes` | Without `0` `O` `o` `1` `l` `I` and `\|` | on |
+| `leaveOut` | Characters that aren't used. One that wouldn't be anyway changes nothing | none |
+| `letterFirst` | The first one is a letter | off |
+| `groups`, `groupSize`, `groupSeparator` | A separator after every `groupSize` characters (1 to 64), but not at the end | off, 4, `-` |
+| `words` | For `words`: how many, 1 to 64 | 7 |
+| `wordSeparator` | Between two words | `-` |
+| `capitals` | Each word starts with a capital | off |
+| `addDigit` | A digit after the last word | off |
+
+A separator is up to 16 characters of printable ASCII, the space among them. One's own symbols are of
+ASCII's 32. The separator of words has no letter in it, and when it's empty the words have capitals:
+otherwise two choices of words could give the same password, and the strength would be less than
+what is said.
+
+**What can't be is refused**, by name: no kind of character, a kind that `leaveOut` and
+`noLookAlikes` leave nothing of, `letterFirst` without letters, and a length that is too short for one
+of each, with the least that works.
+
+### The sets of symbols
+
+| Set | | |
+| --- | --- | --- |
+| `url` | `-._~` | What RFC 3986 calls unreserved: no part of a URL needs them encoded |
+| `shell` | `+-.:@]_~` | Unquoted, one argument and nothing else |
+| `file` | ``!#$%&'()+,-.;=@[]^_`{}~`` | In a file's name on Windows, macOS and Linux |
+| `everywhere` | `-._~` | What is in all three. Today they are those of `url` |
+| `all` | | ASCII's 32 |
+
+`shell` was tried in bash, dash, zsh, PowerShell 7, Windows PowerShell and cmd: each symbol inside a
+word, every pair of them, and long words of many. These fail where one wouldn't look for it: `#` and
+`^` in a zsh with extended patterns, `!` where a shell keeps a history, `%` in a batch file, `,` in
+PowerShell, `=` where a batch file hands its arguments on, and `/` beside `:` in Git's bash on
+Windows, which takes them for a list of paths.
+
+With one of the four safe sets, **the first and the last character are never a symbol**, when there is
+another kind to take. A program reads a `-` in front as an option, and Windows drops a dot at the end
+of a name.
+
+### The draw
+
+`choice(n)` gives 0 to n − 1, each as likely. The rest asks for nothing else, so the vectors are the
+options, each `choice` with what it gave, and the password.
+
+**Characters.** The kinds in the order `lower`, `upper`, `digits`, `symbols`, those that are on, each
+with its characters in the order of `rules.json` (one's own symbols as they were typed), without the
+look-alikes and what is left out. A place takes the characters of all kinds, in that order, but
+
+- the first and the last one take no symbols, when the set is a safe one and another kind is on;
+- the first one takes only letters with `letterFirst`.
+
+1. For each place from the first to the last: `choice` of how many characters it takes, and the
+   password has the character at that index.
+2. With `oneOfEach`, when a kind has no character in the password: all of it again from the first
+   place. Putting the missing ones in would make some passwords more likely than others.
+3. With `groups`, the separator goes in after every `groupSize` characters that others follow.
+
+**Words.** `choice(2048)` for each word, the index in the list; with `capitals` its first letter is a
+capital; the separator goes between them. With `addDigit`, then `choice(10)`, right after the last
+word.
+
+So every password that the options allow is as likely as any other.
+
+### The strength
+
+It's log2 of how many passwords the options can give, rounded down. For characters, that is how many
+have at least one of each kind, counted over the sets of kinds S that are left out entirely: the sum
+of (−1)^|S| times the product, over all places, of how many characters the place takes without those
+of S. Without `oneOfEach` only the empty S counts. For words it is 2048^words, times 10 with
+`addDigit`. The separators add nothing, as everybody may know them.
+
+The node never says more than 256 bits, which is what its seed has.
+
+### Where the chance comes from
+
+A `choice(n)` from a source of bytes, in both implementations: for n = 1 it is 0 and takes none. Else
+k is the number of bits of n − 1. It takes one byte, or two when k is over 8 (the first is the high
+one), and the low k bits are the choice. While that is n or more, it takes the next ones. A remainder
+would favour the first characters.
+
+- **The dialogs and a Secret:** the page's `crypto.getRandomValues`.
+- **The node:** the output stream of BLAKE3 in its mode for deriving keys, with the context
+  `BinEye 2027-01-02 Generate password`, over the 32 bytes of the seed and then the password's
+  number, from 0, as 8 bytes, the low one first. The stream can't be run backwards, so a password
+  says nothing about the seed or the others, and one of a list is the same however many there are.
+- **Fake data:** the `choice` of its field's stream, as for its other kinds
+  ([Fake data, The draw](#the-draw)). It can be run backwards, so those passwords are for tests only.
+
+A node that is placed has a seed of its own at once (`fresh` on the parameter, `new-node.ts`). With
+a default everybody would get the same passwords. Without a seed the node gives an error.
+
+### The words
+
+`src-shared/password/words.txt` is the English word list of BIP-39: 2,048 words of 3 to 8 letters, in
+alphabetical order, each with first four letters of its own. It's `src/mnemonic/wordlist/english.txt`
+of trezor/python-mnemonic at b57a5ad77a981e743f4167ab2f7927a55c1e82a8 (MIT). `gen-password.mjs` refuses
+another one by its SHA-256. What is in it and in what order is a part of what a seed gives. The page
+loads it when somebody asks for words.
 
 ## Generate QR
 
@@ -10477,6 +10603,8 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | Argon2's and Argon2 verify's vectors and examples | `python -I -B scripts/bitsmixer/argon2-oracle.py` (checks with OpenSSL's command line, 3.2 or later; `--write` writes them) |
 | Open key's and Open PKCS #12's vectors and examples | `python -I -B scripts/bitsmixer/key-files-oracle.py` (`--write` writes them; `--make keys` and `--make stores` make the files again, on Windows) |
 | Checksum's, Luhn's, CMAC's, BCD's, LEB128's and Parse TLV's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them, `--cavp <dir>` CMAC's from NIST's files) |
+| The passwords' vectors, and Generate password's with its examples | `python -I -B scripts/bitsmixer/password-oracle.py --check` (without it, writes them; `--draws <file>` says whether passwords that were made, one a line, have each character at each place as often as they should) |
+| The passwords' rules and words for C++ | `node scripts/bitsmixer/gen-password.mjs --check` (without it, writes `password/rules.inc` and `words.inc`) |
 | The hashes' speed (never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
 | The post-quantum ops' vectors | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |

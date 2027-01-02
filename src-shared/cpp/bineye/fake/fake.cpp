@@ -2,6 +2,7 @@
 
 #include "core/splitmix.h"
 #include "date/date.h"
+#include "password/password.h"
 #include "record/format.h"
 #include "record/json_value.h"
 #include "text/unicode.h"
@@ -108,9 +109,9 @@ Signed sum(Signed a, Signed b) {
 
 // ---- the fields ---------------------------------------------------------------------------------
 
-constexpr std::array<std::string_view, 15> kKinds = {
+constexpr std::array<std::string_view, 16> kKinds = {
     "row",  "name", "email", "company", "city",    "address", "country", "number",
-    "bool", "date", "words", "oneOf",   "pattern", "uuid",    "ip"};
+    "bool", "date", "words", "oneOf",   "pattern", "uuid",    "ip",      "password"};
 constexpr size_t kMaxItems = 10000;
 constexpr size_t kMaxPattern = 1000;
 constexpr int kMaxPlaces = 18;
@@ -184,6 +185,52 @@ private:
         const JsonValue* v = setting(key);
         if (v && !v->isBool()) bad(std::string(key) + " is true or false");
         if (v) into = v->type == JsonValue::Type::True;
+    }
+
+    void text(std::string& into, const char* key) {
+        const JsonValue* v = setting(key);
+        if (v && !v->isString()) bad(std::string(key) + " is a text");
+        if (v) into = v->text;
+    }
+
+    void password() {
+        password::Options o;
+        std::string of = "characters";
+        text(of, "of");
+        if (of != "characters" && of != "words") bad("of is characters or words");
+        o.words = of == "words";
+        o.length = password::kFakeLength;
+        whole(o.length, "length", 1, password::kMostLength);
+        flag(o.lower, "lower");
+        flag(o.upper, "upper");
+        flag(o.digits, "digits");
+        flag(o.symbols, "symbols");
+        text(o.symbolSet, "symbolSet");
+        std::string sets;
+        bool isSet = o.symbolSet == "own";
+        for (const auto& set : password::kSymbolSets) {
+            sets += std::string(set.id) + ", ";
+            isSet = isSet || set.id == o.symbolSet;
+        }
+        if (!isSet) bad("symbolSet is one of " + sets + "own");
+        text(o.ownSymbols, "ownSymbols");
+        flag(o.oneOfEach, "oneOfEach");
+        flag(o.noLookAlikes, "noLookAlikes");
+        text(o.leaveOut, "leaveOut");
+        flag(o.letterFirst, "letterFirst");
+        flag(o.groups, "groups");
+        whole(o.groupSize, "groupSize", 1, password::kMostGroupSize);
+        text(o.groupSeparator, "groupSeparator");
+        whole(o.wordCount, "words", 1, password::kMostWords);
+        text(o.wordSeparator, "wordSeparator");
+        flag(o.capitals, "capitals");
+        flag(o.addDigit, "addDigit");
+        try {
+            f_.password = std::make_shared<const password::Generator>(std::move(o));
+        } catch (const password::Problem& p) {
+            if (p.key == "kindEmpty") refuse((p.values[0].second + "Empty").c_str());
+            refuse(p.key.c_str(), p.values);
+        }
     }
 
     // A number × 10^places, given as a JSON number or as text. A bare number of more than 15 digits
@@ -320,6 +367,9 @@ private:
                 if (!v->isNumber() || (v->text != "4" && v->text != "6")) bad("version is 4 or 6");
                 f_.version = v->text == "6" ? 6 : 4;
             }
+            break;
+        case Kind::Password:
+            password();
             break;
         default:
             break;
@@ -744,6 +794,15 @@ void Table::value(const Field& f, uint64_t row, std::string& out) const {
             }
         }
         break;
+    case Kind::Password: {
+        struct Numbers final : password::Numbers {
+            explicit Numbers(Draw& from) : d(from) {}
+            uint32_t choice(uint32_t n) override { return static_cast<uint32_t>(d.of(n)); }
+            Draw& d;
+        } numbers(d);
+        f.password->make(numbers, text);
+        break;
+    }
     }
     // quotedKept: a text of the person's own may hold half of a surrogate pair
     out += record::quotedKept(text);

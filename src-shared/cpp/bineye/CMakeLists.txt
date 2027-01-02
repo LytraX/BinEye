@@ -34,6 +34,7 @@ set(BINEYE_SHARED_SOURCES
   media/flv.cpp media/gif.cpp media/heif.cpp media/id3.cpp media/isobmff.cpp media/jpeg.cpp
   media/media.cpp media/mkv.cpp media/mp3.cpp media/mp4.cpp media/ogg.cpp media/png.cpp
   media/riff.cpp media/tiff.cpp media/wav.cpp media/webp.cpp media/xmp.cpp
+  password/password.cpp
   pki/der.cpp pki/oid.cpp pki/pem.cpp
   record/comments.cpp record/convert.cpp record/convert_toml.cpp record/convert_yaml.cpp
   record/edit.cpp record/json_value.cpp record/text_slots.cpp

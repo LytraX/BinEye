@@ -5,8 +5,11 @@
 - **BinEye is light or dark as VS Code's theme is**, and follows a change at once.
 - BitsMixer: **Secret** holds a password, a key or a token, and the document doesn't save it unless you ask. Its value can
   come from your project's `.env` file, VS Code can keep it on your device for the documents that you let use it, or the
-  document keeps it with a password. **BinEye: Secrets on This Device** lists what is kept. In Restricted Mode it
+  document keeps it with a password. *Generate* makes a strong password for the document, and for a Secret's value.
+  **BinEye: Secrets on This Device** lists what is kept. In Restricted Mode it
   takes nothing from this device or from a `.env` file.
+- BitsMixer: **Generate password** makes one password or a list of them, of characters or of words, from a seed. *Fake data*
+  has a field *Password*.
 - BitsMixer: **HTTP request** shows the reply that BinEye's desktop app saved in the document, and gives it to the nodes
   that are wired to it. VS Code doesn't send requests.
 - **Fixes:** Save asks first when another program has changed a BitsMixer file while it was open, and no longer asks

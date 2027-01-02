@@ -3,7 +3,7 @@
  * secret one shows dots until its eye is pressed, and no copy of the dots gives the text. Enter is
  * the dialog's main button, but in a text of several lines, where it starts the next one.
  */
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuEye, LuEyeOff } from 'react-icons/lu';
 import cc from 'classcat';
@@ -17,6 +17,13 @@ export interface DialogFieldProps {
   onChange: (value: string) => void;
   onEnter: () => void;
   isSecret?: boolean;
+  /** Whether a secret one is shown, where its owner says so */
+  isSeen?: boolean;
+  onSeen?: (isSeen: boolean) => void;
+  /** At the end of the label's line */
+  beside?: ReactNode;
+  /** A button in the box, before the eye */
+  inBox?: ReactNode;
   /** The text may have line breaks; without it a pasted one is left out */
   lines?: boolean;
   problem?: string | null;
@@ -32,13 +39,18 @@ export function DialogField({
   onChange,
   onEnter,
   isSecret = false,
+  isSeen: isSeenByOwner,
+  onSeen,
+  beside,
+  inBox,
   lines = false,
   problem = null,
   readOnly = false,
   autoFocus = false,
 }: DialogFieldProps) {
   const { t } = useTranslation();
-  const [isSeen, setSeen] = useState(!isSecret);
+  const [isSeenHere, setSeen] = useState(!isSecret);
+  const isSeen = isSeenByOwner ?? isSeenHere;
   const box = useRef<HTMLTextAreaElement>(null);
   const id = useId();
   const eye = t(`ui.secrets.${isSeen ? 'hide' : 'show'}`);
@@ -63,12 +75,19 @@ export function DialogField({
   return (
     // No browser may keep what is typed (edge-field.tsx, `isSecret`)
     <form autoComplete="off" className={styles.field} onSubmit={e => e.preventDefault()}>
-      <label htmlFor={id}>{label}</label>
+      <div className={styles.head}>
+        <label htmlFor={id}>{label}</label>
+        {beside && <div className={styles.beside}>{beside}</div>}
+      </div>
       <div className={styles.box} {...(isSeen ? {} : KEPT_IN)}>
         <textarea
           ref={box}
           id={id}
-          className={cc([isSecret && styles.secret, !isSeen && styles.dotted])}
+          className={cc([
+            isSecret && styles.secret,
+            !isSeen && styles.dotted,
+            !!inBox && styles.withMore,
+          ])}
           value={value}
           rows={1}
           spellCheck={false}
@@ -85,16 +104,19 @@ export function DialogField({
           }}
         />
         {isSecret && (
-          <button
-            type="button"
-            aria-label={eye}
-            aria-pressed={isSeen}
-            onMouseDown={e => e.preventDefault()}
-            onClick={() => setSeen(!isSeen)}
-          >
-            {isSeen ? <LuEyeOff aria-hidden /> : <LuEye aria-hidden />}
-            <HoverHint kind="help" hint={() => eye} />
-          </button>
+          <div className={styles.buttons}>
+            {inBox}
+            <button
+              type="button"
+              aria-label={eye}
+              aria-pressed={isSeen}
+              onMouseDown={e => e.preventDefault()}
+              onClick={() => (onSeen ?? setSeen)(!isSeen)}
+            >
+              {isSeen ? <LuEyeOff aria-hidden /> : <LuEye aria-hidden />}
+              <HoverHint kind="help" hint={() => eye} />
+            </button>
+          </div>
         )}
       </div>
       {problem !== null && (

@@ -378,6 +378,15 @@
       "text": "faker-cxx.txt"
     },
     {
+      "name": "English word list of BIP-39, from python-mnemonic",
+      "version": "b57a5ad",
+      "license": "MIT",
+      "kind": "data",
+      "ships": "everywhere",
+      "home": "https://github.com/trezor/python-mnemonic",
+      "text": "python-mnemonic.txt"
+    },
+    {
       "name": "IERS leap second list",
       "version": "(expires 2027-06-28)",
       "license": "LicenseRef-Public-Domain",

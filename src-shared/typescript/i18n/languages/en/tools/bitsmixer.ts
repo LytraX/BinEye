@@ -540,6 +540,7 @@ export default {
           'The cookies are kept on this device as {{name}}. The document changed meanwhile, so no Secret was added.',
       },
       states: {
+        values: 'Getting its values…',
         asking: 'Waiting for your answer',
         connecting: 'Connecting…',
         sending: 'Sending…',
@@ -572,6 +573,34 @@ export default {
       notSent: 'Nothing was sent',
       mayHave: 'The server may have received it',
       noReplyCame: 'No reply came back',
+      // Send with the requests that go after it, and with those before it
+      waitsFor: 'Waiting for {{names}}',
+      follow_one: '{{count}} request follows',
+      follow_other: '{{count}} requests follow',
+      left_one: '{{count}} request still to come',
+      left_other: '{{count}} requests still to come',
+      then: '{{first}}, then {{next}}',
+      ways: {
+        label: 'More ways to send',
+        only: 'Send only this',
+        without: 'Without {{names}}',
+        start: 'Send from the start',
+      },
+      // The row under Send, once another request is in front
+      when: {
+        label: 'When to send it',
+        press: 'When I press Send',
+        after: 'After {{names}}',
+        afterHint: 'Send on {{names}} sends this too, once the reply is there',
+      },
+      // Why one that follows wasn't sent
+      unsent: {
+        status: 'Not sent: {{name}} answered {{status}}',
+        noReply: 'Not sent: {{name}} got no reply',
+        cancelled: 'Not sent: {{name}} was cancelled',
+        notSent: 'Not sent: {{name}} wasn’t sent',
+        sheet: 'Not sent: another sheet was opened',
+      },
       // Why Send is off
       off: {
         host: 'Only the desktop app can send it',
@@ -829,6 +858,12 @@ export default {
       forgetText: 'What needs it waits until you type it again.',
       forgetConfirm: 'Forget',
       another: 'Type another value…',
+      generate: {
+        open: 'Generate…',
+        title: 'Generate {{name}}',
+        value: 'The value',
+        confirm: 'Use it',
+      },
       // An Input made one
       make: {
         open: 'Make this a secret…',
@@ -1911,6 +1946,7 @@ export default {
         pattern: 'Pattern',
         uuid: 'UUID',
         ip: 'IP address',
+        password: 'Password',
       },
       parts: { full: 'Full', first: 'First', last: 'Last' },
       version: 'IPv{{version}}',
@@ -1925,6 +1961,13 @@ export default {
         items: 'Values',
         pattern: 'Pattern',
         empty: 'Empty %',
+      },
+      password: {
+        characters_one: '{{count}} character',
+        characters_other: '{{count}} characters',
+        words_one: '{{count}} word',
+        words_other: '{{count}} words',
+        hint: 'What the passwords are made of. They are for tests only',
       },
       time: 'With time',
       emptyHint: 'In how many of 100 rows the value is left out',

@@ -15,7 +15,7 @@ import {
   type VariablesRead,
 } from '@shared/format/bitsmixer/variables';
 import { edgeTo } from '@shared/domain/edges';
-import { bytesToHex } from '@shared/utils/hex';
+import { randomHex } from '@shared/utils/hex';
 import { cleanName, nameProblem, nameTaken, numberedName } from '@shared/utils/names';
 import { isRequestNode, withTexts } from '@shared/tools/bitsmixer/projection/request';
 import { renamedSlots } from '@shared/tools/bitsmixer/projection/request-slots';
@@ -53,8 +53,7 @@ export type VariablesEdited<More = unknown> =
   | { refused: VariablesRefusal };
 
 const refused = (why: VariablesRefusal) => ({ refused: why });
-const newId = (mark: string, bytes: number): string =>
-  `${mark}-${bytesToHex(crypto.getRandomValues(new Uint8Array(bytes)))}`;
+const newId = (mark: string, bytes: number): string => `${mark}-${randomHex(bytes)}`;
 export const newGroupId = (): string => newId('variables', 16);
 // Two copies of a document can each get another variable, and then go into one
 const newVariableId = (): string => newId('v', 8);

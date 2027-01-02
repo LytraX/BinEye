@@ -12,6 +12,31 @@
   }
 }
 
+.head,
+.beside,
+.buttons {
+  display: flex;
+  align-items: center;
+}
+
+.head {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+// As high as the label's text: a field with something there is no higher than the others
+.beside {
+  gap: 2px;
+  margin-block: -4px;
+  margin-right: -4px;
+}
+
+.buttons {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
 .box {
   position: relative;
   display: flex;
@@ -43,9 +68,7 @@
   }
 
   button {
-    position: absolute;
-    top: 6px;
-    right: 6px;
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -75,6 +98,10 @@
 .box textarea.secret {
   padding-right: 36px;
   font-family: var(--joy-fontFamily-code, monospace);
+}
+
+.box textarea.withMore {
+  padding-right: 60px;
 }
 
 .box textarea.dotted {

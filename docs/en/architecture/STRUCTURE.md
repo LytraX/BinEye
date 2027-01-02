@@ -71,7 +71,8 @@ src-shared/typescript/
   services/ theme/ ui/ utils/    app-wide (ui/start-loader-html.ts: the start's loader, also VS
                       Code's page; utils/names.ts: a name's refusal; utils/letter-numbers.ts: A,
                       B, … AA as sheets are named; utils/integer/: an integer read and written in
-                      any base; utils/compact-number.ts: a number's text and labels)
+                      any base; utils/compact-number.ts: a number's text and labels;
+                      utils/password/: the passwords' draw and strength, ENGINE.md, "Passwords")
 ```
 
 ### The rule

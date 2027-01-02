@@ -1,0 +1,84 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "one",
+      "source": "scripts/bitsmixer/password-oracle.py",
+      "graph": {
+        "nodes": {
+          "make": {
+            "type": "op",
+            "op": "generate.password.make",
+            "opVersion": 1,
+            "params": {
+              "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Make a password of 20 characters",
+          "request": {
+            "node": "make",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "jJ-LBnniS-BUca7uX8GR"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "list",
+      "source": "scripts/bitsmixer/password-oracle.py",
+      "graph": {
+        "nodes": {
+          "make": {
+            "type": "op",
+            "op": "generate.password.make",
+            "opVersion": 1,
+            "params": {
+              "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+              "of": "words",
+              "words": 5,
+              "give": "list",
+              "count": 3
+            }
+          }
+        },
+        "wires": []
+      },
+      "steps": [
+        {
+          "name": "Make three passwords of words",
+          "request": {
+            "node": "make",
+            "port": "list"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "clown-begin-rebel-march-october"
+                },
+                {
+                  "text": "cat-disagree-polar-enter-general"
+                },
+                {
+                  "text": "hour-million-turkey-lumber-text"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

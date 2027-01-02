@@ -1,0 +1,40 @@
+{
+  "characters": {
+    "lower": "abcdefghijklmnopqrstuvwxyz",
+    "upper": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    "digits": "0123456789"
+  },
+  "symbols": {
+    "everywhere": "-._~",
+    "url": "-._~",
+    "shell": "+-.:@]_~",
+    "file": "!#$%&'()+,-.;=@[]^_`{}~",
+    "all": "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+  },
+  "safe": ["everywhere", "url", "shell", "file"],
+  "lookAlikes": "0Oo1lI|",
+  "limits": { "length": 256, "words": 64, "groupSize": 64, "separator": 16 },
+  "defaults": {
+    "of": "characters",
+    "length": 20,
+    "lower": true,
+    "upper": true,
+    "digits": true,
+    "symbols": true,
+    "symbolSet": "everywhere",
+    "ownSymbols": "",
+    "oneOfEach": true,
+    "noLookAlikes": true,
+    "leaveOut": "",
+    "letterFirst": false,
+    "groups": false,
+    "groupSize": 4,
+    "groupSeparator": "-",
+    "words": 7,
+    "wordSeparator": "-",
+    "capitals": false,
+    "addDigit": false
+  },
+  "fakeLength": 16,
+  "wordsSha256": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda"
+}

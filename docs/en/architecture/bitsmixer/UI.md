@@ -3871,6 +3871,9 @@ that is a secret has too.
   The line under it says where the value is from and how long it's there. Without a value and with
   nothing to offer it's empty, and keeps its place: the node is as high before the value is read as after.
 - **The node's menu** has _Change…_, where Escape keeps the old value, and _Forget…_, which asks.
+- **A generated one** (`features/secrets/generate-value.ts`): the empty field of a text has _Generate…_ on its edge, and so has
+  _Change…_. It opens the app's dialog with a password already made ([A new password](#a-new-password)), and _Use it_ gives it to
+  the store as a typed one.
 - **From a `.env` file** (every host, `features/secrets/secrets-file.ts` and HOST.md): the menu has _Take it from a .env
   file…_, one file for the document. The hint line says where the value is from or why the file has none, with the file's
   path in its tooltip. What is typed comes before the file's, which follows the name: a renamed Secret has what the file
@@ -3916,12 +3919,28 @@ the canvas and in the sidebar are one. _Cover again_ is in the view's bar.
 - **Saving** a covered value asks first. For a file that the view itself makes (a Diff's patch, a
   list's lines, counts), it is off until the view shows it.
 
+### A new password
+
+Where a dialog asks for a password that isn't there yet, its field is `NewPasswordField`
+(`src-app/features/passwords/`): the document's and the master password, a secret's value, and each later one that
+gives a field of `askFields` `generates`. A dialog that asks for the password there is has none.
+
+- **Generate** is in the label's line. A press fills the field and its repetition and shows the password, with its strength in
+  bits in the same line and a button that copies it in the box. Another press makes another. The dialog stays as large as it was.
+- **The options** open in a popover beside it, and lie over the dialog (`layers.modalPopover`). A change there makes the password
+  that is shown again, but never takes the place of one that was typed. They have the node's names, and a test holds them
+  to its texts. When the options give no password, _Generate_ opens them, with the reason.
+- **What is kept** is the options chosen last (`options-store.ts`,
+  [OTHER_PERSISTED_DATA.md](../formats/OTHER_PERSISTED_DATA.md)), never a password.
+- **The password** is made in the page from `crypto.getRandomValues` (ENGINE.md, "Passwords") and goes to no engine. The list
+  of words is fetched once somebody wants words.
+
 ## The HTTP request node
 
 `features/request/`, kind `request.http`: a request as it's typed, *Send*, and the reply's parts as outputs. Only the desktop's host
 sends ([HOST.md, Requests](HOST.md#requests)); elsewhere *Send* is off and says so, and a saved reply works all the same.
 
-- **Nothing is sent but by *Send*.** No run, no opening and no wire does it. The reply is beside the sheet (`stores/replies.ts`), so
+- **Nothing is sent but by *Send*.** No run, no opening and no wire does it. Which others one press sends is below. The reply is beside the sheet (`stores/replies.ts`), so
   it's no step of undo, and a wired node reads it as an Input's value. Until there is one, what is wired to it says that it has no input.
 - **The node** has the method, the address, one line for what goes with it, *Send* with two lines in every state, and the outputs. An input has a
   row once a wire or a `{{name}}` needs it; the others are behind *More inputs*. *Redirects* has one only when they
@@ -3943,6 +3962,16 @@ sends ([HOST.md, Requests](HOST.md#requests)); elsewhere *Send* is off and says 
   source in what is written and loses it in what is read, so neither the sheet nor the undo knows of it. A row says what wasn't
   saved. *Kept until you close the document* stands in the second line when none of it is saved. *Keep a copy of the reply*
   makes an Input of the body, and *Remove the reply…* asks, as nothing brings it back.
+- **Requests that follow another one.** With a request in front, over wires and through any other nodes, a row under *Send* has *When I
+  press Send* or *After Login* (`when-row.tsx`). What a press sends, and after what, is `projection/request-press.ts`, by the wires and that
+  choice alone. `press.ts` runs it: those side by side at once, each at its turn by the sheet as it is then. An error, a *Cancel*, a *no* to
+  the question or a status of 400 or more stops those after it, which say so by name. The list is made at the press, and a request is in one
+  press at a time. Another sheet or document ends what still waits; a chain opened on the same sheet doesn't.
+- **What is sent is of the last reply** (`prepare.ts`): after the last edit has reached the engine, each output that goes into the request is
+  read to its end, and all of it again when the graph changed meanwhile. The results that the page shows say nothing of that, as they can
+  be of the values before.
+- ***Send*'s menu** is the toolbar's split button with the node's button in it (`SplitButton`, `look`). Its arrow is there only when others follow or
+  are in front, and not while it's *Cancel*, which has the width of both.
 - **That the request changed after its reply** is the comparison of two keys (`requestKey` in `send.ts`): what would be sent, with the wires and the
   secrets by their names.
 
@@ -4047,7 +4076,7 @@ rule opens as an opaque node. The document preserves that node and its wire
 references on save.
 
 What a row is made of is in `features/tree/row-parts.tsx`, which Fake data's fields are drawn with too:
-the handle, the kind, the switch, the buttons at the end with their menu, the sentence under a row that
+the handle, the kind, what opens a popover, the switch, the buttons at the end with their menu, the sentence under a row that
 is wrong and the line where a dragged row would go.
 
 ## Rows dragged by their grip
@@ -4082,6 +4111,8 @@ to do for it.
   (`9.90` and a number of more than 15 digits are text).
 - A setting at its default isn't written. A field that gets another kind keeps its id, its name and
   *Empty*, and loses the old kind's settings.
+- **A password's options** are the dialogs' own (`features/passwords/password-options.tsx`), in a popover from the
+  button in its row, which says how long it is. They have no strength there: whoever has the seed has the passwords.
 - **Alt+Up** and **Alt+Down** move the selected field, as they do a Tree's row.
 - Text that these rows can't show (another version, a kind they don't know) is a text field, to be put
   right by hand.

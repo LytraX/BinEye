@@ -296,7 +296,9 @@ the app rounds and clamps. An op's `params` are the op's (below).
     header or a field switched off stays where it is, with `off`.
   - What is typed for one kind of sign-in or body stays while another is chosen. The kinds are `none`, `bearer`, `basic`
     and `key`; `none`, `text`, `form` and `bytes` (what is wired into Body). `textAs` is `json`, `xml`, `html` or `text`.
-  - `limit` is in seconds, `largest` in MiB, and `save` whether the document keeps the reply.
+  - `limit` is in seconds, `largest` in MiB, and `save` whether the document keeps the reply. `after` (optional, only `true`)
+    says that it's sent after the requests it's made from, by the same press of *Send* (UI.md, "The HTTP request node"). It
+    stays when no request is in front any more, and it's no part of `requestKey`.
   - What it may send to without a question isn't in the document: that is the device's ([HOST.md](HOST.md#requests)).
   - It's never in a chain's definition. A build before it keeps the node as one it doesn't know, with its wires and its
     source.

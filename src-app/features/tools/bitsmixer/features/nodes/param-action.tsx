@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
-import { bytesToHex } from '@shared/utils/hex';
+import { randomHex } from '@shared/utils/hex';
 import { focusForReplacement } from '@ui/controls/field-replacement';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { generatedLength, type OpParam } from '@shared/tools/bitsmixer/op-spec';
@@ -20,18 +20,18 @@ interface HeldBytes {
   typed: string | null;
 }
 
-function randomHex(length: number | undefined): string {
+function generated(length: number | undefined): string {
   if (length === undefined) throw new Error('Generate needs a byte count');
-  return bytesToHex(crypto.getRandomValues(new Uint8Array(length)));
+  return randomHex(length);
 }
 
 function seed(param: OpParam, { stored, typed }: HeldBytes): BmParam {
   if (param.control === 'bytes') {
     const typedCounts = typed !== null && lengthOk(hexLength(typed), param.constraint?.len);
     const held = hexLength(typedCounts ? typed : stored);
-    return { hex: randomHex(generatedLength(param, held)) };
+    return { hex: generated(generatedLength(param, held)) };
   }
-  const hex = randomHex(param.actionBytes);
+  const hex = generated(param.actionBytes);
   if (param.control === 'number') return toStored(BigInt(`0x${hex}`), rangeOf(param));
   return hex;
 }
