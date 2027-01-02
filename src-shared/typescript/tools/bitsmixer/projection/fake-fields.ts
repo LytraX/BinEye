@@ -6,6 +6,12 @@
 import { canonicalJson } from '../../../format/bitsmixer/chains';
 import { numberedName } from '../../../utils/names';
 import { isPlainObject } from '../../../utils/object';
+import {
+  FAKE_PASSWORD_LENGTH,
+  PASSWORD_DEFAULTS,
+  readPasswordOptions,
+  type PasswordOptions,
+} from '../../../utils/password/password';
 
 export const FAKE_FIELDS_VERSION = 1;
 export const FAKE_FIELDS_MAX = 64;
@@ -27,10 +33,13 @@ export const FAKE_KINDS = [
   'pattern',
   'uuid',
   'ip',
+  'password',
 ] as const;
 export type FakeKind = (typeof FAKE_KINDS)[number];
 
 type Setting = string | number | boolean | string[];
+
+const PASSWORD: PasswordOptions = { ...PASSWORD_DEFAULTS, length: FAKE_PASSWORD_LENGTH };
 
 /** What each setting is when it's left out: fake.cpp's own */
 const DEFAULTS: Record<FakeKind, Readonly<Record<string, Setting>>> = {
@@ -49,6 +58,7 @@ const DEFAULTS: Record<FakeKind, Readonly<Record<string, Setting>>> = {
   pattern: { pattern: 'AAA-####' },
   uuid: {},
   ip: { version: 4 },
+  password: { ...PASSWORD },
 };
 const SHARED: Readonly<Record<string, Setting>> = { empty: 0 };
 
@@ -69,6 +79,7 @@ const NAMES: Record<FakeKind, string> = {
   pattern: 'code',
   uuid: 'uuid',
   ip: 'ip',
+  password: 'password',
 };
 
 export interface FakeField {
@@ -137,6 +148,10 @@ export function fakeSettingText(field: FakeField, key: string): string {
   const value = fakeSetting(field, key);
   return Array.isArray(value) ? value.join('\n') : String(value);
 }
+
+/** A password field's options, those that are left out too */
+export const fakePasswordOptions = (field: FakeField): PasswordOptions =>
+  readPasswordOptions(field.settings, PASSWORD);
 
 const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
 

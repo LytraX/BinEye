@@ -26,9 +26,12 @@ type Typed = 'ownSymbols' | 'leaveOut' | 'groupSeparator' | 'wordSeparator';
 
 export function PasswordOptions({
   options,
+  isForTests = false,
   onChange,
 }: {
   options: Options;
+  /** Others can work these out, so they have no strength to say */
+  isForTests?: boolean;
   onChange: (change: Partial<Options>) => void;
 }) {
   const { t } = useTranslation();
@@ -133,7 +136,9 @@ export function PasswordOptions({
           {problemText(t, generator)}
         </div>
       ) : (
-        <div className={styles.strength}>{t(`${K}.strength`, { bits: generator.strength })}</div>
+        !isForTests && (
+          <div className={styles.strength}>{t(`${K}.strength`, { bits: generator.strength })}</div>
+        )
       )}
     </div>
   );

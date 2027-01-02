@@ -38,7 +38,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   password you choose, so it goes with the file to another computer, the browser and VS Code.
   *Make this a secret…* on an Input takes a key out of a document that has it.
   `bineye-cli run` takes them from such a file, from environment variables, from those you keep on your computer, or from
-  the document with its password. The new example *Webhook signature* checks a message with one, and the guide *Secrets*
+  the document with its password. Where BinEye asks for a new password, and for a Secret's value, *Generate* makes a strong
+  one. The new example *Webhook signature* checks a message with one, and the guide *Secrets*
   says how it works.
 - BitsMixer: **HTTP request** sends a request from the sheet when you press *Send*, and gives the reply's body, status,
   headers and cookies to what is wired to it. Names in double braces take values by a wire or from the document's
@@ -51,6 +52,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   environment, such as a test server and the real one, and choosing one changes all sheets at once. A value can be a secret, so
   each server has its own token. A document's variables are in the list at the left, as its chains are, and the sidebar
   edits all of them. The guide *Requests* says how it works.
+- BitsMixer: **Generate password** makes one password or a list of up to 100,000, of characters or of words. You choose the
+  length, which characters are in it, and symbols that are safe in a URL, on a command line or in a file's name. It says how
+  strong they are, and the same seed gives the same ones, so for a password to keep use *Generate…* on a Secret. *Fake data*
+  has a field *Password* with the same options.
 - The desktop app: a click on the document's name, beside the toolbar's buttons, shows where its file is, with
   *Copy path* and *Show in folder*.
 

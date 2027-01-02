@@ -15,6 +15,10 @@
 #include <utility>
 #include <vector>
 
+namespace bineye::password {
+class Generator;
+}
+
 namespace bineye::fake {
 
 inline constexpr size_t kMaxFields = 64;
@@ -41,7 +45,8 @@ enum class Kind : uint8_t {
     OneOf,
     Pattern,
     Uuid,
-    Ip
+    Ip,
+    Password
 };
 enum class Part : uint8_t { Full, First, Last };
 
@@ -76,6 +81,7 @@ struct Field {
     std::vector<std::string> items; // One of
     std::string pattern;            // Pattern, as it was written
     int version = 4;                // IP address
+    std::shared_ptr<const password::Generator> password;
 };
 
 // The fields' JSON. Throws Problem

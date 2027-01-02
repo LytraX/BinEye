@@ -4066,7 +4066,7 @@ rule opens as an opaque node. The document preserves that node and its wire
 references on save.
 
 What a row is made of is in `features/tree/row-parts.tsx`, which Fake data's fields are drawn with too:
-the handle, the kind, the switch, the buttons at the end with their menu, the sentence under a row that
+the handle, the kind, what opens a popover, the switch, the buttons at the end with their menu, the sentence under a row that
 is wrong and the line where a dragged row would go.
 
 ## Rows dragged by their grip
@@ -4101,6 +4101,8 @@ to do for it.
   (`9.90` and a number of more than 15 digits are text).
 - A setting at its default isn't written. A field that gets another kind keeps its id, its name and
   *Empty*, and loses the old kind's settings.
+- **A password's options** are the dialogs' own (`features/passwords/password-options.tsx`), in a popover from the
+  button in its row, which says how long it is. They have no strength there: whoever has the seed has the passwords.
 - **Alt+Up** and **Alt+Down** move the selected field, as they do a Tree's row.
 - Text that these rows can't show (another version, a kind they don't know) is a text field, to be put
   right by hand.

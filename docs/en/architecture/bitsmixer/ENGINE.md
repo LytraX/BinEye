@@ -8451,6 +8451,7 @@ Each draws from its field's first stream, in the order written here. *One of* a 
 | `pattern` | From left to right: `#` is `choice(10)`, `A` and `a` are `choice(26)` counted from that letter; the character after `\` is itself, as is any other |
 | `uuid` | Two numbers, the first 8 bytes and the last 8, big-endian; then the version, 4, and the variant are set (RFC 9562, 5.4) |
 | `ip` | Version 4: `choice(3)` of 192.0.2.0, 198.51.100.0 and 203.0.113.0 (RFC 5737), then `choice(256)`. Version 6: 2001:db8 (RFC 3849) and six groups, each `choice(65535) + 1`, so none is 0 and there's never a run of zeros to shorten |
+| `password` | A password by its options, each `choice` from the field's stream ([Passwords, The draw](#the-draw-1)). 16 characters when `length` is left out |
 
 **Before the @:** the first and the last name with a dot between, or the one there is. Each loses its
 accents, by the code of Remove diacritics; then ASCII letters are made small and kept with the

@@ -34,6 +34,31 @@ export interface PasswordOptions {
 export const PASSWORD_DEFAULTS = rules.defaults as Readonly<PasswordOptions>;
 export const PASSWORD_LIMITS = rules.limits;
 export const FAKE_PASSWORD_LENGTH = rules.fakeLength;
+
+const { separator: _, ...amounts } = rules.limits;
+const AMOUNTS: Readonly<Partial<Record<string, number>>> = amounts;
+const CHOICES: Readonly<Partial<Record<string, readonly string[]>>> = {
+  of: ['characters', 'words'],
+  symbolSet: SYMBOL_SETS,
+};
+
+/** Options as they were stored, by any version or by hand: what there can't be is as in `usual` */
+export function readPasswordOptions(
+  stored: Readonly<Record<string, unknown>>,
+  usual: Readonly<PasswordOptions>
+): PasswordOptions {
+  const isOne = (name: string, value: unknown) => {
+    const most = AMOUNTS[name];
+    if (most) return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= most;
+    return CHOICES[name]?.some(choice => choice === value) ?? true;
+  };
+  const read = Object.entries(usual).map(([name, as]) => {
+    const value = stored[name];
+    return [name, typeof value === typeof as && isOne(name, value) ? value : as];
+  });
+  return Object.fromEntries(read) as PasswordOptions;
+}
+
 /** What each set has; none for one's own */
 export const SYMBOLS_OF: Readonly<Partial<Record<SymbolSet, string>>> = rules.symbols;
 

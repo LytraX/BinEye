@@ -8,6 +8,7 @@ import {
   choiceFrom,
   PASSWORD_DEFAULTS,
   passwordGenerator,
+  readPasswordOptions,
   secureChoice,
   type Choice,
   type PasswordOptions,
@@ -167,4 +168,12 @@ describe('every character at every place', () => {
     const made = Array.from({ length: DRAWS }, () => make(n => (byte(256) % (n + 5)) % n));
     expect(worst(made, everyOne(options))).toBeGreaterThan(8);
   });
+});
+
+it('reads stored options, and takes the usual one for what there can’t be', () => {
+  const usual = { ...PASSWORD_DEFAULTS, length: 16 };
+  const good = { of: 'words', length: 256, symbolSet: 'own', ownSymbols: '', capitals: true };
+  expect(readPasswordOptions(good, usual)).toEqual({ ...usual, ...good });
+  const bad = { of: 'letters', length: 1e9, words: 0, groupSize: 2.5, symbolSet: 'x', lower: 1 };
+  expect(readPasswordOptions({ ...bad, leaveOut: 5, more: 1 }, usual)).toEqual(usual);
 });

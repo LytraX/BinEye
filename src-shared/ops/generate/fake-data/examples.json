@@ -58,7 +58,7 @@
               "rows": 1,
               "country": "fr",
               "seed": 1,
-              "fields": "{\"fakeVersion\":1,\"fields\":[{\"id\":1,\"name\":\"row\",\"kind\":\"row\"},{\"id\":2,\"name\":\"name\",\"kind\":\"name\"},{\"id\":3,\"name\":\"email\",\"kind\":\"email\"},{\"id\":4,\"name\":\"company\",\"kind\":\"company\"},{\"id\":5,\"name\":\"city\",\"kind\":\"city\"},{\"id\":6,\"name\":\"address\",\"kind\":\"address\"},{\"id\":7,\"name\":\"country\",\"kind\":\"country\"},{\"id\":8,\"name\":\"number\",\"kind\":\"number\"},{\"id\":9,\"name\":\"bool\",\"kind\":\"bool\"},{\"id\":10,\"name\":\"date\",\"kind\":\"date\"},{\"id\":11,\"name\":\"words\",\"kind\":\"words\"},{\"id\":12,\"name\":\"pattern\",\"kind\":\"pattern\"},{\"id\":13,\"name\":\"uuid\",\"kind\":\"uuid\"},{\"id\":14,\"name\":\"ip\",\"kind\":\"ip\"},{\"id\":15,\"name\":\"one of\",\"kind\":\"oneOf\",\"items\":[\"small\",\"medium\",\"large\"]}]}"
+              "fields": "{\"fakeVersion\":1,\"fields\":[{\"id\":1,\"name\":\"row\",\"kind\":\"row\"},{\"id\":2,\"name\":\"name\",\"kind\":\"name\"},{\"id\":3,\"name\":\"email\",\"kind\":\"email\"},{\"id\":4,\"name\":\"company\",\"kind\":\"company\"},{\"id\":5,\"name\":\"city\",\"kind\":\"city\"},{\"id\":6,\"name\":\"address\",\"kind\":\"address\"},{\"id\":7,\"name\":\"country\",\"kind\":\"country\"},{\"id\":8,\"name\":\"number\",\"kind\":\"number\"},{\"id\":9,\"name\":\"bool\",\"kind\":\"bool\"},{\"id\":10,\"name\":\"date\",\"kind\":\"date\"},{\"id\":11,\"name\":\"words\",\"kind\":\"words\"},{\"id\":12,\"name\":\"pattern\",\"kind\":\"pattern\"},{\"id\":13,\"name\":\"uuid\",\"kind\":\"uuid\"},{\"id\":14,\"name\":\"ip\",\"kind\":\"ip\"},{\"id\":15,\"name\":\"one of\",\"kind\":\"oneOf\",\"items\":[\"small\",\"medium\",\"large\"]},{\"id\":16,\"name\":\"password\",\"kind\":\"password\"}]}"
             }
           },
           "text1": {
@@ -83,7 +83,7 @@
           "expect": {
             "outcome": "value",
             "out": {
-              "text": "[\n  {\n    \"row\": 1,\n    \"name\": \"Argine Garnier\",\n    \"email\": \"argine.garnier@example.com\",\n    \"company\": \"Berger & Colin LLC\",\n    \"city\": \"Hérouville-Saint-Clair\",\n    \"address\": \"494 avenue Marcadet\",\n    \"country\": \"Svalbard and Jan Mayen\",\n    \"number\": 57,\n    \"bool\": false,\n    \"date\": \"2024-03-12\",\n    \"words\": \"mollitia architecto sequi ratione optio\",\n    \"pattern\": \"IID-9075\",\n    \"uuid\": \"0eb965e0-5f2a-4022-aeff-6e4959beca8c\",\n    \"ip\": \"198.51.100.96\",\n    \"one of\": \"large\"\n  }\n]"
+              "text": "[\n  {\n    \"row\": 1,\n    \"name\": \"Argine Garnier\",\n    \"email\": \"argine.garnier@example.com\",\n    \"company\": \"Berger & Colin LLC\",\n    \"city\": \"Hérouville-Saint-Clair\",\n    \"address\": \"494 avenue Marcadet\",\n    \"country\": \"Svalbard and Jan Mayen\",\n    \"number\": 57,\n    \"bool\": false,\n    \"date\": \"2024-03-12\",\n    \"words\": \"mollitia architecto sequi ratione optio\",\n    \"pattern\": \"IID-9075\",\n    \"uuid\": \"0eb965e0-5f2a-4022-aeff-6e4959beca8c\",\n    \"ip\": \"198.51.100.96\",\n    \"one of\": \"large\",\n    \"password\": \"PeeCzGjG4mV.NQ6d\"\n  }\n]"
             }
           }
         }

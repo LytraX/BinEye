@@ -12,6 +12,7 @@ import collections
 import csv
 from datetime import date, timedelta
 import hashlib
+import importlib.util
 import io
 import ipaddress
 import json
@@ -28,6 +29,17 @@ SOURCE = ("scripts/bitsmixer/fake-data-oracle.py: the draw as ENGINE.md, \"Fake 
           "in Python's own integers, over the lists' data")
 MASK = (1 << 64) - 1
 GOLDEN = 0x9E3779B97F4A7C15
+
+
+def module(name):
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), REPO / f"scripts/bitsmixer/{name}.py")
+    loaded = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(loaded)
+    return loaded
+
+
+# The passwords' rules, from their own section of ENGINE.md
+PASSWORDS = module("password-oracle")
 
 
 # ---- the lists -----------------------------------------------------------------------------------
@@ -251,6 +263,9 @@ class Table:
                 net = s.of(["192.0.2.", "198.51.100.", "203.0.113."])
                 return net + str(s.choice(256))
             return "2001:db8:" + ":".join(f"{s.choice(65535) + 1:x}" for _ in range(6))
+        if kind == "password":
+            options = {k: v for k, v in f.items() if k not in ("id", "name", "kind", "empty")}
+            return PASSWORDS.Generator({"length": 16, **options}).make(s.choice)
         raise ValueError(kind)
 
     def row(self, n):
@@ -356,6 +371,76 @@ def drawn():
               {"id": 2, "name": "f", "kind": "name", "part": "first"}], 10, 0, "is"),
     ]
     return cases
+
+
+def passwords():
+    def one(**settings):
+        return [{"id": 3, "name": "password", "kind": "password", **settings}]
+    only = {"upper": False, "digits": False, "symbols": False}
+    return [
+        case("a password, as it is at first", one(), 20, 42),
+        case("a password of words", one(of="words"), 10, 42),
+        case("a password of words, all of its settings",
+             one(of="words", words=3, wordSeparator=" ", capitals=True, addDigit=True, empty=20), 20, 7),
+        case("a password, all of its settings",
+             one(length=24, symbolSet="own", ownSymbols="!?#", noLookAlikes=False, leaveOut="aeiou", letterFirst=True,
+                 groups=True, groupSize=5, groupSeparator=" "), 20, 7),
+        case("a password without one of each, in small letters", one(**only, oneOfEach=False, length=1), 20, 1),
+        case("a password of 4, which are drawn again and again", one(length=4), 200, 1),
+        case("a password of each set", [{"id": n, "name": s, "kind": "password", "symbolSet": s} for n, s in
+                                        enumerate(("everywhere", "url", "shell", "file", "all"), 1)], 10, MASK),
+        case("the longest password", one(length=256), 3, 1),
+        case("the most words", one(of="words", words=64), 3, 1),
+        case("10,000 rows of passwords", one(), 10000, 5, "us", True),
+    ]
+
+
+def refused_passwords():
+    who = {"fieldRef": "3", "fieldName": "p"}
+
+    def one(**settings):
+        return [{"id": 3, "name": "p", "kind": "password", **settings}]
+
+    def rule(name, key, settings, **values):
+        try:
+            PASSWORDS.Generator({"length": 16, **settings})
+        except PASSWORDS.Refused as problem:
+            said = problem.values.get("kind", "") + "Empty" if problem.key == "kindEmpty" else problem.key
+            assert said == key, name
+        else:
+            raise AssertionError(name)
+        return refusal(f"password: {name}", one(**settings), key, **who, **values)
+
+    def out_of_range(key, value, most):
+        return refusal(f"password: {key} {dump(value)}", one(**{key: value}), "settingRange", **who,
+                       setting=key, least="1", most=str(most))
+
+    def bad(name, settings, reason):
+        return refusal(f"password: {name}", one(**settings), "fieldsInvalid", reason=reason)
+    none = {"lower": False, "upper": False, "digits": False, "symbols": False}
+    return [
+        out_of_range("length", 0, 256), out_of_range("length", 257, 256), out_of_range("length", "16", 256),
+        out_of_range("words", 65, 64), out_of_range("groupSize", 0, 64),
+        rule("no kind of character", "noCharacters", none),
+        rule("no lowercase letter left", "lowerEmpty", {"leaveOut": "abcdefghijkmnpqrstuvwxyz"}),
+        rule("no uppercase letter left", "upperEmpty", {"leaveOut": "ABCDEFGHJKLMNPQRSTUVWXYZ"}),
+        rule("no digit left", "digitsEmpty", {"leaveOut": "23456789"}),
+        rule("no symbol left", "symbolsEmpty", {"leaveOut": "-._~"}),
+        rule("no symbols of one's own", "ownEmpty", {"symbolSet": "own"}),
+        rule("a symbol that isn't one", "ownInvalid", {"symbolSet": "own", "ownSymbols": "!é"}, character="é"),
+        rule("a letter first, without letters", "noLetters", {"lower": False, "upper": False, "letterFirst": True}),
+        rule("a separator that is too long", "separatorInvalid", {"groups": True, "groupSeparator": "-" * 17},
+             most="16"),
+        rule("letters between the words", "separatorLetters", {"of": "words", "wordSeparator": "a"}),
+        rule("nothing between the words", "separatorNeeded", {"of": "words", "wordSeparator": ""}),
+        rule("too short for one of each", "tooShort", {"length": 3}, length="3", least="4"),
+        bad("made of something else", {"of": "letters"}, "of is characters or words"),
+        bad("a set that there isn't", {"symbolSet": "email"},
+            "symbolSet is one of everywhere, url, shell, file, all, own"),
+        bad("a switch that is a number", {"lower": 1}, "lower is true or false"),
+        bad("a text that is a number", {"leaveOut": 1}, "leaveOut is a text"),
+        bad("a setting of another kind", {"count": 1}, "a field of the kind password has no setting count"),
+    ]
 
 
 def refused():
@@ -469,6 +554,7 @@ def examples():
               {"id": 5, "name": "plan", "kind": "oneOf", "items": ["free", "pro"]}]
     kinds = [f for f in every_kind() if f["id"] < 20]
     kinds.append({"id": 15, "name": "one of", "kind": "oneOf", "items": ["small", "medium", "large"]})
+    kinds.append({"id": 16, "name": "password", "kind": "password"})
     short = [{"id": 1, "name": "name", "kind": "name"}, {"id": 2, "name": "city", "kind": "city"}]
     return [
         example("table-as-csv", [["A row a customer", 5, 5, "us", people]], "format.csv.format", csv_text),
@@ -514,6 +600,9 @@ def draws(n):
     fair("one of 3", count(column("oneOf", items=["a", "b", "c"])), 3, n)
     fair("pattern #A", count(column("pattern", pattern="#A")), 260, n)
     fair("IPv4", count(column("ip")), 768, n)
+    password = column("password")
+    fair("the first character of a password", count(p[0] for p in password), 24 + 24 + 8, n)
+    assert all(len(p) == 16 and len(set(p) & set("-._~")) for p in password)
     fair("true 50", count(column("bool")), 2, n)
     assert set(column("bool", percent=0)) == {False} and set(column("bool", percent=100)) == {True}
     assert None not in column("uuid", empty=0) and set(column("uuid", empty=100)) == {None}
@@ -544,7 +633,8 @@ def main():
     a = args.parse_args()
     if a.draws:
         return draws(a.draws)
-    for name, cases in (("made", drawn()), ("refused", refused())):
+    for name, cases in (("made", drawn()), ("refused", refused()), ("passwords", passwords()),
+                        ("refused-passwords", refused_passwords())):
         write(OP_DIR / f"vectors/{name}.json", {"source": SOURCE, "made": True, "cases": cases}, a.check)
     write(OP_DIR / "examples.json", {"$schema": "../../examples.schema.json", "examples": examples()}, a.check)
 

@@ -37,6 +37,7 @@ import {
   RowSwitch,
   useRowMenu,
 } from '../tree/row-parts';
+import { PasswordSetting } from './password-setting';
 import styles from './fake-fields.module.scss';
 
 const K = 'tools.bitsmixer.nodes.fakeFields';
@@ -275,6 +276,9 @@ const FieldRow = memo(function FieldRow({
           )}
           {kind === 'bool' && typed('percent', 'short')}
           {kind === 'words' && typed('count', 'short')}
+          {kind === 'password' && (
+            <PasswordSetting field={field} disabled={readOnly} set={set} pick={pick} />
+          )}
         </div>
         {typed('empty', 'short', t(`${K}.emptyHint`))}
         {!readOnly && (

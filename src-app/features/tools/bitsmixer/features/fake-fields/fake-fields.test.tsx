@@ -85,6 +85,23 @@ test('what the engine refuses is said at its field alone', () => {
   expect(screen.getAllByText(sentence)).toHaveLength(1);
 });
 
+test('the options of a password are in a popover, and only those that differ are written', () => {
+  render(
+    <Harness text={writeFakeFields([{ id: 3, name: 'p', kind: 'password', settings: {} }])} />
+  );
+  const settings = () => fields()[0].settings;
+  fireEvent.click(row(3).getByRole('button', { name: '16 characters' }));
+  const options = within(screen.getByRole('dialog', { name: 'Password options' }));
+  expect(options.queryByText(/bits/)).toBeNull();
+  fireEvent.click(options.getByRole('switch', { name: 'Symbols' }));
+  expect(settings()).toEqual({ symbols: false });
+  fireEvent.click(options.getByRole('switch', { name: 'Symbols' }));
+  expect(settings()).toEqual({});
+  fireEvent.click(options.getByRole('radio', { name: 'Words' }));
+  expect(settings()).toEqual({ of: 'words' });
+  expect(row(3).getByRole('button', { name: '7 words' })).toBeTruthy();
+});
+
 test('fields it can not show are text to put right', () => {
   render(<Harness text='{"fakeVersion":2}' />);
   expect(document.querySelector('[data-bm-fake-fields]')).toBeNull();
