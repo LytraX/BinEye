@@ -3921,7 +3921,7 @@ the canvas and in the sidebar are one. _Cover again_ is in the view's bar.
 `features/request/`, kind `request.http`: a request as it's typed, *Send*, and the reply's parts as outputs. Only the desktop's host
 sends ([HOST.md, Requests](HOST.md#requests)); elsewhere *Send* is off and says so, and a saved reply works all the same.
 
-- **Nothing is sent but by *Send*.** No run, no opening and no wire does it. The reply is beside the sheet (`stores/replies.ts`), so
+- **Nothing is sent but by *Send*.** No run, no opening and no wire does it. Which others one press sends is below. The reply is beside the sheet (`stores/replies.ts`), so
   it's no step of undo, and a wired node reads it as an Input's value. Until there is one, what is wired to it says that it has no input.
 - **The node** has the method, the address, one line for what goes with it, *Send* with two lines in every state, and the outputs. An input has a
   row once a wire or a `{{name}}` needs it; the others are behind *More inputs*. *Redirects* has one only when they
@@ -3943,6 +3943,16 @@ sends ([HOST.md, Requests](HOST.md#requests)); elsewhere *Send* is off and says 
   source in what is written and loses it in what is read, so neither the sheet nor the undo knows of it. A row says what wasn't
   saved. *Kept until you close the document* stands in the second line when none of it is saved. *Keep a copy of the reply*
   makes an Input of the body, and *Remove the reply…* asks, as nothing brings it back.
+- **Requests that follow another one.** With a request in front, over wires and through any other nodes, a row under *Send* has *When I
+  press Send* or *After Login* (`when-row.tsx`). What a press sends, and after what, is `projection/request-press.ts`, by the wires and that
+  choice alone. `press.ts` runs it: those side by side at once, each at its turn by the sheet as it is then. An error, a *Cancel*, a *no* to
+  the question or a status of 400 or more stops those after it, which say so by name. The list is made at the press, and a request is in one
+  press at a time. Another sheet or document ends what still waits; a chain opened on the same sheet doesn't.
+- **What is sent is of the last reply** (`prepare.ts`): after the last edit has reached the engine, each output that goes into the request is
+  read to its end, and all of it again when the graph changed meanwhile. The results that the page shows say nothing of that, as they can
+  be of the values before.
+- ***Send*'s menu** is the toolbar's split button with the node's button in it (`SplitButton`, `look`). Its arrow is there only when others follow or
+  are in front, and not while it's *Cancel*, which has the width of both.
 - **That the request changed after its reply** is the comparison of two keys (`requestKey` in `send.ts`): what would be sent, with the wires and the
   secrets by their names.
 
