@@ -35,8 +35,8 @@ div:where(.root) * {
     content: '';
     position: absolute;
     // Four sides, the top one cut away: a rounded frame with a side missing is drawn through a mask,
-    // and parts of its straight lines are smoothed twice
-    inset: -1px 0 0;
+    // and parts of its straight lines are smoothed twice. Its sides start in the header: no gap between
+    inset: -2px 0 0;
     clip-path: inset(1px -2px -2px);
     box-sizing: border-box;
     border: 1px solid var(--node-accent-color);
