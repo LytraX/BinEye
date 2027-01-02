@@ -113,8 +113,8 @@ static std::map<std::string, std::string> everything(const fs::path& folder) {
     std::map<std::string, std::string> all;
     for (const auto& one : fs::recursive_directory_iterator(folder)) {
         const auto time = one.last_write_time().time_since_epoch().count();
-        all[bineye::running::utf8Of(one.path())] =
-            std::to_string(time) + (one.is_directory() ? "/" : slurp(one.path()));
+        all[bineye::running::utf8Of(one.path())] = std::to_string(static_cast<long long>(time)) +
+                                                   (one.is_directory() ? "/" : slurp(one.path()));
     }
     return all;
 }
@@ -133,8 +133,8 @@ static void namesAlone(const fs::path& root) {
     Case its{root, {}, {{"app", root / "app"}, {"store", root / "none"}}};
     const auto ids = kept(root / "app", its.system);
     const fs::path file =
-        root /
-        fs::u8path("\xCE\x88\xCE\xB3\xCE\xB3\xCF\x81\xCE\xB1\xCF\x86\xCE\xBF.bitsmixer.bineye");
+        root / bineye::running::pathFrom(
+                   "\xCE\x88\xCE\xB3\xCE\xB3\xCF\x81\xCE\xB1\xCF\x86\xCE\xBF.bitsmixer.bineye");
     put(file, "{}");
     its.system.looked = its.system.taken = 0;
     const auto before = everything(root);
