@@ -7,9 +7,9 @@
 // Usage: node scripts/cli/check-secrets.mjs --program <bineye-cli> --work <folder> [--verbose]
 // `--verbose` prints each run.
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { containerBytes } from './container.mjs';
@@ -36,6 +36,8 @@ const KEY = 'Zq7#kλειδί-w9X!pL2';
 const SALT = 'f3a19c5e7b2d8846';
 const SPARE = 'Spare-Vb3$tQ8zR1';
 const PASSWORD = 'Mό-word-of-the-doc5';
+const DEVICE = 'Dv4&-ours-Nh5%uW2';
+const MASTER = 'Mαster-of-9-keys?';
 const MESSAGE = 'an ordinary message';
 const hmac = (key, text) => createHmac('sha256', key).update(text).digest();
 const SIGNATURE = hmac(KEY, MESSAGE).toString('hex');
@@ -64,7 +66,7 @@ function traceOf(value, found) {
   return null;
 }
 
-const SECRETS = { KEY, SALT, SPARE, PASSWORD };
+const SECRETS = { KEY, SALT, SPARE, PASSWORD, DEVICE, MASTER };
 const MADE = { SIGNATURE, SALTED };
 
 // ---- The document ------------------------------------------------------------------------------
@@ -171,6 +173,21 @@ const BLOCK = {
     'KY9NuNuk+3/g32603Pfjs5AxnDiQBQGA6iERJ6cftlxvFhbdxsamI0a+cVg9lPEJRsuM3ooDc4/6Tkse2++Y3Fc/bIhBQUucLquvF37sg5iXq9ykxXriSHu//lo+l9We47dZR26NiubD5DwKhtkNuaH2zhyp25GvOeJPzCXvu7t1gM2iqD6iLRH/6Uhoq32O2KPPGTMmiUO0qlYVrzwBv2m5YEQFpk5PujEyRgs5OPqQ4DpqvglbutwZvM6AqlpanrSEQVV/O7XmjxuRzkltqXUoc/Or1eLz8/00Uq9COfoybUqq+Nc5VghOtFMXdCnVDp4Vr7LSPvMpDXSRcml4s+ky00ltSEXqVDSKC4mts9/jcOXm3g==',
 };
 
+/**
+ * The secrets on this computer: DEVICE for API_KEY and for NOT_HERE, and SALT, with MASTER. Made by
+ * the page of the format (docs/en/architecture/formats/DEVICE_SECRETS.md) with Node's own crypto, and
+ * `scripts/bitsmixer/device-secrets-oracle.mjs --read <file> --password <text>` reads it
+ */
+const STORE = [
+  '{"version":1,"id":"2a24d65229d6a12a4d445c31d498f831",',
+  '"key":{"by":"password","derivation":"argon2id","memory":65536,"passes":3,"lanes":4,"salt":"1JMufVOWlxN9KXeA0QIp8w=="},',
+  '"secrets":[{"id":"c0ffee00000000000000000000000001","name":"API_KEY","changed":1798740000000},',
+  '{"id":"c0ffee00000000000000000000000002","name":"SALT","changed":1798740000000},',
+  '{"id":"c0ffee00000000000000000000000003","name":"NOT_HERE","changed":1798740000000}],',
+  '"nonce":"iYpiGtKax6NZjQ2o",',
+  '"values":"MD65VC5Lf0pzPKqh/tusnnyl2PqGGz91RcCnU4gvYqlHZS7TbjsILY7EWBRotXT/+ASkX5LmujgcWvv1IzI62nZB4smkMKJihwZ4kn9rzsuYo/AtadrH+PFI2qsOD+4OkF8m0Ty40oX0quLTb4i+W9iXaxAZzh26cDTPDEr6wex8GPZS5xasjzuJkLlHayD6jOzk4sgZx/m01gGIv4hSG/6eG2CPtt71Uce7EZVqNXdxLbbx4znlvzr+Yd5MEPgRk/4pbiP/yjlh4VLn0XDyrhNkuQ=="}',
+].join('');
+
 // ---- The runs ----------------------------------------------------------------------------------
 
 rmSync(work, { recursive: true, force: true });
@@ -200,7 +217,7 @@ const env = {
   ...{ APPDATA: join(work, 'data'), LOCALAPPDATA: join(work, 'data') },
   ...{ XDG_DATA_HOME: join(work, 'data'), HOME: join(work, 'data') },
   ...{ API_KEY: KEY, SALT_HEX: SALT, ΚΛΕΙΔΊ_ñ: KEY, EMPTY_ONE: '', SPARE_ONE: SPARE },
-  DOC_PASSWORD: PASSWORD,
+  ...{ DOC_PASSWORD: PASSWORD, MASTER_PASSWORD: MASTER },
 };
 const FILE = ['--secrets-file', '.env'];
 const HINT = (name, names = 'secret API_KEY') =>
@@ -295,8 +312,10 @@ const allCovered = ({ ok, outputs }) =>
         : 'another number of covered results'));
 
 const NO_VALUE = '“Signature” has no value: API_KEY is a secret and has no value here';
+const WAYS =
+  '“API_KEY”: It has no value. Give it with --secret-env API_KEY or --secrets-file FILE.';
 expect('no value for a secret', run('--out', 'Signature', '--out', 'Plain'), {
-  ...{ exit: 1, out: `Plain: ${MESSAGE}\n`, err: [NO_VALUE] },
+  ...{ exit: 1, out: `Plain: ${MESSAGE}\n`, err: [NO_VALUE, WAYS] },
 });
 
 // Covered results
@@ -607,6 +626,240 @@ expect('describe what the document keeps', ['describe', KEPT], {
   out: /, --password-env NAME:\n.*KEPT\n {2}API_KEY +sheet-1\/key +Text +Signing +in the document\n/,
 });
 refused('an agent’s server with a password', ['mcp', ...OPENS], /mcp has no option --password-env/);
+
+/** What an agent's server answers to calls of these tools, with the document */
+async function agentCalls(...tools) {
+  const server = spawn(program, ['mcp', '--allow-read', work], { env, cwd: work });
+  const stuck = setTimeout(() => server.kill(), TIMEOUT_MS);
+  const send = message => server.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
+  const client = { protocolVersion: '2025-11-25', capabilities: {} };
+  send({
+    ...{ id: 1, method: 'initialize' },
+    params: { ...client, clientInfo: { name: 'check', version: '1' } },
+  });
+  send({ method: 'notifications/initialized' });
+  for (const [at, name] of tools.entries())
+    send({
+      ...{ id: at + 2, method: 'tools/call' },
+      params: { name, arguments: { document: join(work, DOC) } },
+    });
+  let told = '';
+  for await (const piece of server.stdout.setEncoding('utf8')) {
+    told += piece;
+    // The end of its input stops what it is at
+    if (told.includes(`"id":${tools.length + 1},`)) server.stdin.end();
+  }
+  clearTimeout(stuck);
+  return told;
+}
+
+// The secrets kept on this computer: a store in the data folder of the runs, with a master password
+const DATA = join(
+  work,
+  'data',
+  ...(process.platform === 'darwin' ? ['Library', 'Application Support'] : []),
+  'BinEye'
+);
+const CHOICES = join(DATA, 'bitsmixer', 'save-destinations.json');
+const IDS = { API_KEY: `c0ffee${'1'.padStart(26, '0')}`, SALT: `c0ffee${'2'.padStart(26, '0')}` };
+/** What BinEye writes when the user allows a document at this path these secrets */
+const allow = (file, ids) => {
+  const path = realpathSync.native(join(work, file));
+  const owner = `doc-secrets ${process.platform === 'win32' ? path.toLowerCase() : path}`;
+  writeFileSync(CHOICES, JSON.stringify({ [owner]: { 'secrets:device': ids.join(' ') } }));
+};
+mkdirSync(join(DATA, 'bitsmixer'), { recursive: true });
+writeFileSync(join(DATA, 'secrets.json'), STORE);
+allow(DOC, [IDS.API_KEY]);
+const inStore = () =>
+  readdirSync(DATA, { recursive: true, withFileTypes: true })
+    .filter(one => one.isFile())
+    .map(({ parentPath, name }) => `${name} ${readFileSync(join(parentPath, name), 'latin1')}`)
+    .sort()
+    .join('\n');
+const before = inStore();
+
+const MASTER_IS = ['--device-password-env', 'MASTER_PASSWORD'];
+const ALLOWED = ['--device-secrets', ...MASTER_IS];
+const one = name => ['--device-secret', name];
+const own = run('--out', 'Key', '--show-secret', 'Key');
+const ownKept = kept('--out', 'Key', '--show-secret', 'Key');
+const OURS = { out: DEVICE, err: '', shows: ['DEVICE'] };
+const THEIRS = { out: SPARE, err: '', shows: ['SPARE'] };
+const KEY_NO_VALUE = '“Key” has no value: API_KEY is a secret and has no value here';
+expect('this computer’s, as the document is allowed', [...own, ...ALLOWED], OURS);
+expect('one covered', run('--out', 'Key', ...ALLOWED), {
+  ...{ exit: 1, out: '', err: [HINT('Key')] },
+});
+expect('every result of them', run('--all', '--checks', '--format', 'json', ...ALLOWED), {
+  exit: 1,
+});
+expect(
+  'this computer’s before the document’s',
+  [...ownKept, ...one('API_KEY'), ...MASTER_IS, ...OPENS],
+  OURS
+);
+expect('the file before this computer', [...own, ...ALLOWED, ...OTHER], THEIRS);
+expect(
+  'the environment before this computer',
+  [...own, ...ALLOWED, '--secret-env', 'API_KEY=SPARE_ONE'],
+  THEIRS
+);
+expect('none without an option', own, {
+  ...{
+    exit: 1,
+    out: '',
+    err: [KEY_NO_VALUE, `${WAYS} This computer has it: add --device-secrets.`],
+  },
+});
+expect('one that isn’t allowed', run('--out', 'Salted', ...ALLOWED), {
+  ...{ exit: 1, out: '' },
+  err: /“SALT”: It has no value\. .* Add --device-secret SALT to use it for this run\.\n$/,
+});
+expect('one that isn’t allowed, named', run('--out', 'Salted', ...ALLOWED, ...one('SALT')), {
+  ...{ exit: 1, out: '', err: [HINT('Salted', 'secrets API_KEY and SALT')] },
+});
+// The same document at another path is another one to BinEye
+expect('a copy of the document', [...ownKept, '--device-secrets', ...MASTER_IS], {
+  ...{ exit: 1, out: '', err: /Add --device-secret API_KEY to use it for this run\.\n$/ },
+});
+expect('without the master password', [...own, '--device-secrets'], {
+  ...{ exit: 1, out: '' },
+  err: [
+    KEY_NO_VALUE,
+    `${WAYS} The secrets on this computer have a master password. Give it with --device-password-env NAME.`,
+  ],
+});
+refused(
+  'a wrong master password',
+  [...own, '--device-secrets', '--device-password-env', 'SPARE_ONE'],
+  [usage('The secrets on this computer don’t open with this master password.')]
+);
+refused(
+  'a master password in place of a variable',
+  [...own, '--device-secrets', '--device-password-env', MASTER],
+  [
+    usage(
+      'There is no environment variable with the name given to --device-password-env, which takes a variable’s name and never the password.'
+    ),
+  ]
+);
+refused(
+  'a value after the name of one',
+  [...own, ...one('API_KEY'), DEVICE],
+  /There is a word too many/
+);
+expect('describe what this computer has', ['describe', DOC], {
+  out: /KEPT\n {2}API_KEY .* on this computer\n {2}SALT .* on this computer\n {6}This document isn’t allowed to use the one on this computer: --device-secret SALT /,
+});
+for (const option of [
+  '--device-secrets',
+  '--device-secret',
+  '--device-password-env',
+  '--secrets-env',
+])
+  refused(
+    `an agent’s server with ${option}`,
+    ['mcp', option],
+    new RegExp(`mcp has no option ${option}`)
+  );
+const told = await agentCalls('describe_document', 'run_document');
+if (!/"id":2,"result".*Signature[^]*"id":3,"result".*Signature/.test(told))
+  fail('an agent', `was told ${told}`);
+if (/this computer|--device/i.test(told)) fail('an agent', 'was told of this computer’s secrets');
+for (const where of tracesIn({ stdout: Buffer.from(told), stderr: Buffer.alloc(0) }).values())
+  fail('an agent', `there is ${where}`);
+if (inStore() !== before) fail('this computer’s secrets', 'the folder was written to');
+
+// One whose key the system would have to give: nobody is asked, and nothing waits
+writeFileSync(
+  join(DATA, 'secrets.json'),
+  STORE.replace(/"key":\{.*?\}/, '"key":{"by":"system","system":"portal"}')
+);
+expect('a key of another system', [...own, '--device-secrets'], {
+  ...{ exit: 1, out: '' },
+  err: /“API_KEY”: It has no value\. .* (The secrets on this computer can’t be|This system has no|No keyring)[^\n]*\n$/,
+});
+refused(
+  'a master password it doesn’t have',
+  [...own, ...ALLOWED],
+  [usage('The secrets on this computer have no master password.')]
+);
+for (const [text, said] of [
+  ['{"version":2}', 'were made by a newer BinEye. Update to open them.'],
+  [STORE.slice(0, -9), 'are damaged and can’t be read.'],
+]) {
+  writeFileSync(join(DATA, 'secrets.json'), text);
+  refused(
+    `a store that ${said}`,
+    [...own, ...one('API_KEY')],
+    [usage(`The secrets on this computer ${said}`)]
+  );
+}
+rmSync(DATA, { recursive: true });
+refused(
+  'one that this computer hasn’t',
+  [...own, ...one('API_KEY')],
+  [usage('This computer has no secret API_KEY.')]
+);
+
+// Every variable with a secret’s name. There is none for SALT
+expect('all of the environment’s', [...own, '--secrets-env'], {
+  out: KEY,
+  err: '',
+  shows: ['KEY'],
+});
+expect('the environment’s before the file’s', [...own, '--secrets-env', ...OTHER], {
+  ...{ out: KEY, err: '', shows: ['KEY'] },
+});
+expect('one that the environment hasn’t', run('--out', 'Salted', '--secrets-env'), {
+  ...{ exit: 1, out: '', err: /“SALT”: It has no value\. Give it with --secret-env SALT / },
+});
+
+// The environments of the document’s variables
+const VARIED = 'varied.bitsmixer.bineye';
+const varied = (...args) => ['run', VARIED, '--out', 'Filled', ...args];
+const place = name => ({ id: `in-${name}`, name, values: { 'v-host': `host of ${name}` } });
+put(
+  VARIED,
+  containerBytes({
+    ...{ tool: 'bitsmixer', version: 1, id: 'doc-varied' },
+    variables: {
+      version: 1,
+      groups: [
+        {
+          ...{ id: 'servers', name: 'Servers', picked: 'in-Local', colour: 'blue' },
+          variables: [{ id: 'v-host', name: 'host' }],
+          environments: [place('Local'), place('Staging')],
+        },
+      ],
+    },
+    sources: [],
+    sheets: [
+      {
+        ...{ id: 'sheet-1', displayName: 'One', zoom: 1, pan: AT },
+        nodes: [
+          {
+            ...op('fill', 'text.template.fill'),
+            params: { template: '{{host}}', syntax: 'mustache', slots: '[{"name":"host"}]' },
+          },
+          view('filled', 'text', 'Filled'),
+        ],
+        edges: [wire('fill', 'filled')],
+      },
+    ],
+  })
+);
+expect('the document’s own environment', varied(), { out: 'host of Local', err: '' });
+expect('another one', varied('--environment', 'Staging'), { out: 'host of Staging', err: '' });
+expect('another one with its group', varied('--environment', 'Servers=Staging'), {
+  ...{ out: 'host of Staging', err: '' },
+});
+refused('one that isn’t there', varied('--environment', 'Stagin'), [
+  usage('The document has no environment called “Stagin”. Did you mean “Staging”? It has these:'),
+  '  --environment Local',
+  '  --environment Staging',
+]);
 
 // `describe` says what to give
 expect('describe', ['describe', DOC], {
