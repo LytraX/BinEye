@@ -41,6 +41,9 @@ export const CONTROLS = {
   'request.http': {
     method: ['node', 'tools.bitsmixer.nodes.request.method'],
     send: ['node', 'tools.bitsmixer.nodes.request.send'],
+    only: ['node', 'tools.bitsmixer.nodes.request.ways.only'],
+    start: ['node', 'tools.bitsmixer.nodes.request.ways.start'],
+    when: ['node', 'tools.bitsmixer.nodes.request.when.press'],
     edit: ['node', 'tools.bitsmixer.sidebar.edit'],
     parameters: ['sidebar', 'tools.bitsmixer.nodes.request.tabs.parameters'],
     signIn: ['sidebar', 'tools.bitsmixer.nodes.request.tabs.signIn'],

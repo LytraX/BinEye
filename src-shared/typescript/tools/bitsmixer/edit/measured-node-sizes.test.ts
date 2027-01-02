@@ -19,6 +19,8 @@ interface Measured {
   source?: object;
   /** The node's own fields, over a new one's */
   set?: object;
+  /** A Request with another one in front of it */
+  isAfter?: boolean;
   width: number;
   height: number;
   ports: Record<string, number>;
@@ -46,7 +48,7 @@ const sourceOf = (source?: object) => () => source as SourceDoc | undefined;
 
 describe('a node before it is drawn', () => {
   it.each(cases)('%s has the size it is drawn with', (_, m) => {
-    const estimate = estimatedSize(made(m), { sourceOf: sourceOf(m.source) });
+    const estimate = estimatedSize(made(m), { sourceOf: sourceOf(m.source), isAfter: m.isAfter });
     for (const side of ['width', 'height'] as const) {
       expect(m[side] - estimate[side]).toBeLessThanOrEqual(LARGER);
       expect(estimate[side] - m[side]).toBeLessThanOrEqual(SMALLER);
