@@ -26,7 +26,13 @@ import type { InlineFieldHandle } from '@ui/controls/inline-field/inline-field';
 import { isElement } from '@ui/owner-window';
 import { TableCell } from '@/bitsmixer/features/rows/table-cell';
 import rowStyles from '@/bitsmixer/features/rows/rows.module.scss';
-import { rowClasses, RowGrip, RowProblem, useRowMenu } from '@/bitsmixer/features/tree/row-parts';
+import {
+  rowClasses,
+  RowGrip,
+  RowProblem,
+  useRowMenu,
+  type RowMenuItem,
+} from '@/bitsmixer/features/tree/row-parts';
 import { flushHistory } from '@/bitsmixer/stores/history';
 import {
   addVariable,
@@ -36,7 +42,10 @@ import {
   useVariables,
   variableNameWhy,
 } from '@/bitsmixer/stores/variables';
+import { documentSecretNames } from '@/bitsmixer/stores/sheets-store';
 import { endTyping, typeValue, useTypedElsewhere } from './draft';
+import { SecretCell } from './secret-cell';
+import { newSecretAt, takeNameAway, takeSecretAt } from './variable-secret';
 import { askRemoveVariable, nameRefusedText } from './variables-actions';
 import styles from './variables.module.scss';
 
@@ -133,6 +142,8 @@ const Row = memo(function Row({
   const valueField = useRef<InlineFieldHandle>(null);
   const [nameProblem, setNameProblem] = useState<string | null>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
+  /** The secret that was named just now and has no value yet: where it's typed is open */
+  const [fresh, setFresh] = useState<string | null>(null);
   const isSecond = useVariables(s => !!variable && isNameTaken(s.read, { group, variable }));
   const place = variable && { group: group.id, variable: variable.id, environment: environment.id };
   const elsewhere = useTypedElsewhere(place, own);
@@ -142,6 +153,11 @@ const Row = memo(function Row({
 
   const value = variable && valueIn(environment, variable.id);
   const text = value && 'text' in value ? value.text : null;
+  const secret = value && 'secret' in value ? value.secret : null;
+  // Open once: not again when an undo and a redo bring the name back
+  useEffect(() => {
+    if (fresh !== null && fresh === secret) setFresh(null);
+  }, [fresh, secret]);
   const isNewer = !!value && 'problem' in value && value.problem === 'newer';
   let placeholder = t(`${K}.value`);
   if (isNewer) placeholder = t(`${K}.newerValue`);
@@ -166,8 +182,24 @@ const Row = memo(function Row({
     setWaiting(null);
   };
 
+  const secretItems = (): RowMenuItem[] => {
+    if (!variable || isNewer) return [];
+    const at = { group, environment, variable };
+    const names = [...documentSecretNames()].filter(name => name !== secret).sort();
+    return [
+      {
+        label: t(`${K}.useSecret`),
+        items: [
+          ...names.map(name => ({ label: name, action: () => void takeSecretAt(at, name) })),
+          { label: t(`${K}.newSecret`), action: () => void newSecretAt(at, setFresh) },
+        ],
+      },
+      ...(secret === null ? [] : [{ label: t(`${K}.usePlain`), action: () => takeNameAway(at) }]),
+    ];
+  };
   const menu = useRowMenu(
     [
+      ...secretItems(),
       {
         label: t(`${K}.remove`),
         action: () => variable && void askRemoveVariable(group, variable.id, row.current),
@@ -220,27 +252,31 @@ const Row = memo(function Row({
           }}
           onChange={name}
         />
-        <TableCell
-          value={elsewhere ?? text ?? waiting ?? ''}
-          label={t(`${K}.value`)}
-          placeholder={placeholder}
-          isValue
-          multiline
-          locked={isNewer}
-          fieldRef={valueField}
-          sendsTyping={!!variable}
-          onText={typed => place && typeValue({ ...place, text: typed, by: own })}
-          onLeave={() => endTyping(own)}
-          onChange={typed => {
-            if (!place) {
-              setWaiting(typed || null);
-              return;
-            }
-            setValue(place, typed);
-            // Sent: an undo of it shows, though the field keeps the focus
-            endTyping(own);
-          }}
-        />
+        {secret !== null ? (
+          <SecretCell key={secret} name={secret} startsOpen={fresh === secret} />
+        ) : (
+          <TableCell
+            value={elsewhere ?? text ?? waiting ?? ''}
+            label={t(`${K}.value`)}
+            placeholder={placeholder}
+            isValue
+            multiline
+            locked={isNewer}
+            fieldRef={valueField}
+            sendsTyping={!!variable}
+            onText={typed => place && typeValue({ ...place, text: typed, by: own })}
+            onLeave={() => endTyping(own)}
+            onChange={typed => {
+              if (!place) {
+                setWaiting(typed || null);
+                return;
+              }
+              setValue(place, typed);
+              // Sent: an undo of it shows, though the field keeps the focus
+              endTyping(own);
+            }}
+          />
+        )}
         {variable ? (
           <div className={rowClasses.actions} data-open={menu.isOpen || undefined}>
             {menu.menuButton({ 'data-bm-variable-menu': true })}
