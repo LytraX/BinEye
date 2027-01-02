@@ -778,7 +778,7 @@ writeFileSync(
 );
 expect('a key of another system', [...own, '--device-secrets'], {
   ...{ exit: 1, out: '' },
-  err: /“API_KEY”: It has no value\. .* (The secrets on this computer can’t be|This system has no|No keyring)[^\n]*\n$/,
+  err: /“API_KEY”: It has no value\. .* (The secrets on this computer can’t be|This system has no|No keyring|The Mac’s keychain can’t)[^\n]*\n$/,
 });
 refused(
   'a master password it doesn’t have',
