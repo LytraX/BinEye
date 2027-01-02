@@ -208,6 +208,10 @@ export function outputLabelOf(
     const pin = node.pins.find(p => p.id === port);
     if (pin?.name) return pin.name;
   }
+  if (node.kind === 'variables') {
+    const variable = node.definition?.variables.find(({ id }) => id === port);
+    if (variable) return variable.name;
+  }
   return nodeTitle(node);
 }
 
