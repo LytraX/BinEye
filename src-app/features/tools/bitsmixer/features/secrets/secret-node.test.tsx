@@ -1,6 +1,7 @@
 /** The Secret node: what is typed stays in its field until it's confirmed, and is never drawn after */
 import '@i18n';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { webcrypto } from 'crypto';
 import type { ReactNode } from 'react';
 import type { SecretForm } from '@shared/tools/bitsmixer/projection/secret';
 import type { SecretNode as SecretNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
@@ -93,6 +94,7 @@ const press = (key: string) => fireEvent.keyDown(editor(), { key });
 const choose = (label: string) =>
   act(() => mockMenu?.find(item => item.label === label)?.onAction());
 
+beforeAll(() => Object.defineProperty(window, 'crypto', { value: webcrypto, configurable: true }));
 beforeEach(() => {
   clearSecrets();
   const sheet = {
@@ -192,6 +194,46 @@ it('Change… asks for a new value, and keeps the old one until there is one', (
   type('other');
   press('Enter');
   expect(secretOf('API_KEY')).toBe('other');
+});
+
+/** Presses *Generate…* and its dialog's main button. The value there */
+async function generate(): Promise<string> {
+  let answer: (isMade: boolean) => void = () => undefined;
+  mockAsk.mockReturnValue(new Promise<boolean>(resolve => (answer = resolve)));
+  fireEvent.click(screen.getByRole('button', { name: 'Generate…' }));
+  const asked = mockAsk.mock.lastCall?.[0] as {
+    title: string;
+    content: ReactNode;
+    running: () => Promise<unknown>;
+  };
+  expect(asked.title).toBe('Generate API_KEY');
+  const dialog = render(asked.content);
+  const box = screen.getByLabelText<HTMLTextAreaElement>('The value');
+  await waitFor(() => expect(box.value).toHaveLength(20));
+  const made = box.value;
+  await act(() => asked.running());
+  dialog.unmount();
+  await act(() => Promise.resolve(answer(true)));
+  return made;
+}
+
+it('generates a value where there is none, or through Change…, and only for text', async () => {
+  const { container, rerender } = show('hex');
+  const button = () => screen.queryByRole('button', { name: 'Generate…' });
+  expect(button()).toBeNull();
+  rerender(nodeOf('text'));
+  const first = await generate();
+  expect(secretOf('API_KEY')).toBe(first);
+  await waitFor(() => expect(button()).toBeNull());
+  expect(container.innerHTML).not.toContain(first);
+  choose('Change…');
+  const second = await generate();
+  expect(second).not.toBe(first);
+  expect(secretOf('API_KEY')).toBe(second);
+  await waitFor(() => expect(button()).toBeNull());
+  choose('Change…');
+  type(VALUE);
+  expect(button()).toBeNull();
 });
 
 it('Forget… asks first', async () => {

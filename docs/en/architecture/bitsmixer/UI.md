@@ -3871,6 +3871,9 @@ that is a secret has too.
   The line under it says where the value is from and how long it's there. Without a value and with
   nothing to offer it's empty, and keeps its place: the node is as high before the value is read as after.
 - **The node's menu** has _Change…_, where Escape keeps the old value, and _Forget…_, which asks.
+- **A generated one** (`features/secrets/generate-value.ts`): the empty field of a text has _Generate…_ on its edge, and so has
+  _Change…_. It opens the app's dialog with a password already made ([A new password](#a-new-password)), and _Use it_ gives it to
+  the store as a typed one.
 - **From a `.env` file** (every host, `features/secrets/secrets-file.ts` and HOST.md): the menu has _Take it from a .env
   file…_, one file for the document. The hint line says where the value is from or why the file has none, with the file's
   path in its tooltip. What is typed comes before the file's, which follows the name: a renamed Secret has what the file
@@ -3915,6 +3918,22 @@ the canvas and in the sidebar are one. _Cover again_ is in the view's bar.
 - **A Report** writes `(covered)` for such a value, so its own page isn't covered.
 - **Saving** a covered value asks first. For a file that the view itself makes (a Diff's patch, a
   list's lines, counts), it is off until the view shows it.
+
+### A new password
+
+Where a dialog asks for a password that isn't there yet, its field is `NewPasswordField`
+(`src-app/features/passwords/`): the document's and the master password, a secret's value, and each later one that
+gives a field of `askFields` `generates`. A dialog that asks for the password there is has none.
+
+- **Generate** is in the label's line. A press fills the field and its repetition and shows the password, with its strength in
+  bits in the same line and a button that copies it in the box. Another press makes another. The dialog stays as large as it was.
+- **The options** open in a popover beside it, and lie over the dialog (`layers.modalPopover`). A change there makes the password
+  that is shown again, but never takes the place of one that was typed. They have the node's names, and a test holds them
+  to its texts. When the options give no password, _Generate_ opens them, with the reason.
+- **What is kept** is the options chosen last (`options-store.ts`,
+  [OTHER_PERSISTED_DATA.md](../formats/OTHER_PERSISTED_DATA.md)), never a password.
+- **The password** is made in the page from `crypto.getRandomValues` (ENGINE.md, "Passwords") and goes to no engine. The list
+  of words is fetched once somebody wants words.
 
 ## The HTTP request node
 

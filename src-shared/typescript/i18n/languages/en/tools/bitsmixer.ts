@@ -829,6 +829,12 @@ export default {
       forgetText: 'What needs it waits until you type it again.',
       forgetConfirm: 'Forget',
       another: 'Type another value…',
+      generate: {
+        open: 'Generate…',
+        title: 'Generate {{name}}',
+        value: 'The value',
+        confirm: 'Use it',
+      },
       // An Input made one
       make: {
         open: 'Make this a secret…',

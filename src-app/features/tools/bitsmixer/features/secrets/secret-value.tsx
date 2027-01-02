@@ -36,6 +36,7 @@ import { goToSettings } from '@features/agents/agent-navigation';
 import { unlockDevice } from '@features/secrets/device-dialogs';
 import { stopWaiting, useDeviceSecrets } from '@features/secrets/device-store';
 import { allowOnDocument, keepTyped, leaveOnDocument, useCanKeepOnDevice } from './device';
+import { generateValue } from './generate-value';
 import { changeDocumentPassword, keepInDocument, takeOut, unlockDocument } from './in-document';
 import { chooseSecretsFile, leaveSecretsFile, permitSecretsFile } from './secrets-file';
 import styles from './secret-value.module.scss';
@@ -100,7 +101,7 @@ function SecretField({
             onFinish(isHeld);
           }}
           chips={({ text }) =>
-            text && (
+            text ? (
               <EdgeChip
                 active={isSeen}
                 aria-label={eye}
@@ -111,6 +112,20 @@ function SecretField({
                 {isSeen ? <LuEyeOff /> : <LuEye />}
                 <HoverHint kind="help" hint={() => eye} />
               </EdgeChip>
+            ) : (
+              form === 'text' && (
+                <EdgeChip
+                  verbatim
+                  data-bm-secret-generate
+                  onClick={() =>
+                    void generateValue(name).then(isMade => {
+                      if (isMade) onFinish(false);
+                    })
+                  }
+                >
+                  {t(`${K}.generate.open`)}
+                </EdgeChip>
+              )
             )
           }
         />
