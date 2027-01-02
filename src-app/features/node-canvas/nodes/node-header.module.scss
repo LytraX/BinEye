@@ -1,5 +1,21 @@
 @use '../../../styles/mixins/webkitgtk';
 
+// Draws the header's frame as the body's is drawn (nodes.module.scss). Not the header's own ::after:
+// that one starts inside the border, whose width is rounded to whole pixels of the screen
+.frame {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 -1px;
+    clip-path: inset(-2px -2px 1px);
+    border: 1px solid var(--node-accent-color);
+    border-radius: 8px 8px 0 0;
+    pointer-events: none;
+  }
+}
+
 .root {
   padding-block: 2px;
   font-weight: 600;
@@ -10,7 +26,8 @@
   border-style: solid;
   border-width: 1px;
   border-bottom: none;
-  border-color: var(--node-accent-color);
+  // Room for the frame
+  border-color: transparent;
   background-color: var(--node-header-color);
   position: relative;
   width: 0;

@@ -34,10 +34,12 @@ div:where(.root) * {
   &::after {
     content: '';
     position: absolute;
-    inset: 0;
+    // Four sides, the top one cut away: a rounded frame with a side missing is drawn through a mask,
+    // and parts of its straight lines are smoothed twice
+    inset: -1px 0 0;
+    clip-path: inset(1px -2px -2px);
     box-sizing: border-box;
     border: 1px solid var(--node-accent-color);
-    border-top: none;
     border-radius: inherit;
     pointer-events: none;
   }

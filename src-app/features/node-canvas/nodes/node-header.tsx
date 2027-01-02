@@ -89,21 +89,23 @@ export function NodeHeader({
   const left = actions?.left ?? [];
   const right = actions?.right ?? [];
   return (
-    <div
-      data-node-header
-      onMouseDown={e => {
-        if (!spacePressed) onDragStart(e, nodeId);
-      }}
-      className={styles.root}
-      style={{
-        color: textColor,
-        cursor: spacePressed ? 'grab' : 'move',
-        paddingInline: 32 + 24 * Math.max(0, left.length - 1, right.length - 1),
-      }}
-    >
-      <ActionButtons actions={left} side="left" />
-      <span className={styles.text}>{children}</span>
-      <ActionButtons actions={right} side="right" />
+    <div className={styles.frame}>
+      <div
+        data-node-header
+        onMouseDown={e => {
+          if (!spacePressed) onDragStart(e, nodeId);
+        }}
+        className={styles.root}
+        style={{
+          color: textColor,
+          cursor: spacePressed ? 'grab' : 'move',
+          paddingInline: 32 + 24 * Math.max(0, left.length - 1, right.length - 1),
+        }}
+      >
+        <ActionButtons actions={left} side="left" />
+        <span className={styles.text}>{children}</span>
+        <ActionButtons actions={right} side="right" />
+      </div>
     </div>
   );
 }
