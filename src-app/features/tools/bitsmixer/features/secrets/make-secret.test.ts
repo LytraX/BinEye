@@ -48,7 +48,6 @@ import {
   stopServer,
 } from '@/bitsmixer/features/document/kept-replies-test-utils';
 import { putInSecret } from '@/bitsmixer/features/request/use-secret';
-import { runtime } from '@/bitsmixer/engine/runtime';
 import { templatePortId } from '@shared/tools/bitsmixer/projection/template';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
@@ -224,7 +223,6 @@ describe('a reply to what it was sent in', () => {
   const engineStore = useEngineStore.getState();
   beforeEach(() => {
     startServer(() => ({ value: VALUE }));
-    Object.assign(runtime, { whenSynced: () => Promise.resolve() });
     mockReply = () => 'once' as unknown as boolean;
     // The engine has a value for all that is wired
     useEngineStore.setState({ resultOf: () => ({}) as StripResult });
@@ -232,7 +230,6 @@ describe('a reply to what it was sent in', () => {
   afterEach(() => {
     stopServer();
     useEngineStore.setState(engineStore);
-    Reflect.deleteProperty(runtime, 'whenSynced');
   });
   const sendWith = async (input: InputNode) => {
     const id = addRequest();

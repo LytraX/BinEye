@@ -19,9 +19,8 @@ import type { RequestError } from '@shared/tools/bitsmixer/requests';
 import { formatSize } from '@shared/utils/format-size';
 import { clockText, daysAgo } from '@utils/when';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
-import { replyOf } from '@/bitsmixer/stores/replies';
+import { replyOf, type Lack } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { Lack } from './request-wires';
 
 const K = 'tools.bitsmixer.nodes.request';
 

@@ -48,10 +48,7 @@ jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
   hostMatch: () => Promise.resolve('same'),
 }));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
-  runtime: {
-    ...jest.requireActual<typeof DesktopHost>('./desktop-host-test-utils').runtime,
-    whenSynced: () => Promise.resolve(),
-  },
+  runtime: jest.requireActual<typeof DesktopHost>('./desktop-host-test-utils').runtime,
 }));
 jest.mock('@shared/ui/dialog-system/ask', () => ({ ask: () => Promise.resolve('once') }));
 

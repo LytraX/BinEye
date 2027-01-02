@@ -34,7 +34,12 @@ import { repliesKept, useReplies } from '@/bitsmixer/stores/replies';
 import { numbersKey, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { ReportRuntime } from './report-runtime';
 import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
-import { isAboutNodes, useEngineStore } from '@/bitsmixer/stores/engine-store';
+import {
+  coveredIn,
+  isAboutNodes,
+  useEngineStore,
+  type Covered,
+} from '@/bitsmixer/stores/engine-store';
 import {
   DIFF_PATCH,
   type BmEdge,
@@ -329,6 +334,22 @@ class Runtime {
       look();
     });
     await (this.scope.prefix ? this.innerStatus() : this.tabStatus());
+  }
+
+  /** The graph the engine settled on, by its number: another one after any edit since. Null: not settled */
+  get settledAs(): number | null {
+    return this.sync?.settled ? (this.client?.generation ?? null) : null;
+  }
+
+  /** What the engine covers on the tab's own sheet, also while a chain on it is open */
+  async coveredOnTab(): Promise<Covered> {
+    const { nodes } = await (await this.rawClient()).status();
+    return coveredIn(nodes);
+  }
+
+  /** Whether the engine refused the input's last value, and so has an older one or none */
+  isInputRefused(node: string): boolean {
+    return !!this.sync?.inputRefused(node, () => true);
   }
 
   private cancelledByLevel = new Map<string, Record<string, string>>();

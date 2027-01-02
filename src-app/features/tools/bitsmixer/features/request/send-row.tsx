@@ -25,7 +25,8 @@ import {
 } from './request-words';
 import { RedirectsNote } from './redirects-note';
 import { useLack } from './request-wires';
-import { cancelSend, isSameRequest, send } from './send';
+import { cancelSend, press } from './press';
+import { isSameRequest } from './send';
 import styles from './request.module.scss';
 
 const K = 'tools.bitsmixer.nodes.request';
@@ -104,7 +105,7 @@ export function SendRow({ node }: { node: RequestNode }) {
         disabledReason={isOff ? off : null}
         data-bm-request-send={id}
         onClick={e => {
-          if (!sending) void send(id, ownerWindowOf(e.currentTarget));
+          if (!sending) void press(id, 'send', ownerWindowOf(e.currentTarget));
           // The second press of a double click is no Cancel
           else if (e.detail < 2) cancelSend(id);
         }}
