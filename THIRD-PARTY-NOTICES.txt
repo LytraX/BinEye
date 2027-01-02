@@ -149,6 +149,8 @@ In the app, in every form of BinEye
 Data in the app and the engine
 ------------------------------
 
+  English word list of BIP-39, from python-mnemonic b57a5ad - MIT
+      https://github.com/trezor/python-mnemonic
   Unicode Character Database and mapping tables 18.0.0 - Unicode-3.0
       https://www.unicode.org
   WHATWG Encoding Standard's indexes and HTML Standard's named characters
@@ -386,6 +388,8 @@ MIT, for:
       Copyright (c) 2019 css.gg
   Emscripten
       Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file.
+  English word list of BIP-39, from python-mnemonic
+      Copyright (c) 2013-2016 Pavol Rusnak
   fast-float
       Copyright (c) 2021 The fast_float authors
   fmt
