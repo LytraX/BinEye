@@ -16,6 +16,7 @@ import type { LinkPath } from '@shared/format/bitsmixer/schema';
 import { FRAME_MIN_WIDTH } from '@shared/format/common/frames';
 import { readCopiedNodes, type CopiedNodes } from '@shared/format/bitsmixer/copied-nodes';
 import { copiedSheet, placedCopies, copiesInPlace } from '@shared/tools/bitsmixer/edit/copy-nodes';
+import { groupsBrought } from '@shared/tools/bitsmixer/edit/variables-edits';
 import { isLinkedNumber } from '@shared/tools/bitsmixer/links/words-link';
 import { sourceInChain } from '@shared/tools/bitsmixer/edit/chain-values';
 import type { LoadedSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
@@ -56,6 +57,7 @@ import {
   useSourceStore,
   type SourceRuntime,
 } from '@/bitsmixer/stores/source-store';
+import { applyVariables, variablesNow } from '@/bitsmixer/stores/variables';
 import { freePlaces, sayFailed } from './add-files';
 import { drawnRects, shownCanvas } from './shown-sheet';
 import { damagedOf, ownCopy, placeNow, type TakenNodes } from './taken-nodes';
@@ -212,7 +214,7 @@ function put(
   made: ReadonlyMap<string, MadeSource>,
   { by, how, from }: { by: Point; how: 'paste' | 'duplicate'; from: CopiesFrom }
 ): boolean {
-  const { edges, frames, versions, unreadable } = copied;
+  const { frames, versions, unreadable } = copied;
   // A file that didn't come is one to be chosen
   const nodes = copied.nodes.map(n => {
     if (n.kind === 'file' && n.source && !made.has(n.source)) return { ...n, source: null };
@@ -221,10 +223,14 @@ function put(
   });
   let ids: string[] = [];
   const add = () => {
+    // A definition has no variables: with a node of them the paste is refused
+    const brought = isOpen()
+      ? { nodes, edges: copied.edges }
+      : groupsBrought(variablesNow(), { nodes, edges: copied.edges, variables: copied.variables });
     for (const { id, source } of made.values()) useSourceStore.getState().put(id, source);
-    const sheet = useSheetStore.getState();
+    let sheet = useSheetStore.getState();
     const placed = placedCopies(
-      { nodes, edges, frames },
+      { nodes: brought.nodes, edges: brought.edges, frames },
       {
         nodes: sheet.nodes,
         frames: sheet.frames,
@@ -235,6 +241,10 @@ function put(
       }
     );
     if (!placed) return;
+    if ('variables' in brought && brought.variables !== variablesNow()) {
+      applyVariables({ variables: brought.variables });
+      sheet = useSheetStore.getState();
+    }
     const { wires, place, isMoved = false } = from;
     const isSameSheet = from.isHere && place?.sheet === placeNow().sheet;
     sheet.addPlaced(

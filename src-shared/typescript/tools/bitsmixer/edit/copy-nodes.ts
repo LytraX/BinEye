@@ -16,6 +16,12 @@ import {
 import { chainsOf, entryKey, nestedRefs, refKey } from '@shared/format/bitsmixer/chains';
 import { FRAMES_MAX, type SheetFrame } from '@shared/format/common/frames';
 import { withoutDocumentFlags } from '@shared/tools/bitsmixer/chain-edit';
+import {
+  NO_VARIABLES,
+  VARIABLES_VERSION,
+  variablesOf,
+  type VariablesRead,
+} from '@shared/format/bitsmixer/variables';
 import { portNames } from '@shared/tools/bitsmixer/projection/node-names';
 import {
   mapNodeSources,
@@ -30,6 +36,7 @@ import {
   wiredTreeCell,
   type TreeRow,
 } from '@shared/tools/bitsmixer/projection/tree-rows';
+import { withGroups } from '@shared/tools/bitsmixer/projection/variables';
 import { numberedName } from '@shared/utils/names';
 import { withNodeId } from './collapse';
 import { patchOfRef, refWithPatch } from './input-value';
@@ -95,7 +102,20 @@ export function copiedDocument(ids: readonly string[], from: CopyFrom): Manifest
     sheets: [sheet],
     sources: [...used].flatMap(id => from.sourceOf(id) ?? []).map(withoutPatch),
     ...(chains.length ? { chains } : {}),
+    ...usedGroups(from.sheet, chosen),
   };
+}
+
+/** The document's variables with the groups that the nodes show, and no other */
+function usedGroups(
+  { nodes, variables = NO_VARIABLES }: LoadedSheet,
+  chosen: ReadonlySet<string>
+): Partial<Pick<ManifestDoc, 'variables'>> {
+  const shown = new Set(
+    nodes.flatMap(n => (n.kind === 'variables' && chosen.has(n.id) ? [n.group] : []))
+  );
+  const groups = variables.groups.filter(({ id }) => shown.has(id));
+  return groups.length ? { variables: { version: VARIABLES_VERSION, groups } } : {};
 }
 
 /**
@@ -137,13 +157,13 @@ function withoutLink(node: BmUiNode): BmUiNode {
 }
 
 /**
- * The sheet of a copied document, with the chains its nodes use and no other. `inChain`: for a
- * chain's definition
+ * The sheet of a copied document, with the chains and the variables its nodes use and no others.
+ * `inChain`: for a chain's definition
  */
 export function copiedSheet(
   document: ManifestDoc,
   inChain = false
-): LoadedSheet & { versions: ChainDoc[]; unreadable: unknown[] } {
+): LoadedSheet & { versions: ChainDoc[]; unreadable: unknown[]; variables: VariablesRead } {
   const chains = chainsOf(document.chains);
   const [doc] = document.sheets;
   // Only a definition has Chain inputs and outputs
@@ -156,9 +176,11 @@ export function copiedSheet(
     unreadable: chains.entries.flatMap(e => ('reason' in e ? [e.raw] : [])),
   });
   const keys = new Set(used.map(entryKey));
+  const variables = variablesOf(document.variables);
   return {
     ...sheet,
-    nodes: isDefinition ? sheet.nodes.map(withoutLink) : sheet.nodes,
+    variables,
+    nodes: withGroups(isDefinition ? sheet.nodes.map(withoutLink) : sheet.nodes, variables),
     versions: readable.filter(v => keys.has(entryKey(v))),
     unreadable: used.filter(raw => !readable.some(v => entryKey(v) === entryKey(raw))),
   };
@@ -393,5 +415,6 @@ const isSameNode = (a: BmUiNode, b: BmUiNode): boolean =>
 
 function worksAs(node: BmUiNode): string | null {
   if (node.kind === 'op') return node.op;
+  if (node.kind === 'variables') return node.group;
   return node.kind === 'chain' ? node.definition.id : null;
 }

@@ -6,6 +6,7 @@
 import {
   canEditVariables,
   VARIABLE_NAME,
+  VARIABLE_NAME_MAX,
   withGroup,
   withNewGroup,
   type VariableGroup,
@@ -435,4 +436,82 @@ export function variableUses(
     count: uses.reduce((sum, { count }) => sum + count, 0),
     places: [...new Set(uses.filter(({ count }) => count).map(({ place }) => place))],
   };
+}
+
+/** `root`, or `root_2`, `root_3`, … when it's taken; cut to leave room for the number */
+function freeName(name: string, taken: ReadonlySet<string>): string {
+  let free = name;
+  for (let k = 2; taken.has(free); k++)
+    free = `${name.slice(0, VARIABLE_NAME_MAX - `_${k}`.length)}_${k}`;
+  return free;
+}
+
+/**
+ * Copied nodes with the groups they show, for a document that may have some of these: one it has is
+ * used as it is there, and another comes along, its variables under names that are free, which the
+ * copied texts then have too. Where the document's can't be changed, the nodes come without theirs
+ */
+export function groupsBrought<S extends SheetGraph>(
+  read: VariablesRead,
+  copied: S & { variables: VariablesRead }
+): S & { variables: VariablesRead } {
+  let variables = read;
+  let sheet: S = copied;
+  for (const came of copied.variables.groups) {
+    const there = read.groups.find(({ id }) => id === came.id);
+    if (there) {
+      sheet = withPlacesOf(sheet, came, there);
+      continue;
+    }
+    const names = variables.groups.flatMap(group => group.variables.map(({ name }) => name));
+    const taken = new Set(names);
+    const renamed = came.variables.map(variable => {
+      const name = freeName(variable.name, taken);
+      taken.add(name);
+      return name === variable.name ? variable : { ...variable, name };
+    });
+    const name = numberedName(
+      came.name,
+      variables.groups.map(group => group.name)
+    );
+    const added = withNewGroup(variables, { ...came, name, variables: renamed });
+    if (!added) break;
+    variables = added;
+    came.variables.forEach((variable, i) => {
+      if (renamed[i] === variable || isNameTaken(copied.variables, { group: came, variable }))
+        return;
+      sheet = withNameIn(sheet, variable.name, renamed[i].name);
+    });
+  }
+  return { ...sheet, nodes: withGroups(sheet.nodes, variables), variables };
+}
+
+/** The nodes of a group as another document has it: by their ids, then by their names */
+function withPlacesOf<S extends SheetGraph>(
+  sheet: S,
+  came: VariableGroup,
+  there: VariableGroup
+): S {
+  const placeIn = <T extends { id: string; name: string }>(
+    id: string | undefined,
+    from: readonly T[],
+    to: readonly T[]
+  ): string | null => {
+    const name = from.find(one => one.id === id)?.name;
+    return (to.find(one => one.id === id) ?? to.find(one => one.name === name))?.id ?? null;
+  };
+  const shows = new Set(sheet.nodes.filter(n => isOfGroup(n, came.id)).map(n => n.id));
+  if (!shows.size) return sheet;
+  const nodes = sheet.nodes.map(node =>
+    isOfGroup(node, came.id) && node.option !== undefined
+      ? withOption(node, placeIn(node.option, came.options, there.options))
+      : node
+  );
+  const edges = sheet.edges.flatMap(edge => {
+    if (!shows.has(edge.from.node)) return [edge];
+    const port = placeIn(edge.from.port, came.variables, there.variables);
+    if (port === null) return [];
+    return port === edge.from.port ? [edge] : [{ ...edge, from: { ...edge.from, port } }];
+  });
+  return { ...sheet, nodes: tidyChecks(nodes, edges), edges };
 }

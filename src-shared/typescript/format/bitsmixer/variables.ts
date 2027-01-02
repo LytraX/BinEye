@@ -11,6 +11,7 @@ export const VARIABLES_VERSION = 1;
 
 /** As a request's `{{name}}` and a Template's slots are written, so that each can be one */
 export const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+export const VARIABLE_NAME_MAX = 64;
 
 const VariableSchema = looseObject({ id: string(), name: string() });
 const VariableOptionSchema = looseObject({
