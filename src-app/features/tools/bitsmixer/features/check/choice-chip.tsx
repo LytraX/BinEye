@@ -29,11 +29,17 @@ export interface Choice<V extends string> {
   group?: string;
   /** Greyed and not picked: its detail says why */
   disabled?: boolean;
+  /** Ticked besides the current one: a setting among the choices, that a pick turns on or off */
+  checked?: boolean;
+  /** A line goes before it */
+  dividerBefore?: boolean;
 }
 
 export interface ChoiceChipProps<V extends string> {
   /** What the chip shows */
   label: ReactNode;
+  /** After the label, whole when the label is cut */
+  trail?: ReactNode;
   choices: readonly Choice<V>[];
   current: V | null;
   onPick: (value: V) => void;
@@ -49,6 +55,8 @@ export interface ChoiceChipProps<V extends string> {
   inPill?: boolean;
   /** In a pill, written as it is, not upper-cased as the pill's labels are */
   verbatim?: boolean;
+  /** The choices are words, not values: in the app's own letters */
+  inWords?: boolean;
   /** A data attribute's value, for the tests */
   data?: string;
   /** Opened from outside (a new row: its *is* opens) */
@@ -62,6 +70,7 @@ export interface ChoiceChipProps<V extends string> {
 
 export function ChoiceChip<V extends string>({
   label,
+  trail,
   choices,
   current,
   onPick,
@@ -71,6 +80,7 @@ export function ChoiceChip<V extends string>({
   tone = 'value',
   inPill = false,
   verbatim = false,
+  inWords = false,
   data,
   openRequest,
   disabled,
@@ -194,6 +204,7 @@ export function ChoiceChip<V extends string>({
       <span ref={textRef} className={styles.chipText}>
         {label}
       </span>
+      {trail}
       {!open && (
         <HoverHint
           kind="both"
@@ -278,11 +289,13 @@ export function ChoiceChip<V extends string>({
         >
           {choices.map((c, i) => (
             <React.Fragment key={c.value}>
+              {c.dividerBefore && <div className={styles.menuDivider} />}
               {c.group && <div className={styles.menuGroup}>{c.group}</div>}
               <div
                 role="option"
                 aria-selected={c.value === current}
                 aria-disabled={c.disabled || undefined}
+                aria-checked={c.checked}
                 className={cc([
                   pinStyles.menuItem,
                   styles.menuItem,
@@ -297,9 +310,11 @@ export function ChoiceChip<V extends string>({
                 onClick={() => pick(c.value)}
               >
                 <span className={pinStyles.menuCheck} aria-hidden>
-                  {c.value === current ? <LuCheck /> : null}
+                  {c.value === current || c.checked ? <LuCheck /> : null}
                 </span>
-                <span className={styles.menuLabel}>{c.label}</span>
+                <span className={cc([styles.menuLabel, inWords && styles.menuWords])}>
+                  {c.label}
+                </span>
                 {c.detail && <span className={styles.menuDetail}>{c.detail}</span>}
               </div>
             </React.Fragment>
