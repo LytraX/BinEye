@@ -355,7 +355,7 @@ describe('the secrets that the document keeps', () => {
       'a document that keeps none',
       { ...signing, environment: both.environment },
       OPENS,
-      'The document keeps no secrets, so it has no password.\n',
+      'The document keeps no secrets, so it has no password. describe shows where each one is kept.\n',
     ],
     [
       'the password after the variable',
