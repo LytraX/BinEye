@@ -225,6 +225,7 @@ class BitsMixerDocument implements OpenDocument {
   private readonly opened: string[] = [];
 
   constructor(
+    readonly id: string,
     sheets: readonly ReadSheet[],
     refs: readonly SourceDoc[],
     private readonly chains: ChainRead,
@@ -946,8 +947,8 @@ export function bitsMixerDocument(manifest: string, embedded: Embedded): OpenDoc
     throw new DocumentError(manifestError(parsed.error));
   }
   const { sheets, sources, chains, variables } = fromManifest(parsed.manifest);
-  const { secrets } = parsed.manifest;
-  return new BitsMixerDocument(sheets, sources, chains, embedded, secrets, variables);
+  const { id, secrets } = parsed.manifest;
+  return new BitsMixerDocument(id, sheets, sources, chains, embedded, secrets, variables);
 }
 
 /** Opens one that the host has open; throws a `DocumentError` when it can't be read */

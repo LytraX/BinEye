@@ -3,7 +3,7 @@
  */
 /** The secrets kept on this computer, on the command line; and a pipeline's `--secrets-env` */
 import { callTool } from '../../mcp/test-calls';
-import type { OpenDocument } from '../document';
+import { variableTextId } from '../../tools/bitsmixer/projection/hidden-ids';
 import {
   bitsMixerDocument,
   bitsMixerSheet,
@@ -17,8 +17,7 @@ import {
   viewNode,
   wire,
 } from '../test-documents';
-import { installHost, type StandIn, type StandInStore } from '../test-host';
-import { giveSecrets } from './run-secrets';
+import type { StandIn, StandInStore } from '../test-host';
 
 const MINE = 'mine-of-this-computer';
 const WORD = 'the master word';
@@ -332,25 +331,63 @@ describe('--secrets-env', () => {
   });
 });
 
-it('a secret that only an environment names is given like any other', async () => {
-  // The document as its reader lists such a secret
-  const token = { ...{ name: 'TOKEN', sheet: '', sheetId: '', id: '' }, form: 'text' as const };
-  let values: ReadonlyMap<string, string> = new Map();
-  const opened = {
-    ...{ secrets: [token], keptSecrets: null, outputs: [] },
-    giveSecrets: (given: ReadonlyMap<string, string>) => (values = given),
-    secretsBefore: () => [token],
-  } as Partial<OpenDocument> as OpenDocument;
-  installHost({
-    ...{ files: { '/work/doc.bineye': CONTAINER }, manifest },
-    stores: [store({ secrets: [{ name: 'TOKEN', value: MINE, isAllowed: true }] })],
-  });
-  const asked = {
-    ...{ values: new Map(), unusable: new Map(), shown: [], path: '/work/doc.bineye' },
-    device: { isAllowed: true, named: new Set<string>() },
+describe('a secret that only an environment names', () => {
+  const vars = { id: 'vars', type: 'variables', kindVersion: 1, x: 0, y: 0, group: 'servers' };
+  const sheet = bitsMixerSheet(
+    's1',
+    'One',
+    [vars, opNode('hex', 'encode.hex.encode'), viewNode('v', 'hex', 'Token')],
+    [
+      { from: { node: 'vars', port: 'v-token' }, to: { node: 'hex', port: 'in' } },
+      wire('hex', 'v'),
+    ]
+  );
+  const named = (secret: string) => ({ 'v-token': { secret } });
+  const servers = {
+    ...{ id: 'servers', name: 'Servers', picked: 'local' },
+    variables: [{ id: 'v-token', name: 'token' }],
+    environments: [
+      { id: 'local', name: 'Local', values: named('LOCAL_TOKEN') },
+      { id: 'staging', name: 'Staging', values: named('STAGING_TOKEN') },
+    ],
   };
-  expect(await giveSecrets(asked, opened, [])).toEqual([]);
-  expect([...values]).toEqual([['TOKEN', MINE]]);
+  const given: StandIn = {
+    manifest: {
+      ...{ ...bitsMixerDocument([sheet]), id: 'doc-7' },
+      variables: { version: 1, groups: [servers] },
+    },
+    stores: [
+      store({
+        secrets: [
+          { name: 'LOCAL_TOKEN', value: 'the local one', isAllowed: true },
+          { name: 'STAGING_TOKEN', value: MINE, isAllowed: true },
+        ],
+      }),
+    ],
+    environment: { LOCAL_TOKEN: 'of the pipeline' },
+    covered: { 'hex:out': [variableTextId('vars', 'v-token')] },
+    values: { 'hex:out': utf8('HEX') },
+  };
+  const tokenOf = ({ commands }: { commands: Record<string, unknown>[] }) => {
+    const { nodes } = commands.find(({ cmd }) => cmd === 'load')?.graph as {
+      nodes: Record<string, { value: object }>;
+    };
+    return nodes[variableTextId('vars', 'v-token')].value;
+  };
+
+  it('is given like any other, as the environment in use has it', async () => {
+    const local = await run(given, ALL);
+    expect(tokenOf(local.log)).toEqual(hex('the local one'));
+    const staging = await run(given, ALL, '--environment', 'Staging');
+    expect(tokenOf(staging.log)).toEqual(hex(MINE));
+    expect(tokenOf((await run(given, '--secrets-env')).log)).toEqual(hex('of the pipeline'));
+  });
+
+  it('is asked for only by its own environment', async () => {
+    const { stderr } = await run(given, '--secrets-env', '--environment', 'Staging');
+    expect(stderr).toContain('“STAGING_TOKEN”: It has no value.');
+    expect(stderr).not.toContain('LOCAL_TOKEN');
+  });
 });
 
 describe('describe', () => {

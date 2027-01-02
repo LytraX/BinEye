@@ -3,8 +3,8 @@
  * (src-bin/secrets/ReadStores.h): their names without a key or a question of the system's, and the
  * values of those that an option names. An agent's server has no way here
  */
+import type { OpenDocument } from '../document';
 import { say } from '../texts';
-import type { ManifestFacts } from './manifest-facts';
 import { ValueRefusal } from './usage-error';
 
 interface DeviceStore {
@@ -64,7 +64,7 @@ const NO_SYSTEM = [
 export class DeviceSecrets {
   private readonly stores: readonly DeviceStore[];
 
-  constructor(path: string, { id }: ManifestFacts) {
+  constructor(path: string, { id }: Pick<OpenDocument, 'id'>) {
     const request = { op: 'list', doc: id, docPath: bineyeHost.absolutePath(path) };
     const found: { stores?: DeviceStore[] } = JSON.parse(
       bineyeHost.deviceSecrets(JSON.stringify(request))

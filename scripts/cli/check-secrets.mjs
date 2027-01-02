@@ -861,6 +861,58 @@ refused('one that isn’t there', varied('--environment', 'Stagin'), [
   '  --environment Staging',
 ]);
 
+// An environment that names a secret: NOT_HERE, which this computer has, is only in *Staging*
+const NAMING = 'naming.bitsmixer.bineye';
+const naming = (...args) => ['run', NAMING, '--out', 'Filled', '--show-secret', 'Filled', ...args];
+const takes = (name, secret) => ({ id: `in-${name}`, name, values: { 'v-token': { secret } } });
+put(
+  NAMING,
+  containerBytes({
+    ...{ tool: 'bitsmixer', version: 1, id: 'doc-naming' },
+    variables: {
+      version: 1,
+      groups: [
+        {
+          ...{ id: 'servers', name: 'Servers', picked: 'in-Local' },
+          variables: [{ id: 'v-token', name: 'token' }],
+          environments: [takes('Local', 'API_KEY'), takes('Staging', 'NOT_HERE')],
+        },
+      ],
+    },
+    sources: [],
+    sheets: [
+      {
+        ...{ id: 'sheet-1', displayName: 'One', zoom: 1, pan: AT },
+        nodes: [
+          {
+            ...op('fill', 'text.template.fill'),
+            params: { template: '{{token}}', syntax: 'mustache', slots: '[{"name":"token"}]' },
+          },
+          view('filled', 'text', 'Filled'),
+        ],
+        edges: [wire('fill', 'filled')],
+      },
+    ],
+  })
+);
+mkdirSync(DATA, { recursive: true });
+writeFileSync(join(DATA, 'secrets.json'), STORE);
+const STAGING = ['--environment', 'Staging'];
+const OF_STAGING = [...STAGING, ...one('NOT_HERE'), ...MASTER_IS];
+expect('the secret of the environment in use', naming('--secrets-env'), {
+  ...{ out: KEY, err: '', shows: ['KEY'] },
+});
+expect('the secret of another environment', naming(...OF_STAGING), OURS);
+expect('it covered', ['run', NAMING, '--out', 'Filled', ...OF_STAGING], {
+  ...{ exit: 1, out: '', err: [HINT('Filled', 'secret NOT_HERE')] },
+});
+expect('no value for that environment’s', naming('--secrets-env', ...STAGING), {
+  ...{ exit: 1, out: '', err: /“NOT_HERE”: It has no value\. .* Add --device-secret NOT_HERE / },
+});
+expect('describe which environment takes which', ['describe', NAMING], {
+  out: /\n {2}API_KEY +Text +Servers: Local +on this computer\n[^]*\n {2}NOT_HERE +Text +Servers: Staging +on this computer\n/,
+});
+
 // `describe` says what to give
 expect('describe', ['describe', DOC], {
   out: /Secrets, given with --secret-env NAME or --secrets-file FILE:\n.*\n {2}API_KEY +sheet-1\/key +Text +Signing\n {2}SALT +sheet-1\/salt +Hex +Signing\n/,

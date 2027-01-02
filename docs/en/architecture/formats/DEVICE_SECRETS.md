@@ -1,7 +1,7 @@
 # Secrets on this device
 
 `secrets.json`, beside [the storage file](../HOST.md#the-storage-file) of the desktop app: the secrets that the
-user keeps on this device, for all documents. Only the desktop app has it; VS Code's extension uses
+user keeps on this device, for all documents. The desktop app writes it and `bineye-cli` only reads it; VS Code's extension uses
 [VS Code's own store](../bitsmixer/VSCODE.md#secrets). What it's used for, and who is asked for
 the key: [Secrets on this device](../bitsmixer/HOST.md#secrets-on-this-device).
 

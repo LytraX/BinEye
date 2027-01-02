@@ -11,7 +11,6 @@ import { say } from '../texts';
 import type { Given } from './command';
 import { DOCUMENT } from './common';
 import { DeviceSecrets, type Lack } from './device-secrets';
-import { manifestFacts } from './manifest-facts';
 import { openedFile } from './run-inputs';
 import { outputCalled } from './run';
 import {
@@ -270,7 +269,7 @@ export async function giveSecrets(
   // A line of the file that can't be used is said, and nothing else is taken in its place
   const inFile = new Set([...read.values.keys(), ...read.refused.map(({ name }) => name)]);
   let found: DeviceSecrets | undefined;
-  const device = () => (found ??= new DeviceSecrets(path, manifestFacts(path)));
+  const device = () => (found ??= new DeviceSecrets(path, opened));
   const isWanted = wanted.isAllowed || wanted.named.size > 0;
   const left = namesIn(opened).filter(name => !values.has(name) && !inFile.has(name));
   const ofDevice = isWanted

@@ -86,6 +86,8 @@ export interface DocumentSecret extends NamedNode {
 }
 
 export interface OpenDocument {
+  /** By which the app knows what it allowed the document; "" for one that has none */
+  readonly id: string;
   inputs: readonly DocumentInput[];
   /** Each node, and each environment that names one: two with one name are one secret */
   secrets: readonly DocumentSecret[];

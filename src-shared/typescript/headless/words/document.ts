@@ -62,6 +62,7 @@ function readingError(error: DocumentReadError): RunError {
 }
 
 class WordsDocument implements OpenDocument {
+  readonly id = '';
   readonly inputs: readonly DocumentInput[];
   readonly outputs: readonly DocumentOutput[];
   readonly secrets = [];

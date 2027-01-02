@@ -3,17 +3,25 @@
  * where a value of it is kept. By their names alone: nothing is opened, and no system is asked
  */
 import type { SecretForm } from '../../tools/bitsmixer/projection/secret';
-import type { OpenDocument } from '../document';
+import type { DocumentSecret, OpenDocument } from '../document';
 import type { NamedNode } from '../output';
 import { DeviceSecrets, type Lack } from './device-secrets';
-import { manifestFacts, type EnvironmentSecret } from './manifest-facts';
+
+/** A variable that a secret is in one environment */
+interface EnvironmentUse {
+  group: string;
+  environment: string;
+  variable: string;
+  /** Whether the document uses this environment */
+  isInUse: boolean;
+}
 
 export interface DescribedSecret extends Partial<NamedNode> {
   name: string;
   form: SecretForm;
   keptInDocument?: true;
   /** The environments whose variables take it */
-  environments?: Omit<EnvironmentSecret, 'secret'>[];
+  environments?: EnvironmentUse[];
   /** Whether BinEye may give this document the one it keeps on this computer */
   onThisComputer?: 'allowed' | 'notAllowed';
 }
@@ -24,33 +32,46 @@ export interface DescribedSecrets {
   notes: Lack[];
 }
 
-export function describedSecrets(path: string, opened: OpenDocument): DescribedSecrets {
-  if (!opened.secrets.length && !opened.graph().variables) return { secrets: [], notes: [] };
-  const facts = manifestFacts(path);
-  const known = new Set(opened.secrets.map(({ name }) => name));
-  const others = [...new Set(facts.named.map(({ secret }) => secret))].filter(
-    name => !known.has(name)
+/** Each Secret node, and once each name that only the variables have */
+function listed(secrets: readonly DocumentSecret[]): DescribedSecret[] {
+  // One of a group that this build can't use has no place
+  const nodes = secrets.filter(({ environment, sheetId }) => !environment && sheetId !== '');
+  const known = new Set(nodes.map(({ name }) => name));
+  const others = new Map(
+    secrets.flatMap(({ name, form, keptInDocument }) =>
+      known.has(name) ? [] : [[name, { name, form, ...(keptInDocument && { keptInDocument }) }]]
+    )
   );
-  const kept = opened.keptSecrets?.names ?? [];
-  const all: DescribedSecret[] = [
-    ...opened.secrets,
-    ...others.map(name => ({
-      ...{ name, form: 'text' as const },
-      ...(kept.includes(name) ? { keptInDocument: true as const } : {}),
-    })),
-  ];
-  if (!all.length) return { secrets: [], notes: [] };
-  const device = new DeviceSecrets(path, facts);
-  const secrets = all.map(secret => {
-    const environments = facts.named.flatMap(({ secret: name, ...one }) =>
-      name === secret.name ? [one] : []
-    );
+  return [...nodes, ...others.values()];
+}
+
+function usesOf(opened: OpenDocument): Map<string, EnvironmentUse[]> {
+  const picked = new Map(opened.graph().variables?.groups.map(({ id, picked }) => [id, picked]));
+  const uses = new Map<string, EnvironmentUse[]>();
+  for (const { name, environment } of opened.secrets) {
+    if (!environment) continue;
+    const { group, groupName, id, variableName } = environment;
+    const use = {
+      ...{ group: groupName, environment: environment.name, variable: variableName },
+      isInUse: picked.get(group) === id,
+    };
+    uses.set(name, [...(uses.get(name) ?? []), use]);
+  }
+  return uses;
+}
+
+export function describedSecrets(path: string, opened: OpenDocument): DescribedSecrets {
+  if (!opened.secrets.length) return { secrets: [], notes: [] };
+  const device = new DeviceSecrets(path, opened);
+  const uses = usesOf(opened);
+  const secrets = listed(opened.secrets).map(secret => {
+    const environments = uses.get(secret.name);
     const onThisComputer = device.has(secret.name);
     return {
       ...secret,
-      ...(environments.length ? { environments } : {}),
+      ...(environments ? { environments } : {}),
       ...(onThisComputer ? { onThisComputer } : {}),
     };
   });
-  return { secrets, notes: device.notesOn(all.map(({ name }) => name)) };
+  return { secrets, notes: device.notesOn(secrets.map(({ name }) => name)) };
 }
