@@ -1013,6 +1013,17 @@ void wayTests(Tally& t, const std::string& spillRoot) {
                 status["error"]["key"] == quoted["error"]["key"],
             "covers: an error's sentence without its values: " + quoted.dump() + status.dump());
 
+    // The passwords of a seed that is a secret are as secret
+    load({{"key", secret({{"text", std::string(64, '0')}, {"valueType", "text"}})},
+          {"n", op("generate.password.make", {{"give", "list"}})}},
+         {wire("key.out", "n.seed")});
+    for (const char* port : {"out", "list", "strength"}) {
+        const json hidden = asker.answer(asker.ask("n", port));
+        const json open = asker.answer(asker.ask("n", port, {"key"}));
+        t.check(isRefused(hidden) && open["outcome"] == "value",
+                std::string("covers: a password's ") + port + ": " + hidden.dump() + open.dump());
+    }
+
     // An output made apart from a parameter isn't made from it
     load({{"key", secret({{"text", "a"}})},
           {"pieces", op("list.split.chunk", {{"size", 1}})},

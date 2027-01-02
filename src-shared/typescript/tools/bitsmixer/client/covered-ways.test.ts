@@ -172,6 +172,7 @@ const HOST: Record<string, string> = {
   encodeUtf8: 'the bytes of the text that comes with it',
   decodeText: 'the text of the bytes that come with it',
   sha256: 'a digest of the bytes that come with it',
+  fillRandom: 'random bytes',
 };
 
 const NOW = 'the store’s state and who keeps its key';

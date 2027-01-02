@@ -1,0 +1,422 @@
+{
+  "source": "scripts/bitsmixer/password-oracle.py: the draw as ENGINE.md, \"Passwords\", says it, over its own BLAKE3, which uuid-oracle.py holds against the published vectors",
+  "made": "python -I -B scripts/bitsmixer/password-oracle.py",
+  "cases": [
+    {
+      "name": "As it is at first",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "jJ-LBnniS-BUca7uX8GR"
+        },
+        "strength": {
+          "hex": "0000080075"
+        }
+      }
+    },
+    {
+      "name": "Another seed, written in capitals",
+      "params": {
+        "seed": "D41D8CD98F00B204E9800998ECF8427EE3B0C44298FC1C149AFBF4C8996FB924"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "v6pqyvLZFUDeKrdT-JNN"
+        },
+        "strength": {
+          "hex": "0000080075"
+        }
+      }
+    },
+    {
+      "name": "A list starts with the one",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "give": "list",
+        "count": 3
+      },
+      "in": {},
+      "out": {
+        "list": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "jJ-LBnniS-BUca7uX8GR"
+              },
+              {
+                "text": "TGt8X~CDdgvZLB--avjp"
+              },
+              {
+                "text": "qmmyav~8ABsjgJB2k8PY"
+              }
+            ]
+          }
+        },
+        "strength": {
+          "hex": "0000080075"
+        }
+      }
+    },
+    {
+      "name": "A longer list starts with the shorter",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "give": "list",
+        "count": 5
+      },
+      "in": {},
+      "out": {
+        "list": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "jJ-LBnniS-BUca7uX8GR"
+              },
+              {
+                "text": "TGt8X~CDdgvZLB--avjp"
+              },
+              {
+                "text": "qmmyav~8ABsjgJB2k8PY"
+              },
+              {
+                "text": "MsgTEi-TnYapFA_L8BST"
+              },
+              {
+                "text": "V.VziWggrFMpat5dBiXf"
+              }
+            ]
+          }
+        },
+        "strength": {
+          "hex": "0000080075"
+        }
+      }
+    },
+    {
+      "name": "Words",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "of": "words"
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "clown-begin-rebel-march-october-alpha-census"
+        },
+        "strength": {
+          "hex": "000008004d"
+        }
+      }
+    },
+    {
+      "name": "A list of words, with capitals and a digit",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "of": "words",
+        "words": 3,
+        "capitals": true,
+        "addDigit": true,
+        "wordSeparator": ".",
+        "give": "list",
+        "count": 4
+      },
+      "in": {},
+      "out": {
+        "list": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "Clown.Begin.Rebel8"
+              },
+              {
+                "text": "Cat.Disagree.Polar3"
+              },
+              {
+                "text": "Hour.Million.Turkey4"
+              },
+              {
+                "text": "Unaware.Angle.Clog8"
+              }
+            ]
+          }
+        },
+        "strength": {
+          "hex": "0000080024"
+        }
+      }
+    },
+    {
+      "name": "The longest, past one block of the stream, and no stronger than its seed",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "length": 256,
+        "symbolSet": "all",
+        "noLookAlikes": false
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "j4Iz/!/+O4zQ%#1!sT2bH&]ZOaL^3iYK~AKZdM:Y(`.^]J}\"e)<y[J48</#|88NQ4b49SY~y_~:!0]e-B58aEOk,G[yEi,OqqX>jSMrFtoq/!sgM4_;YCi0`]s>/~mVufG]>@i7`Du@7zau!k@cm*\"-Eb9eMaGQgCjd$8(Ac3Fg(CUo@XK=xsI{'./ez#jJX0J_hC<[oL`IK<G(1C`$^%!)sDKq{8JVNG/.4fF#8:OzUqF2'=OqM<4t.8!NHam|-"
+        },
+        "strength": {
+          "hex": "000010000001"
+        }
+      }
+    },
+    {
+      "name": "In groups, a letter first",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "groups": true,
+        "groupSize": 5,
+        "letterFirst": true
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "jJ-LB-nniS--BUca7-uX8GR"
+        },
+        "strength": {
+          "hex": "0000080075"
+        }
+      }
+    },
+    {
+      "name": "A pin",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "lower": false,
+        "upper": false,
+        "symbols": false,
+        "noLookAlikes": false,
+        "length": 6,
+        "give": "list",
+        "count": 2
+      },
+      "in": {},
+      "out": {
+        "list": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "908298"
+              },
+              {
+                "text": "916363"
+              }
+            ]
+          }
+        },
+        "strength": {
+          "hex": "0000080013"
+        }
+      }
+    },
+    {
+      "name": "One's own symbols, some left out",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "symbolSet": "own",
+        "ownSymbols": "!?#",
+        "leaveOut": "#aeiou",
+        "length": 12
+      },
+      "in": {},
+      "out": {
+        "out": {
+          "text": "?y3LVcQPf2C9"
+        },
+        "strength": {
+          "hex": "0000080043"
+        }
+      }
+    },
+    {
+      "name": "There is no seed at first",
+      "params": {},
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.emptySeed"
+      }
+    },
+    {
+      "name": "A seed of 32 digits",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.seedLength"
+      }
+    },
+    {
+      "name": "A seed with a letter past f",
+      "params": {
+        "seed": "g00102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.seedCharacter"
+      }
+    },
+    {
+      "name": "No kind of character",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "lower": false,
+        "upper": false,
+        "symbols": false,
+        "digits": false
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.noCharacters"
+      }
+    },
+    {
+      "name": "Every lowercase letter is left out",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "leaveOut": "abcdefghijklmnopqrstuvwxyz"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.lowerEmpty"
+      }
+    },
+    {
+      "name": "Every uppercase letter is left out",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "leaveOut": "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.upperEmpty"
+      }
+    },
+    {
+      "name": "Every digit is left out",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "leaveOut": "23456789"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.digitsEmpty"
+      }
+    },
+    {
+      "name": "Every symbol is left out",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "leaveOut": "-._~"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.symbolsEmpty"
+      }
+    },
+    {
+      "name": "No symbols of one's own",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "symbolSet": "own"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.ownEmpty"
+      }
+    },
+    {
+      "name": "A letter among one's own",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "symbolSet": "own",
+        "ownSymbols": "!é"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.ownInvalid",
+        "values": {
+          "character": "é"
+        }
+      }
+    },
+    {
+      "name": "A letter first without letters",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "lower": false,
+        "upper": false,
+        "letterFirst": true
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.noLetters"
+      }
+    },
+    {
+      "name": "A separator of 17 characters",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "groups": true,
+        "groupSeparator": "-----------------"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.separatorInvalid",
+        "values": {
+          "most": "16"
+        }
+      }
+    },
+    {
+      "name": "A letter between the words",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "of": "words",
+        "wordSeparator": "x"
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.separatorLetters"
+      }
+    },
+    {
+      "name": "Nothing between the words",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "of": "words",
+        "wordSeparator": ""
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.separatorNeeded"
+      }
+    },
+    {
+      "name": "Three characters for four kinds",
+      "params": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "length": 3
+      },
+      "in": {},
+      "error": {
+        "key": "generate.password.make.errors.tooShort",
+        "values": {
+          "length": "3",
+          "least": "4"
+        }
+      }
+    }
+  ]
+}

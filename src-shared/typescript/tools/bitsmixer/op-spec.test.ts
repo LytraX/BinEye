@@ -489,6 +489,7 @@ describe('BitsMixer ops', () => {
       'bridge.number.to-text': 'number in, text out',
       'bridge.number.write': 'number in, bytes out',
       'generate.list.range': 'no input',
+      'generate.password.make': 'no input',
       'list.choose.filter': 'several ports, no passThrough',
       'list.make.lines': 'text in, list out',
       'list.reduce.bools': 'list in, bool out',

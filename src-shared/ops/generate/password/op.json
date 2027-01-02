@@ -1,0 +1,300 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "generate.password.make",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "generate",
+  "aliases": [
+    "password",
+    "passphrase",
+    "random password",
+    "strong password",
+    "secure password",
+    "pin",
+    "passcode",
+    "token",
+    "words"
+  ],
+  "since": "4.5.0",
+  "inputs": [],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "text",
+      "visibleWhen": {
+        "param": "give",
+        "equals": "one"
+      }
+    },
+    {
+      "id": "list",
+      "type": "list",
+      "items": ["text"],
+      "visibleWhen": {
+        "param": "give",
+        "equals": "list"
+      }
+    },
+    {
+      "id": "strength",
+      "type": "number"
+    }
+  ],
+  "params": [
+    {
+      "id": "give",
+      "type": "enum",
+      "values": ["one", "list"],
+      "default": "one",
+      "control": "segmented"
+    },
+    {
+      "id": "count",
+      "type": "int",
+      "default": 10,
+      "min": 1,
+      "max": 100000,
+      "control": "number",
+      "visibleWhen": {
+        "param": "give",
+        "equals": "list"
+      },
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "of",
+      "type": "enum",
+      "values": ["characters", "words"],
+      "default": "characters",
+      "control": "segmented"
+    },
+    {
+      "id": "length",
+      "type": "int",
+      "default": 20,
+      "min": 1,
+      "max": 256,
+      "control": "number",
+      "visibleWhen": {
+        "param": "of",
+        "equals": "characters"
+      }
+    },
+    {
+      "id": "lower",
+      "type": "bool",
+      "default": true,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "of",
+        "equals": "characters"
+      }
+    },
+    {
+      "id": "upper",
+      "type": "bool",
+      "default": true,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "of",
+        "equals": "characters"
+      }
+    },
+    {
+      "id": "digits",
+      "type": "bool",
+      "default": true,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "of",
+        "equals": "characters"
+      }
+    },
+    {
+      "id": "symbols",
+      "type": "bool",
+      "default": true,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "of",
+        "equals": "characters"
+      }
+    },
+    {
+      "id": "symbolSet",
+      "type": "enum",
+      "values": ["everywhere", "url", "shell", "file", "all", "own"],
+      "default": "everywhere",
+      "control": "choice",
+      "visibleWhen": {
+        "param": "symbols",
+        "equals": true
+      }
+    },
+    {
+      "id": "ownSymbols",
+      "type": "text",
+      "default": "",
+      "control": "text",
+      "lines": false,
+      "visibleWhen": {
+        "param": "symbolSet",
+        "equals": "own"
+      }
+    },
+    {
+      "id": "words",
+      "type": "int",
+      "default": 7,
+      "min": 1,
+      "max": 64,
+      "control": "number",
+      "visibleWhen": {
+        "param": "of",
+        "equals": "words"
+      }
+    },
+    {
+      "id": "wordSeparator",
+      "type": "text",
+      "default": "-",
+      "control": "text",
+      "lines": false,
+      "visibleWhen": {
+        "param": "of",
+        "equals": "words"
+      }
+    },
+    {
+      "id": "capitals",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "of",
+        "equals": "words"
+      }
+    },
+    {
+      "id": "addDigit",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "of",
+        "equals": "words"
+      }
+    },
+    {
+      "id": "seed",
+      "type": "text",
+      "control": "text",
+      "lines": false,
+      "default": "",
+      "port": {
+        "type": "text"
+      },
+      "action": "generate",
+      "actionBytes": 32,
+      "fresh": true
+    },
+    {
+      "id": "oneOfEach",
+      "type": "bool",
+      "default": true,
+      "control": "toggle",
+      "advanced": true,
+      "visibleWhen": {
+        "param": "of",
+        "equals": "characters"
+      }
+    },
+    {
+      "id": "noLookAlikes",
+      "type": "bool",
+      "default": true,
+      "control": "toggle",
+      "advanced": true,
+      "visibleWhen": {
+        "param": "of",
+        "equals": "characters"
+      }
+    },
+    {
+      "id": "leaveOut",
+      "type": "text",
+      "default": "",
+      "control": "text",
+      "lines": false,
+      "advanced": true,
+      "visibleWhen": {
+        "param": "of",
+        "equals": "characters"
+      }
+    },
+    {
+      "id": "letterFirst",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "advanced": true,
+      "visibleWhen": {
+        "param": "of",
+        "equals": "characters"
+      }
+    },
+    {
+      "id": "groups",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "advanced": true,
+      "visibleWhen": {
+        "param": "of",
+        "equals": "characters"
+      }
+    },
+    {
+      "id": "groupSize",
+      "type": "int",
+      "default": 4,
+      "min": 1,
+      "max": 64,
+      "control": "number",
+      "advanced": true,
+      "visibleWhen": {
+        "param": "groups",
+        "equals": true
+      }
+    },
+    {
+      "id": "groupSeparator",
+      "type": "text",
+      "default": "-",
+      "control": "text",
+      "lines": false,
+      "advanced": true,
+      "visibleWhen": {
+        "param": "groups",
+        "equals": true
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "seeded",
+  "notes": []
+}
