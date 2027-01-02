@@ -8,14 +8,16 @@ import { SECRET_NAME } from '../../../format/bitsmixer/schema';
 import { cleanName, nameRefusalOf, namesOf, type NameRefusal } from '@shared/utils/names';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 
-/** Whether the node has a name to edit: its own, or its port's */
+/** Whether the node has a name to edit: its own, its port's, or its group's of variables */
 export function canRename(node: BmUiNode): boolean {
+  if (node.kind === 'variables') return !!node.definition;
   return isNameable(node) || node.kind === 'chainInput' || node.kind === 'chainOutput';
 }
 
 /** The name its editor starts with */
 export function editedName(node: BmUiNode): string {
   if (node.kind === 'chainInput' || node.kind === 'chainOutput') return node.raw.name;
+  if (node.kind === 'variables') return node.definition?.name ?? '';
   return isNameable(node) ? (node.name ?? '') : '';
 }
 
@@ -48,7 +50,9 @@ export function naming(
   | { refused: NameRefusal }
   | null {
   const node = nodes.find(n => n.id === id);
-  if (!node || !canRename(node) || text === editedName(node)) return null;
+  // A group's name is the document's (variables-edits.ts)
+  if (!node || node.kind === 'variables' || !canRename(node) || text === editedName(node))
+    return null;
   const name = cleanName(text);
   const port = node.kind === 'chainInput' || node.kind === 'chainOutput' ? node.kind : null;
   // A secret's name says which value it is: it always has one, and several nodes can share it

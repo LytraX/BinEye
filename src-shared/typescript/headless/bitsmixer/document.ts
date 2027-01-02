@@ -4,6 +4,7 @@ import { parseManifest, type ManifestReadError } from '../../format/bitsmixer';
 import { definitionsIn, type ChainRead } from '../../format/bitsmixer/chains';
 import { loadChainTexts } from '../../tools/bitsmixer/projection/inline-data';
 import { isEmbedded, type ChainDoc, type SourceDoc } from '../../format/bitsmixer/schema';
+import type { VariablesRead } from '../../format/bitsmixer/variables';
 import { readStoredReply } from '../../format/bitsmixer/stored-reply';
 import type { BmInputValue } from '../../tools/bitsmixer/client/types';
 import {
@@ -25,6 +26,7 @@ import { patchOfRef } from '../../tools/bitsmixer/projection/embedded-data';
 import { nodeSources } from '../../tools/bitsmixer/projection/node-sources';
 import { isRequestNode } from '../../tools/bitsmixer/projection/request';
 import type { ReplyValues } from '../../tools/bitsmixer/projection/request-graph';
+import { environmentOf, valueIn } from '../../tools/bitsmixer/projection/variables';
 import { portNameOf } from '../../tools/bitsmixer/port-names';
 import { storedPorts } from '../../tools/bitsmixer/stored-reply';
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
@@ -40,6 +42,7 @@ import {
   type DocumentGraph,
   type GraphChain,
   type GraphNode,
+  type GraphVariables,
   type GraphWire,
   type DocumentInput,
   type DocumentOutput,
@@ -143,6 +146,37 @@ function portTitle(node: BmUiNode, port: string): string | undefined {
   return chainPortLabel(node.definition, { port, name: label ?? port });
 }
 
+const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+
+function graphVariables(read: VariablesRead): { variables?: GraphVariables } {
+  const { state, groups, unreadable } = read;
+  if (state === 'none') return {};
+  const problem = state === 'known' ? (unreadable ? 'unreadable' : null) : state;
+  if (!groups.length && !problem) return {};
+  return {
+    variables: {
+      groups: groups.map(group => ({
+        id: group.id,
+        name: group.name,
+        picked: environmentOf(group)?.id ?? '',
+        variables: group.variables.map(({ id, name }) => ({ id, name })),
+        environments: group.environments.map(({ id, name, values }) => ({
+          id,
+          name,
+          values: Object.fromEntries(
+            group.variables.flatMap(variable =>
+              valueIn({ id, name, values }, variable.id) === null
+                ? []
+                : [[variable.id, textOrNull(values[variable.id])]]
+            )
+          ),
+        })),
+      })),
+      ...(problem ? { note: say(`cli.describe.variablesNote.${problem}`) } : {}),
+    },
+  };
+}
+
 class BitsMixerDocument implements OpenDocument {
   readonly inputs: readonly DocumentInput[];
   readonly outputs: readonly Output[];
@@ -175,7 +209,8 @@ class BitsMixerDocument implements OpenDocument {
     refs: readonly SourceDoc[],
     private readonly chains: ChainRead,
     private readonly embedded: Embedded,
-    private readonly secretsBlock: unknown
+    private readonly secretsBlock: unknown,
+    private readonly variables: VariablesRead
   ) {
     this.keptSecrets = readSecretsBlock(secretsBlock);
     this.refs = new Map(refs.map(ref => [ref.id, ref]));
@@ -309,6 +344,7 @@ class BitsMixerDocument implements OpenDocument {
       chains: this.chains.entries.flatMap(entry =>
         'definition' in entry ? [this.graphChain(entry.definition)] : []
       ),
+      ...graphVariables(this.variables),
     };
     return this.drawn;
   }
@@ -331,6 +367,14 @@ class BitsMixerDocument implements OpenDocument {
         ? {
             chain: { id: node.definition.id, version: node.definition.defVersion },
             ...(Object.keys(node.params).length ? { params: { ...node.params } } : {}),
+          }
+        : {}),
+      ...(node.kind === 'variables'
+        ? {
+            variables: {
+              group: node.group,
+              ...(node.environment === undefined ? {} : { environment: node.environment }),
+            },
           }
         : {}),
     };
@@ -846,8 +890,9 @@ export function bitsMixerDocument(manifest: string, embedded: Embedded): OpenDoc
     embedded.close();
     throw new DocumentError(manifestError(parsed.error));
   }
-  const { sheets, sources, chains } = fromManifest(parsed.manifest);
-  return new BitsMixerDocument(sheets, sources, chains, embedded, parsed.manifest.secrets);
+  const { sheets, sources, chains, variables } = fromManifest(parsed.manifest);
+  const { secrets } = parsed.manifest;
+  return new BitsMixerDocument(sheets, sources, chains, embedded, secrets, variables);
 }
 
 /** Opens one that the host has open; throws a `DocumentError` when it can't be read */

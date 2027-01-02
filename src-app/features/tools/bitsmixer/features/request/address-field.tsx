@@ -5,6 +5,7 @@ import { REQUEST_METHODS, type RequestFields } from '@shared/tools/bitsmixer/pro
 import type { RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { RowChoice } from '@/bitsmixer/features/tree/row-parts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useFilledAddress } from '@/bitsmixer/features/variables/named-values';
 import { dropsWire } from './drops-wire';
 import { SlotText } from './slot-text';
 import styles from './request.module.scss';
@@ -31,6 +32,7 @@ export function AddressField({
 }: AddressFieldProps) {
   const { t } = useTranslation();
   const { id, method, address } = node;
+  const filled = useFilledAddress(node);
   const change = (fields: Partial<RequestFields>) =>
     useSheetStore.getState().editRequest(id, fields);
   return (
@@ -56,6 +58,7 @@ export function AddressField({
           placeholder={t(`${K}.addressPlaceholder`)}
           most={most}
           width={width}
+          filled={filled}
           dropsWire={text => dropsWire(id, () => ({ address: text }))}
           onChange={text => change({ address: text })}
         />

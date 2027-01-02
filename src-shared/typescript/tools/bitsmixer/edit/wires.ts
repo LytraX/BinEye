@@ -14,11 +14,11 @@ import {
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { LIST_ITEM_TYPES } from '@shared/tools/bitsmixer/op-spec';
 import { howTaken, isList, itemOf, type NoListOf } from '@shared/tools/bitsmixer/list-types';
-import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { pinNodeId, variableTextId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
 import { replyEnd } from '@shared/tools/bitsmixer/projection/request';
 import { diffOutputEnd } from '@shared/tools/bitsmixer/projection/diff';
-import { BmSheet, BmUiNode, MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
+import { BmSheet, BmUiNode, FILE_OUT, MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeIn } from '@shared/tools/bitsmixer/projection/lookup';
 import {
   convertedType,
@@ -448,6 +448,10 @@ export function sourceBeforeConverter(
   if (from?.kind === 'request.http') {
     const { node, port } = replyEnd(from.id, edge.from.port);
     return { resultId: node, port, first: true, type, pin: null };
+  }
+  if (from?.kind === 'variables') {
+    const resultId = variableTextId(from.id, edge.from.port);
+    return { resultId, port: FILE_OUT, first: true, type, pin: null };
   }
   if (from?.kind === 'monitor.report') {
     return { resultId: from.id, port: 'out', first: true, type: 'text', pin: null };

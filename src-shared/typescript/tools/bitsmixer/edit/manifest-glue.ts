@@ -163,6 +163,11 @@ function fieldsToDoc(n: BmUiNode): NodeDoc {
       };
     case 'secret':
       return { id: n.id, type: 'secret', x: n.x, y: n.y, name: n.name, form: n.form, ...n.extra };
+    case 'variables': {
+      const { id, x, y, group, environment, extra } = n;
+      const fixed = environment === undefined ? {} : { environment };
+      return { id, type: 'variables', kindVersion: 1, x, y, group, ...fixed, ...extra };
+    }
     case 'request.http': {
       const { id, kind: _kind, x, y, name: _name, advanced, source, extra, ...request } = n;
       void [_kind, _name];

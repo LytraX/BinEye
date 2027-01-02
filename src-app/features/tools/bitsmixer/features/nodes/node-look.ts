@@ -47,7 +47,8 @@ export function nodeAccent(node: BmUiNode): string {
     node.kind === 'input' ||
     node.kind === 'input.number' ||
     node.kind === 'input.list' ||
-    node.kind === 'secret'
+    node.kind === 'secret' ||
+    node.kind === 'variables'
   )
     return categoryColor('input');
   if (isRequestNode(node)) return categoryColor('request');

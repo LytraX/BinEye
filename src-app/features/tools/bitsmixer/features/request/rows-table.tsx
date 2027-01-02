@@ -6,14 +6,12 @@
 import { memo, useMemo, useRef, useState, type MouseEvent } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { LuChevronDown } from 'react-icons/lu';
 import type { RowEdit } from '@shared/tools/bitsmixer/projection/request-address';
 import type { SecretNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useRowMove } from '@features/node-canvas/geometry/use-row-move';
 import { isElement } from '@ui/owner-window';
-import { InlineField, type InlineFieldHandle } from '@ui/controls/inline-field/inline-field';
-import { CompletionMenu } from '@/bitsmixer/features/completion/completion-menu';
-import { useSuggestions } from '@/bitsmixer/features/completion/use-suggestions';
+import { TableCell } from '@/bitsmixer/features/rows/table-cell';
+import rowStyles from '@/bitsmixer/features/rows/rows.module.scss';
 import {
   rowClasses,
   RowGrip,
@@ -22,7 +20,7 @@ import {
   useRowMenu,
   type RowMenuItem,
 } from '@/bitsmixer/features/tree/row-parts';
-import { flushHistory, historyTyping } from '@/bitsmixer/stores/history';
+import { flushHistory } from '@/bitsmixer/stores/history';
 import { slotMarks } from './slot-text';
 import { secretsHere } from './use-secret';
 import styles from './request.module.scss';
@@ -83,8 +81,8 @@ export function RowsTable({ kind, rows, edit, useSecret, problemOf, suggestions 
     []
   );
   return (
-    <div className={styles.table} data-bm-request-rows={rows.length}>
-      <div ref={listRef} className={styles.rows}>
+    <div className={cc([rowStyles.table, styles.table])} data-bm-request-rows={rows.length}>
+      <div ref={listRef} className={rowStyles.rows}>
         {[...rows, null].map((row, at) => (
           <Row
             key={at}
@@ -122,76 +120,6 @@ interface RowProps {
   on: { edit: (change: RowEdit) => void; useSecret: (at: number, secret?: SecretNode) => void };
   select: (at: number) => void;
   grip: (at: number, event: MouseEvent) => void;
-}
-
-const NOTHING = (): readonly string[] => [];
-
-/** A name or a value, with what is offered for it */
-function Cell({
-  value,
-  label,
-  offers = NOTHING,
-  marksFirst = false,
-  isValue = false,
-  onChange,
-}: {
-  value: string;
-  label: string;
-  offers?: (typed: string) => readonly string[];
-  marksFirst?: boolean;
-  isValue?: boolean;
-  onChange: (text: string) => void;
-}) {
-  const field = useRef<InlineFieldHandle>(null);
-  const list = useSuggestions(offers, text => field.current?.take(text), { marksFirst });
-  const anchor = field.current?.area;
-  const hasOffers = offers('').length > 0;
-  return (
-    <div className={cc([styles.cell, isValue && styles.valueCell, hasOffers && styles.offering])}>
-      <InlineField
-        handleRef={field}
-        value={value}
-        label={label}
-        placeholder={label}
-        view={slotMarks}
-        onText={list.onText}
-        onKey={list.onKey}
-        onLeave={list.close}
-        onTyping={historyTyping}
-        onChange={onChange}
-      />
-      {hasOffers && (
-        // The keys have Arrow down for it
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-hidden
-          className={styles.offersButton}
-          data-bm-request-offer
-          // The focus is the field's: the list closes once it goes
-          onMouseDown={e => {
-            e.preventDefault();
-            field.current?.area?.focus({ preventScroll: true });
-          }}
-          onClick={list.toggleAll}
-        >
-          <LuChevronDown aria-hidden />
-        </button>
-      )}
-      {list.isOpen && anchor && (
-        <CompletionMenu
-          options={list.options.map(text => ({ label: text, insert: text }))}
-          active={list.active}
-          typed={list.typed.trim()}
-          anchor={anchor}
-          data={{ 'data-bm-request-offers': true }}
-          setActive={list.setActive}
-          onPick={list.pick}
-          onClose={list.close}
-        />
-      )}
-    </div>
-  );
 }
 
 const Row = memo(function Row({
@@ -232,7 +160,11 @@ const Row = memo(function Row({
   );
   return (
     <div
-      className={cc([isNew ? styles.newRow : rowClasses.row, styles.row, off && styles.rowOff])}
+      className={cc([
+        isNew ? rowStyles.newRow : rowClasses.row,
+        rowStyles.row,
+        off && styles.rowOff,
+      ])}
       {...(isNew ? { 'data-bm-request-new': true } : { [ROW_ATTRIBUTE]: at })}
       data-row-selected={selected || undefined}
       data-node-control
@@ -243,7 +175,7 @@ const Row = memo(function Row({
         menu.openAt(e);
       }}
     >
-      <div className={styles.cells}>
+      <div className={cc([rowStyles.cells, styles.cells])}>
         {isNew ? (
           <span className={styles.beforeNew} />
         ) : (
@@ -257,18 +189,22 @@ const Row = memo(function Row({
             />
           </>
         )}
-        <Cell
+        <TableCell
           value={name}
           label={isNew ? newText : t(`${K}.name`)}
           offers={suggestions?.names}
           marksFirst
+          view={slotMarks}
+          takesNames
           onChange={text => on.edit({ action: 'set', at, name: text })}
         />
-        <Cell
+        <TableCell
           value={value}
           label={t(`${K}.value`)}
           offers={suggestions && (typed => suggestions.values(name, typed))}
           isValue
+          view={slotMarks}
+          takesNames
           onChange={text => on.edit({ action: 'set', at, value: text })}
         />
         {isNew ? (
@@ -280,7 +216,7 @@ const Row = memo(function Row({
         )}
       </div>
       {problem && (
-        <div className={styles.problem}>
+        <div className={rowStyles.problem}>
           <RowProblem>{problem}</RowProblem>
         </div>
       )}

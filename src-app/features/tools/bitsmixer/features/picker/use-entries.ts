@@ -12,6 +12,8 @@ import { firstSentence } from '@shared/utils/first-sentence';
 import { categoryColor, nodeCategoryColor } from '@/bitsmixer/features/nodes/category-colour';
 import { NODE_ENTRIES, type EntryKind } from '@shared/tools/bitsmixer/node-entries';
 import { entrySignature, opSignature } from '@/bitsmixer/features/nodes/port-hover';
+import { useVariables } from '@/bitsmixer/stores/variables';
+import type { VariablesRead } from '@shared/format/bitsmixer/variables';
 import type { Entry } from './entry';
 
 /** The Tree view's line under its title, and its hover: the parsers it goes after */
@@ -50,12 +52,36 @@ function allOps(): [Entry[], Entry[]] {
   return [of(false), of(true)];
 }
 
+/** The document's groups of variables, each put on a sheet by a node of its own */
+function groupEntries(
+  t: ReturnType<typeof useTranslation>['t'],
+  { groups }: VariablesRead
+): Entry[] {
+  const { category, aliases } = NODE_ENTRIES.variables;
+  return groups.map(group => {
+    const names = group.variables.map(({ name }) => name);
+    return {
+      key: `variables:${group.id}`,
+      title: group.name,
+      aliases: [...aliases, ...names],
+      description: names.join(', ') || t('tools.bitsmixer.nodes.variables.none'),
+      node: { kind: 'variables', group },
+      group: 'variables',
+      variables: group.id,
+      color: nodeCategoryColor(category),
+      inputs: [],
+      outputs: [],
+    };
+  });
+}
+
 export function useEntries(): Entry[] {
   const { t } = useTranslation();
   // Inside a chain's definition: its ports are offered, and File isn't (a definition holds none)
   const inDefinition = useOpenChain(s => s.levels.length > 0);
   const openIds = useOpenChain(s => s.levels.map(l => l.chain.id).join(' '));
   const { entries: chains } = useChainEntries();
+  const variables = useVariables(s => s.read);
   // Apart from the chains, which each edit inside one changes
   const [opsListed, picks] = useMemo(allOps, [t]);
   return useMemo(() => {
@@ -90,10 +116,11 @@ export function useEntries(): Entry[] {
     const ownChains = chainsGroup(listed.filter(e => e.group === 'chains'));
     return [
       ...offered.filter(kind => !isApart(kind)).map(own),
+      ...(inDefinition ? [] : groupEntries(t, variables)),
       ...ownChains,
       ...withBuiltInChains(ops, builtIn),
       ...picks,
       ...offered.filter(kind => kind === 'monitor.save').map(own),
     ];
-  }, [t, inDefinition, chains, openIds, opsListed, picks]);
+  }, [t, inDefinition, chains, variables, openIds, opsListed, picks]);
 }

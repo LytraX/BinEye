@@ -62,6 +62,8 @@ export interface MonitorSidebarParts<Mode extends string> {
   colors: { background: string; text: string; title: string };
   /** The words shown with no tab */
   empty: string;
+  /** Whether the tab is of a node, which *Reveal* shows; every one is when not given */
+  canReveal?: (id: string) => boolean;
   /** *Reveal monitor on canvas* */
   onReveal: (id: string) => void;
   /** The tool's own items, the tab menu's last */
@@ -178,6 +180,7 @@ export function useSidebarParts<Mode extends string>(
     view,
     colors,
     empty,
+    canReveal,
     onReveal,
     menuItems,
   }: MonitorSidebarParts<Mode>,
@@ -299,13 +302,15 @@ export function useSidebarParts<Mode extends string>(
       />
       <ContextMenu.Divider />
       {paneItems?.(menu.id, closeMenu)}
-      <ContextMenu.Item
-        label={t(`ui.monitorSidebar.${edits ? 'revealNode' : 'reveal'}`)}
-        onAction={() => {
-          closeMenu();
-          onReveal(menu.id);
-        }}
-      />
+      {(canReveal?.(menu.id) ?? true) && (
+        <ContextMenu.Item
+          label={t(`ui.monitorSidebar.${edits ? 'revealNode' : 'reveal'}`)}
+          onAction={() => {
+            closeMenu();
+            onReveal(menu.id);
+          }}
+        />
+      )}
       {menuItems?.(menu.id, closeMenu)}
     </ContextMenu>
   );

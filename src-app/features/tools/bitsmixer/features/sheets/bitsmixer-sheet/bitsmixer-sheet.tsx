@@ -60,6 +60,8 @@ import { OpNode } from '@/bitsmixer/features/nodes/op-node/op-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
 import { RequestNode } from '@/bitsmixer/features/request/request-node';
+import { addPicked } from '@/bitsmixer/features/variables/add-picked';
+import { VariablesNode } from '@/bitsmixer/features/variables/variables-node';
 import { SecretNode } from '@/bitsmixer/features/secrets/secret-node';
 import { WordsValuePicker } from '@/bitsmixer/features/nodes/words-value-picker';
 import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
@@ -547,7 +549,7 @@ export function BitsMixerSheet() {
         x: Math.round(quickAdd.world.x - Math.min(40, size.width / 2)),
         y: Math.round(quickAdd.world.y - 12),
       };
-      void toDocument(placed => void useSheetStore.getState().addNode(cand.node, placed(at)));
+      void toDocument(placed => addPicked(cand.node, placed(at)));
     },
     [quickAdd, quickChoices]
   );
@@ -619,6 +621,8 @@ export function BitsMixerSheet() {
         return <ListInputNode key={key} {...common} node={node} />;
       case 'secret':
         return <SecretNode key={key} {...common} node={node} />;
+      case 'variables':
+        return <VariablesNode key={key} {...common} node={node} />;
       case 'request.http':
         return <RequestNode key={key} {...common} node={node} />;
       case 'reroute':

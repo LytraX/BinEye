@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef } from 'react';
 import cc from 'classcat';
+import type { PopperProps } from '@mui/base/Popper';
 import { Popover } from '@ui/popover/popover';
 import styles from './completion-menu.module.scss';
 
@@ -24,7 +25,7 @@ interface CompletionMenuProps {
   active: number;
   /** The typed part, coloured in each option */
   typed: string;
-  anchor: HTMLElement;
+  anchor: PopperProps['anchorEl'];
   /** Data attributes for the list (tests, scripts) */
   data: Record<`data-${string}`, boolean>;
   setActive: (at: number) => void;

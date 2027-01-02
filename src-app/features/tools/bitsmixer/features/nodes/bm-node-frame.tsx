@@ -35,6 +35,7 @@ import { canRename, editedName } from '@shared/tools/bitsmixer/edit/node-name';
 import { refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useRenameAsked } from '@/bitsmixer/stores/rename-request';
 import { hasTwinSockets } from '@shared/tools/bitsmixer/edit/wires';
+import { nameGroup } from '@/bitsmixer/features/variables/variables-actions';
 import { unnamedTitle } from './node-look';
 import { nodePortHover } from './port-hover';
 import { NodeStatus } from './status/node-status';
@@ -145,7 +146,8 @@ export function BmNodeFrame({
     openNameEditor(node.id, {
       value: editedName(node),
       placeholder: isNameable(node) ? unnamedTitle(node) : undefined,
-      onName: text => nameNode(node.id, text),
+      onName: text =>
+        node.kind === 'variables' ? nameGroup(node.group, text) : nameNode(node.id, text),
     });
   };
   useRenameAsked(node.id, rename);

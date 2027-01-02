@@ -21,10 +21,13 @@ export function RowButton({
   reason,
   className,
   children,
+  isPlain,
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
   label: string;
   reason?: string;
+  /** Its icon needs no words */
+  isPlain?: boolean;
 }) {
   return (
     <EdgeChip
@@ -34,7 +37,9 @@ export function RowButton({
       {...props}
     >
       {children}
-      <HoverHint kind="both" stateHint={() => reason} hint={() => reason ?? label} />
+      {(reason || !isPlain) && (
+        <HoverHint kind="both" stateHint={() => reason} hint={() => reason ?? label} />
+      )}
     </EdgeChip>
   );
 }
@@ -63,11 +68,8 @@ export function RowChoice<V extends string>({
   return (
     <ChoiceChip
       {...props}
-      label={
-        <>
-          {label} <LuChevronDown className={styles.chevron} aria-hidden />
-        </>
-      }
+      label={label}
+      trail={<LuChevronDown className={styles.chevron} aria-hidden />}
       tone="kind"
     />
   );
@@ -127,6 +129,7 @@ export function useRowMenu(items: readonly RowMenuItem[], label: string) {
     menuButton: (props: Record<`data-${string}`, boolean>) => (
       <RowButton
         label={label}
+        isPlain
         aria-expanded={place !== null}
         onClick={e => setPlace(e.currentTarget)}
         {...props}

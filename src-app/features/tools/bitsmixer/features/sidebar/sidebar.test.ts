@@ -12,7 +12,7 @@ import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { resetHistory } from '@/bitsmixer/stores/history';
 import type { PinsBackend } from '@features/node-canvas/monitor-sidebar/sidebar-store';
-import { sidebarTabs, startSidebarSync } from './sidebar';
+import { sidebarTabs, startSidebarSync, VARIABLES_TAB } from './sidebar';
 
 /** The device's map, and the file the document has (null: Untitled) */
 const device = new Map<string, string[]>();
@@ -132,4 +132,25 @@ it('takes the session’s pins to the new file on a Save As', async () => {
   await settle();
   expect(device.get('file-c\nsheet-1')).toEqual([ids[0]]);
   expect(sidebarTabs.state.tabs.pinned).toEqual([ids[0]]);
+});
+
+it('the variables stay in view on another sheet, and only there', async () => {
+  const { sheet, ids } = sheetWithMonitors();
+  const two = { ...sheet, id: 'sheet-2', displayName: 'Sheet 2' };
+  useSheetsStore.getState().loadAll([sheet, two], 'sheet-1');
+  stop = startSidebarSync();
+  await settle();
+  const show = async (id: string) => {
+    useSheetsStore.getState().select(id);
+    await settle();
+    return sidebarTabs.state.tabs.active;
+  };
+  sidebarTabs.choose(VARIABLES_TAB);
+  expect(await show('sheet-2')).toBe(VARIABLES_TAB);
+  sidebarTabs.choose(ids[0]);
+  // Left for a view: the other sheet shows what it showed
+  sidebarTabs.close(VARIABLES_TAB);
+  expect(await show('sheet-1')).toBe(VARIABLES_TAB);
+  sidebarTabs.close(VARIABLES_TAB);
+  expect(await show('sheet-2')).toBe(ids[0]);
 });

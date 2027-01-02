@@ -20,6 +20,15 @@ the text and another port appears.
 A value that goes into JSON, XML or a web address needs its special characters escaped. Press **None** beside the slot's
 name and choose `JSON`, `XML` or `URL`.
 
+## Use the same value in many texts
+
+A name, a version or an address that several Templates need can be a variable of the document:
+
+1. Add <Node id="bitsmixer/variables" />, type `project` as the name and the project's name as its value.
+2. Write `${project}` in a Template. The value shows beside the slot, without a wire.
+
+Change the value, and every Template with that slot changes, on every sheet. A wire into the slot is used before the variable.
+
 ## Write a report
 
 1. Add a List, set **Items** to `Numbers`, and type `21.5`, `22.1` and `23`, each on its own line.

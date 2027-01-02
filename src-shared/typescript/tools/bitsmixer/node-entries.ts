@@ -115,6 +115,28 @@ export const NODE_ENTRIES: Record<EntryKind, NodeEntry> = {
     only: 'sheet',
     page: 'secret',
   },
+  variables: {
+    titleKey: 'tools.bitsmixer.nodes.variables.title',
+    descriptionKey: 'tools.bitsmixer.nodes.variables.description',
+    aliases: [
+      'variable',
+      'environment',
+      'environments',
+      'settings',
+      'names',
+      'environments',
+      'server',
+      'host',
+      'base url',
+    ],
+    group: 'inputs',
+    category: 'input',
+    inputs: [],
+    outputs: [{ id: 'variable', type: 'text' }],
+    // They are the document's, as a secret is
+    only: 'sheet',
+    page: 'variables',
+  },
   'request.http': {
     titleKey: 'tools.bitsmixer.nodes.request.title',
     descriptionKey: 'tools.bitsmixer.nodes.request.description',

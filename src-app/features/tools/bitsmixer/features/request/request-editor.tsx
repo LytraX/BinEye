@@ -27,6 +27,7 @@ import {
   MonitorViewBox,
   type ViewBox,
 } from '@features/node-canvas/monitor-sidebar/monitor-view-box';
+import { CutHint } from '@ui/controls/hint-tooltip';
 import { NumberField } from '@ui/controls/number-field/number-field';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import {
@@ -37,6 +38,7 @@ import {
 import { RowChoice, RowSwitch } from '@/bitsmixer/features/tree/row-parts';
 import { flushHistory } from '@/bitsmixer/stores/history';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useFilledAddress } from '@/bitsmixer/features/variables/named-values';
 import { AddressField } from './address-field';
 import { dropsWire } from './drops-wire';
 import { RowsTable, type TableRow } from './rows-table';
@@ -368,6 +370,7 @@ function Editor({ node, place, box }: { node: RequestNode; place: EditorPlace; b
   const [tab, setTab] = useState<Tab>(() => lastTab.get(id) ?? 'parameters');
   const edges = useSheetStore(s => s.edges);
   const isWired = (port: string) => edges.some(e => e.to.node === id && e.to.port === port);
+  const filled = useFilledAddress(node);
   useEditorHere(id, place);
   useEditorFocus(id, place, () => area.current);
   const part: PartProps = {
@@ -390,6 +393,12 @@ function Editor({ node, place, box }: { node: RequestNode; place: EditorPlace; b
         width={box.width}
         areaRef={area}
       />
+      {filled && !isWired('address') && (
+        <div className={styles.filled} data-bm-request-filled>
+          {filled}
+          <CutHint text={() => filled} />
+        </div>
+      )}
       <Segmented
         fills
         label={t('tools.bitsmixer.sidebar.edit')}

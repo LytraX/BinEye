@@ -421,7 +421,9 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     }
     // A chain's version comes into the document first: the instance names a version it holds
     if (node.kind === 'chain' && !chainBringer(node.version, node.uses)) return '';
-    const created = newSheetNode(node, { id, at, nodes: get().nodes, source });
+    const given = node.kind === 'variables' && !node.group ? withNewGroup(node) : node;
+    if (!given) return '';
+    const created = newSheetNode(given, { id, at, nodes: get().nodes, source });
     if (!created) return '';
     set(s => ({
       nodes: [...s.nodes, created],
@@ -1052,6 +1054,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     set({
       ...EMPTY,
       chains: sheet.chains,
+      variables: sheet.variables,
       nodes: sheet.nodes,
       edges: sheet.edges,
       viewport: sheet.viewport,
@@ -1188,8 +1191,8 @@ function dropUnread(source: string | null): void {
 
 /** The sheet's graph now (for handlers) */
 export function currentSheet(): BmSheet {
-  const { nodes, edges, chains } = useSheetStore.getState();
-  return { nodes, edges, chains };
+  const { nodes, edges, chains, variables } = useSheetStore.getState();
+  return { nodes, edges, chains, variables };
 }
 
 export function nodeById(id: string): BmUiNode | undefined {
@@ -1297,6 +1300,14 @@ export function newSheetNode(
 ): BmUiNode | null {
   const named = withSecretName(node, [...made.nodes, ...otherSheetsNodes()]);
   return newNodeOf(named, { ...made, boundary: boundaryMaker });
+}
+
+type NewVariables = Extract<NewNode, { kind: 'variables' }>;
+let withNewGroup: (node: NewVariables) => NewVariables | null = () => null;
+
+/** A group into the document for a node that comes without one (new-group.ts); null: refused */
+export function setGroupMaker(fn: typeof withNewGroup): void {
+  withNewGroup = fn;
 }
 
 /** A chain's version and those it holds into the document's chains (open-chain.ts); false: refused */

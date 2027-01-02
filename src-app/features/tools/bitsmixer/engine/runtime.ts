@@ -61,6 +61,7 @@ import {
   isImagePixelsNode,
   isRecordJsonNode,
   isReplyPartNode,
+  isVariableTextNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { checkGraphsOf, engineEndOf, wireSource } from './graph-glue';
 import { coversOfNode } from '@/bitsmixer/features/secrets/covers';
@@ -653,7 +654,8 @@ class Runtime {
       if (
         current.nodes === last.nodes &&
         current.edges === last.edges &&
-        current.chains === last.chains
+        current.chains === last.chains &&
+        current.variables === last.variables
       )
         return;
       const previous = last;
@@ -662,6 +664,7 @@ class Runtime {
         positionCommitInProgress() ||
         (last.edges === previous.edges &&
           last.chains === previous.chains &&
+          last.variables === previous.variables &&
           movedPositionsOnly(last.nodes, previous.nodes))
       )
         return;
@@ -669,6 +672,7 @@ class Runtime {
       if (
         last.edges === previous.edges &&
         last.chains === previous.chains &&
+        last.variables === previous.variables &&
         last.nodes.length === previous.nodes.length &&
         last.nodes.every((node, at) => {
           const old = previous.nodes[at];
@@ -1321,6 +1325,7 @@ class Runtime {
       !isRecordJsonNode(id) &&
       !isImagePixelsNode(id) &&
       !isReplyPartNode(id) &&
+      !isVariableTextNode(id) &&
       !isConverterNode(id)
     )
       return;

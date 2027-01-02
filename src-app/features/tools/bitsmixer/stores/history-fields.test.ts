@@ -6,6 +6,7 @@ import { useChainsStore } from './chains';
 import { useSheetsStore } from './sheets-store';
 import { useSheetStore } from './sheet-store';
 import { useSourceStore } from './source-store';
+import { useVariables } from './variables';
 import type { ChainsState } from './chains';
 import type { HeldSheet, SheetsState } from './sheets-store';
 import type { SourceStoreState } from './source-store';
@@ -27,6 +28,7 @@ const shownSheet: Record<DataKeys<ReturnType<typeof useSheetStore.getState>>, Pl
   hideSpeedNotes: 'saved',
   frames: 'saved',
   chains: 'derived',
+  variables: 'derived',
   nextId: 'derived',
   viewport: 'view',
   zStack: 'view',
@@ -45,6 +47,7 @@ const heldSheet: Record<DataKeys<HeldSheet>, Placed> = {
   hideSpeedNotes: 'saved',
   frames: 'saved',
   chains: 'derived',
+  variables: 'derived',
   nextId: 'derived',
   viewport: 'view',
   zStack: 'view',
@@ -71,6 +74,10 @@ const chains: Record<DataKeys<ChainsState>, Placed> = {
 const sources: Record<DataKeys<SourceStoreState>, Placed> = {
   sources: 'saved',
   nextId: 'derived',
+};
+
+const variables: Record<DataKeys<ReturnType<typeof useVariables.getState>>, Placed> = {
+  read: 'saved',
 };
 
 const openChain: Record<DataKeys<OpenChainState>, Placed> = {
@@ -198,7 +205,13 @@ const saved = (fields: Record<string, Placed>) =>
 describe('the fields the document keeps in its stores', () => {
   it('are in the snapshot when they are the document’s', () => {
     const snapshot = historySnapshot();
-    expect(Object.keys(snapshot).sort()).toEqual(['chains', 'sheets', 'sources', 'tabs']);
+    expect(Object.keys(snapshot).sort()).toEqual([
+      'chains',
+      'sheets',
+      'sources',
+      'tabs',
+      'variables',
+    ]);
     expect(Object.keys(snapshot.sheets.a ?? Object.values(snapshot.sheets)[0]).sort()).toEqual(
       saved(shownSheet)
     );
@@ -206,6 +219,7 @@ describe('the fields the document keeps in its stores', () => {
     expect(Object.keys(snapshot.chains).sort()).toEqual(saved(chains));
     expect(saved(tabs)).toEqual(['held', 'tabs']);
     expect(saved(sources)).toEqual(['sources']);
+    expect(saved(variables)).toEqual(['read']);
   });
 
   it('pin the stores function-valued keys, so a function held as data is placed on purpose', () => {
@@ -213,6 +227,7 @@ describe('the fields the document keeps in its stores', () => {
     expect(functionKeys(useSheetsStore.getState())).toEqual(sheetsActions);
     expect(functionKeys(useChainsStore.getState())).toEqual(chainsActions);
     expect(functionKeys(useSourceStore.getState())).toEqual(sourceActions);
+    expect(functionKeys(useVariables.getState())).toEqual([]);
     expect(functionKeys(useOpenChain.getState())).toEqual([]);
     expect(functionKeys(useDocStore.getState())).toEqual(docActions);
   });

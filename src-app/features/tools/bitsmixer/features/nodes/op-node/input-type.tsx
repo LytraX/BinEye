@@ -1,9 +1,13 @@
 /**
  * An input row's words: its port's type, and the size, the value or the items of what's wired in.
  */
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { errorKind } from '@shared/tools/bitsmixer/ops';
+import { boundedHint, HoverHint, isCut } from '@ui/controls/hint-tooltip';
+import type { NamedValue } from '@shared/tools/bitsmixer/projection/variables';
+import { fromText, useNamedValue, valueText } from '@/bitsmixer/features/variables/named-values';
 import { useWiredSource } from '../use-wired-source';
 import { formatSize } from '@shared/utils/format-size';
 import { isList } from '@shared/tools/bitsmixer/list-types';
@@ -82,6 +86,27 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
   );
 }
 
+/** The variable that the port takes by name: its value, and where it's from */
+function NamedText({ named }: { named: NamedValue }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const text = valueText(named);
+  const hover = () => {
+    const from = fromText(named);
+    return ref.current && isCut(ref.current) ? `${boundedHint(text)}\n${from}` : from;
+  };
+  const hasText = !!named.value && 'text' in named.value && !!named.value.text;
+  return (
+    <span
+      ref={ref}
+      className={hasText ? styles.namedValue : styles.namedNone}
+      data-bm-named-value={named.variable.name}
+    >
+      {text}
+      <HoverHint kind="state" hint={hover} />
+    </span>
+  );
+}
+
 /**
  * An input row's type: the port's words ("text", "list of numbers"), or, with a list wired in, its
  * summary ("list · 12 numbers": the count, never bytes) as the list's strip says
@@ -89,6 +114,7 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
 export function InputType({ nodeId, port, type }: { nodeId: string; port: string; type: string }) {
   const { t } = useTranslation();
   const { source, result } = useWiredSource(nodeId, port);
+  const named = useNamedValue(nodeId, port);
   const old = result?.isOld ? styles.old : undefined;
   const wiredList = !!source && isList(source.type) && !!result && !result.error;
   const list = useListFacts(
@@ -96,6 +122,7 @@ export function InputType({ nodeId, port, type }: { nodeId: string; port: string
     source && !source.first ? source.port : undefined,
     wiredList
   );
+  if (named) return <NamedText named={named} />;
   if (wiredList && list.state === 'value') {
     const { info, first } = list.facts;
     const words = t('tools.bitsmixer.list.summary', {

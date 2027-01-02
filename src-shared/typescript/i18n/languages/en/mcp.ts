@@ -273,6 +273,7 @@ export default {
     wordsType:
       '“{{type}}” is a node of Words’ calculator: a BitsMixer sheet has none. find_ops with tool bitsmixer finds its own.',
     badForm: 'form is a Secret’s alone: text, hex or base64.',
+    variables: 'Only the user can add or change variables, in BinEye.',
     secretValue: '{{name}} is a secret: only the user can type its value, in BinEye.',
     asTwice: 'Another edit of the call has the as “{{as}}”.',
     asNumber:
@@ -512,10 +513,10 @@ export default {
     describe_document: {
       title: 'Describe a document',
       description:
-        'What a document takes and gives: its sheets, with how many nodes, inputs and outputs each has, and its Checks first; then its inputs and outputs, the named ones first, and what only the app can work out. With full, each sheet’s nodes and wires too, with ids, names, places and sizes, a Check’s rules, a Secret’s form, how a node repeats, whether it is bypassed, and fromSide: bottom or toSide: top for a wire that leaves or enters there, its frames with the nodes in each, and what each chain of the document holds, once, as room allows. warnings names each value that is damaged in the file. sheets gives only those sheets; one sheet too large for a reply comes in parts (from). node gives one node: what it is, where it lies, its wires in and out, every way up from it to the inputs, a line each, a Check’s rules and what a chain holds. A reply stays under its budget and says what it left out.',
+        'What a document takes and gives: its sheets, with how many nodes, inputs and outputs each has, and its Checks first; then its inputs and outputs, the named ones first, and what only the app can work out. variables has the document’s groups of variables, each with its environments and the one picked: a place in an HTTP request’s or a Template’s text that has no wire takes the variable of its name, and a Variables node has an output for each of its group, by the variable’s id. With full, each sheet’s nodes and wires too, with ids, names, places and sizes, a Check’s rules, a Secret’s form, how a node repeats, whether it is bypassed, and fromSide: bottom or toSide: top for a wire that leaves or enters there, its frames with the nodes in each, and what each chain of the document holds, once, as room allows. warnings names each value that is damaged in the file. sheets gives only those sheets; one sheet too large for a reply comes in parts (from). node gives one node: what it is, where it lies, its wires in and out, every way up from it to the inputs, a line each, a Check’s rules and what a chain holds. A reply stays under its budget and says what it left out.',
       sheets: 'Only these sheets, by name or id.',
       full: 'Also every sheet, node, wire and parameter, the Checks’ rules and the chains.',
-      values: 'Also the values the inputs are saved with. One may be a key.',
+      values: 'Also the values the inputs and the variables are saved with. One may be a key.',
       from: 'With full and one sheet: where the part begins, in the sheet’s inputs, outputs, checks, results not run, nodes, frames and the chains they use, in that order, as the reply before said. With node, where the part of its chain begins.',
     },
     run_document: {

@@ -16,6 +16,7 @@ import { chainsForManifest, useChainsStore } from '@/bitsmixer/stores/chains';
 import { resetHistory } from '@/bitsmixer/stores/history';
 import { allSheets, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
+import { putVariables, setVariables } from '@/bitsmixer/stores/variables';
 import { fromManifest, toManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 
 export type Fields = Record<string, unknown>;
@@ -116,6 +117,7 @@ export function openInStores(manifest: ManifestDoc): void {
   }
   useSourceStore.getState().replaceAll(sources);
   useChainsStore.getState().loadRead(read.chains);
+  setVariables(read.variables);
   useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
   resetHistory();
 }
@@ -127,5 +129,6 @@ export function savedFromStores(manifest: ManifestDoc): ManifestDoc {
   const chains = chainsForManifest(manifest.chains);
   if (chains) out.chains = chains;
   else delete out.chains;
+  putVariables(out);
   return JSON.parse(serializeManifest(out)) as ManifestDoc;
 }

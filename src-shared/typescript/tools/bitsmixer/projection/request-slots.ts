@@ -31,3 +31,15 @@ export function requestSlots(text: string): RequestSlot[] {
 export const requestSlotNames = (texts: readonly string[]): string[] => [
   ...new Set(texts.flatMap(text => requestSlots(text).map(({ name }) => name))),
 ];
+
+/** The text with every `{{from}}` of it under another name */
+export function renamedSlots(text: string, from: string, to: string): string {
+  let out = '';
+  let at = 0;
+  for (const { name, start, end } of requestSlots(text)) {
+    if (name !== from) continue;
+    out += text.slice(at, start) + text.slice(start, end).replace(from, () => to);
+    at = end;
+  }
+  return at ? out + text.slice(at) : text;
+}

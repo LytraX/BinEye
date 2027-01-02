@@ -4,7 +4,6 @@
  * would take a wired name away waits until the field is left.
  */
 import {
-  useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -15,8 +14,10 @@ import {
 import cc from 'classcat';
 import { requestSlots } from '@shared/tools/bitsmixer/projection/request-slots';
 import { defaultEnter, joinLineEnds, splitLineEnds } from '@shared/tools/bitsmixer/line-ends';
+import { boundedHint, HoverHint } from '@ui/controls/hint-tooltip';
 import { EdgeFrame } from '@ui/controls/edge-frame/edge-frame';
 import { useUncommitted } from '@ui/controls/uncommitted';
+import { useNameOffers } from '@/bitsmixer/features/completion/use-name-offers';
 import { EditorTextArea } from '@/bitsmixer/features/input-editor/text-area';
 import { useLineEndsEdit } from '@/bitsmixer/features/input-editor/use-line-ends-edit';
 import editorStyles from '@/bitsmixer/features/input-editor/input-editor.module.scss';
@@ -56,6 +57,8 @@ export interface SlotTextProps {
   fills?: boolean;
   /** Its place's width: another one wraps the text anew */
   width?: number;
+  /** The box's hover while it isn't typed in: the text with its names filled in */
+  filled?: string | null;
   /** Whether a text takes away a name that has a wire */
   dropsWire: (text: string) => boolean;
   onChange: (text: string) => void;
@@ -71,6 +74,7 @@ export function SlotText({
   most = 1,
   fills = false,
   width,
+  filled,
   dropsWire,
   onChange,
   areaRef,
@@ -88,6 +92,7 @@ export function SlotText({
   }
   const shown = draft ?? text;
   useUncommitted(isEditing && shown !== text);
+  const names = useNameOffers();
   const split = useMemo(() => splitLineEnds(shown), [shown]);
   const editEnds = useLineEndsEdit(ref, split.text, split.ends);
   const [grown, setGrown] = useState(LINE + PAD);
@@ -104,19 +109,18 @@ export function SlotText({
 
   const rows: CSSProperties & Record<'--rows', number> = { '--rows': most };
 
-  const change = useCallback(
-    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      const ends = editEnds(split.text, split.ends, e, defaultEnter(split.ends));
-      const typed = joinLineEnds(e.target.value, ends);
-      const next = lines ? typed : typed.replace(/\s*[\r\n]+\s*/g, '');
-      setDraft(next);
-      historyTyping(e.target, () => {
-        if (!dropsWire(next)) onChange(next);
-      });
-    },
-    [editEnds, split, lines, dropsWire, onChange]
-  );
+  const change = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const ends = editEnds(split.text, split.ends, e, defaultEnter(split.ends));
+    const typed = joinLineEnds(e.target.value, ends);
+    const next = lines ? typed : typed.replace(/\s*[\r\n]+\s*/g, '');
+    setDraft(next);
+    historyTyping(e.target, () => {
+      if (!dropsWire(next)) onChange(next);
+    });
+    names.onText(e.target);
+  };
   const leave = () => {
+    names.close();
     const area = ref.current;
     if (draft !== null) {
       if (draft !== text) onChange(draft);
@@ -140,6 +144,7 @@ export function SlotText({
       layer={slotMarks(split.text)}
       onChange={change}
       onKeyDown={e => {
+        if (names.onKey(e)) return;
         if (lines || e.key !== 'Enter' || e.nativeEvent.isComposing) return;
         e.preventDefault();
         e.stopPropagation();
@@ -162,6 +167,7 @@ export function SlotText({
         style={{ backgroundColor: HEX_COLORS.view }}
       >
         {area}
+        {names.menu}
       </div>
     );
   return (
@@ -169,6 +175,8 @@ export function SlotText({
       <EdgeFrame editing={isEditing} hoverable className={isEditing ? undefined : styles.resting}>
         {area}
       </EdgeFrame>
+      {filled && !isEditing && <HoverHint kind="state" hint={() => boundedHint(filled)} />}
+      {names.menu}
     </div>
   );
 }

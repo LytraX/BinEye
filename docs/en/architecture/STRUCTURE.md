@@ -31,6 +31,7 @@ src-shared/typescript/
                       rows: each a sheet in, a sheet out), new-node.ts, node-name.ts,
                       node-sizes.ts and node-rows.ts (a node's size before it is drawn),
                       bypass.ts, repeat.ts, converters.ts, template-edits.ts,
+                      variables-edits.ts (the document's variables, and the sheets with them),
                       custom-alphabet.ts, collapse.ts, collapse-env.ts, chain-values.ts and
                       per-item.ts (nodes into a chain with their values; which of its inputs
                       take one item of a list),

@@ -9,6 +9,7 @@ import { chainPair, chainPorts, enginePair, promotedParams } from './chain-inter
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
 import { isRequestNode, requestNames } from './request';
 import { secretType } from './secret';
+import { outputText } from './variables';
 import {
   nodeSpec,
   TEMPLATE_OP,
@@ -115,6 +116,13 @@ export function portRules(specOf: OpLookup) {
         return [{ id: FILE_OUT, direction: 'out', type: `list<${node.itemType}>` }];
       case 'secret':
         return [{ id: FILE_OUT, direction: 'out', type: secretType(node.form) }];
+      case 'variables':
+        return (node.definition?.variables ?? []).map(({ id, name }) => ({
+          id,
+          label: name,
+          direction: 'out',
+          type: 'text',
+        }));
       case 'request.http': {
         const text = { direction: 'in', type: 'text', accepts: AS_TEXT, scalarOnly: true } as const;
         const rows = { direction: 'in', type: 'record' } as const;
@@ -634,6 +642,7 @@ export function portRules(specOf: OpLookup) {
     // matches): its wire stays and gives what an unwired input gives
     if (from?.kind === 'monitor.tree') return facts.pin?.(from.id, edge.from.port) === false;
     if (isRequestNode(from)) return facts.reply?.(from.id, edge.from.port) === false;
+    if (from?.kind === 'variables') return outputText(from, edge.from.port) === null;
     if (from?.kind !== 'chain' || pair) return false;
     const chain = sheet.chains?.graph[from.definition.hash];
     return !!chain && emptyOutputs(sheet, chain, [], !!from.repeat).has(edge.from.port);

@@ -165,6 +165,7 @@ import {
 } from '@/bitsmixer/stores/history';
 import { fromManifest, toManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { chainsForManifest, useChainsStore } from '@/bitsmixer/stores/chains';
+import { putVariables, setVariables } from '@/bitsmixer/stores/variables';
 import {
   commitPendingTyping,
   isOpen,
@@ -1216,6 +1217,7 @@ export class Documents {
       this.checks.begin(whole.sources.filter(isEmbedded), this.keepHistory);
       useSourceStore.getState().replaceAll(sources);
       useChainsStore.getState().loadRead(read.chains);
+      setVariables(read.variables);
       useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
       this.showReplies(taken);
       if (!this.keepHistory) {
@@ -1586,6 +1588,7 @@ export class Documents {
     const chains = chainsForManifest(this.openedChains);
     if (chains) manifest.chains = chains;
     else delete manifest.chains;
+    putVariables(manifest);
     withSecrets(manifest);
     if (target === 'save') {
       this.savedSecrets = secretsBlock();
@@ -1640,6 +1643,7 @@ export class Documents {
     const chains = chainsForManifest(this.openedChains);
     if (chains) manifest.chains = chains;
     else delete manifest.chains;
+    putVariables(manifest);
     withSecrets(manifest);
     const files = Object.values(entries).flatMap(place =>
       'container' in place ? [place.container] : 'file' in place ? [place.file] : []

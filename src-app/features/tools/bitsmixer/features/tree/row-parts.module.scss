@@ -63,9 +63,10 @@
 }
 
 .chevron {
+  flex: none;
   width: 10px;
   height: 10px;
-  vertical-align: middle;
+  margin-left: 3px;
 }
 
 .button svg {

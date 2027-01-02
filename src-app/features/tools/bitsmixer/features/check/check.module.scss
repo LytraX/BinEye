@@ -458,13 +458,26 @@
   color: var(--joy-palette-text-tertiary);
 }
 
+.menuDivider {
+  flex: none;
+  height: 1px;
+  margin: 4px 0;
+  background-color: var(--joy-colour-app-line-part);
+}
+
 .menuItem {
   gap: 0;
 }
 
 .menuLabel {
+  overflow: hidden;
   flex: 1 1 auto;
+  text-overflow: ellipsis;
   font-family: var(--font-family-monospace, monospace);
+}
+
+.menuWords {
+  font-family: inherit;
 }
 
 .menuDetail {

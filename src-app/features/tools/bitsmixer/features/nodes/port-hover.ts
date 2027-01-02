@@ -28,6 +28,8 @@ import { passesThrough, typeGiven } from '@shared/tools/bitsmixer/projection/con
 import { MONITOR_IN, type BmSheet, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { listed, portSentence, portSide, portWires } from '@features/node-canvas/nodes/port-hover';
 import type { NodeEntryPort } from '@shared/tools/bitsmixer/node-entries';
+import { namedValue } from '@shared/tools/bitsmixer/projection/variables';
+import { fromText } from '@/bitsmixer/features/variables/named-values';
 import { wireIsEmpty } from '@/bitsmixer/stores/ports';
 import { nodeTitle } from './node-look';
 
@@ -157,7 +159,7 @@ function takenOnNode(node: BmUiNode, port: BmPort): string[] {
  * what it's wired from or to. Undefined for a port the node doesn't have
  */
 export function nodePortHover(
-  sheet: Pick<BmSheet, 'nodes' | 'edges'>,
+  sheet: Pick<BmSheet, 'nodes' | 'edges' | 'variables'>,
   nodeId: string,
   portId: string,
   stateOnly = false
@@ -177,8 +179,13 @@ export function nodePortHover(
       words.types = takenOnNode(node, port);
       // A Check letter kept for its rows after its wire was removed
       const kept = node.kind === 'monitor.check' && node.inputs.includes(port.id);
-      if (stateOnly) return kept ? tr('kept') : undefined;
-      return `${portTypeSentence(words)} ${kept ? tr('kept') : portStateSentence(words, null)}`;
+      const name = templateSlotOf(port.id);
+      const named = name !== null && sheet.variables && namedValue(sheet.variables, name);
+      const byName = named ? tr('byName', { name, from: fromText(named) }) : undefined;
+      const state = kept ? tr('kept') : byName;
+      return stateOnly
+        ? state
+        : `${portTypeSentence(words)} ${state ?? portStateSentence(words, null)}`;
     }
     const carried = outputTypeOf(sheet, edge.from);
     const conv = converterOf(sheet, edge);

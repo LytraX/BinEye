@@ -20,17 +20,21 @@ import {
   type RequestTarget,
 } from '@shared/tools/bitsmixer/requests';
 import { replyOwner } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmSheet, RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { pickedCombinations } from '@shared/tools/bitsmixer/projection/variables';
 import { areFor } from '@shared/tools/bitsmixer/reply-cookies';
 import { isLinked } from '@/bitsmixer/features/document/links';
 import { cookiesName } from '@/bitsmixer/features/secrets/covers';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import { disown, ownMarks } from '@/bitsmixer/stores/own-requests';
+import { disown, hasOwn, isOwnText, isTakenBack, ownMarks } from '@/bitsmixer/stores/own-requests';
 import { factsOf } from '@/bitsmixer/stores/replies';
 import { allSheets } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
-type Sheet = Readonly<{ nodes: readonly BmUiNode[]; edges: readonly BmEdge[] }>;
+type Sheet = Pick<BmSheet, 'nodes' | 'edges' | 'variables'>;
+
+/** More environments than a document has; those past it are asked for when they are picked */
+const MOST_PICKED = 64;
 
 /**
  * A reply's cookies go back to the servers a browser would send them to, without a question; to
@@ -80,6 +84,20 @@ export const serverOf = ({ scheme, host, port }: RequestTarget): string =>
   new URL(`${scheme}://${host.includes(':') ? `[${host}]` : host}:${port}`).origin;
 
 /**
+ * Where a Request goes, now and with each other environment that can be picked for the variables of
+ * its server: what the user typed there is theirs before they pick it
+ */
+function goalsOf(sheet: Sheet, node: RequestNode): { sheet: Sheet; goal: RequestGoal }[] {
+  const goal = requestGoal(sheet, node);
+  const groups = new Set(goal.variables.map(({ group }) => group));
+  const others = pickedCombinations(sheet, groups, MOST_PICKED);
+  return [
+    { sheet, goal },
+    ...others.map(other => ({ sheet: other, goal: requestGoal(other, node) })),
+  ];
+}
+
+/**
  * What of the document's Requests the user put in themselves; null for nothing. `allowed`: the servers
  * that may be sent to already, for what the user puts into a request to one
  */
@@ -88,11 +106,14 @@ function ownCall(allowed: readonly RequestTarget[]): AllowCall | null {
   const isAllowed = ({ server, isFromValue }: RequestGoal) => !isFromValue && servers.has(server);
   const own: OwnRequest[] = [];
   let fromValues = false;
-  for (const sheet of allSheets())
-    for (const node of sheet.nodes) {
-      if (!isRequestNode(node)) continue;
-      const goal = requestGoal(sheet, node);
-      const { isServerOwn, secrets, sources } = ownOf(ownMarks(node.id), goal);
+  const requestsOf = (sheet: Sheet) =>
+    sheet.nodes
+      .filter(isRequestNode)
+      .flatMap(node => goalsOf(sheet, node).map(one => ({ ...one, node })));
+  for (const given of allSheets())
+    for (const { sheet, goal, node } of requestsOf(given)) {
+      if (isTakenBack(node.id, goal.server)) continue;
+      const { isServerOwn, secrets, sources } = ownOf(ownMarks(node.id), goal, isOwnText);
       const files = linkedFiles(sources);
       if (!isServerOwn && !((secrets.length || files.length) && isAllowed(goal))) continue;
       if (goal.isFromValue) fromValues = true;
@@ -111,8 +132,7 @@ function ownCall(allowed: readonly RequestTarget[]): AllowCall | null {
 }
 
 export async function tellOwn(): Promise<void> {
-  if (!allSheets().some(({ nodes }) => nodes.some(n => isRequestNode(n) && ownMarks(n.id).size)))
-    return;
+  if (!allSheets().some(({ nodes }) => nodes.some(n => isRequestNode(n) && hasOwn(n.id)))) return;
   const call = ownCall((await allowedNow()).approvals.map(({ target }) => target));
   if (call) await requests(call);
 }

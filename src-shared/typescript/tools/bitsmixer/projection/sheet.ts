@@ -17,6 +17,7 @@ import type {
 } from '../../../format/bitsmixer/schema';
 import type { BmChain } from '../client/types';
 import type { ChainNotice } from '../../../format/bitsmixer/chains';
+import type { VariableGroup, VariablesRead } from '../../../format/bitsmixer/variables';
 import type { Edge } from '../../../format/words';
 import type { JunctionDirections } from '../../../format/common/junction';
 import type { ChannelSet } from '../../../domain/channels';
@@ -201,6 +202,23 @@ export interface SecretNode extends NamedNode {
   name: string;
   /** How the value is read: as text, or as bytes written in hex or Base64 */
   form: 'text' | 'hex' | 'base64';
+  extra?: Record<string, unknown>;
+}
+
+/**
+ * A group of the document's variables, with an output for each by the variable's id. The group is
+ * the document's: every node that shows it gets it again when it changes (variables.ts, `withGroups`)
+ */
+export interface VariablesNode extends NamedNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'variables';
+  group: string;
+  /** Always this environment of the group, whichever is picked */
+  environment?: string;
+  /** Absent where the document has no such group, or none that this build can read */
+  definition?: VariableGroup;
   extra?: Record<string, unknown>;
 }
 
@@ -499,6 +517,7 @@ export type BmUiNode =
   | NumberInputNode
   | ListInputNode
   | SecretNode
+  | VariablesNode
   | RequestNode
   | RerouteNode
   | HexMonitorNode
@@ -559,6 +578,8 @@ export type BmEdge = Edge & {
 
 export interface BmSheet {
   chains?: SheetChains;
+  /** The document's, for its sheets alone: a chain's definition has none, as it goes elsewhere */
+  variables?: VariablesRead;
   nodes: BmUiNode[];
   edges: BmEdge[];
 }

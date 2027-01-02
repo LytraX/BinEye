@@ -41,6 +41,7 @@ export function SidebarRow<E extends SidebarEntry>({
 }) {
   const { t } = useTranslation();
   const { ownHint, ...own } = slots.rowProps?.(entry) ?? {};
+  const end = slots.end?.(entry, pinned);
   const titleRef = useRef<HTMLSpanElement>(null);
   const words = () => {
     const shown = titleRef.current;
@@ -54,7 +55,7 @@ export function SidebarRow<E extends SidebarEntry>({
       entry.hover ?? entry.description,
       entry.noteHint ?? entry.note,
       t('ui.opsSidebar.addHint'),
-      t(pinned ? 'ui.opsSidebar.unpinHint' : 'ui.opsSidebar.pinHint'),
+      !end && t(pinned ? 'ui.opsSidebar.unpinHint' : 'ui.opsSidebar.pinHint'),
     ]
       .filter(Boolean)
       .join('\n');
@@ -100,7 +101,7 @@ export function SidebarRow<E extends SidebarEntry>({
         </span>
       )}
       {slots.trail?.(entry)}
-      {slots.end?.(entry, pinned) ?? (
+      {end ?? (
         <RowAction
           shown={pinned}
           className={styles.pin}

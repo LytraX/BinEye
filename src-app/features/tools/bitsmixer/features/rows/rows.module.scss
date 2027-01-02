@@ -1,0 +1,87 @@
+// A table of names and values that is edited in its rows (a Request's, a group of variables)
+
+.table {
+  margin-inline: -6px;
+}
+
+.rows {
+  position: relative;
+}
+
+.row {
+  border-radius: 4px;
+}
+
+.cells {
+  display: grid;
+  align-items: center;
+  column-gap: 4px;
+  height: 30px;
+  padding-inline: 2px 4px;
+  font-size: 12px;
+}
+
+// Under the name
+.problem {
+  padding-left: 28px;
+}
+
+.cell {
+  position: relative;
+  min-width: 0;
+
+  // As the other boxes of the editor, in the place of a row's own colours on a node
+  > div:hover,
+  > div:focus-within {
+    outline: 1px solid var(--joy-colour-app-field-hoverLine);
+    outline-offset: -1px;
+    background: var(--joy-colour-app-field-hoverGround);
+  }
+
+  > div:focus-within {
+    outline-color: var(--joy-colour-app-field-editFocusLine);
+    background: var(--joy-colour-app-field-editGround);
+  }
+}
+
+.valueCell {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
+}
+
+.offersButton {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  display: none;
+  place-items: center;
+  width: 17px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--joy-palette-text-primary);
+  }
+}
+
+// The text has the whole box until there is a chevron beside it
+.offering:hover,
+.offering:focus-within {
+  > .offersButton {
+    display: grid;
+  }
+
+  textarea,
+  textarea + span {
+    padding-right: 18px;
+  }
+}
+
+// Nothing is typed there yet, and it can be
+.newRow .cell {
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--joy-palette-neutral-outlinedBorder);
+}

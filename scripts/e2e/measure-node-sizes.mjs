@@ -160,6 +160,20 @@ const CASES = {
   'input.number': { node: { kind: 'input.number' } },
   'input.list': { node: { kind: 'input.list' } },
   secret: { node: { kind: 'secret' } },
+  variables: { node: { kind: 'variables' } },
+  'variables, several environments': {
+    node: { kind: 'variables' },
+    set: {
+      definition: {
+        ...{ id: 'servers', name: 'Servers', picked: 'here' },
+        variables: ['proto', 'root', 'path'].map(name => ({ id: name, name })),
+        environments: [
+          { id: 'here', name: 'This computer', values: { proto: 'http', root: 'localhost' } },
+          { id: 'there', name: 'The server', values: {} },
+        ],
+      },
+    },
+  },
   request: { node: { kind: 'request.http' } },
   'request, with names': {
     node: { kind: 'request.http' },

@@ -13,6 +13,8 @@ import { hasExactHeight } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { nextNodeId } from '@shared/tools/bitsmixer/edit/new-node';
 import type { ReadSheet } from '@shared/tools/bitsmixer/projection/read-manifest';
 import type { BmUiNode, SheetChains } from '@shared/tools/bitsmixer/projection/sheet';
+import { withGroups } from '@shared/tools/bitsmixer/projection/variables';
+import type { VariablesRead } from '@shared/format/bitsmixer/variables';
 import { agentStepName } from '@features/agents/step-name';
 import { catalogueOf, dropChain, heldChainIds, useChainsStore } from '@/bitsmixer/stores/chains';
 import {
@@ -39,6 +41,7 @@ import {
   type SheetTab,
 } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
+import { setVariables, variablesNow } from '@/bitsmixer/stores/variables';
 import { isReplySource, takeReplies } from './kept-replies';
 
 /** How many references of a source are kept as they were given out */
@@ -103,7 +106,8 @@ function sheetIn(
     viewport?: HeldSheet['viewport'];
   },
   now: HeldSheet | undefined,
-  chains: SheetChains | undefined
+  chains: SheetChains | undefined,
+  variables: VariablesRead
 ): HeldSheet {
   const before = new Map((now?.nodes ?? []).map(node => [node.id, node]));
   const nodes = sheet.nodes.map(node => {
@@ -136,7 +140,8 @@ function sheetIn(
   const drafts = now?.drafts ?? EMPTY_DRAFTS;
   return {
     chains,
-    nodes: whole(now?.nodes, nodes),
+    variables,
+    nodes: whole(now?.nodes, withGroups(nodes, variables)),
     edges: whole(now?.edges, edges),
     viewport: now?.viewport ?? sheet.viewport ?? { x: 0, y: 0, zoom: 1 },
     hideSpeedNotes: sheet.hideSpeedNotes,
@@ -180,6 +185,8 @@ function putIn(
   for (const id of Object.keys(before))
     if (sources[id]?.ref !== before[id].ref && !isEmbedded(sources[id]?.ref ?? {})) forget(id);
   useSourceStore.setState({ sources });
+  if (!sameValue(read.variables.raw ?? null, variablesNow().raw ?? null))
+    setVariables(read.variables);
 
   putSheets(read.sheets);
 }
@@ -189,9 +196,15 @@ function putSheets(sheets: readonly (SheetTab & Parameters<typeof sheetIn>[0])[]
   const { tabs, activeId, held } = useSheetsStore.getState();
   const root = heldActive();
   const catalogue = catalogueOf(useChainsStore.getState().versions);
+  const variables = variablesNow();
   const all: Record<string, HeldSheet> = {};
   for (const sheet of sheets)
-    all[sheet.id] = sheetIn(sheet, sheet.id === activeId ? root : held[sheet.id], catalogue);
+    all[sheet.id] = sheetIn(
+      sheet,
+      sheet.id === activeId ? root : held[sheet.id],
+      catalogue,
+      variables
+    );
   const nextTabs = sheets.map(({ id, displayName }): SheetTab => {
     const tab = tabs.find(one => one.id === id);
     return tab?.displayName === displayName ? tab : { id, displayName };
@@ -257,6 +270,7 @@ export function undoAgentStep(id: number): void {
         ...Object.fromEntries(now.filter(([source]) => isScopedSource(source))),
       },
     });
+    setVariables(before.variables);
     putSheets(before.tabs.map(tab => ({ ...tab, ...before.sheets[tab.id] })));
   });
 }

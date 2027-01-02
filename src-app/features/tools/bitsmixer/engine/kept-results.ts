@@ -10,6 +10,7 @@ import {
   isImagePixelsNode,
   isRecordJsonNode,
   isReplyPartNode,
+  isVariableTextNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { isConverterNode } from '@shared/tools/bitsmixer/projection/converters';
 import { ROW_ROLES, rowNodeId, summaryId } from '@shared/tools/bitsmixer/projection/check';
@@ -56,7 +57,8 @@ export function keptResults(
       !isConverterNode(id) &&
       !isRecordJsonNode(id) &&
       !isImagePixelsNode(id) &&
-      !isReplyPartNode(id)
+      !isReplyPartNode(id) &&
+      !isVariableTextNode(id)
     )
       continue;
     if (kept.has(hiddenOwner(id))) kept.add(id);

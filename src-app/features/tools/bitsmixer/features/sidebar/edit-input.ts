@@ -6,7 +6,7 @@ import { editorTab } from '@features/node-canvas/monitor-sidebar/tab-model';
 import { isWindowOpen } from '@features/node-canvas/monitor-sidebar/sidebar-window-state';
 import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { askEditorFocus } from '@/bitsmixer/features/input-editor/editor-place';
-import { openSidebar, sidebarTabs, syncSidebar, windowTabs } from './sidebar';
+import { openSidebar, sidebarTabs, syncSidebar, VARIABLES_TAB, windowTabs } from './sidebar';
 import { sidebarWindow } from './sidebar-window';
 import { useSidebarWindow } from './sidebar-window-state';
 
@@ -28,6 +28,23 @@ export function editInWindow(node: string): void {
   if (!isWindowOpen(useSidebarWindow)) return;
   sidebarTabs.close(editorTab(node));
   askEditorFocus(node, 'window');
+}
+
+/**
+ * All the document's variables, in the one place or the other. `window` in the click's own handler: a
+ * browser opens a window only there
+ */
+export function editVariables(place: 'panel' | 'window'): void {
+  flushInputs();
+  syncSidebar();
+  if (place === 'panel') {
+    windowTabs.close(VARIABLES_TAB);
+    sidebarTabs.choose(VARIABLES_TAB);
+    openSidebar();
+    return;
+  }
+  sidebarWindow.open(VARIABLES_TAB);
+  if (isWindowOpen(useSidebarWindow)) sidebarTabs.close(VARIABLES_TAB);
 }
 
 export function editInNode(node: string): void {

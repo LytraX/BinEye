@@ -11,6 +11,7 @@ import {
   templateRules,
 } from '@shared/tools/bitsmixer/projection/template';
 import type { PortRef } from '@shared/domain/edges';
+import type { VariablesRead } from '@shared/format/bitsmixer/variables';
 import {
   createHistory,
   type HistoryDirection,
@@ -44,6 +45,7 @@ import {
   type SheetTab,
 } from './sheets-store';
 import { useSourceStore, type SourceRuntime } from './source-store';
+import { setVariables, useVariables, variablesNow } from './variables';
 
 export const HISTORY_LIMIT = 200;
 /** Entries only the history refers to are kept up to this many bytes; older steps go past it */
@@ -65,6 +67,7 @@ export interface HistorySnapshot {
   sheets: Record<string, Content>;
   chains: Chains;
   sources: Record<string, SourceRuntime>;
+  variables: VariablesRead;
 }
 
 interface Observed {
@@ -196,6 +199,7 @@ function capture(): Observed {
       sheets,
       chains: { versions, bases, unreadable, superseded, remembered, edited },
       sources,
+      variables: variablesNow(),
     },
     place: { tab: activeId, levels: levels.map(({ chain, instance }) => ({ chain, instance })) },
     shown,
@@ -225,6 +229,9 @@ function sameNode(a: BmUiNode, b: BmUiNode): boolean {
       { ...b, definition: { ...b.definition, view: undefined } }
     );
   }
+  // Its group is the document's, and its change is none of the node's
+  if (a.kind === 'variables' && b.kind === 'variables')
+    return sameValue({ ...a, definition: undefined }, { ...b, definition: undefined });
   return sameValue(a, b);
 }
 
@@ -260,6 +267,7 @@ export function sameHistoryContent(a: HistorySnapshot, b: HistorySnapshot): bool
         first === second || sameValue({ ...first, view: undefined }, { ...second, view: undefined })
     ) &&
     sameList(a.chains.unreadable, b.chains.unreadable) &&
+    sameValue(a.variables.raw ?? null, b.variables.raw ?? null) &&
     Object.keys(a.sources).length === Object.keys(b.sources).length &&
     Object.entries(a.sources).every(
       ([id, source]) =>
@@ -665,7 +673,7 @@ export function recordAgentStep(
 function heldContent(
   content: Content,
   view: HeldSheet | undefined,
-  chains: HeldSheet['chains']
+  { chains, variables }: Pick<HeldSheet, 'chains' | 'variables'>
 ): HeldSheet {
   const existing = new Set(content.nodes.map(node => node.id));
   const order = view?.zStack.filter(id => existing.has(id)) ?? [];
@@ -673,6 +681,7 @@ function heldContent(
   return {
     ...content,
     chains,
+    variables,
     viewport: view?.viewport ?? { x: 0, y: 0, zoom: 1 },
     zStack: [...order, ...content.nodes.filter(node => !ordered.has(node.id)).map(node => node.id)],
     nextId: nextNodeId(content.nodes),
@@ -722,9 +731,12 @@ function restore(
   restoreHistoryLevels(place.levels, () => {
     const catalogue = catalogueOf(restoreChains(snapshot));
     useSourceStore.setState({ sources });
+    const { variables } = snapshot;
+    setVariables(variables);
+    const shared = { chains: catalogue, variables };
     const all: Record<string, HeldSheet> = {};
     for (const { id } of snapshot.tabs) {
-      all[id] = heldContent(snapshot.sheets[id], id === activeId ? root : held[id], catalogue);
+      all[id] = heldContent(snapshot.sheets[id], id === activeId ? root : held[id], shared);
     }
     const shown = all[tab];
     delete all[tab];
@@ -797,6 +809,7 @@ onDocumentLoaded(() => {
   } else resetHistory();
 });
 useChainsStore.subscribe(core.watch);
+useVariables.subscribe(core.watch);
 useSourceStore.subscribe((state, previous) => {
   if (state.sources !== previous.sources) core.watch();
 });

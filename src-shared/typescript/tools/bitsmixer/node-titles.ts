@@ -13,6 +13,7 @@ const KIND_TITLES = {
   'input.number': 'numberInput',
   'input.list': 'listInput',
   secret: 'secret',
+  variables: 'variables',
   'request.http': 'request',
   reroute: 'reroute',
   'monitor.hex': 'hex',
@@ -62,6 +63,8 @@ export function unnamedNodeTitle(node: BmUiNode, ref: SourceDoc | undefined): st
       return ref && 'name' in ref && typeof ref.name === 'string' ? ref.name : kindTitle('file');
     case 'chain':
       return chainTitle(node.definition);
+    case 'variables':
+      return node.definition?.name || kindTitle('variables');
     case 'chainInput':
     case 'chainOutput':
       return node.raw.name;

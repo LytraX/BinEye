@@ -28,3 +28,29 @@ it('allows line breaks in Text and commits with Enter', () => {
   rerender(<InlineField label="Value" multiline value={'two\nlines'} onChange={onChange} />);
   expect(screen.getByText('↵')).toBeVisible();
 });
+
+it('sends what is typed at a pause in another window too', () => {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const inside = frame.contentDocument as Document;
+  const container = inside.body.appendChild(inside.createElement('div'));
+  const onChange = jest.fn();
+  let pause: () => void = () => undefined;
+  const { unmount } = render(
+    <InlineField
+      label="Value"
+      value=""
+      onChange={onChange}
+      onTyping={(_field, send) => {
+        pause = send;
+      }}
+    />,
+    { container, baseElement: container }
+  );
+  const field = container.querySelector('textarea') as HTMLTextAreaElement;
+  act(() => field.focus());
+  fireEvent.change(field, { target: { value: 'typed' } });
+  act(pause);
+  expect(onChange).toHaveBeenCalledWith('typed');
+  unmount();
+  frame.remove();
+});

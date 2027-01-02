@@ -34,6 +34,11 @@ export interface RequestWires {
   /** The body's place in the engine */
   body: PortRef | null;
   rows: Partial<Record<RowsPort, WiredRows>>;
+  /**
+   * The text of what is wired into a port, for one that the address can have as if it was typed: a
+   * variable's. The host then sees which server it is, and asks for that one
+   */
+  textOf?: (port: string) => string | undefined;
   /** The text wired into Cookies has none */
   hasNoCookies?: boolean;
 }
@@ -132,19 +137,107 @@ const sameName = (name: string) => (header: RequestHeader) =>
 
 const FORM_TYPE = 'application/x-www-form-urlencoded';
 
-function addressOf(node: RequestNode, { isWired, rows }: RequestWires): RequestPiece[] {
-  const more = (rows.parameters ?? [])
+/** A piece of the address: text as it's typed, or the port whose value stands there */
+type AddressPart = { text: string } | { port: string; word: string };
+
+const wordOf = (part: AddressPart): string => ('text' in part ? part.text : part.word);
+const joined = (parts: readonly AddressPart[]): string => parts.map(wordOf).join('');
+
+/** Texts beside each other are one, as a typed one is: an `xn--` form is of the whole host */
+function addPart(parts: AddressPart[], part: AddressPart): void {
+  const last = parts.at(-1);
+  if ('text' in part && last && 'text' in last)
+    parts.splice(-1, 1, { text: last.text + part.text });
+  else parts.push(part);
+}
+
+/** Whether what comes after `before` still says which server it is */
+const isInServer = (before: string): boolean =>
+  /^(?:[a-z][a-z0-9+.-]*:\/\/)?[^/?#\\]*$/i.test(before);
+
+/** The address in its parts, and the ports whose texts stand in it as if they were typed */
+export function addressParts(
+  { address }: Pick<RequestFields, 'address'>,
+  { isWired, textOf = () => undefined }: Pick<RequestWires, 'isWired' | 'textOf'>
+): { parts: AddressPart[]; given: string[] } {
+  const typed: AddressPart[] = [];
+  if (isWired('address')) typed.push({ port: 'address', word: '{{}}' });
+  else {
+    const text = address.trim();
+    let at = 0;
+    for (const { name, start, end } of requestSlots(text)) {
+      if (start > at) typed.push({ text: text.slice(at, start) });
+      typed.push({ port: templatePortId(name), word: text.slice(start, end) });
+      at = end;
+    }
+    if (at < text.length) typed.push({ text: text.slice(at) });
+  }
+  const parts: AddressPart[] = [];
+  const given: string[] = [];
+  for (const part of typed) {
+    const text = 'port' in part && isInServer(joined(parts)) ? textOf(part.port) : undefined;
+    if ('port' in part && text !== undefined) given.push(part.port);
+    addPart(parts, text === undefined ? part : { text: text.trim() });
+  }
+  return { parts, given };
+}
+
+/** The address as it is sent, with the texts there are in their places; null when there are none */
+export function filledAddress(
+  fields: Pick<RequestFields, 'address'>,
+  { isWired, textOf = () => undefined }: Pick<RequestWires, 'isWired' | 'textOf'>
+): string | null {
+  const { parts, given } = addressParts(fields, { isWired, textOf });
+  let isFilled = given.length > 0;
+  let filled = '';
+  for (const part of parts) {
+    const text = 'port' in part ? textOf(part.port) : undefined;
+    if (text === undefined) filled += wordOf(part);
+    else {
+      isFilled = true;
+      filled += inAddress(filled) ? encodeURIComponent(text) : text;
+    }
+  }
+  return isFilled ? withScheme(filled) : null;
+}
+
+/** The port whose value says which server it is, when it's no text that stands in the address */
+export function portInServer(
+  fields: Pick<RequestFields, 'address'>,
+  wires: Pick<RequestWires, 'isWired' | 'textOf'>
+): string | null {
+  const { parts } = addressParts(fields, wires);
+  const at = parts.findIndex(part => 'port' in part);
+  const part = parts[at];
+  return part && 'port' in part && isInServer(joined(parts.slice(0, at))) ? part.port : null;
+}
+
+function addressOf(node: RequestNode, wires: RequestWires): RequestPiece[] {
+  const more = (wires.rows.parameters ?? [])
     .map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`)
     .join('&');
-  if (isWired('address')) {
+  const { parts } = addressParts(node, wires);
+  const [only] = parts;
+  if (only && 'port' in only && only.port === 'address') {
     const address = { node: requestTextId(node.id, 'address'), port: FILE_OUT };
     return more ? [address, { text: `?${more}` }] : [address];
   }
-  const [typed] = withScheme(node.address).split('#', 1);
-  const text = more ? `${typed}${typed.includes('?') ? '&' : '?'}${more}` : typed;
-  return pieces(node.id, text, inAddress).map(piece =>
-    'text' in piece ? { text: asciiAddress(piece.text) } : piece
-  );
+  const text = joined(parts);
+  const scheme = withScheme(text).slice(0, -text.length);
+  const sent: AddressPart[] = scheme ? [{ text: scheme }] : [];
+  for (const part of parts) {
+    const [before, ...after] = 'text' in part ? part.text.split('#') : [];
+    if ('port' in part) addPart(sent, part);
+    else if (before) addPart(sent, { text: before });
+    if (after.length) break;
+  }
+  if (more) addPart(sent, { text: `${joined(sent).includes('?') ? '&' : '?'}${more}` });
+  return sent.map((part, at) => {
+    if ('text' in part) return { text: asciiAddress(part.text) };
+    const wired = { node: requestTextId(node.id, part.port), port: FILE_OUT };
+    const as = inAddress(joined(sent.slice(0, at)));
+    return as ? { as, of: [wired] } : wired;
+  });
 }
 
 function bodyOf(

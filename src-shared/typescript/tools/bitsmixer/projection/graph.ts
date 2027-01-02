@@ -35,6 +35,7 @@ import {
   copyNodeId,
   pinNodeId,
   queryProbeId,
+  variableTextId,
   viewItemId,
   type CopyProbe,
   type ImageOp,
@@ -42,6 +43,7 @@ import {
 } from './hidden-ids';
 import { numberInputHex } from './number-input';
 import { secretInput, type SecretOf } from './secret';
+import { outputText, withNames } from './variables';
 import { isRequestNode, replyEnd } from './request';
 import { addReply, addSentTexts, type ReplyValues } from './request-graph';
 import { listIndexOf } from './list-index';
@@ -179,10 +181,11 @@ export function graphProjection(specOf: OpLookup) {
    * wire belongs to the segment its receiver ends on, and comes along with the resolved wire.
    */
   function projectGraph(
-    sheet: BmSheet,
+    given: BmSheet,
     valueOf: ValueOf,
     options: ProjectionOptions = {}
   ): BmGraph {
+    const sheet = withNames(given);
     const { nodes } = sheet;
     let typed: FlowSheet = sheet;
     for (;;) {
@@ -278,6 +281,15 @@ export function graphProjection(specOf: OpLookup) {
           };
       } else if (n.kind === 'secret') {
         nodes[n.id] = secretInput(n, secretOf(n.name));
+      } else if (n.kind === 'variables') {
+        for (const { from } of sheet.edges) {
+          const text = from.node === n.id ? outputText(n, from.port) : null;
+          if (text !== null)
+            nodes[variableTextId(n.id, from.port)] = {
+              type: 'input',
+              value: { text, valueType: 'text' },
+            };
+        }
       } else if (isRequestNode(n)) {
         const reply = replyOf(n.id);
         if (reply) addReply(nodes, wires, n.id, withoutUnused(sheet, n.id, reply), specOf);
@@ -1071,6 +1083,8 @@ export function graphProjection(specOf: OpLookup) {
     // The Diff monitor's outputs are its pick's (the diff that ran), and its patch's
     if (node?.kind === 'monitor.diff') return diffOutputEnd(node.id, cur.port);
     if (isRequestNode(node)) return replyEnd(node.id, cur.port);
+    if (node?.kind === 'variables')
+      return { node: variableTextId(node.id, cur.port), port: FILE_OUT };
     if (node?.kind === 'monitor.report' && cur.port === REPORT_HTML)
       return { node: node.id, port: 'out' };
     return cur;
