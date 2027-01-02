@@ -15,7 +15,7 @@ import { cookieBytes, cookiesAfter, type KeptCookie } from '@shared/tools/bitsmi
 import type { ReplyValues } from '@shared/tools/bitsmixer/projection/request-graph';
 import type { PortRef } from '@shared/domain/edges';
 import type { BmSheet, RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { templatePortId } from '@shared/tools/bitsmixer/projection/template';
+import { templatePortId, templateSlotOf } from '@shared/tools/bitsmixer/projection/template';
 import {
   isNamedWire,
   variableInto,
@@ -104,7 +104,9 @@ function sentText(node: RequestNode, into: readonly WiredIn[]): string {
   };
   const { options: _options, ...request } = builtRequest(node, wires);
   void _options;
-  return JSON.stringify([request, into.map(({ port, from, text }) => [text ?? from, port])]);
+  // A variable's text is in the request already, where its name was: another name sends the same
+  const others = into.filter(({ port, text }) => text === undefined || !templateSlotOf(port));
+  return JSON.stringify([request, others.map(({ port, from, text }) => [text ?? from, port])]);
 }
 
 function requestNode(id: string): RequestNode | undefined {

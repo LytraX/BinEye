@@ -1,0 +1,273 @@
+/**
+ * Requests that take the document's variables, as Send sends them: with their texts, and never
+ * without the question for a server that the user didn't type. What came with the file or from an
+ * agent stays the file's, also when the user picks it
+ */
+import '@i18n';
+import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
+import { newRequest, type RequestFields } from '@shared/tools/bitsmixer/projection/request';
+import { fakeRequests, type FakeRequests } from '@shared/tools/bitsmixer/requests-test-utils';
+import { runtime } from '@/bitsmixer/engine/runtime';
+import { putAgentContent } from '@/bitsmixer/features/document/agent-content';
+import {
+  openInStores,
+  savedFromStores,
+  sheetWith,
+  xy,
+  type Fields,
+} from '@/bitsmixer/features/document/newer-parts-test-utils';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
+import { clearOwn } from '@/bitsmixer/stores/own-requests';
+import { clearReplies, factsOf } from '@/bitsmixer/stores/replies';
+import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import * as variables from '@/bitsmixer/stores/variables';
+import { isSameRequest, requestKey, send } from './send';
+import { forgetAllowed, tellOwn } from './tell-own';
+
+let mockAnswer: 'once' | 'always' | null = null;
+const mockRead = jest.fn<Promise<Uint8Array>, [string]>();
+jest.mock('@shared/ui/dialog-system/ask', () => ({ ask: () => Promise.resolve(mockAnswer) }));
+jest.mock('./read-output', () => ({ readOutput: (node: string) => mockRead(node) }));
+
+const SERVERS = {
+  ...{ id: 'servers', name: 'Servers', picked: 'local' },
+  variables: [
+    { id: 'v-proto', name: 'proto' },
+    { id: 'v-root', name: 'root' },
+  ],
+  options: [
+    { id: 'local', name: 'Local', values: { 'v-proto': 'https', 'v-root': 'one.example.com' } },
+    { id: 'prod', name: 'Production', values: { 'v-proto': 'https', 'v-root': 'two.example.com' } },
+  ],
+};
+const ROOT = { group: 'servers', variable: 'v-root' };
+const ADDRESS = '{{proto}}://{{root}}/items';
+
+const request = (fields: Partial<RequestFields> = {}): Fields => ({
+  ...{ id: 'req', type: 'request.http', kindVersion: 1, ...xy },
+  request: { ...newRequest(), ...fields },
+});
+
+let host: FakeRequests;
+const store = () => useSheetStore.getState();
+const edit = (fields: Partial<RequestFields>) => store().editRequest('req', fields);
+const node = () => {
+  const found = store().nodes.find(({ id }) => id === 'req');
+  if (found?.kind !== 'request.http') throw new Error('no Request');
+  return found;
+};
+
+function open(nodes: Fields[], edges: unknown[] = [], group: unknown = SERVERS): ManifestDoc {
+  const own = { version: 1, groups: group ? [group] : [] };
+  const manifest = { ...sheetWith(nodes, edges), variables: own } as ManifestDoc;
+  openInStores(manifest);
+  clearOwn();
+  return manifest;
+}
+
+/** The address of what was sent without a question, or the question's with what it asks for */
+async function pressed(answer: typeof mockAnswer = null) {
+  const [asked, sent] = [host.questions.length, host.sent.length];
+  mockAnswer = answer;
+  await send('req', window);
+  expect(factsOf('req').error).toBeUndefined();
+  const question = host.questions.at(asked);
+  if (question) return { asks: question.address };
+  return { sent: host.sent.at(sent)?.address };
+}
+
+beforeEach(() => {
+  jest.spyOn(runtime, 'whenSynced').mockResolvedValue();
+  clearReplies();
+  mockRead.mockReset();
+  mockRead.mockRejectedValue(new Error('nothing to read'));
+  host = fakeRequests();
+  Object.assign(globalThis, host);
+});
+afterEach(() => void Reflect.deleteProperty(globalThis, 'bmRequests'));
+
+const ONE = 'https://one.example.com/items';
+const TWO = 'https://two.example.com/items';
+
+describe('the user’s own variables', () => {
+  function made() {
+    open([request()], [], null);
+    const group = variables.addGroup('Servers', 'Local');
+    if (!('id' in group)) throw new Error(group.refused);
+    const [{ options }] = variables.variablesNow().groups;
+    const add = (name: string, text: string) => {
+      const variable = variables.addVariable(group.id, name);
+      if (!('id' in variable)) throw new Error(variable.refused);
+      const at = { group: group.id, variable: variable.id, option: options[0].id };
+      variables.setValue(at, text);
+      return at;
+    };
+    return { add, group: group.id };
+  }
+
+  it('are sent without a question, whichever was typed first', async () => {
+    const { add } = made();
+    add('proto', 'https');
+    edit({ address: ADDRESS });
+    const root = add('root', 'one.example.com');
+    expect(await pressed()).toEqual({ sent: ONE });
+    variables.setValue(root, 'two.example.com');
+    expect(await pressed()).toEqual({ sent: TWO });
+  });
+
+  it('are theirs in each option, and after the document is opened again', async () => {
+    const { add, group } = made();
+    add('proto', 'https');
+    const root = add('root', 'one.example.com');
+    edit({ address: ADDRESS });
+    const copy = variables.copyOption(root, 'Production');
+    if (!('id' in copy)) throw new Error(copy.refused);
+    variables.setValue({ ...root, option: copy.id }, 'two.example.com');
+    await tellOwn();
+    openInStores(savedFromStores(sheetWith([])));
+    clearOwn();
+    expect(await pressed()).toEqual({ sent: ONE });
+    variables.pickOption({ group, option: copy.id });
+    expect(await pressed()).toEqual({ sent: TWO });
+  });
+
+  it('ask again once the user took the server back', async () => {
+    const { add } = made();
+    add('proto', 'https');
+    add('root', 'one.example.com');
+    edit({ address: ADDRESS });
+    expect(await pressed()).toEqual({ sent: ONE });
+    await forgetAllowed({ scheme: 'https', host: 'one.example.com', port: 443 });
+    expect(await pressed()).toEqual({ asks: ONE });
+  });
+});
+
+describe('the file’s variables', () => {
+  it('ask, and each other server that the user only picks', async () => {
+    open([request({ address: ADDRESS })]);
+    expect(await pressed('always')).toEqual({ asks: ONE });
+    expect(await pressed()).toEqual({ sent: ONE });
+    variables.pickOption({ group: 'servers', option: 'prod' });
+    expect(await pressed()).toEqual({ asks: TWO });
+  });
+
+  it('ask in an address that the user typed', async () => {
+    open([request()]);
+    edit({ address: ADDRESS });
+    expect(await pressed()).toEqual({ asks: ONE });
+    edit({ address: 'https://{{root}}/items' });
+    expect(await pressed()).toEqual({ asks: ONE });
+  });
+
+  it('ask while one of them is the file’s, and not once the user typed the server’s', async () => {
+    open([request({ address: 'https://{{proto}}.{{root}}/items' })]);
+    edit({ address: '' });
+    edit({ address: 'https://{{proto}}.{{root}}/items' });
+    variables.setValue({ ...ROOT, option: 'local' }, 'mine.example.com');
+    expect(await pressed()).toEqual({ asks: 'https://https.mine.example.com/items' });
+    variables.setValue({ ...ROOT, variable: 'v-proto', option: 'local' }, 'api');
+    expect(await pressed()).toEqual({ sent: 'https://api.mine.example.com/items' });
+  });
+
+  it('ask again after an undo of what the user typed', async () => {
+    open([request()]);
+    edit({ address: 'https://{{root}}/items' });
+    flushHistory();
+    variables.setValue({ ...ROOT, option: 'local' }, 'mine.example.com');
+    flushHistory();
+    expect(await pressed()).toEqual({ sent: 'https://mine.example.com/items' });
+    await applyHistory('undo');
+    expect(await pressed()).toEqual({ asks: ONE });
+    await applyHistory('redo');
+    expect(await pressed()).toEqual({ sent: 'https://mine.example.com/items' });
+  });
+
+  it('ask when an option is copied or renamed, or a variable is renamed or moved', async () => {
+    open([request({ address: ADDRESS })]);
+    const at = { ...ROOT, option: 'prod' };
+    const copy = variables.copyOption(at, 'Mine');
+    if (!('id' in copy)) throw new Error(copy.refused);
+    variables.pickOption({ group: 'servers', option: copy.id });
+    variables.renameVariable(at, 'host');
+    variables.moveVariable(at, 0);
+    variables.renameOption({ group: 'servers', option: copy.id }, 'Mine too');
+    expect(await pressed()).toEqual({ asks: TWO });
+  });
+
+  it('ask behind an op too, by the server they make, whatever values were allowed', async () => {
+    const template: Fields = {
+      ...{ id: 't', type: 'op', ...xy, op: 'text.template.fill', opVersion: 1 },
+      params: { template: 'https://{{root}}/items', syntax: 'mustache', slots: '[]' },
+    };
+    open([request({ address: '' }), template], []);
+    store().connect({ node: 't', port: 'out' }, { node: 'req', port: 'address' });
+    mockRead.mockImplementation(() => Promise.resolve(new TextEncoder().encode(ONE)));
+    useEngineStore.setState({ results: { t: { size: ONE.length } as never } });
+    host.fromValues.add(' ');
+    expect(await pressed('once')).toEqual({ asks: ONE });
+    mockRead.mockImplementation(() => Promise.resolve(new TextEncoder().encode(TWO)));
+    variables.pickOption({ group: 'servers', option: 'prod' });
+    expect(await pressed()).toEqual({ asks: TWO });
+  });
+
+  it('ask when an agent wrote the text, in a group of the user’s own too', async () => {
+    const manifest = open([request()]);
+    edit({ address: 'https://{{root}}/items' });
+    variables.setValue({ ...ROOT, option: 'local' }, 'mine.example.com');
+    expect(await pressed()).toEqual({ sent: 'https://mine.example.com/items' });
+    const content = JSON.stringify(savedFromStores(manifest));
+    const document = { runtimeOf: () => null as never, forget: () => undefined };
+    const written = content.replace('mine.example.com', 'theirs.example.net');
+    expect(typeof putAgentContent(written, 'Agent', document)).toBe('number');
+    expect(await pressed()).toEqual({ asks: 'https://theirs.example.net/items' });
+  });
+
+  it('ask for the file’s secret at a server that the user typed', async () => {
+    const key = { ...{ id: 'key', type: 'secret', ...xy }, name: 'KEY', form: 'text' };
+    const headers = [{ name: 'X-Key', value: '{{KEY}}' }];
+    host = fakeRequests({ nodeValue: () => ({ value: 's3cret', madeWith: ['key'] }) });
+    Object.assign(globalThis, host);
+    const wired = { from: { node: 'key', port: 'out' }, to: { node: 'req', port: 'slot:KEY' } };
+    open([request({ address: 'https://{{root}}/items', headers }), key], [wired]);
+    const covered = { key: { out: ['key'] } };
+    useEngineStore.setState({ results: { key: { size: 6 } as never }, covered });
+    variables.setValue({ ...ROOT, option: 'local' }, 'mine.example.com');
+    expect(await pressed()).toEqual({ asks: 'https://mine.example.com/items' });
+    expect(host.questions[0].asks.secrets).toHaveLength(1);
+  });
+});
+
+describe('what a reply is a reply to', () => {
+  const key = () => requestKey(node(), currentSheet());
+  const isSame = (was: string) => isSameRequest(was, node(), currentSheet());
+
+  it('changes with a variable that it was sent with, and comes back with it', () => {
+    open([request({ address: 'https://{{root}}/items' })]);
+    const was = key();
+    variables.pickOption({ group: 'servers', option: 'prod' });
+    expect(isSame(was)).toBe(false);
+    variables.pickOption({ group: 'servers', option: 'local' });
+    expect(isSame(was)).toBe(true);
+    variables.setValue({ ...ROOT, option: 'local' }, 'three.example.com');
+    expect(isSame(was)).toBe(false);
+  });
+
+  it('is the same after a change that sends nothing else', () => {
+    open([request({ address: 'https://{{root}}/items' })]);
+    const was = key();
+    variables.setValue({ ...ROOT, variable: 'v-proto', option: 'local' }, 'http');
+    variables.setValue({ ...ROOT, option: 'prod' }, 'three.example.com');
+    variables.renameVariable(ROOT, 'host');
+    expect(node().address).toBe('https://{{host}}/items');
+    expect(isSame(was)).toBe(true);
+  });
+
+  it('is sent by nothing but Send', async () => {
+    open([request({ address: ADDRESS })]);
+    variables.pickOption({ group: 'servers', option: 'prod' });
+    variables.setValue({ ...ROOT, option: 'prod' }, 'three.example.com');
+    await new Promise(done => setTimeout(done));
+    expect([host.sent, host.questions]).toEqual([[], []]);
+  });
+});

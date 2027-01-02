@@ -11,10 +11,12 @@ import {
   type Fields,
 } from '@/bitsmixer/features/document/newer-parts-test-utils';
 import { addCopies } from '@/bitsmixer/features/sheets/bitsmixer-sheet/paste-nodes';
+import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { copiedDocument } from '@shared/tools/bitsmixer/edit/copy-nodes';
 import { collapse } from './chain-actions';
 import { applyHistory, flushHistory } from './history';
 import { goTo, isOpen, openInstance } from './open-chain';
+import { missingInput } from './ports';
 import { useSheetStore } from './sheet-store';
 import { allSheets } from './sheets-store';
 import * as variables from './variables';
@@ -98,6 +100,54 @@ it('a value of a newer BinEye stays, and can’t be written over', () => {
   expect(savedFromStores(manifest).variables).toEqual({
     version: 1,
     groups: [{ ...group, options: [local, SERVERS.options[1]] }],
+  });
+});
+
+describe('a sheet’s graph', () => {
+  const template: Fields = {
+    ...{ id: 't', type: 'op', ...xy, op: 'text.template.fill', opVersion: 1 },
+    params: { template: '{{root}}{{unknown}}', syntax: 'mustache', slots: '[]' },
+  };
+  const graphOf = () => projectGraph(allSheets()[0]);
+
+  it('has what the sheet takes of the variables, and nothing else', () => {
+    open({ version: 1, groups: [SERVERS] }, [node(), template, hex], []);
+    const inputs = () =>
+      Object.values(graphOf().nodes).flatMap(one =>
+        one.type === 'input' && 'text' in one.value ? [one.value.text] : []
+      );
+    expect(inputs()).toEqual(['localhost']);
+    useSheetStore.getState().connect(into('v-port').from, into('v-port').to);
+    expect(inputs().sort()).toEqual(['8080', 'localhost']);
+  });
+
+  it('is the same after a change of what it doesn’t take', () => {
+    open({ version: 1, groups: [SERVERS] }, [node(), template, hex], []);
+    const before = graphOf();
+    const at = { group: 'servers', variable: 'v-port', option: 'local' };
+    expect(variables.setValue(at, '9090')).toBeNull();
+    expect(variables.setValue({ ...at, variable: 'v-root', option: 'prod' }, 'x')).toBeNull();
+    expect(graphOf()).toEqual(before);
+    expect(variables.pickOption(at)).toBeNull();
+    expect(graphOf()).toEqual(before);
+    expect(variables.pickOption({ ...at, option: 'prod' })).toBeNull();
+    expect(graphOf()).not.toEqual(before);
+  });
+
+  it('shows an output through a reroute and in a view', () => {
+    const reroute = { id: 'r', type: 'reroute', ...xy };
+    const view = { id: 'v', type: 'monitor', monitorType: 'text', ...xy, width: 200, height: 99 };
+    open({ version: 1, groups: [SERVERS] }, [node({ option: 'prod' }), reroute, view], [
+      into('v-root', 'r'),
+      { from: { node: 'r', port: 'out' }, to: { node: 'v', port: 'in' } },
+    ]);
+    const { nodes } = graphOf();
+    expect(Object.values(nodes)).toContainEqual(
+      expect.objectContaining({ value: { text: 'app.com', valueType: 'text' } })
+    );
+    const sheet = allSheets()[0];
+    expect(missingInput(sheet, 'v')).toBeNull();
+    expect(missingInput({ ...sheet, nodes: [...sheet.nodes] }, 'r')).toBeNull();
   });
 });
 

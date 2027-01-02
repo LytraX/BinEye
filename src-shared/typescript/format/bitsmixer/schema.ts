@@ -757,9 +757,7 @@ export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
  * knows. Null for any other: the node is opaque, kept as it is
  */
 export function nodeSchemaOf(node: Record<string, unknown>) {
-  const unversioned = !['monitor', 'tree', 'request.http', 'variables'].includes(
-    String(node.type)
-  );
+  const unversioned = !['monitor', 'tree', 'request.http'].includes(String(node.type));
   if (unversioned && !firstVersion(node)) return null;
   switch (node.type) {
     case 'op':
