@@ -126,7 +126,7 @@ it('a variable that is used or has a value asks, another goes at once', async ()
   remove(1);
   await waitFor(() => expect(names()).toEqual(['root']));
   remove(0);
-  await answer(/Remove root\?.*used in 1 place/s, 'Cancel');
+  await answer(/Remove root\?.*used once, in/s, 'Cancel');
   expect(names()).toEqual(['root']);
   remove(0);
   await answer(/Remove root\?/, 'Remove');

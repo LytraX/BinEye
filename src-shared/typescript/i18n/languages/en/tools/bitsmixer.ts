@@ -780,8 +780,8 @@ export default {
       ask: {
         remove: 'Remove {{name}}?',
         delete: 'Delete {{name}}?',
-        uses_one: 'It’s used in {{count}} place: {{places}}.',
-        uses_other: 'It’s used in {{count}} places: {{places}}.',
+        uses_one: 'It’s used once, in {{places}}.',
+        uses_other: 'It’s used {{count}} times, in {{places}}.',
         unused: 'It isn’t used on any sheet.',
         optionValues: 'Its values go too.',
         confirmRemove: 'Remove',
