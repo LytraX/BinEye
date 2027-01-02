@@ -1,10 +1,12 @@
 /** Send with others before and after it: what it says, its menu, and the choice under it */
 import '@i18n';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import type { RequestFields } from '@shared/tools/bitsmixer/projection/request';
 import type { RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { fakeRequests, type FakeReply } from '@shared/tools/bitsmixer/requests-test-utils';
 import {
   openInStores,
+  savedFromStores,
   sheetWith,
   type Fields,
 } from '@/bitsmixer/features/document/newer-parts-test-utils';
@@ -15,6 +17,7 @@ import { clearReplies } from '@/bitsmixer/stores/replies';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { engineHas } from './engine-test-utils';
 import { request, SITE, wire } from './request-sheet-test-utils';
+import { requestKey } from './send';
 import { SendRow } from './send-row';
 
 jest.mock('@shared/ui/dialog-system/ask', () => ({ ask: () => Promise.resolve('always') }));
@@ -107,6 +110,25 @@ it('the choice is there with a request in front, one step of undo, and stays as 
   await click(choice());
   await click(screen.getByRole('option', { name: 'When I press Send' }));
   expect(nodeOf('Orders')?.options).not.toHaveProperty('after');
+});
+
+it('is saved only while it’s set, and the reply is still that of the same request', async () => {
+  const wires = [wire('Login', 'Orders')];
+  const optionsOf = (isAfter: boolean) => {
+    const made = request('Orders', { isAfter, slot: true });
+    const sheet = sheetWith([request('Login'), made], wires);
+    act(() => openInStores(sheet));
+    const saved = savedFromStores(sheet).sheets[0].nodes.find(({ id }) => id === 'Orders');
+    expect(saved).toEqual(made);
+    return (made.request as RequestFields).options;
+  };
+  const [without, after] = [optionsOf(false), optionsOf(true)];
+  expect(after).toEqual({ ...without, after: true });
+  const node = nodeOf('Orders');
+  if (!node) throw new Error('no node');
+  const sheet = useSheetStore.getState();
+  const plain = { ...node, options: without };
+  expect(requestKey(node, sheet)).toBe(requestKey(plain, sheet));
 });
 
 it('says how many follow, and its menu sends it without them', async () => {

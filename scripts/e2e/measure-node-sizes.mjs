@@ -175,6 +175,15 @@ const CASES = {
     },
   },
   request: { node: { kind: 'request.http' } },
+  'request, its redirects': {
+    node: { kind: 'request.http' },
+    set: { options: { follow: true, limit: 60, keep: 16 } },
+  },
+  'request, after another one': {
+    node: { kind: 'request.http' },
+    set: { address: 'https://example.com/{{id}}' },
+    isAfter: true,
+  },
   'request, with names': {
     node: { kind: 'request.http' },
     set: { address: 'https://{{server}}/{{id}}' },
@@ -300,7 +309,7 @@ async function measureIn(cases) {
       nodes: s.nodes.map(n => (n.id === id ? { ...n, ...own } : n)),
     }));
   for (const [name, one] of Object.entries(cases)) {
-    const { node: plain, chain, source, set, wired, state, detail } = one;
+    const { node: plain, chain, source, set, wired, isAfter, state, detail } = one;
     let node = plain;
     if (chain) {
       const version = {
@@ -322,6 +331,10 @@ async function measureIn(cases) {
       const lines = { kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'a\nb' };
       setNode(from, { source: hold(lines) });
       useSheetStore.getState().connect({ node: from, port: 'out' }, { node: id, port: 'in' });
+    }
+    if (isAfter) {
+      from = useSheetStore.getState().addNode({ kind: 'request.http' }, { x: 40, y: 700 });
+      useSheetStore.getState().connect({ node: from, port: 'out' }, { node: id, port: 'slot:id' });
     }
     // Drawn, and the same size for a number of frames: its own measuring (a field's rows) is done
     let el = null;
@@ -351,6 +364,7 @@ async function measureIn(cases) {
       node,
       ...(source ? { source } : {}),
       ...(set ? { set } : {}),
+      ...(isAfter ? { isAfter } : {}),
       width: el.offsetWidth,
       height: el.offsetHeight,
       ports,
