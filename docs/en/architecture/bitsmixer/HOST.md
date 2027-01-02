@@ -461,6 +461,10 @@ same shape without a network: `requests-test-utils.ts`.
 
 - **The user's own** is the page's word (`allow`), and the host believes it: the page is BinEye's own code. Whatever isn't covered is a question, whatever
   the page thinks. What a value gives is never said as the user's: for servers from values there is one word for the document (`fromValues`).
+- **The document's variables** aren't values for the host: the page puts their texts into the address and the other fields, and the host looks at the address
+  that comes out. A text that the user typed for a variable is the user's own, also in an option that isn't picked yet, so picking it asks nothing. One that
+  came with the file or from an agent is the file's, and picking its option doesn't change that: a server with such a text in it is asked about, also when the
+  user typed the rest.
 - **A question** is made from what the host found: the address, the secrets and where each goes, the linked files, whether it leads into the user's network
   or to this computer. An answer names its question, holds once, for this document, method and address, and for nothing that wasn't in the question.
 - **What is allowed** is kept by the scheme, host and port, with the secrets by their places, in

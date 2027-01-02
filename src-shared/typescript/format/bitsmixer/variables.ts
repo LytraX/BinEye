@@ -142,9 +142,8 @@ function entriesOf({ raw }: VariablesRead): readonly unknown[] {
 
 function withEntries({ raw }: VariablesRead, groups: unknown[]): VariablesRead {
   const more = isPlainObject(raw) ? raw : {};
-  const { version: _version, groups: _groups, ...others } = more;
-  void [_version, _groups];
+  const hasMore = Object.keys(more).some(key => key !== 'version' && key !== 'groups');
   // The key goes with the last group, unless it has more than this build knows
-  if (!groups.length && !Object.keys(others).length) return NO_VARIABLES;
+  if (!groups.length && !hasMore) return NO_VARIABLES;
   return variablesOf({ ...more, version: VARIABLES_VERSION, groups });
 }

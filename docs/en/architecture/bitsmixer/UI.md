@@ -6103,6 +6103,9 @@ permission; a button's copy is `execCommand('copy')`. What is on the clipboard:
   title and colour. One node alone never brings the frame it is in. A cut takes away a frame that comes along.
 - The chains that the nodes use, as a document brings them: a version that is there is taken once, another version
   of the same chain comes beside it. Never more than the nodes need.
+- The group of a Variables node. Where the document has a group of the same id, the node shows that one, as it is there. Else the
+  group comes with its options and values, and a variable whose name is taken gets a free one. A `{{name}}` without a wire brings nothing:
+  it takes what the other document has.
 - The values kept in the document. In the document they were copied in the copy's source names the same entry, so
   nothing is written twice, and a save keeps that entry for as long as it's the last copy. Where the document
   has lost it all the same, the clipboard's bytes are taken, or the paste is refused. Elsewhere the bytes come from the clipboard, up to _Embed added files up to_ for all

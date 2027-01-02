@@ -290,7 +290,8 @@ the app rounds and clamps. An op's `params` are the op's (below).
       "options": { "follow": false, "limit": 60, "largest": 16, "save": true } } }
   ```
 
-  - `{{name}}` in a text is a port, `slot:name`, as a Template's. A secret goes in by a wire to one, so it isn't here.
+  - `{{name}}` in a text is a port, `slot:name`, as a Template's. A secret goes in by a wire to one, so it isn't here. Without a wire
+    it takes the document's variable of that name ("Variables", below).
   - The parameters are the address's own. `parked` are those switched off, each with its place among all of them. A
     header or a field switched off stays where it is, with `off`.
   - What is typed for one kind of sign-in or body stays while another is chosen. The kinds are `none`, `bearer`, `basic`
@@ -302,6 +303,8 @@ the app rounds and clamps. An op's `params` are the op's (below).
 - **`secrets`** (optional): the values of Secrets that the user keeps in the document, encrypted with a password
   ([Secrets in a document](../formats/DOCUMENT_SECRETS.md)). Only its names and settings can be read. It's written back as it
   came, also when it's damaged or newer.
+- **`variables`** (optional): the document's variables, and **a Variables node**, `variables`, that shows a group of them
+  ("Variables", below).
 - **`activeSheet`** (optional): the id of the sheet shown when the document opens.
 
   ```jsonc
@@ -970,6 +973,56 @@ The manifest stays at version 1. An older reader keeps `chains` as an unknown fi
 the instances as opaque nodes and writes their wires back. Jest archives the codec at
 `8cbb8deb`, passes it a document with a nested built-in definition and reopens its save
 with the current codec. Old documents open without an upgrade.
+
+### Variables
+
+An optional `variables` holds the groups of variables that all sheets share, as `chains` holds the chains. A group has names, and a
+text for each in one or more options. One option is picked for the whole document.
+
+```jsonc
+"variables": {
+  "version": 1,
+  "groups": [{
+    "id": "variables-9b1f…", "name": "Servers", "picked": "o-5d20…",
+    "variables": [{ "id": "v-71aa…", "name": "root" }, { "id": "v-03c4…", "name": "port" }],
+    "options": [
+      { "id": "o-5d20…", "name": "Local", "values": { "v-71aa…": "localhost", "v-03c4…": "8080" } },
+      { "id": "o-e811…", "name": "Production", "values": { "v-71aa…": "app.example.com" } }
+    ] }] }
+```
+
+```jsonc
+{ "id": "n8", "type": "variables", "kindVersion": 1, "x": 40, "y": 40, "group": "variables-9b1f…", "option": "o-e811…" }
+```
+
+- **A node** shows a group, and its outputs are the variables: a wire's `from.port` is the variable's id. `option` is the one it always
+  shows; without it, the picked one. It has no name of its own.
+- **Ids** are made once and never again from a name, so a name or an order that changes moves no wire.
+- **A variable's name** is a letter or `_`, then letters, digits and `_`, 1 to 64 characters, as in `{{name}}`. The app keeps it
+  the only one of its name in the document. A file that has it twice opens: the first one counts for `{{name}}`, also when it has
+  no value, and a wire takes either.
+- **A value** is a text. An option without one for a variable leaves its id out, which isn't the empty text.
+- **Who takes one by name** isn't written anywhere: a `{{name}}` of an HTTP request and a Template's slot do, when no wire ends at
+  them.
+- **Which option counts** when `picked` is missing or names none: the first. The file isn't repaired for it. A node whose `option` the
+  group doesn't have gives no values.
+- **A value that isn't a text** gives nothing and is kept: an object is for what a newer BinEye may have there, and the app puts no
+  text in its place. Anything else is damaged.
+- **A group this build can't read** (no option, an id twice, a field of another type) stays where it is in the list, and the others
+  work. So does the second of two groups with one id. A node of a group that isn't there keeps its wires and says so.
+- **A higher `version`**, or a `variables` that isn't of this shape, is kept whole: nothing in it can be used or changed.
+- **Unknown fields** of the whole, a group, a variable and an option are kept.
+- **The key is absent** in a document without groups. A group stays when its last node is deleted.
+- **A chain's definition** has no Variables node (`format/bitsmixer/chains.ts` refuses it) and takes nothing by name, as a chain goes
+  from document to document.
+- **Copied nodes** bring their group ([Copied nodes](UI.md#copied-nodes)).
+- **An older BinEye** keeps `variables` as a field it doesn't know, and the node as one it doesn't know, with its wires: 4.4.0 opened,
+  changed and saved such a document, and both came back as they were. A `{{name}}` without a wire has no value there.
+
+`format/bitsmixer/variables.ts` reads and writes it, `projection/variables.ts` says what each gives, for the page, the command line and the
+agents' server, and `edit/variables-edits.ts` changes it. In the engine's graph each variable that a sheet takes is an input with its
+text, and the others aren't in it. Jest: `format/bitsmixer/variables.test.ts`, `stores/variables.test.ts`, `stores/variables.model.test.ts`
+(seeded random edits and undo over several sheets against a plain model), `features/request/variables-asking.test.ts`.
 
 ### An export of chains (bitsmixer-chains.md 2.7)
 
