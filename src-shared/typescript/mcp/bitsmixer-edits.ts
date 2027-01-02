@@ -388,6 +388,7 @@ function addNode(calls: Calls, edit: Record<string, unknown>, at: number): void 
   }
   if (!node) {
     if (NODE_TYPE_IDS.includes(type)) return fail('mcp.edits.wordsType', { type });
+    if (type === 'variables') return fail('mcp.edits.variables');
     // A Save node is the app's alone to add, though it has a page
     const others = catalogIds().filter(id => id !== 'monitor.save');
     const near = nearestOnes(type, [...new Set([...Object.keys(KINDS), ...others])], 5);
@@ -440,6 +441,7 @@ async function setValue(calls: Calls, edit: Record<string, unknown>): Promise<vo
   const { sheet, id } = calls.nodeCalled(edit.node, edit.sheet);
   const called = edits.nodeOf(doc, sheet, id);
   if (called.kind === 'secret') fail('mcp.edits.secretValue', { name: called.name });
+  if (called.kind === 'variables') fail('mcp.edits.variables');
   const given = ['text', 'hex', 'number'].filter(field => edit[field] !== undefined);
   if (given.length !== 1) fail('mcp.edits.oneValue');
   if (edit.number !== undefined) {

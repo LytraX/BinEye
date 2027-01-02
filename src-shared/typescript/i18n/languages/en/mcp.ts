@@ -273,6 +273,7 @@ export default {
     wordsType:
       '“{{type}}” is a node of Words’ calculator: a BitsMixer sheet has none. find_ops with tool bitsmixer finds its own.',
     badForm: 'form is a Secret’s alone: text, hex or base64.',
+    variables: 'Only the user can add or change variables, in BinEye.',
     secretValue: '{{name}} is a secret: only the user can type its value, in BinEye.',
     asTwice: 'Another edit of the call has the as “{{as}}”.',
     asNumber:
