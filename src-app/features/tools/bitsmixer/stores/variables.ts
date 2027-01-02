@@ -18,10 +18,10 @@ import {
   groupDeleted,
   groupRenamed,
   nodeFixed,
-  optionAdded,
-  optionPicked,
-  optionRemoved,
-  optionRenamed,
+  environmentAdded,
+  environmentPicked,
+  environmentRemoved,
+  environmentRenamed,
   sheetAfter,
   valueSet,
   variableAdded,
@@ -101,26 +101,26 @@ interface VariablePlace {
   group: string;
   variable: string;
 }
-interface OptionPlace {
+interface EnvironmentPlace {
   group: string;
-  option: string;
+  environment: string;
 }
 
 const groupNow = (id: string) => variablesNow().groups.find(group => group.id === id);
 const nameOf = (id: string): string | undefined => groupNow(id)?.name;
 const variableName = ({ group, variable }: VariablePlace): string | undefined =>
   groupNow(group)?.variables.find(one => one.id === variable)?.name;
-const optionName = ({ group, option }: OptionPlace): string | undefined =>
-  groupNow(group)?.options.find(one => one.id === option)?.name;
+const environmentName = ({ group, environment }: EnvironmentPlace): string | undefined =>
+  groupNow(group)?.environments.find(one => one.id === environment)?.name;
 
-/** A new group with one option; no node shows it yet */
-export const addGroup = (name: string, option: string): Added =>
-  add('newVariables', name, groupAdded(variablesNow(), { name, option }));
+/** A new group with one environment; no node shows it yet */
+export const addGroup = (name: string, environment: string): Added =>
+  add('newVariables', name, groupAdded(variablesNow(), { name, environment }));
 
 /** A group with a name that is free, for the node that is added with it */
 export function newGroup(): VariableGroup | null {
-  const option = i18n.t('tools.bitsmixer.nodes.variables.optionName', { number: 1 });
-  const added = addGroup(i18n.t('tools.bitsmixer.nodes.variables.title'), option);
+  const environment = i18n.t('tools.bitsmixer.nodes.variables.environmentName', { number: 1 });
+  const added = addGroup(i18n.t('tools.bitsmixer.nodes.variables.title'), environment);
   return ('id' in added && groupNow(added.id)) || null;
 }
 setGroupMaker(node => {
@@ -160,9 +160,9 @@ export const moveVariable = (at: VariablePlace, to: number): VariablesRefusal | 
 export const removeVariable = (at: VariablePlace): VariablesRefusal | null =>
   commit('removeVariable', variableName(at), variableRemoved(variablesNow(), at));
 
-/** What the user types for a variable in one option; null takes its value away */
+/** What the user types for a variable in one environment; null takes its value away */
 export function setValue(
-  at: VariablePlace & OptionPlace,
+  at: VariablePlace & EnvironmentPlace,
   text: string | null
 ): VariablesRefusal | null {
   const { group, variable } = at;
@@ -170,32 +170,32 @@ export function setValue(
   return commit('setVariable', variableName(at), valueSet(variablesNow(), at, text), typed);
 }
 
-export const addOption = (group: string, name: string): Added =>
-  add('addOption', name, optionAdded(variablesNow(), group, name));
+export const addEnvironment = (group: string, name: string): Added =>
+  add('addEnvironment', name, environmentAdded(variablesNow(), group, name));
 
-export const copyOption = ({ group, option }: OptionPlace, name: string): Added =>
-  add('copyOption', name, optionAdded(variablesNow(), group, name, option));
+export const copyEnvironment = ({ group, environment }: EnvironmentPlace, name: string): Added =>
+  add('copyEnvironment', name, environmentAdded(variablesNow(), group, name, environment));
 
-export const renameOption = (at: OptionPlace, name: string): VariablesRefusal | null =>
-  commit('renameOption', optionName(at), optionRenamed(variablesNow(), at, name));
+export const renameEnvironment = (at: EnvironmentPlace, name: string): VariablesRefusal | null =>
+  commit('renameEnvironment', environmentName(at), environmentRenamed(variablesNow(), at, name));
 
-export const removeOption = (at: OptionPlace): VariablesRefusal | null =>
-  commit('removeOption', optionName(at), optionRemoved(variablesNow(), at));
+export const removeEnvironment = (at: EnvironmentPlace): VariablesRefusal | null =>
+  commit('removeEnvironment', environmentName(at), environmentRemoved(variablesNow(), at));
 
-/** The option that the whole document uses. Nothing is sent by it */
-export const pickOption = (at: OptionPlace): VariablesRefusal | null =>
-  commit('pickOption', optionName(at), optionPicked(variablesNow(), at));
+/** The environment that the whole document uses. Nothing is sent by it */
+export const pickEnvironment = (at: EnvironmentPlace): VariablesRefusal | null =>
+  commit('pickEnvironment', environmentName(at), environmentPicked(variablesNow(), at));
 
-/** A node of the sheet shown always shows this option, or with null the picked one */
-export function fixNode(id: string, option: string | null): void {
+/** A node of the sheet shown always shows this environment, or with null the picked one */
+export function fixNode(id: string, environment: string | null): void {
   const { nodes } = useSheetStore.getState();
-  const next = nodeFixed(nodes, id, option);
+  const next = nodeFixed(nodes, id, environment);
   if (next === nodes) return;
   const edit: VariablesEdit = {
     variables: variablesNow(),
     onSheet: sheet => (sheet.nodes === nodes ? { ...sheet, nodes: next } : sheet),
   };
-  commit('fixOption', id, edit);
+  commit('fixEnvironment', id, edit);
 }
 
 /** How often a group is used, or one variable of it, and on which sheets */

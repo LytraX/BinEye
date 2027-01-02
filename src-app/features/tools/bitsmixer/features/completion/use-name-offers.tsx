@@ -6,7 +6,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PopperProps } from '@mui/base/Popper';
-import { optionOf, valueIn } from '@shared/tools/bitsmixer/projection/variables';
+import { environmentOf, valueIn } from '@shared/tools/bitsmixer/projection/variables';
 import {
   slotMarks,
   slotWord,
@@ -44,9 +44,9 @@ export function namePlaceAt(text: string, caret: number, syntax: SlotSyntax): Na
 function offersFor(typed: string): { name: string; value: string | null }[] {
   const names = new Map<string, string | null>();
   for (const group of variablesNow().groups) {
-    const option = optionOf(group);
+    const environment = environmentOf(group);
     for (const { id, name } of group.variables) {
-      const value = valueIn(option, id);
+      const value = valueIn(environment, id);
       if (!names.has(name)) names.set(name, value && 'text' in value ? value.text : null);
     }
   }

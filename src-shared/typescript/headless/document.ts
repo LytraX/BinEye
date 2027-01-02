@@ -167,8 +167,8 @@ export interface GraphNode {
   keptInDocument?: true;
   /** The chain of the document it uses, and which version */
   chain?: { id: string; version: number };
-  /** The group a Variables node shows; `option` where it shows that one whatever is picked */
-  variables?: { group: string; option?: string };
+  /** The group a Variables node shows; `environment` where it shows that one whatever is picked */
+  variables?: { group: string; environment?: string };
   x?: number;
   y?: number;
   /** Its size as BinEye will draw it */
@@ -211,11 +211,11 @@ export interface GraphVariables {
   groups: {
     id: string;
     name: string;
-    /** The option the document uses */
+    /** The environment the document uses */
     picked: string;
     variables: { id: string; name: string }[];
-    /** `values` by the variables' ids, without one where the option has none; null can't be read */
-    options: { id: string; name: string; values?: Record<string, string | null> }[];
+    /** `values` by the variables' ids, without one where there is none; null can't be read */
+    environments: { id: string; name: string; values?: Record<string, string | null> }[];
   }[];
   /** What this build can't use of them, in words */
   note?: string;

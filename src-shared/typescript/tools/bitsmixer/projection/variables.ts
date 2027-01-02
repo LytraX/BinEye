@@ -8,7 +8,7 @@ import {
   withGroup,
   type Variable,
   type VariableGroup,
-  type VariableOption,
+  type VariableEnvironment,
   type VariablesRead,
 } from '../../../format/bitsmixer/variables';
 import { edgeTo, nodeIn } from './lookup';
@@ -16,18 +16,24 @@ import { isRequestNode, requestNames } from './request';
 import type { BmEdge, BmSheet, BmUiNode, VariablesNode } from './sheet';
 import { TEMPLATE_OP, templateNamesOf, templatePortId } from './template';
 
-/** A variable's text, why it can't be used here, or null for an option that has none */
+/** A variable's text, why it can't be used here, or null for an environment that has none */
 export type VariableValue = { text: string } | { problem: 'newer' | 'damaged' } | null;
 
-/** The group's option with this id, or without one the picked one: the first, if it names none */
-export function optionOf(group: VariableGroup, id?: string): VariableOption | null {
-  if (id !== undefined) return group.options.find(option => option.id === id) ?? null;
-  return group.options.find(option => option.id === group.picked) ?? group.options[0] ?? null;
+/** The group's environment with this id, or without one the picked: the first, if none is */
+export function environmentOf(group: VariableGroup, id?: string): VariableEnvironment | null {
+  if (id !== undefined)
+    return group.environments.find(environment => environment.id === id) ?? null;
+  return (
+    group.environments.find(environment => environment.id === group.picked) ??
+    group.environments[0] ??
+    null
+  );
 }
 
-export function valueIn(option: VariableOption | null, variable: string): VariableValue {
-  if (!option || !Object.prototype.hasOwnProperty.call(option.values, variable)) return null;
-  const value = option.values[variable];
+export function valueIn(environment: VariableEnvironment | null, variable: string): VariableValue {
+  if (!environment || !Object.prototype.hasOwnProperty.call(environment.values, variable))
+    return null;
+  const value = environment.values[variable];
   if (typeof value === 'string') return { text: value };
   const isObject = typeof value === 'object' && value !== null && !Array.isArray(value);
   return { problem: isObject ? 'newer' : 'damaged' };
@@ -53,23 +59,26 @@ export function isNameTaken(read: VariablesRead, { group, variable }: NamedVaria
   return !!first && (first.group.id !== group.id || first.variable.id !== variable.id);
 }
 
-/** Where a name's value is from, for a text that takes it: also when its option has none */
+/** Where a name's value is from, for a text that takes it: also when its environment has none */
 export interface NamedValue extends NamedVariable {
-  option: VariableOption | null;
+  environment: VariableEnvironment | null;
   value: VariableValue;
 }
 
 export function namedValue(read: VariablesRead, name: string): NamedValue | null {
   const named = namedVariable(read, name);
   if (!named) return null;
-  const option = optionOf(named.group);
-  return { ...named, option, value: valueIn(option, named.variable.id) };
+  const environment = environmentOf(named.group);
+  return { ...named, environment, value: valueIn(environment, named.variable.id) };
 }
 
-/** What a Variables node's output gives: by its own option, or the picked one */
-export function outputValue({ definition, option }: VariablesNode, port: string): VariableValue {
+/** What a Variables node's output gives: by its own environment, or the picked one */
+export function outputValue(
+  { definition, environment }: VariablesNode,
+  port: string
+): VariableValue {
   if (!definition?.variables.some(({ id }) => id === port)) return null;
-  return valueIn(optionOf(definition, option), port);
+  return valueIn(environmentOf(definition, environment), port);
 }
 
 export const outputText = (node: VariablesNode, port: string): string | null => {
@@ -91,8 +100,8 @@ export function withGroups(nodes: BmUiNode[], { groups }: VariablesRead): BmUiNo
 }
 
 /**
- * The sheet with each other choice of options for some groups, at most `most`: what a pick would
- * make of it
+ * The sheet with each other choice of environments for some groups, at most `most`: what a pick
+ * would make of it
  */
 export function pickedCombinations<S extends Pick<BmSheet, 'nodes' | 'variables'>>(
   sheet: S,
@@ -102,18 +111,18 @@ export function pickedCombinations<S extends Pick<BmSheet, 'nodes' | 'variables'
   const { variables } = sheet;
   if (!variables) return [];
   let all: VariablesRead[] = [variables];
-  for (const { id, options } of variables.groups) {
+  for (const { id, environments } of variables.groups) {
     if (!groups.has(id)) continue;
-    const picked = options.map(option => option.id);
+    const picked = environments.map(environment => environment.id);
     all = all
       .flatMap(read =>
         picked.map(to => withGroup(read, id, one => ({ ...one, picked: to })) ?? read)
       )
       .slice(0, most);
   }
-  const now = JSON.stringify(variables.groups.map(group => optionOf(group)?.id));
+  const now = JSON.stringify(variables.groups.map(group => environmentOf(group)?.id));
   return all
-    .filter(read => JSON.stringify(read.groups.map(group => optionOf(group)?.id)) !== now)
+    .filter(read => JSON.stringify(read.groups.map(group => environmentOf(group)?.id)) !== now)
     .map(read => ({ ...sheet, nodes: withGroups(sheet.nodes, read), variables: read }));
 }
 
@@ -171,12 +180,12 @@ function named(nodes: BmUiNode[], edges: BmEdge[], variables: VariablesRead): Gr
     });
     if (!texts.length) continue;
     const id = namedId(node.id);
-    const option = { id: NAMED, name: '', values: Object.fromEntries(texts) };
+    const environment = { id: NAMED, name: '', values: Object.fromEntries(texts) };
     const definition = {
       id: NAMED,
       name: '',
       variables: texts.map(([name]) => ({ id: name, name })),
-      options: [option],
+      environments: [environment],
     };
     givers.push({ id, x: node.x, y: node.y, kind: 'variables', group: NAMED, definition });
     for (const [name] of texts)

@@ -124,7 +124,7 @@ export const NODE_ENTRIES: Record<EntryKind, NodeEntry> = {
       'environments',
       'settings',
       'names',
-      'options',
+      'environments',
       'server',
       'host',
       'base url',

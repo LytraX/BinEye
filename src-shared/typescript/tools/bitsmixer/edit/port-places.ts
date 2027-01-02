@@ -4,7 +4,7 @@ import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { showsOutput } from '@shared/tools/bitsmixer/projection/request';
 import type { Wired } from '@shared/tools/bitsmixer/param-rows';
 import { NODE_HEADER } from './node-rows';
-import { hasOptionRow, REQUEST_ROW, rowsOf, VARIABLES_ROW } from './node-sizes';
+import { hasEnvironmentRow, REQUEST_ROW, rowsOf, VARIABLES_ROW } from './node-sizes';
 import { portsOf } from './wires';
 
 /**
@@ -63,7 +63,7 @@ export function portHeight(node: BmUiNode, height: number, wired?: Wired): NodeS
     const row = rowOf(port, side);
     if (header) return header.top + row * header.row;
     if (node.kind === 'variables')
-      return VARIABLES_TOP + (row + (hasOptionRow(node) ? 1 : 0)) * VARIABLES_ROW;
+      return VARIABLES_TOP + (row + (hasEnvironmentRow(node) ? 1 : 0)) * VARIABLES_ROW;
     if (node.kind === 'request.http' && side === 'in' && row > 0)
       return NAMES_TOP + row * REQUEST_ROW;
     if (side === 'in')

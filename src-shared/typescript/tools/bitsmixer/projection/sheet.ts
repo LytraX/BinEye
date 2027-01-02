@@ -215,8 +215,8 @@ export interface VariablesNode extends NamedNode {
   y: number;
   kind: 'variables';
   group: string;
-  /** Always this option of the group, whichever is picked */
-  option?: string;
+  /** Always this environment of the group, whichever is picked */
+  environment?: string;
   /** Absent where the document has no such group, or none that this build can read */
   definition?: VariableGroup;
   extra?: Record<string, unknown>;

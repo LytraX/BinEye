@@ -46,9 +46,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   without a network, but never cookies or a reply with one of your secrets in it. The desktop app sends. The new example
   *HTTP request* has a reply to look at, and the guide *Requests* says how it works.
 - BitsMixer: **Variables** holds values with a name, such as a server's address, for the whole document. An HTTP request and a
-  Template use one when its name is in their text, as in `{{root}}`, without a wire. The values can have several options,
-  such as a test server and the real one, and choosing one changes all sheets at once. A document's variables are in the list at
-  the left, as its chains are, and the sidebar edits all of them. The guide *Requests* says how it works.
+  Template use one when its name is in their text, as in `{{root}}`, without a wire. They can have another value in each
+  environment, such as a test server and the real one, and choosing one changes all sheets at once. A document's
+  variables are in the list at the left, as its chains are, and the sidebar edits all of them. The guide *Requests*
+  says how it works.
 - The desktop app: a click on the document's name, beside the toolbar's buttons, shows where its file is, with
   *Copy path* and *Show in folder*.
 
@@ -65,7 +66,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 - `bineye-cli run` and the agent tools say what a value left out: a list's skipped items, an animation's damaged
   frames and the rows of a picture that was cut short. The value and the exit code are as before.
-- `bineye-cli describe` and the agents' `describe_document` list a document's variables with their options and say which one is
+- `bineye-cli describe` and the agents' `describe_document` list a document's variables with their environments and say which one is
   used. Their values come only when you ask for values.
 - An output that no list can hold, of an operation that runs once for each item, has the reason *no value for a list*
   instead of *no input*. `run` still ends with 1 for it, and the agent tools no longer call it an error after an edit.

@@ -11,7 +11,7 @@ import {
 const group = (id: string, more: object = {}) => ({
   ...{ id, name: id, picked: 'o1' },
   variables: [{ id: 'v1', name: 'root' }],
-  options: [{ id: 'o1', name: 'One', values: { v1: 'localhost' } }],
+  environments: [{ id: 'o1', name: 'One', values: { v1: 'localhost' } }],
   ...more,
 });
 const ids = (raw: unknown) => variablesOf(raw).groups.map(({ id }) => id);
@@ -40,8 +40,11 @@ it.each([
   ['no object', 1],
   ['no id', group('a', { id: undefined })],
   ['an id that is none', group('a b')],
-  ['no option', group('a', { options: [] })],
-  ['two options of one id', group('a', { options: [1, 2].map(() => group('a').options[0]) })],
+  ['no environment', group('a', { environments: [] })],
+  [
+    'two environments of one id',
+    group('a', { environments: [1, 2].map(() => group('a').environments[0]) }),
+  ],
   [
     'two variables of one id',
     group('a', { variables: [1, 2].map(() => ({ id: 'v1', name: 'x' })) }),
@@ -73,7 +76,7 @@ it('an edit keeps what it doesn’t know, at every level', () => {
       { id: 'v1', name: 'root', note: 1 },
       { id: 'v2', name: 'key' },
     ],
-    options: [{ id: 'o1', name: 'One', values, icon: 'dot' }],
+    environments: [{ id: 'o1', name: 'One', values, icon: 'dot' }],
   };
   const raw = { version: 1, order: [1], groups: [known] };
   const added = withNewGroup(variablesOf(raw), group('y') as VariableGroup);

@@ -1,30 +1,39 @@
 /** All the document's variables in the sidebar, one group after another, as their nodes show them */
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuPlus } from 'react-icons/lu';
 import { canEditVariables, type VariableGroup } from '@shared/format/bitsmixer/variables';
-import { optionOf } from '@shared/tools/bitsmixer/projection/variables';
+import { environmentOf } from '@shared/tools/bitsmixer/projection/variables';
 import { CutHint } from '@ui/controls/hint-tooltip';
 import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button';
 import { rowClasses, useRowMenu } from '@/bitsmixer/features/tree/row-parts';
-import { newGroup, useVariables } from '@/bitsmixer/stores/variables';
-import { OptionChoice } from './option-choice';
+import { useVariables } from '@/bitsmixer/stores/variables';
+import { EnvironmentChoice } from './environment-choice';
+import { addNamedGroup, takesName } from './new-group';
 import { VariableRows } from './variable-rows';
-import { askDeleteGroup, askGroupName, askNewOption } from './variables-actions';
+import { askDeleteGroup, askGroupName, askNewEnvironment } from './variables-actions';
 import styles from './variables.module.scss';
 
 const K = 'tools.bitsmixer.nodes.variables';
 
 function Group({ group }: { group: VariableGroup }) {
   const { t } = useTranslation();
-  const name = useRef<HTMLSpanElement>(null);
-  const shown = optionOf(group);
+  const name = useRef<HTMLButtonElement>(null);
+  const shown = environmentOf(group);
   const named = (act: (at: HTMLElement) => void) => () => name.current && act(name.current);
   const rename = named(at => askGroupName(group, at));
+  useEffect(() => {
+    if (name.current && takesName(group.id)) askGroupName(group, name.current);
+    // Only as it's made
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const menu = useRowMenu(
     [
       { label: t(`${K}.renameGroup`), action: rename },
-      { label: t(`${K}.newOption`), action: named(at => shown && askNewOption(group, shown, at)) },
+      {
+        label: t(`${K}.newEnvironment`),
+        action: named(at => shown && askNewEnvironment(group, shown, at)),
+      },
       { label: t(`${K}.deleteGroup`), action: () => void askDeleteGroup(group, name.current) },
     ],
     t(`${K}.menu`)
@@ -33,16 +42,24 @@ function Group({ group }: { group: VariableGroup }) {
   return (
     <section className={styles.group} data-bm-variables-group={group.id} aria-label={group.name}>
       <div className={styles.groupHead}>
-        <span ref={name} className={styles.groupName} onDoubleClick={rename}>
-          {group.name}
-          <CutHint text={() => group.name} />
-        </span>
-        {group.options.length > 1 && <OptionChoice group={group} shown={shown} />}
+        <button
+          ref={name}
+          type="button"
+          className={styles.groupName}
+          data-bm-variables-name
+          onClick={rename}
+        >
+          <span className={styles.groupNameText}>
+            {group.name}
+            <CutHint text={() => group.name} />
+          </span>
+        </button>
+        {group.environments.length > 1 && <EnvironmentChoice group={group} shown={shown} />}
         <div className={rowClasses.actions} data-open>
           {menu.menuButton({ 'data-bm-variables-menu': true })}
         </div>
       </div>
-      <VariableRows group={group} option={shown} />
+      <VariableRows group={group} environment={shown} />
       {menu.menu}
     </section>
   );
@@ -67,7 +84,7 @@ export function VariablesTab() {
         <NodeActionButton
           className={styles.newGroup}
           data-bm-variables-new-group
-          onClick={() => newGroup()}
+          onClick={() => addNamedGroup()}
         >
           <LuPlus aria-hidden />
           {t(`${K}.newGroup`)}

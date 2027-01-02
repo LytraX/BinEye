@@ -54,16 +54,16 @@ Put the part of the address that changes into a variable, and choose the server 
 1. Press **Variables** in the list at the left. Type `root` as the name and `localhost:8080` as its value.
 2. Type `http://{{root}}/items` as the address of the request. As you type the braces, BinEye offers the names there are. The node
    shows the value beside `{{root}}`, and no wire is needed.
-3. Open the *⋯* menu of Variables and choose **New option…**. Name it, such as `Test server`, and type that server's address as the value.
-4. Choose the option in the node's list. Every request of the document that has `{{root}}` uses it, on every sheet.
+3. Open the *⋯* menu of Variables and choose **New environment…**. Name it, such as `Test server`, and type that server's address as the value.
+4. Choose the environment in the node's list. Every request of the document that has `{{root}}` uses it, on every sheet.
 
-Choosing an option sends nothing. Rest the pointer on the address to read it as it will be sent, or look under it in **Edit in sidebar**.
+Choosing an environment sends nothing. Rest the pointer on the address to read it as it will be sent, or look under it in **Edit in sidebar**.
 
 The variables belong to the document. Under **Variables** in the list at the left you find them again, to put them on another sheet: it's the
 same values there. **Edit in sidebar** in a node's *⋯* menu shows all of them in one place.
 
-To use two servers at once, choose **Always show this option** in the node's list and wire its value into the request. That node then
-keeps its option, whichever one the document uses.
+To use two servers at once, choose **Always show this environment** in the node's list and wire its value into the request. That node then
+keeps its environment, whichever one the document uses, until you press the pin beside its name.
 
 A variable is saved in the document as you typed it. A token belongs in a Secret.
 

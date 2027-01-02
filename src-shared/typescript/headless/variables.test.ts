@@ -18,7 +18,7 @@ const SERVERS = {
     { id: 'v-root', name: 'root' },
     { id: 'v-port', name: 'port' },
   ],
-  options: [
+  environments: [
     { id: 'local', name: 'Local', values: { 'v-root': 'localhost', 'v-port': '8080' } },
     { id: 'prod', name: 'Production', values: { 'v-root': 'app.com', 'v-port': { secret: 'P' } } },
   ],
@@ -28,7 +28,7 @@ const sheet = bitsMixerSheet(
   's1',
   'One',
   [
-    { ...node, option: 'local' },
+    { ...node, environment: 'local' },
     opNode('hex', 'encode.hex.encode'),
     opNode('t', 'text.template.fill', { template: '{{root}}', syntax: 'mustache', slots: '[]' }),
     viewNode('byWire', 'hex', 'By wire'),
@@ -44,11 +44,11 @@ const documentWith = (variables: unknown) => ({ ...bitsMixerDocument([sheet]), v
 const describeIt = (variables: unknown, ...options: string[]) =>
   runProgram({ manifest: documentWith(variables) }, ['describe', 'doc.bineye', ...options]);
 
-it('describe names the groups, their options and variables, and what is in use', async () => {
+it('describe names the groups, their environments and variables, and what is in use', async () => {
   const { stdout } = await describeIt({ version: 1, groups: [SERVERS] });
   expect(stdout).toContain(`
 Variables:
-  NAME     IN USE      OPTIONS            VARIABLES
+  NAME     IN USE      ENVIRONMENTS       VARIABLES
   Servers  Production  Local, Production  root, port
 `);
   expect(stdout).not.toContain('app.com');
@@ -62,9 +62,9 @@ it('describe gives the values in use when it’s asked for values', async () => 
 it('describe as JSON has them by their ids, and the values only when asked for', async () => {
   const group = {
     ...SERVERS,
-    options: [
-      SERVERS.options[0],
-      { ...SERVERS.options[1], values: { 'v-root': 'app.com', 'v-port': null } },
+    environments: [
+      SERVERS.environments[0],
+      { ...SERVERS.environments[1], values: { 'v-root': 'app.com', 'v-port': null } },
     ],
   };
   const read = async (...options: string[]) => {
@@ -76,8 +76,8 @@ it('describe as JSON has them by their ids, and the values only when asked for',
     return (JSON.parse(stdout) as { variables?: unknown }).variables;
   };
   expect(await read('--values')).toEqual({ groups: [group] });
-  const options = group.options.map(({ id, name }) => ({ id, name }));
-  expect(await read()).toEqual({ groups: [{ ...group, options }] });
+  const environments = group.environments.map(({ id, name }) => ({ id, name }));
+  expect(await read()).toEqual({ groups: [{ ...group, environments }] });
 });
 
 it.each([
@@ -94,7 +94,7 @@ it('a document without variables has no such part', async () => {
   expect(stdout).not.toMatch(/variables/i);
 });
 
-it('a run gives the engine the picked texts by name, and a node’s own option by wire', async () => {
+it('a run gives the engine the picked texts by name, and a node’s own environment by wire', async () => {
   const manifest = documentWith({ version: 1, groups: [SERVERS] });
   const { log } = await runDocument({ manifest, otherValues: utf8('v') });
   const sent = JSON.stringify(log.commands);

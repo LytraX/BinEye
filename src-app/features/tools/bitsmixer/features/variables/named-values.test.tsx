@@ -9,7 +9,7 @@ import { namePlaceAt, useNameOffers } from '@/bitsmixer/features/completion/use-
 import { InputType } from '@/bitsmixer/features/nodes/op-node/input-type';
 import { nodePortHover } from '@/bitsmixer/features/nodes/port-hover';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { pickOption } from '@/bitsmixer/stores/variables';
+import { pickEnvironment } from '@/bitsmixer/stores/variables';
 import { typeValue, useValueDraft } from './draft';
 import { useFilledAddress } from './named-values';
 
@@ -20,7 +20,7 @@ const servers = {
     { id: 'v-root', name: 'root' },
     { id: 'v-none', name: 'none' },
   ],
-  options: [
+  environments: [
     { id: 'here', name: 'my laptop', values: { 'v-proto': 'http', 'v-root': 'localhost:80' } },
     { id: 'there', name: 'the server', values: { 'v-proto': 'https', 'v-root': 'example.com' } },
   ],
@@ -61,7 +61,7 @@ it('a name shows its value at its port, and where it is from in the hover', () =
   const said = () => [...container.querySelectorAll('p')].map(p => p.textContent);
   expect(said()).toEqual(['http', 'localhost:80', 'no value', 'text']);
   expect(hover('slot:root')).toBe('Not wired: root comes from Server, my laptop.');
-  act(() => void pickOption({ group: 'servers', option: 'there' }));
+  act(() => void pickEnvironment({ group: 'servers', environment: 'there' }));
   expect(said()).toEqual(['https', 'example.com', 'no value', 'text']);
   expect(hover('slot:root')).toBe('Not wired: root comes from Server, the server.');
 });
@@ -80,7 +80,7 @@ it('the address is said as it is sent, also while a value is typed', () => {
   render(<Filled />);
   const said = screen.getByRole('status');
   expect(said).toHaveTextContent('http://localhost:80/{{other}}');
-  const at = { group: 'servers', option: 'here', variable: 'v-root' };
+  const at = { group: 'servers', environment: 'here', variable: 'v-root' };
   act(() => typeValue({ ...at, text: 'localhost:81', by: 'a field' }));
   expect(said).toHaveTextContent('http://localhost:81/{{other}}');
   open('https://example.com');

@@ -14,8 +14,8 @@
  * chain mark before its title, its hover (chain-entry-hint.tsx, the checks run as it opens) and its
  * menu (a right-click, or its `⋯`: chain-entry-menu.tsx).
  *
- * Variables: the document's groups, each with a menu (variables-entry-menu.tsx); the title's `⋯`
- * opens all of them in the sidebar.
+ * Variables: the document's groups, each with a menu (variables-entry-menu.tsx), and the title's
+ * `+` and `⋯` (variables-head-tools.tsx).
  */
 import { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
@@ -43,7 +43,6 @@ import { openLibraryPlace } from '@/bitsmixer/features/library/library-place';
 import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
 import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { freeSpot } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
-import { editVariables } from '@/bitsmixer/features/sidebar/edit-input';
 import { toDocument } from '@/bitsmixer/features/sheets/bitsmixer-sheet/to-document';
 import { addPicked } from '@/bitsmixer/features/variables/add-picked';
 import { useChainEntries } from './chain-entries';
@@ -53,6 +52,7 @@ import type { Entry } from './entry';
 import { signatureMark } from './glyph';
 import { useEntries } from './use-entries';
 import { VariablesEntryMenu } from './variables-entry-menu';
+import { VariablesHeadTools } from './variables-head-tools';
 import { arrangeChains, usePickerGroups } from './use-picker-groups';
 import styles from './picker.module.scss';
 
@@ -177,16 +177,7 @@ const PickerPanel = memo(function PickerPanel({
         </div>
       ),
     groupTools: group => {
-      if (group === 'variables')
-        return (
-          <GroupTool
-            label={t('tools.bitsmixer.sidebar.edit')}
-            data-bm-variables-open
-            onClick={() => editVariables('panel')}
-          >
-            <LuEllipsis aria-hidden />
-          </GroupTool>
-        );
+      if (group === 'variables') return <VariablesHeadTools />;
       return (
         group === 'chains' && (
           <>

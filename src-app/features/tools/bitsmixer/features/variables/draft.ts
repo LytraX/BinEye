@@ -11,7 +11,7 @@ import { useVariables } from '@/bitsmixer/stores/variables';
 export interface ValuePlace {
   group: string;
   variable: string;
-  option: string;
+  environment: string;
 }
 
 interface Draft extends ValuePlace {
@@ -38,7 +38,7 @@ export const useTypedElsewhere = (at: ValuePlace | null, by: string): string | n
     draft.by !== by &&
     draft.group === at.group &&
     draft.variable === at.variable &&
-    draft.option === at.option
+    draft.environment === at.environment
       ? draft.text
       : null
   );

@@ -18,10 +18,10 @@ import { useVariablesTyped } from './draft';
 
 const K = 'tools.bitsmixer.nodes.variables';
 
-/** "Server, my laptop"; the option only where there are several */
-export const fromText = ({ group, option }: NamedValue): string =>
-  option && group.options.length > 1
-    ? i18n.t(`${K}.from`, { group: group.name, option: option.name })
+/** "Server, my laptop"; the environment only where there are several */
+export const fromText = ({ group, environment }: NamedValue): string =>
+  environment && group.environments.length > 1
+    ? i18n.t(`${K}.from`, { group: group.name, environment: environment.name })
     : group.name;
 
 /** A value as one line, or why there is none */

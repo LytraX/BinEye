@@ -162,18 +162,18 @@ function secretsSection(secrets: readonly DocumentSecret[]): string[][] {
 function variablesSection(found: GraphVariables | undefined, values: boolean): string[][] {
   if (!found) return [];
   const { groups, note } = found;
-  const heads = (['name', 'inUse', 'options', 'variables'] as const).map(key =>
+  const heads = (['name', 'inUse', 'environments', 'variables'] as const).map(key =>
     say(`cli.describe.columns.${key}`)
   );
   const names = (all: readonly { name: string }[]) => all.map(({ name }) => name).join(', ');
-  const rows = groups.map(({ name, picked, options, variables }) => {
-    const used = options.find(({ id }) => id === picked);
+  const rows = groups.map(({ name, picked, environments, variables }) => {
+    const used = environments.find(({ id }) => id === picked);
     const texts = variables.flatMap(variable => {
       const text = used?.values?.[variable.id];
       return typeof text === 'string' ? [`${variable.name} = ${text}`] : [];
     });
     return {
-      cells: [name, used?.name ?? '', names(options), names(variables)],
+      cells: [name, used?.name ?? '', names(environments), names(variables)],
       under: values ? texts.flatMap(text => text.split(/\r\n|[\r\n]/)) : [],
     };
   });
@@ -236,7 +236,7 @@ function describedVariables(
   if (!found || values) return found ? { variables: found } : {};
   const groups = found.groups.map(group => ({
     ...group,
-    options: group.options.map(({ id, name }) => ({ id, name })),
+    environments: group.environments.map(({ id, name }) => ({ id, name })),
   }));
   return { variables: { ...found, groups } };
 }

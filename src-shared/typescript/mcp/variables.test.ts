@@ -19,7 +19,7 @@ const DOC = '/out/doc.bitsmixer.bineye';
 const SERVERS = {
   ...{ id: 'servers', name: 'Servers', picked: 'prod', colour: 'blue' },
   variables: [{ id: 'v-root', name: 'root', note: 1 }],
-  options: [
+  environments: [
     { id: 'local', name: 'Local', values: { 'v-root': 'localhost' } },
     { id: 'prod', name: 'Production', values: { 'v-root': 'app.com' } },
   ],
@@ -36,7 +36,7 @@ const sheet = bitsMixerSheet(
       x: 0,
       y: 0,
       group: 'servers',
-      option: 'local',
+      environment: 'local',
     },
     opNode('hex', 'encode.hex.encode'),
     viewNode('view', 'text', 'Shown'),
@@ -72,11 +72,11 @@ it('describe_document names the groups, with the values only when asked for', as
   const group = {
     ...{ id: 'servers', name: 'Servers', picked: 'prod' },
     variables: [{ id: 'v-root', name: 'root' }],
-    options: SERVERS.options.map(({ id, name }) => ({ id, name })),
+    environments: SERVERS.environments.map(({ id, name }) => ({ id, name })),
   };
   const note = expect.any(String) as string;
   expect((await describeIt({})).variables).toEqual({ groups: [group], note });
-  const withValues = { ...group, options: SERVERS.options };
+  const withValues = { ...group, environments: SERVERS.environments };
   expect((await describeIt({ values: true })).variables).toEqual({ groups: [withValues], note });
 });
 
@@ -86,7 +86,7 @@ it('the first part of a sheet has them, and its node says which it shows', async
   const node = first.sheets[0].nodes?.find(({ id }) => id === 'vars');
   expect(node).toMatchObject({
     ...{ kind: 'variables', title: 'Servers' },
-    variables: { group: 'servers', option: 'local' },
+    variables: { group: 'servers', environment: 'local' },
   });
   const next = await describeIt({ full: true, sheets: ['One'], from: 1 });
   expect(next).not.toHaveProperty('variables');
@@ -123,8 +123,8 @@ it.each([
   ],
   [
     'a parameter of one',
-    'no parameter option',
-    { do: 'set_param', node: 'One/vars', param: 'option', value: 'prod' },
+    'no parameter environment',
+    { do: 'set_param', node: 'One/vars', param: 'environment', value: 'prod' },
   ],
   [
     'a value of one',

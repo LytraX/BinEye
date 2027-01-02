@@ -37,7 +37,7 @@ interface Group {
   name: string;
   picked: string;
   variables: { id: string; name: string }[];
-  options: { id: string; name: string; values: Record<string, string> }[];
+  environments: { id: string; name: string; values: Record<string, string> }[];
 }
 interface Node {
   kind: 'template' | 'request' | 'hex' | 'input' | 'variables';
@@ -45,7 +45,7 @@ interface Node {
   names: string[];
   wires: Record<string, End>;
   group?: string;
-  option?: string;
+  environment?: string;
   /** What an Input gives */
   text?: string;
 }
@@ -56,8 +56,8 @@ interface Model {
 
 const inline = { kind: 'data', kindVersion: 1, mode: 'inline', form: 'text' } as const;
 const copyOf = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-const optionIn = (group: Group | undefined, id?: string) =>
-  group?.options.find(option => option.id === (id ?? group.picked));
+const environmentIn = (group: Group | undefined, id?: string) =>
+  group?.environments.find(environment => environment.id === (id ?? group.picked));
 const named = (model: Model, name: string) =>
   model.groups
     .flatMap(group => group.variables.map(variable => ({ group, variable })))
@@ -68,7 +68,7 @@ function givenBy(model: Model, sheet: string, { node: id, port }: End): string |
   const node = model.sheets[sheet][id];
   if (node.kind === 'input') return node.text ?? '';
   const group = model.groups.find(one => one.id === node.group);
-  return optionIn(group, node.option)?.values[port] ?? null;
+  return environmentIn(group, node.environment)?.values[port] ?? null;
 }
 
 /** What each name of each node stands for, by the model */
@@ -83,7 +83,7 @@ function worked(model: Model) {
             const wire = node.wires[name];
             if (wire) return [name, givenBy(model, sheet, wire)];
             const by = node.kind === 'hex' ? undefined : named(model, name);
-            return [name, (by && optionIn(by.group)?.values[by.variable.id]) ?? null];
+            return [name, (by && environmentIn(by.group)?.values[by.variable.id]) ?? null];
           });
           return [id, Object.fromEntries(texts) as Record<string, string | null>];
         })
@@ -226,9 +226,9 @@ class World {
         if (!group) return;
         const held = variables.variablesNow().groups.find(({ id }) => id === group.id);
         if (!held) throw new Error('no group');
-        const option = rng.int(2) ? rng.pick(group.options).id : undefined;
-        const id = sheet.addNode({ kind, group: held, option }, at);
-        this.nodes[id] = { ...node, group: group.id, ...(option ? { option } : {}) };
+        const environment = rng.int(2) ? rng.pick(group.environments).id : undefined;
+        const id = sheet.addNode({ kind, group: held, environment }, at);
+        this.nodes[id] = { ...node, group: group.id, ...(environment ? { environment } : {}) };
       } else if (kind === 'request') {
         const id = sheet.addNode({ kind: 'request.http' }, at);
         sheet.editRequest(id, { address: `https://host/${text}` });
@@ -296,34 +296,34 @@ class World {
     const { rng, model } = this;
     const group = this.group();
     if (!group || rng.int(8) === 0) {
-      const [name, option] = [this.label(), this.label()];
+      const [name, environment] = [this.label(), this.label()];
       this.edit(`new group ${name}`, () => {
-        const made = variables.addGroup(name, option);
+        const made = variables.addGroup(name, environment);
         if (!('id' in made)) throw new Error(made.refused);
-        const [first] = groupOf(made.id).options;
+        const [first] = groupOf(made.id).environments;
         const names = model.groups.map(one => one.name);
         let free = name;
         for (let k = 2; names.includes(free); k++) free = `${name} ${k}`;
         model.groups.push({
           ...{ id: made.id, name: free, picked: first.id, variables: [] },
-          options: [{ id: first.id, name: option, values: {} }],
+          environments: [{ id: first.id, name: environment, values: {} }],
         });
       });
       return;
     }
     const variable = group.variables.length ? rng.pick(group.variables) : undefined;
-    const option = rng.pick(group.options);
-    const at = { group: group.id, variable: variable?.id ?? '', option: option.id };
+    const environment = rng.pick(group.environments);
+    const at = { group: group.id, variable: variable?.id ?? '', environment: environment.id };
     const action = rng.weighted([
       ['addVariable', 6],
       ['renameVariable', 4],
       ['moveVariable', 1],
       ['removeVariable', 1],
       ['setValue', 8],
-      ['addOption', 2],
-      ['renameOption', 1],
-      ['removeOption', 1],
-      ['pickOption', 4],
+      ['addEnvironment', 2],
+      ['renameEnvironment', 1],
+      ['removeEnvironment', 1],
+      ['pickEnvironment', 4],
       ['fixNode', 2],
       ['renameGroup', 1],
       ['deleteGroup', 0.5],
@@ -344,8 +344,8 @@ class World {
       } else if (action === 'setValue' && variable) {
         const text = rng.int(5) ? rng.pick(TEXTS) : null;
         expect(variables.setValue(at, text)).toBeNull();
-        if (text === null) delete option.values[variable.id];
-        else option.values[variable.id] = text;
+        if (text === null) delete environment.values[variable.id];
+        else environment.values[variable.id] = text;
       } else if (action === 'renameVariable' && variable) {
         const refusal = variables.renameVariable(at, name);
         const was = variable.name;
@@ -368,47 +368,50 @@ class World {
       } else if (action === 'removeVariable' && variable) {
         expect(variables.removeVariable(at)).toBeNull();
         group.variables = group.variables.filter(one => one !== variable);
-        for (const one of group.options) delete one.values[variable.id];
+        for (const one of group.environments) delete one.values[variable.id];
         for (const nodes of Object.values(model.sheets))
           unwire(nodes, from => nodes[from.node].group === group.id && from.port === variable.id);
-      } else if (action === 'addOption') {
+      } else if (action === 'addEnvironment') {
         const copied = rng.int(2) === 0;
         const made = copied
-          ? variables.copyOption(at, label)
-          : variables.addOption(group.id, label);
-        if (group.options.some(one => one.name === label))
+          ? variables.copyEnvironment(at, label)
+          : variables.addEnvironment(group.id, label);
+        if (group.environments.some(one => one.name === label))
           return void expect(made).toEqual({ refused: 'taken' });
         if (!('id' in made)) throw new Error(made.refused);
-        const values = copied ? { ...option.values } : {};
-        const place = copied ? group.options.indexOf(option) + 1 : group.options.length;
-        group.options.splice(place, 0, { id: made.id, name: label, values });
-      } else if (action === 'renameOption') {
-        const refusal = variables.renameOption(at, label);
-        if (group.options.some(one => one !== option && one.name === label))
+        const values = copied ? { ...environment.values } : {};
+        const place = copied
+          ? group.environments.indexOf(environment) + 1
+          : group.environments.length;
+        group.environments.splice(place, 0, { id: made.id, name: label, values });
+      } else if (action === 'renameEnvironment') {
+        const refusal = variables.renameEnvironment(at, label);
+        if (group.environments.some(one => one !== environment && one.name === label))
           return void expect(refusal).toBe('taken');
         expect(refusal).toBeNull();
-        option.name = label;
-      } else if (action === 'removeOption') {
-        const refusal = variables.removeOption(at);
-        if (group.options.length === 1) return void expect(refusal).toBe('last');
+        environment.name = label;
+      } else if (action === 'removeEnvironment') {
+        const refusal = variables.removeEnvironment(at);
+        if (group.environments.length === 1) return void expect(refusal).toBe('last');
         expect(refusal).toBeNull();
-        const index = group.options.indexOf(option);
-        group.options = group.options.filter(one => one !== option);
-        if (group.picked === option.id) group.picked = group.options[Math.max(0, index - 1)].id;
+        const index = group.environments.indexOf(environment);
+        group.environments = group.environments.filter(one => one !== environment);
+        if (group.picked === environment.id)
+          group.picked = group.environments[Math.max(0, index - 1)].id;
         for (const nodes of Object.values(model.sheets))
           for (const node of Object.values(nodes))
-            if (node.option === option.id) delete node.option;
-      } else if (action === 'pickOption') {
-        expect(variables.pickOption(at)).toBeNull();
-        group.picked = option.id;
+            if (node.environment === environment.id) delete node.environment;
+      } else if (action === 'pickEnvironment') {
+        expect(variables.pickEnvironment(at)).toBeNull();
+        group.picked = environment.id;
       } else if (action === 'fixNode') {
         const shows = Object.entries(this.nodes).filter(([, node]) => node.group === group.id);
         if (!shows.length) return;
         const [id, node] = rng.pick(shows);
-        const fixed = rng.int(3) ? option.id : null;
+        const fixed = rng.int(3) ? environment.id : null;
         variables.fixNode(id, fixed);
-        if (fixed === null) delete node.option;
-        else node.option = fixed;
+        if (fixed === null) delete node.environment;
+        else node.environment = fixed;
       } else if (action === 'renameGroup') {
         const refusal = variables.renameGroup(group.id, label);
         if (model.groups.some(one => one !== group && one.name === label))

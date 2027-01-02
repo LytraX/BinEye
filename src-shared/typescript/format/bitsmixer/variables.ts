@@ -1,7 +1,8 @@
 /**
  * The document's variables (docs/en/architecture/bitsmixer/DOCUMENT.md, "Variables"): groups of
- * names with a text for each, in one or more options of which one is picked. The value is read here
- * and never changed by a read: what this build doesn't know, or can't use, is written back as it came.
+ * names with a text for each, in one or more environments of which one is picked. The value is read
+ * here and never changed by a read: what this build doesn't know, or can't use, is written back as
+ * it came.
  */
 import {
   array,
@@ -23,7 +24,7 @@ export const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 export const VARIABLE_NAME_MAX = 64;
 
 const VariableSchema = looseObject({ id: string(), name: string() });
-const VariableOptionSchema = looseObject({
+const VariableEnvironmentSchema = looseObject({
   id: string(),
   name: string(),
   /** By the variable's id: a text, or an object of a newer BinEye. One that isn't there has none */
@@ -34,7 +35,7 @@ const VariableGroupSchema = looseObject({
   name: string(),
   picked: optional(string()),
   variables: array(VariableSchema),
-  options: array(VariableOptionSchema),
+  environments: array(VariableEnvironmentSchema),
 });
 const VariablesSchema = looseObject({
   version: literal(VARIABLES_VERSION),
@@ -42,7 +43,7 @@ const VariablesSchema = looseObject({
 });
 
 export type Variable = zInfer<typeof VariableSchema>;
-export type VariableOption = zInfer<typeof VariableOptionSchema>;
+export type VariableEnvironment = zInfer<typeof VariableEnvironmentSchema>;
 export type VariableGroup = zInfer<typeof VariableGroupSchema>;
 export type VariablesDoc = zInfer<typeof VariablesSchema>;
 
@@ -78,9 +79,9 @@ function groupIn(entry: unknown): VariableGroup | null {
   const isSound =
     success &&
     ID_PATTERN.test(data.id) &&
-    data.options.length > 0 &&
+    data.environments.length > 0 &&
     areIds(data.variables.map(({ id }) => id)) &&
-    areIds(data.options.map(({ id }) => id));
+    areIds(data.environments.map(({ id }) => id));
   const group = isSound ? data : null;
   readGroups.set(entry, group);
   return group;

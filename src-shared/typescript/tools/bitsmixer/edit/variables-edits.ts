@@ -10,7 +10,7 @@ import {
   withGroup,
   withNewGroup,
   type VariableGroup,
-  type VariableOption,
+  type VariableEnvironment,
   type VariablesRead,
 } from '@shared/format/bitsmixer/variables';
 import { edgeTo } from '@shared/domain/edges';
@@ -23,7 +23,7 @@ import { templatePortId } from '@shared/tools/bitsmixer/projection/template';
 import {
   isNameTaken,
   namedVariable,
-  optionOf,
+  environmentOf,
   takenNames,
   valueIn,
   withGroups,
@@ -39,11 +39,11 @@ export interface VariablesEdit {
 
 /**
  * - `locked`: the document's variables, or this value, are of a newer BinEye or damaged
- * - `gone`: the document has no such group, variable or option
+ * - `gone`: the document has no such group, variable or environment
  * - `name`: empty, too long, or with characters it can't have
  * - `taken`: another has the name
  * - `inText`: a text with this variable has a place of its own for the new name
- * - `last`: a group always has an option
+ * - `last`: a group always has an environment
  */
 export type VariablesRefusal = 'locked' | 'gone' | 'name' | 'taken' | 'inText' | 'last';
 export type VariablesEdited<More = unknown> =
@@ -56,11 +56,11 @@ const newId = (mark: string, bytes: number): string =>
 export const newGroupId = (): string => newId('variables', 16);
 // Two copies of a document can each get another variable, and then go into one
 const newVariableId = (): string => newId('v', 8);
-const newOptionId = (): string => newId('o', 8);
+const newEnvironmentId = (): string => newId('e', 8);
 
 const isNameSound = (name: string): boolean => !!name && nameProblem(name) === null;
 
-/** A name for a group or an option, cleaned, or why it can't have it */
+/** A name for a group or an environment, cleaned, or why it can't have it */
 function labelFor(
   text: string,
   others: readonly { name: string }[]
@@ -87,19 +87,22 @@ function editable(
 const put = (read: VariablesRead, group: VariableGroup): VariablesRead =>
   withGroup(read, group.id, () => group) ?? read;
 
-const without = (values: VariableOption['values'], variable: string): VariableOption['values'] =>
+const without = (
+  values: VariableEnvironment['values'],
+  variable: string
+): VariableEnvironment['values'] =>
   Object.fromEntries(Object.entries(values).filter(([id]) => id !== variable));
 
-/** A group with one option and no variables; its name gets a number when another group has it */
+/** A group with one environment, no variables and a name that no other group has */
 export function groupAdded(
   read: VariablesRead,
-  { name, option }: { name: string; option: string }
+  { name, environment }: { name: string; environment: string }
 ): VariablesEdited<{ id: string }> {
   if (!canEditVariables(read)) return refused('locked');
-  const [clean, first] = [cleanName(name), cleanName(option)];
+  const [clean, first] = [cleanName(name), cleanName(environment)];
   if (!isNameSound(clean) || !isNameSound(first)) return refused('name');
   const id = newGroupId();
-  const firstId = newOptionId();
+  const firstId = newEnvironmentId();
   const variables = withNewGroup(read, {
     id,
     name: numberedName(
@@ -108,7 +111,7 @@ export function groupAdded(
     ),
     picked: firstId,
     variables: [],
-    options: [{ id: firstId, name: first, values: {} }],
+    environments: [{ id: firstId, name: first, values: {} }],
   });
   return variables ? { variables, id } : refused('locked');
 }
@@ -154,7 +157,7 @@ export function variableNameRefusal(
   return isTaken ? 'taken' : null;
 }
 
-/** A variable at the end of its group, without a value in any option */
+/** A variable at the end of its group, without a value in any environment */
 export function variableAdded(
   read: VariablesRead,
   id: string,
@@ -254,9 +257,9 @@ export function variableRemoved(
     variables: put(read, {
       ...group,
       variables: group.variables.filter(one => one.id !== at.variable),
-      options: group.options.map(option => ({
-        ...option,
-        values: without(option.values, at.variable),
+      environments: group.environments.map(environment => ({
+        ...environment,
+        values: without(environment.values, at.variable),
       })),
     }),
     onSheet: sheet => {
@@ -270,33 +273,33 @@ export function variableRemoved(
   };
 }
 
-/** A variable's value in one option; null for none, which the empty text isn't */
+/** A variable's value in one environment; null for none, which the empty text isn't */
 export function valueSet(
   read: VariablesRead,
-  at: { group: string; option: string; variable: string },
+  at: { group: string; environment: string; variable: string },
   text: string | null
 ): VariablesEdited {
   const found = editable(read, at.group);
   if ('refused' in found) return found;
   const { group } = found;
-  const option = group.options.find(one => one.id === at.option);
-  if (!option || !group.variables.some(one => one.id === at.variable)) return refused('gone');
-  const value = valueIn(option, at.variable);
+  const environment = group.environments.find(one => one.id === at.environment);
+  if (!environment || !group.variables.some(one => one.id === at.variable)) return refused('gone');
+  const value = valueIn(environment, at.variable);
   if (value && 'problem' in value && value.problem === 'newer') return refused('locked');
   if (text === (value && 'text' in value ? value.text : null) && !(value && 'problem' in value))
     return { variables: read };
-  const others = without(option.values, at.variable);
-  const values = text === null ? others : { ...option.values, [at.variable]: text };
+  const others = without(environment.values, at.variable);
+  const values = text === null ? others : { ...environment.values, [at.variable]: text };
   return {
     variables: put(read, {
       ...group,
-      options: group.options.map(one => (one === option ? { ...one, values } : one)),
+      environments: group.environments.map(one => (one === environment ? { ...one, values } : one)),
     }),
   };
 }
 
-/** An option at the end, without values, or with those of the one it's a copy of, and after it */
-export function optionAdded(
+/** An environment at the end, without values, or after the one it's a copy of, with its values */
+export function environmentAdded(
   read: VariablesRead,
   id: string,
   text: string,
@@ -305,89 +308,94 @@ export function optionAdded(
   const found = editable(read, id);
   if ('refused' in found) return found;
   const { group } = found;
-  const label = labelFor(text, group.options);
+  const label = labelFor(text, group.environments);
   if ('refused' in label) return label;
-  const from = group.options.findIndex(one => one.id === copyOf);
+  const from = group.environments.findIndex(one => one.id === copyOf);
   if (copyOf !== undefined && from < 0) return refused('gone');
-  const given: VariableOption = from < 0 ? { id: '', name: '', values: {} } : group.options[from];
-  const option = { ...given, id: newOptionId(), name: label.name };
-  const options = [...group.options];
-  options.splice(from < 0 ? options.length : from + 1, 0, option);
-  return { variables: put(read, { ...group, options }), id: option.id };
+  const given: VariableEnvironment =
+    from < 0 ? { id: '', name: '', values: {} } : group.environments[from];
+  const environment = { ...given, id: newEnvironmentId(), name: label.name };
+  const environments = [...group.environments];
+  environments.splice(from < 0 ? environments.length : from + 1, 0, environment);
+  return { variables: put(read, { ...group, environments }), id: environment.id };
 }
 
-export function optionRenamed(
+export function environmentRenamed(
   read: VariablesRead,
-  at: { group: string; option: string },
+  at: { group: string; environment: string },
   text: string
 ): VariablesEdited {
   const found = editable(read, at.group);
   if ('refused' in found) return found;
   const { group } = found;
-  const option = group.options.find(one => one.id === at.option);
-  if (!option) return refused('gone');
+  const environment = group.environments.find(one => one.id === at.environment);
+  if (!environment) return refused('gone');
   const label = labelFor(
     text,
-    group.options.filter(one => one !== option)
+    group.environments.filter(one => one !== environment)
   );
   if ('refused' in label) return label;
-  const options = group.options.map(one => (one === option ? { ...one, ...label } : one));
-  return { variables: put(read, { ...group, options }) };
+  const environments = group.environments.map(one =>
+    one === environment ? { ...one, ...label } : one
+  );
+  return { variables: put(read, { ...group, environments }) };
 }
 
 /**
- * An option with its values, but never the last one. When it was the picked one the one before it
- * is, and a node that always showed it shows the picked one
+ * An environment with its values, but never the last one. When it was the picked one the one before
+ * it is, and a node that always showed it shows the picked one
  */
-export function optionRemoved(
+export function environmentRemoved(
   read: VariablesRead,
-  at: { group: string; option: string }
+  at: { group: string; environment: string }
 ): VariablesEdited {
   const found = editable(read, at.group);
   if ('refused' in found) return found;
   const { group } = found;
-  const index = group.options.findIndex(one => one.id === at.option);
+  const index = group.environments.findIndex(one => one.id === at.environment);
   if (index < 0) return refused('gone');
-  if (group.options.length === 1) return refused('last');
-  const options = group.options.filter((_, i) => i !== index);
-  const isPicked = optionOf(group)?.id === at.option;
-  const picked = isPicked ? { picked: options[Math.max(0, index - 1)].id } : {};
+  if (group.environments.length === 1) return refused('last');
+  const environments = group.environments.filter((_, i) => i !== index);
+  const isPicked = environmentOf(group)?.id === at.environment;
+  const picked = isPicked ? { picked: environments[Math.max(0, index - 1)].id } : {};
   return {
-    variables: put(read, { ...group, ...picked, options }),
+    variables: put(read, { ...group, ...picked, environments }),
     onSheet: sheet => {
-      const isFixed = (node: BmUiNode) => isOfGroup(node, at.group) && node.option === at.option;
+      const isFixed = (node: BmUiNode) =>
+        isOfGroup(node, at.group) && node.environment === at.environment;
       if (!sheet.nodes.some(isFixed)) return sheet;
-      return { ...sheet, nodes: sheet.nodes.map(n => (isFixed(n) ? withOption(n, null) : n)) };
+      return { ...sheet, nodes: sheet.nodes.map(n => (isFixed(n) ? withEnvironment(n, null) : n)) };
     },
   };
 }
 
-/** The option that the document uses */
-export function optionPicked(
+/** The environment that the document uses */
+export function environmentPicked(
   read: VariablesRead,
-  at: { group: string; option: string }
+  at: { group: string; environment: string }
 ): VariablesEdited {
   const found = editable(read, at.group);
   if ('refused' in found) return found;
   const { group } = found;
-  if (!group.options.some(one => one.id === at.option)) return refused('gone');
-  if (group.picked === at.option) return { variables: read };
-  return { variables: put(read, { ...group, picked: at.option }) };
+  if (!group.environments.some(one => one.id === at.environment)) return refused('gone');
+  if (group.picked === at.environment) return { variables: read };
+  return { variables: put(read, { ...group, picked: at.environment }) };
 }
 
-function withOption(node: BmUiNode, option: string | null): BmUiNode {
-  if (node.kind !== 'variables' || (node.option ?? null) === option) return node;
-  const { option: _was, ...rest } = node;
+function withEnvironment(node: BmUiNode, environment: string | null): BmUiNode {
+  if (node.kind !== 'variables' || (node.environment ?? null) === environment) return node;
+  const { environment: _was, ...rest } = node;
   void _was;
-  return option === null ? rest : { ...rest, option };
+  return environment === null ? rest : { ...rest, environment };
 }
 
-/** A node that always shows one option of its group, or with null the picked one */
-export function nodeFixed(nodes: BmUiNode[], id: string, option: string | null): BmUiNode[] {
+/** A node that always shows one environment of its group, or with null the picked one */
+export function nodeFixed(nodes: BmUiNode[], id: string, environment: string | null): BmUiNode[] {
   const node = nodes.find(one => one.id === id);
   if (node?.kind !== 'variables') return nodes;
-  if (option !== null && !node.definition?.options.some(one => one.id === option)) return nodes;
-  const next = withOption(node, option);
+  if (environment !== null && !node.definition?.environments.some(one => one.id === environment))
+    return nodes;
+  const next = withEnvironment(node, environment);
   return next === node ? nodes : mapNode(nodes, id, () => next);
 }
 
@@ -503,8 +511,8 @@ function withPlacesOf<S extends SheetGraph>(
   const shows = new Set(sheet.nodes.filter(n => isOfGroup(n, came.id)).map(n => n.id));
   if (!shows.size) return sheet;
   const nodes = sheet.nodes.map(node =>
-    isOfGroup(node, came.id) && node.option !== undefined
-      ? withOption(node, placeIn(node.option, came.options, there.options))
+    isOfGroup(node, came.id) && node.environment !== undefined
+      ? withEnvironment(node, placeIn(node.environment, came.environments, there.environments))
       : node
   );
   const edges = sheet.edges.flatMap(edge => {

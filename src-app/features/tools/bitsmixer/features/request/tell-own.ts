@@ -33,7 +33,7 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
 type Sheet = Pick<BmSheet, 'nodes' | 'edges' | 'variables'>;
 
-/** More options together than a document has; those past it are asked for when they are picked */
+/** More environments than a document has; those past it are asked for when they are picked */
 const MOST_PICKED = 64;
 
 /**
@@ -84,8 +84,8 @@ export const serverOf = ({ scheme, host, port }: RequestTarget): string =>
   new URL(`${scheme}://${host.includes(':') ? `[${host}]` : host}:${port}`).origin;
 
 /**
- * Where a Request goes, now and with each other option that can be picked for the variables of its
- * server: what the user typed there is theirs before they pick it
+ * Where a Request goes, now and with each other environment that can be picked for the variables of
+ * its server: what the user typed there is theirs before they pick it
  */
 function goalsOf(sheet: Sheet, node: RequestNode): { sheet: Sheet; goal: RequestGoal }[] {
   const goal = requestGoal(sheet, node);

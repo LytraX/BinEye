@@ -1,7 +1,7 @@
 /**
- * The variables of a group in one of its options, a row each, on a node and in the sidebar alike. The
- * last row is always empty: what is typed there is a new one. A value typed before its name waits in
- * the row for it.
+ * The variables of a group in one of its environments, a row each, on a node and in the sidebar
+ * alike. The last row is always empty: what is typed there is a new one. A value typed before its
+ * name waits in the row for it.
  */
 import {
   memo,
@@ -15,7 +15,11 @@ import {
 } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import type { Variable, VariableGroup, VariableOption } from '@shared/format/bitsmixer/variables';
+import type {
+  Variable,
+  VariableGroup,
+  VariableEnvironment,
+} from '@shared/format/bitsmixer/variables';
 import { isNameTaken, valueIn } from '@shared/tools/bitsmixer/projection/variables';
 import { useRowMove } from '@features/node-canvas/geometry/use-row-move';
 import type { InlineFieldHandle } from '@ui/controls/inline-field/inline-field';
@@ -47,12 +51,12 @@ export interface RowPorts {
 
 export function VariableRows({
   group,
-  option,
+  environment,
   ports,
   nameRef,
 }: {
   group: VariableGroup;
-  option: VariableOption;
+  environment: VariableEnvironment;
   ports?: RowPorts;
   /** The name of the empty row */
   nameRef?: Ref<InlineFieldHandle>;
@@ -82,7 +86,7 @@ export function VariableRows({
             key={at}
             at={at}
             group={group}
-            option={option}
+            environment={environment}
             variable={variable}
             node={ports?.node}
             portRef={variable ? ports?.anchors.get(variable.id) : undefined}
@@ -100,7 +104,7 @@ export function VariableRows({
 interface RowProps {
   at: number;
   group: VariableGroup;
-  option: VariableOption;
+  environment: VariableEnvironment;
   /** None: the empty row */
   variable: Variable | null;
   node?: string;
@@ -114,7 +118,7 @@ interface RowProps {
 const Row = memo(function Row({
   at,
   group,
-  option,
+  environment,
   variable,
   node,
   portRef,
@@ -130,13 +134,13 @@ const Row = memo(function Row({
   const [nameProblem, setNameProblem] = useState<string | null>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
   const isSecond = useVariables(s => !!variable && isNameTaken(s.read, { group, variable }));
-  const place = variable && { group: group.id, variable: variable.id, option: option.id };
+  const place = variable && { group: group.id, variable: variable.id, environment: environment.id };
   const elsewhere = useTypedElsewhere(place, own);
 
   // A window that closes takes the field away while it is typed in
   useEffect(() => () => endTyping(own), [own]);
 
-  const value = variable && valueIn(option, variable.id);
+  const value = variable && valueIn(environment, variable.id);
   const text = value && 'text' in value ? value.text : null;
   const isNewer = !!value && 'problem' in value && value.problem === 'newer';
   let placeholder = t(`${K}.value`);
@@ -158,7 +162,7 @@ const Row = memo(function Row({
     const added = addVariable(group.id, to);
     if (!('id' in added)) return;
     if (waiting !== null)
-      setValue({ group: group.id, variable: added.id, option: option.id }, waiting);
+      setValue({ group: group.id, variable: added.id, environment: environment.id }, waiting);
     setWaiting(null);
   };
 

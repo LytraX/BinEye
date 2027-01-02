@@ -38,7 +38,7 @@ const servers = {
     { id: 'v-root', name: 'root' },
     { id: 'v-spare', name: 'spare' },
   ],
-  options: [
+  environments: [
     { id: 'here', name: 'My laptop', values: { 'v-root': 'localhost' } },
     { id: 'there', name: 'The server', values: { 'v-root': 'app.example.com' } },
   ],
@@ -55,7 +55,7 @@ const open = () => {
   flushHistory();
 };
 const group = () => variablesNow().groups[0];
-const options = () => group().options.map(({ name }) => name);
+const environments = () => group().environments.map(({ name }) => name);
 const shown = (ui: React.ReactNode) => {
   open();
   render(
@@ -67,7 +67,7 @@ const shown = (ui: React.ReactNode) => {
   );
 };
 const choose = (name: string) => {
-  fireEvent.click(screen.getByRole('button', { name: /^Option: / }));
+  fireEvent.click(screen.getByRole('button', { name: /^Environment: / }));
   fireEvent.click(screen.getByRole('option', { name }));
 };
 const give = async (text: string) => {
@@ -86,33 +86,33 @@ const answer = async (text: RegExp, press: string) => {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 };
 
-it('a new option starts as a copy of the one shown, and is shown then', async () => {
+it('a new environment starts as a copy of the one shown, and is shown then', async () => {
   shown(<VariablesTab />);
-  choose('New option…');
+  choose('New environment…');
   await give('My laptop');
-  expect(await screen.findByText('Another option is named “My laptop”.')).toBeInTheDocument();
+  expect(await screen.findByText('Another environment is named “My laptop”.')).toBeInTheDocument();
   await give('Another');
-  expect(options()).toEqual(['My laptop', 'Another', 'The server']);
-  expect(screen.getByRole('button', { name: 'Option: Another' })).toBeInTheDocument();
-  expect(group().options[1].values).toEqual({ 'v-root': 'localhost' });
+  expect(environments()).toEqual(['My laptop', 'Another', 'The server']);
+  expect(screen.getByRole('button', { name: 'Environment: Another' })).toBeInTheDocument();
+  expect(group().environments[1].values).toEqual({ 'v-root': 'localhost' });
   flushHistory();
   act(() => void applyHistory('undo'));
-  expect([options(), group().picked]).toEqual([['My laptop', 'The server'], 'here']);
+  expect([environments(), group().picked]).toEqual([['My laptop', 'The server'], 'here']);
 });
 
-it('an option is renamed, picked, and removed only once it is sure', async () => {
+it('an environment is renamed, picked, and removed only once it is sure', async () => {
   shown(<VariablesTab />);
-  choose('Rename…');
+  choose('Rename environment…');
   await give('The laptop');
   choose('The server');
-  expect([options(), group().picked]).toEqual([['The laptop', 'The server'], 'there']);
-  choose('Remove…');
+  expect([environments(), group().picked]).toEqual([['The laptop', 'The server'], 'there']);
+  choose('Remove environment…');
   await answer(/Remove The server\?.*Its values go too\./s, 'Cancel');
-  expect(options()).toHaveLength(2);
-  choose('Remove…');
+  expect(environments()).toHaveLength(2);
+  choose('Remove environment…');
   await answer(/Remove The server\?/, 'Remove');
-  await waitFor(() => expect(options()).toEqual(['The laptop']));
-  expect(screen.queryByRole('button', { name: /^Option: / })).toBeNull();
+  await waitFor(() => expect(environments()).toEqual(['The laptop']));
+  expect(screen.queryByRole('button', { name: /^Environment: / })).toBeNull();
 });
 
 it('a variable that is used or has a value asks, another goes at once', async () => {
@@ -147,13 +147,14 @@ it('the picker has the document’s groups, with their name, their tab and their
   await waitFor(() => expect(nodes()).toBe(2));
   expect(variablesNow().groups).toHaveLength(1);
 
-  menu('Rename…');
+  menu('Rename group…');
   await give('Hosts');
   expect(entry()).toHaveTextContent('Hosts');
   fireEvent.click(document.querySelector('[data-bm-variables-open]') as HTMLElement);
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Edit in sidebar' }));
   expect(sidebarTabs.state.tabs.active).toBe(VARIABLES_TAB);
 
-  menu('Delete from this document…');
+  menu('Delete group…');
   await answer(/Delete Hosts\?/, 'Delete');
   await waitFor(() => expect(entry()).toBeNull());
   expect([nodes(), variablesNow().groups]).toEqual([0, []]);
@@ -164,6 +165,22 @@ it('without variables the tab offers to make some', () => {
   act(() => openInStores({ ...sheetWith([], []) } as unknown as ManifestDoc));
   render(<VariablesTab />);
   expect(screen.getByText('This document has no variables yet.')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'New variables' }));
+  fireEvent.click(screen.getByRole('button', { name: 'New group' }));
   expect(screen.getByRole('region', { name: 'Variables' })).toBeInTheDocument();
+});
+
+it('a group made in the tab or the picker is named there, and a press on its name does it again', async () => {
+  shown(<VariablesTab />);
+  const names = () => variablesNow().groups.map(({ name }) => name);
+  fireEvent.click(screen.getByRole('button', { name: 'New group' }));
+  await give('Folders');
+  expect(names()).toEqual(['Servers', 'Folders']);
+  fireEvent.click(screen.getByRole('button', { name: 'Servers' }));
+  await give('Hosts');
+  expect(names()).toEqual(['Hosts', 'Folders']);
+  const { unmount } = render(<Picker />);
+  fireEvent.click(document.querySelector('[data-bm-variables-add]') as HTMLElement);
+  await give('People');
+  expect(names()).toEqual(['Hosts', 'Folders', 'People']);
+  unmount();
 });

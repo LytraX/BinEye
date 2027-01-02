@@ -427,11 +427,15 @@ function fitVariables(
 ): { variables: GraphVariables } {
   const short = groups.map(group => ({
     ...group,
-    options: group.options.map(option => {
-      const values = { ...option.values };
+    environments: group.environments.map(environment => {
+      const values = { ...environment.values };
       const cut = Object.keys(values).filter(id => (values[id]?.length ?? 0) > preview.textWhole);
       for (const id of cut) values[id] = values[id]?.slice(0, preview.textStart) ?? null;
-      return { ...option, ...(option.values ? { values } : {}), ...(cut.length ? { cut } : {}) };
+      return {
+        ...environment,
+        ...(environment.values ? { values } : {}),
+        ...(cut.length ? { cut } : {}),
+      };
     }),
   }));
   room.take(own);

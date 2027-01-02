@@ -181,22 +181,23 @@ const texts: BitsmixerDocsTexts = {
       about: [
         'Names with a value each, kept in the document: the server of your requests, a folder, a user. Every sheet has the same ones, and a value that changes, changes everywhere.',
         'A request and a Template take a variable by its name, without a wire. The node has an output for each one too. A wire goes before a name.',
-        'The values can have several options, one for each server for example. The option you choose is the whole document’s, and choosing it sends nothing. See the guide about requests.',
+        'The values can have several environments, one for each server for example. The environment you choose is the whole document’s, and choosing it sends nothing. See the guide about requests.',
       ],
       inputs: [],
       outputs: [
         {
           id: 'variable',
           name: 'Each variable',
-          text: 'Its value in the option that is chosen, a text. One without a value gives nothing.',
+          text: 'Its value in the environment that is chosen, a text. One without a value gives nothing.',
         },
       ],
       controls: {
-        option:
-          'Chooses the option for the whole document, adds one, and gives it another name or removes it. It’s there when there are several.',
-        newOption: 'Adds an option, which starts as a copy of the one shown.',
+        environment:
+          'Chooses the environment for the whole document, adds one, and gives it another name or removes it. It’s there when there are several.',
+        newEnvironment: 'Adds an environment, which starts as a copy of the one shown.',
         always:
-          'This node stays on the option it shows, whatever the document uses. A name in a text always has the document’s.',
+          'This node stays on the environment it shows, whatever the document uses, until you press the pin beside it. A name in a text always has the document’s.',
+        rename: 'Gives the group another name, on every sheet. In the sidebar, press its name.',
         edit: 'Opens all the document’s variables in the sidebar.',
         delete:
           'Takes these variables and their nodes out of the document, after a question. Closing the node keeps them.',

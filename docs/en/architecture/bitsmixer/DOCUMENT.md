@@ -977,41 +977,41 @@ with the current codec. Old documents open without an upgrade.
 ### Variables
 
 An optional `variables` holds the groups of variables that all sheets share, as `chains` holds the chains. A group has names, and a
-text for each in one or more options. One option is picked for the whole document.
+text for each in one or more environments. One environment is picked for the whole document.
 
 ```jsonc
 "variables": {
   "version": 1,
   "groups": [{
-    "id": "variables-9b1f…", "name": "Servers", "picked": "o-5d20…",
+    "id": "variables-9b1f…", "name": "Servers", "picked": "e-5d20…",
     "variables": [{ "id": "v-71aa…", "name": "root" }, { "id": "v-03c4…", "name": "port" }],
-    "options": [
-      { "id": "o-5d20…", "name": "Local", "values": { "v-71aa…": "localhost", "v-03c4…": "8080" } },
-      { "id": "o-e811…", "name": "Production", "values": { "v-71aa…": "app.example.com" } }
+    "environments": [
+      { "id": "e-5d20…", "name": "Local", "values": { "v-71aa…": "localhost", "v-03c4…": "8080" } },
+      { "id": "e-e811…", "name": "Production", "values": { "v-71aa…": "app.example.com" } }
     ] }] }
 ```
 
 ```jsonc
-{ "id": "n8", "type": "variables", "kindVersion": 1, "x": 40, "y": 40, "group": "variables-9b1f…", "option": "o-e811…" }
+{ "id": "n8", "type": "variables", "kindVersion": 1, "x": 40, "y": 40, "group": "variables-9b1f…", "environment": "e-e811…" }
 ```
 
-- **A node** shows a group, and its outputs are the variables: a wire's `from.port` is the variable's id. `option` is the one it always
+- **A node** shows a group, and its outputs are the variables: a wire's `from.port` is the variable's id. `environment` is the one it always
   shows; without it, the picked one. It has no name of its own.
 - **Ids** are made once and never again from a name, so a name or an order that changes moves no wire.
 - **A variable's name** is a letter or `_`, then letters, digits and `_`, 1 to 64 characters, as in `{{name}}`. The app keeps it
   the only one of its name in the document. A file that has it twice opens: the first one counts for `{{name}}`, also when it has
   no value, and a wire takes either.
-- **A value** is a text. An option without one for a variable leaves its id out, which isn't the empty text.
+- **A value** is a text. An environment without one for a variable leaves its id out, which isn't the empty text.
 - **Who takes one by name** isn't written anywhere: a `{{name}}` of an HTTP request and a Template's slot do, when no wire ends at
   them.
-- **Which option counts** when `picked` is missing or names none: the first. The file isn't repaired for it. A node whose `option` the
+- **Which environment counts** when `picked` is missing or names none: the first. The file isn't repaired for it. A node whose `environment` the
   group doesn't have gives no values.
 - **A value that isn't a text** gives nothing and is kept: an object is for what a newer BinEye may have there, and the app puts no
   text in its place. Anything else is damaged.
-- **A group this build can't read** (no option, an id twice, a field of another type) stays where it is in the list, and the others
+- **A group this build can't read** (no environment, an id twice, a field of another type) stays where it is in the list, and the others
   work. So does the second of two groups with one id. A node of a group that isn't there keeps its wires and says so.
 - **A higher `version`**, or a `variables` that isn't of this shape, is kept whole: nothing in it can be used or changed.
-- **Unknown fields** of the whole, a group, a variable and an option are kept.
+- **Unknown fields** of the whole, a group, a variable and an environment are kept.
 - **The key is absent** in a document without groups. A group stays when its last node is deleted.
 - **A chain's definition** has no Variables node (`format/bitsmixer/chains.ts` refuses it) and takes nothing by name, as a chain goes
   from document to document.

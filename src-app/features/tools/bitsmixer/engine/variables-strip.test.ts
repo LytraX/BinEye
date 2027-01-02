@@ -32,7 +32,9 @@ const group = {
     { id: 'v-root', name: 'root' },
     { id: 'v-port', name: 'port' },
   ],
-  options: [{ id: 'local', name: 'Local', values: { 'v-root': 'localhost', 'v-port': '8080' } }],
+  environments: [
+    { id: 'local', name: 'Local', values: { 'v-root': 'localhost', 'v-port': '8080' } },
+  ],
 };
 
 it('asks for the variables that something takes, and for no other', async () => {

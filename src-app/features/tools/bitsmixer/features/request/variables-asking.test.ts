@@ -36,7 +36,7 @@ const SERVERS = {
     { id: 'v-proto', name: 'proto' },
     { id: 'v-root', name: 'root' },
   ],
-  options: [
+  environments: [
     { id: 'local', name: 'Local', values: { 'v-proto': 'https', 'v-root': 'one.example.com' } },
     { id: 'prod', name: 'Production', values: { 'v-proto': 'https', 'v-root': 'two.example.com' } },
   ],
@@ -95,11 +95,11 @@ describe('the user’s own variables', () => {
     open([request()], [], null);
     const group = variables.addGroup('Servers', 'Local');
     if (!('id' in group)) throw new Error(group.refused);
-    const [{ options }] = variables.variablesNow().groups;
+    const [{ environments }] = variables.variablesNow().groups;
     const add = (name: string, text: string) => {
       const variable = variables.addVariable(group.id, name);
       if (!('id' in variable)) throw new Error(variable.refused);
-      const at = { group: group.id, variable: variable.id, option: options[0].id };
+      const at = { group: group.id, variable: variable.id, environment: environments[0].id };
       variables.setValue(at, text);
       return at;
     };
@@ -116,19 +116,19 @@ describe('the user’s own variables', () => {
     expect(await pressed()).toEqual({ sent: TWO });
   });
 
-  it('are theirs in each option, and after the document is opened again', async () => {
+  it('are theirs in each environment, and after the document is opened again', async () => {
     const { add, group } = made();
     add('proto', 'https');
     const root = add('root', 'one.example.com');
     edit({ address: ADDRESS });
-    const copy = variables.copyOption(root, 'Production');
+    const copy = variables.copyEnvironment(root, 'Production');
     if (!('id' in copy)) throw new Error(copy.refused);
-    variables.setValue({ ...root, option: copy.id }, 'two.example.com');
+    variables.setValue({ ...root, environment: copy.id }, 'two.example.com');
     await tellOwn();
     openInStores(savedFromStores(sheetWith([])));
     clearOwn();
     expect(await pressed()).toEqual({ sent: ONE });
-    variables.pickOption({ group, option: copy.id });
+    variables.pickEnvironment({ group, environment: copy.id });
     expect(await pressed()).toEqual({ sent: TWO });
   });
 
@@ -148,7 +148,7 @@ describe('the file’s variables', () => {
     open([request({ address: ADDRESS })]);
     expect(await pressed('always')).toEqual({ asks: ONE });
     expect(await pressed()).toEqual({ sent: ONE });
-    variables.pickOption({ group: 'servers', option: 'prod' });
+    variables.pickEnvironment({ group: 'servers', environment: 'prod' });
     expect(await pressed()).toEqual({ asks: TWO });
   });
 
@@ -164,9 +164,9 @@ describe('the file’s variables', () => {
     open([request({ address: 'https://{{proto}}.{{root}}/items' })]);
     edit({ address: '' });
     edit({ address: 'https://{{proto}}.{{root}}/items' });
-    variables.setValue({ ...ROOT, option: 'local' }, 'mine.example.com');
+    variables.setValue({ ...ROOT, environment: 'local' }, 'mine.example.com');
     expect(await pressed()).toEqual({ asks: 'https://https.mine.example.com/items' });
-    variables.setValue({ ...ROOT, variable: 'v-proto', option: 'local' }, 'api');
+    variables.setValue({ ...ROOT, variable: 'v-proto', environment: 'local' }, 'api');
     expect(await pressed()).toEqual({ sent: 'https://api.mine.example.com/items' });
   });
 
@@ -174,7 +174,7 @@ describe('the file’s variables', () => {
     open([request()]);
     edit({ address: 'https://{{root}}/items' });
     flushHistory();
-    variables.setValue({ ...ROOT, option: 'local' }, 'mine.example.com');
+    variables.setValue({ ...ROOT, environment: 'local' }, 'mine.example.com');
     flushHistory();
     expect(await pressed()).toEqual({ sent: 'https://mine.example.com/items' });
     applyHistory('undo');
@@ -183,15 +183,15 @@ describe('the file’s variables', () => {
     expect(await pressed()).toEqual({ sent: 'https://mine.example.com/items' });
   });
 
-  it('ask when an option is copied or renamed, or a variable is renamed or moved', async () => {
+  it('ask when an environment is copied or renamed, or a variable is renamed or moved', async () => {
     open([request({ address: ADDRESS })]);
-    const at = { ...ROOT, option: 'prod' };
-    const copy = variables.copyOption(at, 'Mine');
+    const at = { ...ROOT, environment: 'prod' };
+    const copy = variables.copyEnvironment(at, 'Mine');
     if (!('id' in copy)) throw new Error(copy.refused);
-    variables.pickOption({ group: 'servers', option: copy.id });
+    variables.pickEnvironment({ group: 'servers', environment: copy.id });
     variables.renameVariable(at, 'host');
     variables.moveVariable(at, 0);
-    variables.renameOption({ group: 'servers', option: copy.id }, 'Mine too');
+    variables.renameEnvironment({ group: 'servers', environment: copy.id }, 'Mine too');
     expect(await pressed()).toEqual({ asks: TWO });
   });
 
@@ -207,14 +207,14 @@ describe('the file’s variables', () => {
     host.fromValues.add(' ');
     expect(await pressed('once')).toEqual({ asks: ONE });
     mockRead.mockImplementation(() => Promise.resolve(new TextEncoder().encode(TWO)));
-    variables.pickOption({ group: 'servers', option: 'prod' });
+    variables.pickEnvironment({ group: 'servers', environment: 'prod' });
     expect(await pressed()).toEqual({ asks: TWO });
   });
 
   it('ask when an agent wrote the text, in a group of the user’s own too', async () => {
     const manifest = open([request()]);
     edit({ address: 'https://{{root}}/items' });
-    variables.setValue({ ...ROOT, option: 'local' }, 'mine.example.com');
+    variables.setValue({ ...ROOT, environment: 'local' }, 'mine.example.com');
     expect(await pressed()).toEqual({ sent: 'https://mine.example.com/items' });
     const content = JSON.stringify(savedFromStores(manifest));
     const document = { runtimeOf: () => null as never, forget: () => undefined };
@@ -232,7 +232,7 @@ describe('the file’s variables', () => {
     open([request({ address: 'https://{{root}}/items', headers }), key], [wired]);
     const covered = { key: { out: ['key'] } };
     useEngineStore.setState({ results: { key: { size: 6 } as never }, covered });
-    variables.setValue({ ...ROOT, option: 'local' }, 'mine.example.com');
+    variables.setValue({ ...ROOT, environment: 'local' }, 'mine.example.com');
     expect(await pressed()).toEqual({ asks: 'https://mine.example.com/items' });
     expect(host.questions[0].asks.secrets).toHaveLength(1);
   });
@@ -245,19 +245,19 @@ describe('what a reply is a reply to', () => {
   it('changes with a variable that it was sent with, and comes back with it', () => {
     open([request({ address: 'https://{{root}}/items' })]);
     const was = key();
-    variables.pickOption({ group: 'servers', option: 'prod' });
+    variables.pickEnvironment({ group: 'servers', environment: 'prod' });
     expect(isSame(was)).toBe(false);
-    variables.pickOption({ group: 'servers', option: 'local' });
+    variables.pickEnvironment({ group: 'servers', environment: 'local' });
     expect(isSame(was)).toBe(true);
-    variables.setValue({ ...ROOT, option: 'local' }, 'three.example.com');
+    variables.setValue({ ...ROOT, environment: 'local' }, 'three.example.com');
     expect(isSame(was)).toBe(false);
   });
 
   it('is the same after a change that sends nothing else', () => {
     open([request({ address: 'https://{{root}}/items' })]);
     const was = key();
-    variables.setValue({ ...ROOT, variable: 'v-proto', option: 'local' }, 'http');
-    variables.setValue({ ...ROOT, option: 'prod' }, 'three.example.com');
+    variables.setValue({ ...ROOT, variable: 'v-proto', environment: 'local' }, 'http');
+    variables.setValue({ ...ROOT, environment: 'prod' }, 'three.example.com');
     variables.renameVariable(ROOT, 'host');
     expect(node().address).toBe('https://{{host}}/items');
     expect(isSame(was)).toBe(true);
@@ -265,8 +265,8 @@ describe('what a reply is a reply to', () => {
 
   it('is sent by nothing but Send', async () => {
     open([request({ address: ADDRESS })]);
-    variables.pickOption({ group: 'servers', option: 'prod' });
-    variables.setValue({ ...ROOT, option: 'prod' }, 'three.example.com');
+    variables.pickEnvironment({ group: 'servers', environment: 'prod' });
+    variables.setValue({ ...ROOT, environment: 'prod' }, 'three.example.com');
     await new Promise(done => setTimeout(done));
     expect([host.sent, host.questions]).toEqual([[], []]);
   });

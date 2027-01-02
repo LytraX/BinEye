@@ -4,7 +4,7 @@
  * before stays what it was, and so does what an open, a paste, an undo or an agent brings.
  *
  * A variable in the server's place counts twice: the address is theirs as it's written, with the
- * variables in it, and each of their texts has to be too. So another option's texts go nowhere
+ * variables in it, and each of their texts has to be too. So another environment's texts go nowhere
  * without a question unless the user typed them.
  */
 import { samePort } from '../../../domain/edges';

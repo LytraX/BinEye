@@ -323,7 +323,7 @@ export function randomDocument(seed: number, gone: readonly string[] = []): Rand
     { id: 'lines', type: 'listInput', ...at, source: 'lines', itemType: 'bytes' },
     { id: 'noLines', type: 'listInput', ...at, source: 'gone', itemType: 'bytes' },
     { id: 'noFile', type: 'source', ...at, source: 'gone' },
-    ...[{ id: 'picked' }, { id: 'fixed', option: 'two' }].map(more => ({
+    ...[{ id: 'picked' }, { id: 'fixed', environment: 'two' }].map(more => ({
       ...{ type: 'variables', kindVersion: 1, ...at, group: 'given' },
       ...more,
     })),
@@ -385,7 +385,7 @@ export function randomDocument(seed: number, gone: readonly string[] = []): Rand
         {
           ...{ id: 'given', name: 'Given', picked: 'one' },
           variables: ['a', 'b'].map(id => ({ id, name: id })),
-          options: [
+          environments: [
             { id: 'one', name: 'One', values: { a: 'lm,n' } },
             { id: 'two', name: 'Two', values: { b: 'op' } },
           ],

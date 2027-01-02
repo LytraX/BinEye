@@ -161,13 +161,13 @@ const CASES = {
   'input.list': { node: { kind: 'input.list' } },
   secret: { node: { kind: 'secret' } },
   variables: { node: { kind: 'variables' } },
-  'variables, several options': {
+  'variables, several environments': {
     node: { kind: 'variables' },
     set: {
       definition: {
         ...{ id: 'servers', name: 'Servers', picked: 'here' },
         variables: ['proto', 'root', 'path'].map(name => ({ id: name, name })),
-        options: [
+        environments: [
           { id: 'here', name: 'This computer', values: { proto: 'http', root: 'localhost' } },
           { id: 'there', name: 'The server', values: {} },
         ],

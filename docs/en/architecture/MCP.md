@@ -327,9 +327,9 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   as it will be drawn, a Check its `rules`, and a chain's node the `chain` it uses: what the chain
   holds (its ports, the parameters it shows, its nodes and wires) comes once in `chains`, not at
   every node that uses it. The values its Inputs keep aren't given.
-- **The document's variables** are in `variables`, with the first part: each group's names, its options and which one is picked; with
+- **The document's variables** are in `variables`, with the first part: each group's names, its environments and which one is picked; with
   `values` also the texts, as far as room allows, a long one cut. A node that shows a group names it. They are the user's: `add_node` and
-  `set_value` refuse them in a sentence, and no edit picks an option.
+  `set_value` refuse them in a sentence, and no edit picks an environment.
 - **A value that is damaged in the document's file** is given as any other, and said beside it in
   `warnings`, each with its node, `key` and `text`, in the reply of `describe_document`,
   `run_document` and `read_value`. The last two name only the values that what they give comes from.

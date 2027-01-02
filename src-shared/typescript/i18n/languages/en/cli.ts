@@ -591,7 +591,7 @@ export default {
       form: 'READ AS',
       kept: 'KEPT',
       inUse: 'IN USE',
-      options: 'OPTIONS',
+      environments: 'ENVIRONMENTS',
       variables: 'VARIABLES',
     },
     types: {

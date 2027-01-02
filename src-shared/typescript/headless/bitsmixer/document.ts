@@ -26,7 +26,7 @@ import { patchOfRef } from '../../tools/bitsmixer/projection/embedded-data';
 import { nodeSources } from '../../tools/bitsmixer/projection/node-sources';
 import { isRequestNode } from '../../tools/bitsmixer/projection/request';
 import type { ReplyValues } from '../../tools/bitsmixer/projection/request-graph';
-import { optionOf, valueIn } from '../../tools/bitsmixer/projection/variables';
+import { environmentOf, valueIn } from '../../tools/bitsmixer/projection/variables';
 import { portNameOf } from '../../tools/bitsmixer/port-names';
 import { storedPorts } from '../../tools/bitsmixer/stored-reply';
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
@@ -158,9 +158,9 @@ function graphVariables(read: VariablesRead): { variables?: GraphVariables } {
       groups: groups.map(group => ({
         id: group.id,
         name: group.name,
-        picked: optionOf(group)?.id ?? '',
+        picked: environmentOf(group)?.id ?? '',
         variables: group.variables.map(({ id, name }) => ({ id, name })),
-        options: group.options.map(({ id, name, values }) => ({
+        environments: group.environments.map(({ id, name, values }) => ({
           id,
           name,
           values: Object.fromEntries(
@@ -373,7 +373,7 @@ class BitsMixerDocument implements OpenDocument {
         ? {
             variables: {
               group: node.group,
-              ...(node.option === undefined ? {} : { option: node.option }),
+              ...(node.environment === undefined ? {} : { environment: node.environment }),
             },
           }
         : {}),

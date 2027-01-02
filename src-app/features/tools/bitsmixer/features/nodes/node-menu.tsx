@@ -71,6 +71,7 @@ export interface NodeMenuAt {
 
 export interface NodeMenuItem {
   label: string;
+  keys?: string[];
   onAction: () => void;
 }
 
@@ -158,7 +159,8 @@ export function NodeMenu({
 
   const identity = [
     ...own,
-    ...(canRename(node) && !readOnly
+    // The name of a Variables node is its group's: its own items have it, in those words
+    ...(canRename(node) && node.kind !== 'variables' && !readOnly
       ? [
           <ContextMenu.Item
             key="rename"
@@ -272,10 +274,11 @@ export function NodeMenu({
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
         {block}
-        {ownItems.map(({ label, onAction }) => (
+        {ownItems.map(({ label, keys, onAction }) => (
           <ContextMenu.Item
             key={label}
             label={label}
+            keys={keys}
             onAction={() => {
               onClose();
               onAction();

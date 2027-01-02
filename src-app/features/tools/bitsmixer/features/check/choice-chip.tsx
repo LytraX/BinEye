@@ -29,8 +29,6 @@ export interface Choice<V extends string> {
   group?: string;
   /** Greyed and not picked: its detail says why */
   disabled?: boolean;
-  /** Ticked besides the current one: a setting among the choices, that a pick turns on or off */
-  checked?: boolean;
   /** A line goes before it */
   dividerBefore?: boolean;
 }
@@ -295,7 +293,6 @@ export function ChoiceChip<V extends string>({
                 role="option"
                 aria-selected={c.value === current}
                 aria-disabled={c.disabled || undefined}
-                aria-checked={c.checked}
                 className={cc([
                   pinStyles.menuItem,
                   styles.menuItem,
@@ -310,7 +307,7 @@ export function ChoiceChip<V extends string>({
                 onClick={() => pick(c.value)}
               >
                 <span className={pinStyles.menuCheck} aria-hidden>
-                  {c.value === current || c.checked ? <LuCheck /> : null}
+                  {c.value === current ? <LuCheck /> : null}
                 </span>
                 <span className={cc([styles.menuLabel, inWords && styles.menuWords])}>
                   {c.label}

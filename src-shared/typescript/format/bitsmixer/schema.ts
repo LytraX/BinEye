@@ -324,8 +324,9 @@ export const SecretNodeSchema = looseObject({
 
 /**
  * A group of the document's variables (variables.ts), an output for each by the variable's id.
- * `option`: always that one, whichever is picked. An older build keeps the node as an opaque frame,
- * and so does this one where a field isn't what it should be: a document opens without its variables
+ * `environment`: always that one, whichever is picked. An older build keeps the node as an opaque
+ * frame, and so does this one where a field isn't what it should be: a document opens without its
+ * variables
  */
 export const VariablesNodeSchema = looseObject({
   id: Id,
@@ -334,7 +335,7 @@ export const VariablesNodeSchema = looseObject({
   x: number(),
   y: number(),
   group: string(),
-  option: optional(string()),
+  environment: optional(string()),
 });
 
 const RequestRowSchema = looseObject({

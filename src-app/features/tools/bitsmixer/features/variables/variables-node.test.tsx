@@ -29,12 +29,12 @@ const servers = {
     { id: 'v-root', name: 'root' },
     { id: 'v-path', name: 'path' },
   ],
-  options: [
+  environments: [
     { id: 'here', name: 'My laptop', values: { 'v-root': 'localhost', 'v-path': '' } },
     { id: 'there', name: 'The server', values: { 'v-root': 'app.example.com' } },
   ],
 };
-const one = { ...servers, options: [servers.options[0]] };
+const one = { ...servers, environments: [servers.environments[0]] };
 const node = { id: 'vars', type: 'variables', kindVersion: 1, ...xy, group: 'servers' };
 
 const open = (variables: unknown, more: object = {}) =>
@@ -75,27 +75,29 @@ const shownNodes = () =>
   useSheetStore.getState().nodes.filter(({ kind }) => kind === 'variables').length;
 const v1 = (...groups: unknown[]) => ({ version: 1, groups });
 
-it('shows the picked option’s values, or its own option’s, and an empty row at the end', () => {
+it('shows the picked environment’s values, or its own environment’s, and an empty row at the end', () => {
   open(v1(servers));
   const view = show();
   expect(names(view)).toEqual(['root', 'path']);
   expect(values(view)).toEqual(['localhost', 'empty', 'Value']);
-  open(v1(servers), { option: 'there' });
+  open(v1(servers), { environment: 'there' });
   expect(values(view)).toEqual(['app.example.com', 'no value', 'Value']);
-  expect(view.getByLabelText('Always shows The server')).toBeInTheDocument();
+  fireEvent.click(view.getByRole('button', { name: /^Always shows The server/ }));
+  expect(values(view)).toEqual(['localhost', 'empty', 'Value']);
+  expect(view.queryByRole('button', { name: /^Always shows/ })).toBeNull();
 });
 
-it('has the option’s list once there is something to choose', () => {
+it('has the environment’s list once there is something to choose', () => {
   open(v1(one));
   const view = show();
-  expect(view.queryByRole('button', { name: /^Option/ })).toBeNull();
+  expect(view.queryByRole('button', { name: /^Environment/ })).toBeNull();
   open(v1(servers));
-  expect(view.getByRole('button', { name: 'Option: My laptop' })).toBeInTheDocument();
+  expect(view.getByRole('button', { name: 'Environment: My laptop' })).toBeInTheDocument();
 });
 
 it.each([
   ['These variables aren’t in the document', undefined, {}],
-  ['The option of this node isn’t in the document', v1(servers), { option: 'gone' }],
+  ['The environment of this node isn’t in the document', v1(servers), { environment: 'gone' }],
   ['These variables are from a newer BinEye', { version: 9, groups: [] }, {}],
   ['The variables of this document are damaged', { version: 1, groups: 'x' }, {}],
 ])('says “%s”, with nothing to type in', (text, variables, more) => {
@@ -143,7 +145,7 @@ it('says which of two variables with one name isn’t used', () => {
 
 it('doesn’t let a value from a newer BinEye be typed over', () => {
   const values = { 'v-root': { kind: 'later' } };
-  open(v1({ ...one, options: [{ id: 'here', name: 'One', values }] }));
+  open(v1({ ...one, environments: [{ id: 'here', name: 'One', values }] }));
   const view = show();
   const [box] = view.getAllByRole('textbox', { name: 'Value' });
   expect(box).toHaveAttribute('placeholder', 'from a newer BinEye');
@@ -156,9 +158,11 @@ it('shows what is typed in the other place at once, and sends it at a pause or o
   const box = tab.getAllByRole('textbox', { name: 'Value' })[0];
   type(box, 'localhost:80', false);
   expect(values(nodeView)[0]).toBe('localhost:80');
-  expect(variablesNow().groups[0].options[0].values).toMatchObject({ 'v-root': 'localhost' });
+  expect(variablesNow().groups[0].environments[0].values).toMatchObject({ 'v-root': 'localhost' });
   fireEvent.blur(box);
-  expect(variablesNow().groups[0].options[0].values).toMatchObject({ 'v-root': 'localhost:80' });
+  expect(variablesNow().groups[0].environments[0].values).toMatchObject({
+    'v-root': 'localhost:80',
+  });
   flushHistory();
   act(() => void applyHistory('undo'));
   expect([values(nodeView)[0], values(tab)[0]]).toEqual(['localhost', 'localhost']);
@@ -173,7 +177,9 @@ it('an undo of what was sent at a pause shows while the field has the focus, and
   act(() => box.focus());
   fireEvent.change(box, { target: { value: 'localhost:80' } });
   act(() => void jest.advanceTimersByTime(1000));
-  expect(variablesNow().groups[0].options[0].values).toMatchObject({ 'v-root': 'localhost:80' });
+  expect(variablesNow().groups[0].environments[0].values).toMatchObject({
+    'v-root': 'localhost:80',
+  });
   act(() => void applyHistory('undo'));
   expect(values(nodeView)[0]).toBe('localhost');
   fireEvent.change(box, { target: { value: 'localhost:8' } });

@@ -27,7 +27,7 @@ const SERVERS = {
     { id: 'v-root', name: 'root' },
     { id: 'v-port', name: 'port' },
   ],
-  options: [
+  environments: [
     { id: 'local', name: 'Local', values: { 'v-root': 'localhost', 'v-port': '8080' } },
     { id: 'prod', name: 'Production', values: { 'v-root': 'app.com' } },
   ],
@@ -74,7 +74,7 @@ it.each([
 it.each([
   ['a newer kindVersion', { kindVersion: 2, later: { a: 1 } }],
   ['a group that is no text', { group: 5 }],
-  ['an option that is no text', { option: [] }],
+  ['an environment that is no text', { environment: [] }],
 ])('a node with %s is kept as it came', (_what, more) => {
   const manifest = open({ version: 1, groups: [SERVERS] }, [node(more), hex]);
   expect(nodeNow('vars')?.kind).toBe('opaque');
@@ -83,26 +83,33 @@ it.each([
 });
 
 it('a node whose group the document hasn’t is kept with its wires', () => {
-  const manifest = open(undefined, [node({ option: 'prod', later: 1 }), hex]);
-  expect(nodeNow('vars')).toMatchObject({ kind: 'variables', group: 'servers', option: 'prod' });
+  const manifest = open(undefined, [node({ environment: 'prod', later: 1 }), hex]);
+  expect(nodeNow('vars')).toMatchObject({
+    kind: 'variables',
+    group: 'servers',
+    environment: 'prod',
+  });
   expect(nodeNow('vars')).not.toHaveProperty('definition');
   const saved = savedFromStores(manifest);
   expect(saved).not.toHaveProperty('variables');
-  expect(savedNode(manifest)).toEqual(node({ option: 'prod', later: 1 }));
+  expect(savedNode(manifest)).toEqual(node({ environment: 'prod', later: 1 }));
   expect(saved.sheets[0].edges).toContainEqual(expect.objectContaining(into('v-root')));
 });
 
 it('a value of a newer BinEye stays, and can’t be written over', () => {
-  const values = { ...SERVERS.options[0].values, 'v-port': { secret: 'PORT' } };
-  const group = { ...SERVERS, options: [{ ...SERVERS.options[0], values }, SERVERS.options[1]] };
+  const values = { ...SERVERS.environments[0].values, 'v-port': { secret: 'PORT' } };
+  const group = {
+    ...SERVERS,
+    environments: [{ ...SERVERS.environments[0], values }, SERVERS.environments[1]],
+  };
   const manifest = open({ version: 1, groups: [group] });
-  const at = { group: 'servers', option: 'local', variable: 'v-port' };
+  const at = { group: 'servers', environment: 'local', variable: 'v-port' };
   expect(variables.setValue(at, '1')).toBe('locked');
   expect(variables.setValue({ ...at, variable: 'v-root' }, '127.0.0.1')).toBeNull();
-  const local = { ...SERVERS.options[0], values: { ...values, 'v-root': '127.0.0.1' } };
+  const local = { ...SERVERS.environments[0], values: { ...values, 'v-root': '127.0.0.1' } };
   expect(savedFromStores(manifest).variables).toEqual({
     version: 1,
-    groups: [{ ...group, options: [local, SERVERS.options[1]] }],
+    groups: [{ ...group, environments: [local, SERVERS.environments[1]] }],
   });
 });
 
@@ -127,13 +134,13 @@ describe('a sheet’s graph', () => {
   it('is the same after a change of what it doesn’t take', () => {
     open({ version: 1, groups: [SERVERS] }, [node(), template, hex], []);
     const before = graphOf();
-    const at = { group: 'servers', variable: 'v-port', option: 'local' };
+    const at = { group: 'servers', variable: 'v-port', environment: 'local' };
     expect(variables.setValue(at, '9090')).toBeNull();
-    expect(variables.setValue({ ...at, variable: 'v-root', option: 'prod' }, 'x')).toBeNull();
+    expect(variables.setValue({ ...at, variable: 'v-root', environment: 'prod' }, 'x')).toBeNull();
     expect(graphOf()).toEqual(before);
-    expect(variables.pickOption(at)).toBeNull();
+    expect(variables.pickEnvironment(at)).toBeNull();
     expect(graphOf()).toEqual(before);
-    expect(variables.pickOption({ ...at, option: 'prod' })).toBeNull();
+    expect(variables.pickEnvironment({ ...at, environment: 'prod' })).toBeNull();
     expect(graphOf()).not.toEqual(before);
   });
 
@@ -142,7 +149,7 @@ describe('a sheet’s graph', () => {
     const view = { id: 'v', type: 'monitor', monitorType: 'text', ...xy, width: 200, height: 99 };
     open(
       { version: 1, groups: [SERVERS] },
-      [node({ option: 'prod' }), reroute, view],
+      [node({ environment: 'prod' }), reroute, view],
       [into('v-root', 'r'), { from: { node: 'r', port: 'out' }, to: { node: 'v', port: 'in' } }]
     );
     const { nodes } = graphOf();
@@ -176,10 +183,10 @@ describe('copies', () => {
 
   it('bring their group into a document without it, in one step', async () => {
     const manifest = open(undefined, [], []);
-    await paste(copied([node({ option: 'prod' }), hex], [into('v-root')]));
+    await paste(copied([node({ environment: 'prod' }), hex], [into('v-root')]));
     flushHistory();
     expect(savedFromStores(manifest).variables).toEqual({ version: 1, groups: [SERVERS] });
-    expect(pasted('variables')).toMatchObject({ option: 'prod', definition: SERVERS });
+    expect(pasted('variables')).toMatchObject({ environment: 'prod', definition: SERVERS });
     expect(
       useSheetStore.getState().edges.filter(({ from }) => from.port === 'v-root')
     ).toHaveLength(1);
@@ -193,7 +200,7 @@ describe('copies', () => {
       ...SERVERS,
       picked: 'prod',
       variables: [{ id: 'v-other', name: 'root' }],
-      options: [
+      environments: [
         { id: 'prod', name: 'Live', values: { 'v-other': 'here.com' } },
         { id: 'o-other', name: 'Local', values: {} },
       ],
@@ -201,12 +208,12 @@ describe('copies', () => {
     const manifest = open({ version: 1, groups: [here] }, [], []);
     await paste(
       copied(
-        [node({ option: 'local' }), hex, { ...hex, id: 'hex3' }],
+        [node({ environment: 'local' }), hex, { ...hex, id: 'hex3' }],
         [into('v-root'), into('v-port', 'hex3')]
       )
     );
     expect(savedFromStores(manifest).variables).toEqual({ version: 1, groups: [here] });
-    expect(pasted('variables')).toMatchObject({ option: 'o-other', definition: here });
+    expect(pasted('variables')).toMatchObject({ environment: 'o-other', definition: here });
     const ports = useSheetStore.getState().edges.map(({ from }) => from.port);
     expect(ports.filter(port => port.startsWith('v-'))).toEqual(['v-other']);
   });

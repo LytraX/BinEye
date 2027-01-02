@@ -1,6 +1,6 @@
-/** What is done with a group of variables and its options from a menu: asked first, or named */
+/** What a menu does with a group of variables and its environments: asked first, or named */
 import i18n from 'i18next';
-import type { VariableGroup, VariableOption } from '@shared/format/bitsmixer/variables';
+import type { VariableGroup, VariableEnvironment } from '@shared/format/bitsmixer/variables';
 import type { VariablesRefusal, VariableUses } from '@shared/tools/bitsmixer/edit/variables-edits';
 import type { VariablesNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { valueIn } from '@shared/tools/bitsmixer/projection/variables';
@@ -10,14 +10,14 @@ import { openTitleEditor } from '@features/node-canvas/nodes/name-editor';
 import { useEditPopperStore } from '@ui/edit-popper/edit-popper-store';
 import { ownerWindowOf } from '@ui/owner-window';
 import {
-  copyOption,
+  copyEnvironment,
   deleteGroup,
   fixNode,
-  pickOption,
-  removeOption,
+  pickEnvironment,
+  removeEnvironment,
   removeVariable,
   renameGroup,
-  renameOption,
+  renameEnvironment,
   usesOf,
 } from '@/bitsmixer/stores/variables';
 
@@ -27,11 +27,11 @@ const K = 'tools.bitsmixer.nodes.variables';
 export const nameRefusedText = (why: VariablesRefusal, name: string): string =>
   i18n.t(`${K}.refused.${why}`, { name });
 
-/** The same for a group or an option, whose names are any words */
+/** The same for a group or an environment, whose names are any words */
 function labelRefusedText(
   why: VariablesRefusal,
   text: string,
-  taken: 'optionTaken' | 'groupTaken'
+  taken: 'environmentTaken' | 'groupTaken'
 ): string {
   const name = cleanName(text);
   if (why === 'taken') return i18n.t(`${K}.refused.${taken}`, { name });
@@ -40,10 +40,10 @@ function labelRefusedText(
   return problem ? i18n.t(`ui.names.${problem}`, { max: NAME_MAX }) : i18n.t(`${K}.refused.noName`);
 }
 
-const optionNumbered = (options: readonly VariableOption[]): string => {
-  const names = options.map(({ name }) => name);
-  for (let number = options.length + 1; ; number++) {
-    const name = i18n.t(`${K}.optionName`, { number });
+const environmentNumbered = (environments: readonly VariableEnvironment[]): string => {
+  const names = environments.map(({ name }) => name);
+  for (let number = environments.length + 1; ; number++) {
+    const name = i18n.t(`${K}.environmentName`, { number });
     if (!nameTaken(name, names)) return name;
   }
 };
@@ -57,44 +57,48 @@ export function nameGroup(id: string, text: string): string | null {
 export const askGroupName = (group: VariableGroup, title: HTMLElement): void =>
   openTitleEditor(title, { value: group.name, onName: text => nameGroup(group.id, text) });
 
-/** The option for the document, or for the node that always shows one */
-export function chooseOption(group: VariableGroup, option: string, node?: VariablesNode): void {
-  if (node?.option === undefined) pickOption({ group: group.id, option });
-  else fixNode(node.id, option);
+/** The environment for the document, or for the node that always shows one */
+export function chooseEnvironment(
+  group: VariableGroup,
+  environment: string,
+  node?: VariablesNode
+): void {
+  if (node?.environment === undefined) pickEnvironment({ group: group.id, environment });
+  else fixNode(node.id, environment);
 }
 
-/** A copy of the option shown, and then it is the one shown */
-export function askNewOption(
+/** A copy of the environment shown, and then it is the one shown */
+export function askNewEnvironment(
   group: VariableGroup,
-  shown: VariableOption,
+  shown: VariableEnvironment,
   anchorEl: HTMLElement,
   node?: VariablesNode
 ): void {
   const { openPopper, closePopper } = useEditPopperStore.getState();
   openPopper({
     anchorEl,
-    defaultValue: optionNumbered(group.options),
+    defaultValue: environmentNumbered(group.environments),
     onConfirm: text => {
-      const added = copyOption({ group: group.id, option: shown.id }, text);
+      const added = copyEnvironment({ group: group.id, environment: shown.id }, text);
       if ('refused' in added)
-        return { valid: false, error: labelRefusedText(added.refused, text, 'optionTaken') };
-      chooseOption(group, added.id, node);
+        return { valid: false, error: labelRefusedText(added.refused, text, 'environmentTaken') };
+      chooseEnvironment(group, added.id, node);
       return { valid: true };
     },
     onClose: closePopper,
   });
 }
 
-export const askOptionName = (
+export const askEnvironmentName = (
   group: VariableGroup,
-  { id, name }: VariableOption,
+  { id, name }: VariableEnvironment,
   anchorEl: HTMLElement
 ): void =>
   openTitleEditor(anchorEl, {
     value: name,
     onName: text => {
-      const why = renameOption({ group: group.id, option: id }, text);
-      return why && labelRefusedText(why, text, 'optionTaken');
+      const why = renameEnvironment({ group: group.id, environment: id }, text);
+      return why && labelRefusedText(why, text, 'environmentTaken');
     },
   });
 
@@ -120,13 +124,13 @@ async function sure(
 }
 
 /** `from`: where it was asked, for the window of the question */
-export async function askRemoveOption(
+export async function askRemoveEnvironment(
   group: VariableGroup,
-  { id, name }: VariableOption,
+  { id, name }: VariableEnvironment,
   from: Element | null
 ): Promise<void> {
-  if (await sure('remove', name, i18n.t(`${K}.ask.optionValues`), from))
-    removeOption({ group: group.id, option: id });
+  if (await sure('remove', name, i18n.t(`${K}.ask.environmentValues`), from))
+    removeEnvironment({ group: group.id, environment: id });
 }
 
 export async function askRemoveVariable(
@@ -136,7 +140,7 @@ export async function askRemoveVariable(
 ): Promise<void> {
   const name = group.variables.find(({ id }) => id === variable)?.name ?? '';
   const uses = usesOf(group.id, variable);
-  const isEmpty = group.options.every(option => valueIn(option, variable) === null);
+  const isEmpty = group.environments.every(environment => valueIn(environment, variable) === null);
   if ((isEmpty && !uses.count) || (await sure('remove', name, usesText(uses), from)))
     removeVariable({ group: group.id, variable });
 }

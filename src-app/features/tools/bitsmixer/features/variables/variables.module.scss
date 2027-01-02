@@ -9,8 +9,10 @@
   margin-left: -10px;
 }
 
-.option {
+.environment {
   display: inline-flex;
+  gap: 4px;
+  align-items: center;
   min-width: 0;
 }
 
@@ -20,7 +22,7 @@
   padding: 4px 14px 8px;
 }
 
-.optionRow {
+.environmentRow {
   display: flex;
   align-items: center;
   height: 30px;
@@ -50,13 +52,31 @@
   padding-inline: 2px 0;
 }
 
+// A press gives the group another name
 .groupName {
-  position: relative;
   overflow: hidden;
-  flex: 1;
   min-width: 60px;
+  margin-inline: -4px auto;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  cursor: text;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
+  text-align: start;
+
+  &:hover {
+    background: var(--joy-palette-neutral-plainHoverBg);
+  }
+}
+
+.groupNameText {
+  position: relative;
+  display: block;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -61,12 +61,12 @@ const REQUEST_HEIGHT = 341;
 export const REQUEST_ROW = 26;
 const REQUEST_OUTPUT = 24;
 export const VARIABLES_WIDTH = 340;
-/** A variable's row, and the option's */
+/** A variable's row, and the environment's */
 export const VARIABLES_ROW = 30;
 const VARIABLES_PAD = 12;
-/** The option's row is there once there is something to choose, or this node has its own */
-export const hasOptionRow = (node: Extract<BmUiNode, { kind: 'variables' }>): boolean =>
-  node.option !== undefined || (node.definition?.options.length ?? 0) > 1;
+/** The environment's row is there once there is something to choose, or this node has its own */
+export const hasEnvironmentRow = (node: Extract<BmUiNode, { kind: 'variables' }>): boolean =>
+  node.environment !== undefined || (node.definition?.environments.length ?? 0) > 1;
 /**
  * The Input node: its width, and its field's greatest height. 600 px holds a row of
  * 16 bytes; under it a row holds 8. The field's height is a maximum: a short value takes less,
@@ -325,7 +325,7 @@ export function estimatedSize(
       const isPlaced = 'id' in node;
       const rows = (isPlaced && node.definition?.variables.length) || 0;
       // The empty row after them
-      const all = rows + 1 + (isPlaced && hasOptionRow(node) ? 1 : 0);
+      const all = rows + 1 + (isPlaced && hasEnvironmentRow(node) ? 1 : 0);
       return { width: VARIABLES_WIDTH, height: NODE_HEADER + VARIABLES_PAD + all * VARIABLES_ROW };
     }
     case 'request.http': {
