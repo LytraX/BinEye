@@ -429,9 +429,7 @@ function fitVariables(
     ...group,
     options: group.options.map(option => {
       const values = { ...option.values };
-      const cut = Object.keys(values).filter(
-        id => (values[id]?.length ?? 0) > preview.textWhole
-      );
+      const cut = Object.keys(values).filter(id => (values[id]?.length ?? 0) > preview.textWhole);
       for (const id of cut) values[id] = values[id]?.slice(0, preview.textStart) ?? null;
       return { ...option, ...(option.values ? { values } : {}), ...(cut.length ? { cut } : {}) };
     }),

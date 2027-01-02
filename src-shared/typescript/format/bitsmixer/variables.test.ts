@@ -42,14 +42,20 @@ it.each([
   ['an id that is none', group('a b')],
   ['no option', group('a', { options: [] })],
   ['two options of one id', group('a', { options: [1, 2].map(() => group('a').options[0]) })],
-  ['two variables of one id', group('a', { variables: [1, 2].map(() => ({ id: 'v1', name: 'x' })) })],
+  [
+    'two variables of one id',
+    group('a', { variables: [1, 2].map(() => ({ id: 'v1', name: 'x' })) }),
+  ],
   ['a name that is no text', group('a', { name: 1 })],
 ])('a group with %s stays in its place, and the others work', (_what, bad) => {
   const raw = { version: 1, groups: [group('x'), bad, group('y')] };
   expect(ids(raw)).toEqual(['x', 'y']);
   expect(variablesOf(raw)).toMatchObject({ state: 'known', raw, unreadable: 1 });
   const edited = withGroup(variablesOf(raw), 'y', one => ({ ...one, name: 'Z' }));
-  expect(edited?.raw).toEqual({ ...raw, groups: [raw.groups[0], bad, { ...group('y'), name: 'Z' }] });
+  expect(edited?.raw).toEqual({
+    ...raw,
+    groups: [raw.groups[0], bad, { ...group('y'), name: 'Z' }],
+  });
 });
 
 it('of two groups with one id the first is used, and both stay', () => {
@@ -78,6 +84,10 @@ it('an edit keeps what it doesn’t know, at every level', () => {
 it('the key goes with the last group, unless it holds something else', () => {
   const only = withGroup(variablesOf({ version: 1, groups: [group('x')] }), 'x', () => null);
   expect(only).toBe(NO_VARIABLES);
-  const more = withGroup(variablesOf({ version: 1, groups: [group('x')], order: 1 }), 'x', () => null);
+  const more = withGroup(
+    variablesOf({ version: 1, groups: [group('x')], order: 1 }),
+    'x',
+    () => null
+  );
   expect(more?.raw).toEqual({ version: 1, groups: [], order: 1 });
 });

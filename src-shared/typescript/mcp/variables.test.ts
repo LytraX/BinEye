@@ -29,7 +29,15 @@ const sheet = bitsMixerSheet(
   's1',
   'One',
   [
-    { id: 'vars', type: 'variables', kindVersion: 1, x: 0, y: 0, group: 'servers', option: 'local' },
+    {
+      id: 'vars',
+      type: 'variables',
+      kindVersion: 1,
+      x: 0,
+      y: 0,
+      group: 'servers',
+      option: 'local',
+    },
     opNode('hex', 'encode.hex.encode'),
     viewNode('view', 'text', 'Shown'),
   ],
@@ -102,11 +110,27 @@ it('edits keep them as they are, also where their node goes', async () => {
 });
 
 it.each([
-  ['a node of them', 'Only the user can add or change variables', { do: 'add_node', sheet: 'One', type: 'variables' }],
+  [
+    'a node of them',
+    'Only the user can add or change variables',
+    { do: 'add_node', sheet: 'One', type: 'variables' },
+  ],
   ['a name for one', 'has no name of its own', { do: 'name_node', node: 'One/vars', name: 'Mine' }],
-  ['an edit there isn’t', 'must be one of', { do: 'set_variable', group: 'Servers', name: 'root', value: 'x' }],
-  ['a parameter of one', 'no parameter option', { do: 'set_param', node: 'One/vars', param: 'option', value: 'prod' }],
-  ['a value of one', 'Only the user can add or change variables', { do: 'set_value', node: 'One/vars', text: 'x' }],
+  [
+    'an edit there isn’t',
+    'must be one of',
+    { do: 'set_variable', group: 'Servers', name: 'root', value: 'x' },
+  ],
+  [
+    'a parameter of one',
+    'no parameter option',
+    { do: 'set_param', node: 'One/vars', param: 'option', value: 'prod' },
+  ],
+  [
+    'a value of one',
+    'Only the user can add or change variables',
+    { do: 'set_value', node: 'One/vars', text: 'x' },
+  ],
 ])('%s is refused with a sentence, and nothing is written', async (_what, said, one) => {
   const { reply, manifest } = await edit([one]);
   expect(JSON.stringify(reply.error)).toMatch(/[a-z]{3,}.*\./);

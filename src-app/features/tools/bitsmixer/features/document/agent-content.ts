@@ -199,7 +199,12 @@ function putSheets(sheets: readonly (SheetTab & Parameters<typeof sheetIn>[0])[]
   const variables = variablesNow();
   const all: Record<string, HeldSheet> = {};
   for (const sheet of sheets)
-    all[sheet.id] = sheetIn(sheet, sheet.id === activeId ? root : held[sheet.id], catalogue, variables);
+    all[sheet.id] = sheetIn(
+      sheet,
+      sheet.id === activeId ? root : held[sheet.id],
+      catalogue,
+      variables
+    );
   const nextTabs = sheets.map(({ id, displayName }): SheetTab => {
     const tab = tabs.find(one => one.id === id);
     return tab?.displayName === displayName ? tab : { id, displayName };

@@ -16,11 +16,7 @@ import type { ReplyValues } from '@shared/tools/bitsmixer/projection/request-gra
 import type { PortRef } from '@shared/domain/edges';
 import type { BmSheet, RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { templatePortId, templateSlotOf } from '@shared/tools/bitsmixer/projection/template';
-import {
-  isNamedWire,
-  variableInto,
-  withNames,
-} from '@shared/tools/bitsmixer/projection/variables';
+import { isNamedWire, variableInto, withNames } from '@shared/tools/bitsmixer/projection/variables';
 import {
   BODY_PIECE,
   isRequestRefused,

@@ -38,6 +38,7 @@ on:
       - 'src-shared/typescript/format/bitsmixer/schema.ts'
       - 'src-shared/typescript/format/bitsmixer/sha256.ts'
       - 'src-shared/typescript/format/bitsmixer/source-references.ts'
+      - 'src-shared/typescript/format/bitsmixer/variables.ts'
       - 'src-shared/typescript/format/common/colour-names.ts'
       - 'src-shared/typescript/format/common/edge-sockets.ts'
       - 'src-shared/typescript/format/common/extra-fields.ts'

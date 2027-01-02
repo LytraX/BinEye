@@ -29,7 +29,8 @@ const textMark = ({ key, text }: GivenVariable): string => `${key} ${text}`;
 export const isOwnText = (variable: GivenVariable): boolean => typedTexts.has(textMark(variable));
 
 /** Whether anything is theirs, so that the host has something to hear */
-export const hasOwn = (request: string): boolean => ownMarks(request).size > 0 || typedTexts.size > 0;
+export const hasOwn = (request: string): boolean =>
+  ownMarks(request).size > 0 || typedTexts.size > 0;
 
 export const isTakenBack = (request: string, server: string): boolean =>
   takenBack.get(server)?.has(request) === false;

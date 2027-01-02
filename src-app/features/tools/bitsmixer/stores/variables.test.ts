@@ -55,18 +55,21 @@ it.each([
   ['newer', { version: 9, groups: [SERVERS], more: [1] }],
   ['damaged', { version: 1, groups: 'x' }],
   ['damaged', 7],
-])('%s variables: the document opens, its edits are refused, and it’s saved as it came', async (state, value) => {
-  const manifest = open(value);
-  expect(variables.variablesNow().state).toBe(state);
-  expect(variables.addGroup('New', 'One')).toEqual({ refused: 'locked' });
-  useSheetStore.getState().moveNode('vars', 9, 9);
-  flushHistory();
-  const saved = savedFromStores(manifest);
-  expect(saved.variables).toEqual(value);
-  expect(saved.sheets[0].edges).toContainEqual(expect.objectContaining(into('v-root')));
-  await applyHistory('undo');
-  expect(savedFromStores(manifest).variables).toEqual(value);
-});
+])(
+  '%s variables: the document opens, its edits are refused, and it’s saved as it came',
+  (state, value) => {
+    const manifest = open(value);
+    expect(variables.variablesNow().state).toBe(state);
+    expect(variables.addGroup('New', 'One')).toEqual({ refused: 'locked' });
+    useSheetStore.getState().moveNode('vars', 9, 9);
+    flushHistory();
+    const saved = savedFromStores(manifest);
+    expect(saved.variables).toEqual(value);
+    expect(saved.sheets[0].edges).toContainEqual(expect.objectContaining(into('v-root')));
+    applyHistory('undo');
+    expect(savedFromStores(manifest).variables).toEqual(value);
+  }
+);
 
 it.each([
   ['a newer kindVersion', { kindVersion: 2, later: { a: 1 } }],
@@ -137,10 +140,11 @@ describe('a sheet’s graph', () => {
   it('shows an output through a reroute and in a view', () => {
     const reroute = { id: 'r', type: 'reroute', ...xy };
     const view = { id: 'v', type: 'monitor', monitorType: 'text', ...xy, width: 200, height: 99 };
-    open({ version: 1, groups: [SERVERS] }, [node({ option: 'prod' }), reroute, view], [
-      into('v-root', 'r'),
-      { from: { node: 'r', port: 'out' }, to: { node: 'v', port: 'in' } },
-    ]);
+    open(
+      { version: 1, groups: [SERVERS] },
+      [node({ option: 'prod' }), reroute, view],
+      [into('v-root', 'r'), { from: { node: 'r', port: 'out' }, to: { node: 'v', port: 'in' } }]
+    );
     const { nodes } = graphOf();
     expect(Object.values(nodes)).toContainEqual(
       expect.objectContaining({ value: { text: 'app.com', valueType: 'text' } })
@@ -159,12 +163,16 @@ describe('copies', () => {
   const paste = (manifest: ManifestDoc) =>
     addCopies({ document: manifest, isHere: false }, 'paste', {});
   const pasted = (kind: string) =>
-    useSheetStore.getState().nodes.find(one => one.kind === kind && !['in', 'hex'].includes(one.id));
+    useSheetStore
+      .getState()
+      .nodes.find(one => one.kind === kind && !['in', 'hex'].includes(one.id));
   /** What another document's copy of these nodes is */
   const copied = (nodes: Fields[], edges: ReturnType<typeof into>[], group: unknown = SERVERS) =>
     ({ ...sheetWith(nodes, edges), variables: { version: 1, groups: [group] } }) as ManifestDoc;
   const template2 = () =>
-    useSheetStore.getState().nodes.find(one => one.kind === 'op' && one.op === 'text.template.fill');
+    useSheetStore
+      .getState()
+      .nodes.find(one => one.kind === 'op' && one.op === 'text.template.fill');
 
   it('bring their group into a document without it, in one step', async () => {
     const manifest = open(undefined, [], []);
@@ -172,8 +180,10 @@ describe('copies', () => {
     flushHistory();
     expect(savedFromStores(manifest).variables).toEqual({ version: 1, groups: [SERVERS] });
     expect(pasted('variables')).toMatchObject({ option: 'prod', definition: SERVERS });
-    expect(useSheetStore.getState().edges.filter(({ from }) => from.port === 'v-root')).toHaveLength(1);
-    await applyHistory('undo');
+    expect(
+      useSheetStore.getState().edges.filter(({ from }) => from.port === 'v-root')
+    ).toHaveLength(1);
+    applyHistory('undo');
     expect(savedFromStores(manifest)).not.toHaveProperty('variables');
     expect(pasted('variables')).toBeUndefined();
   });
@@ -190,10 +200,10 @@ describe('copies', () => {
     };
     const manifest = open({ version: 1, groups: [here] }, [], []);
     await paste(
-      copied([node({ option: 'local' }), hex, { ...hex, id: 'hex3' }], [
-        into('v-root'),
-        into('v-port', 'hex3'),
-      ])
+      copied(
+        [node({ option: 'local' }), hex, { ...hex, id: 'hex3' }],
+        [into('v-root'), into('v-port', 'hex3')]
+      )
     );
     expect(savedFromStores(manifest).variables).toEqual({ version: 1, groups: [here] });
     expect(pasted('variables')).toMatchObject({ option: 'o-other', definition: here });
@@ -251,7 +261,10 @@ describe('a chain', () => {
     const chain = nodes.find(({ kind }) => kind === 'chain');
     expect(nodeNow('vars')?.kind).toBe('variables');
     expect(edges).toContainEqual(
-      expect.objectContaining({ from: { node: 'vars', port: 'v-root' }, to: { node: chain?.id, port: 'i1' } })
+      expect.objectContaining({
+        from: { node: 'vars', port: 'v-root' },
+        to: { node: chain?.id, port: 'i1' },
+      })
     );
     const inside = JSON.stringify(savedFromStores(manifest).chains);
     expect(inside).not.toContain('variables');
@@ -273,7 +286,7 @@ describe('a chain', () => {
     expect(savedFromStores(manifest)).not.toHaveProperty('variables');
   });
 
-  it('that is open takes no part in an edit of the variables, which undo takes back', async () => {
+  it('that is open takes no part in an edit of the variables, which undo takes back', () => {
     const definition = chainWith();
     const manifest = {
       ...sheetWith([instanceOf(definition), node(), hex], [into('v-root')], [definition]),
@@ -287,7 +300,7 @@ describe('a chain', () => {
     const edges = savedFromStores(manifest).sheets[0].edges;
     expect(edges.some(({ from }) => from.node === 'vars')).toBe(false);
     expect(savedFromStores(manifest).chains).toEqual(before.chains);
-    await applyHistory('undo');
+    applyHistory('undo');
     expect(savedFromStores(manifest)).toEqual(before);
   });
 });

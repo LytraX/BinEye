@@ -171,20 +171,23 @@ class World {
     make();
     flushHistory();
     if (JSON.stringify(before.model) === JSON.stringify(this.model)) {
-      expect({ log: this.log, saved: this.saved() }).toEqual({ log: this.log, saved: before.saved });
+      expect({ log: this.log, saved: this.saved() }).toEqual({
+        log: this.log,
+        saved: before.saved,
+      });
       return;
     }
     this.undone.push(before);
     this.redone = [];
   }
 
-  async step(way: 'undo' | 'redo'): Promise<void> {
+  step(way: 'undo' | 'redo'): void {
     const [from, to] = way === 'undo' ? [this.undone, this.redone] : [this.redone, this.undone];
     const then = from.pop();
     if (!then) return;
     this.log.push(way);
     to.push({ model: this.model, saved: this.saved() });
-    await applyHistory(way);
+    applyHistory(way);
     this.model = then.model;
     expect({ log: this.log, saved: this.saved() }).toEqual({ log: this.log, saved: then.saved });
   }
@@ -328,7 +331,9 @@ class World {
     const name = rng.int(8) ? rng.pick(NAMES) : rng.pick(BAD_NAMES);
     const isBad = BAD_NAMES.includes(name);
     const label = this.label();
-    const isTaken = model.groups.some(g => g.variables.some(v => v.name === name && v !== variable));
+    const isTaken = model.groups.some(g =>
+      g.variables.some(v => v.name === name && v !== variable)
+    );
     this.edit(`${action} ${JSON.stringify([at, name, label])}`, () => {
       if (action === 'addVariable') {
         const clash = isTaken || variable?.name === name;
@@ -391,7 +396,8 @@ class World {
         group.options = group.options.filter(one => one !== option);
         if (group.picked === option.id) group.picked = group.options[Math.max(0, index - 1)].id;
         for (const nodes of Object.values(model.sheets))
-          for (const node of Object.values(nodes)) if (node.option === option.id) delete node.option;
+          for (const node of Object.values(nodes))
+            if (node.option === option.id) delete node.option;
       } else if (action === 'pickOption') {
         expect(variables.pickOption(at)).toBeNull();
         group.picked = option.id;
@@ -437,7 +443,7 @@ function removeFrom(nodes: Record<string, Node>, isGone: (id: string) => boolean
   for (const id of gone) delete nodes[id];
 }
 
-it('gives what the model gives, through undo, redo, a save and an open', async () => {
+it('gives what the model gives, through undo, redo, a save and an open', () => {
   /** `both`: a name that a variable has, in a place with a wire */
   const seen = { byName: 0, byWire: 0, both: 0, undone: 0 };
   for (let seed = 1; seed <= SEQUENCES; seed++) {
@@ -462,7 +468,7 @@ it('gives what the model gives, through undo, redo, a save and an open', async (
       else if (what === 'sheet')
         useSheetsStore.getState().select(rng.pick(Object.keys(world.model.sheets)));
       else if (what === 'open') world.saveAndOpen();
-      else await world.step(what);
+      else world.step(what);
       world.check();
       if (what === 'undo') seen.undone++;
       for (const nodes of Object.values(world.model.sheets))

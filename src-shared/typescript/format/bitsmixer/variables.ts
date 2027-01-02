@@ -3,7 +3,16 @@
  * names with a text for each, in one or more options of which one is picked. The value is read here
  * and never changed by a read: what this build doesn't know, or can't use, is written back as it came.
  */
-import { array, literal, looseObject, optional, record, string, unknown, type infer as zInfer } from 'zod/mini';
+import {
+  array,
+  literal,
+  looseObject,
+  optional,
+  record,
+  string,
+  unknown,
+  type infer as zInfer,
+} from 'zod/mini';
 import { isPlainObject } from '../../utils/object';
 import { ID_PATTERN } from './schema';
 

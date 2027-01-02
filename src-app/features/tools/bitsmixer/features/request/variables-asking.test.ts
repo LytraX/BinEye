@@ -177,9 +177,9 @@ describe('the file’s variables', () => {
     variables.setValue({ ...ROOT, option: 'local' }, 'mine.example.com');
     flushHistory();
     expect(await pressed()).toEqual({ sent: 'https://mine.example.com/items' });
-    await applyHistory('undo');
+    applyHistory('undo');
     expect(await pressed()).toEqual({ asks: ONE });
-    await applyHistory('redo');
+    applyHistory('redo');
     expect(await pressed()).toEqual({ sent: 'https://mine.example.com/items' });
   });
 

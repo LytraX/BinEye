@@ -43,9 +43,7 @@ function VariableRow({
         {name}
       </span>
       <span className={text ? nodeStyles.stripText : nodeStyles.stripQuiet}>
-        {text === null
-          ? t(`${K}.noValue`)
-          : text || t('tools.bitsmixer.strip.empty')}
+        {text === null ? t(`${K}.noValue`) : text || t('tools.bitsmixer.strip.empty')}
       </span>
     </div>
   );

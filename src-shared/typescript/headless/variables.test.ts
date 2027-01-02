@@ -68,7 +68,11 @@ it('describe as JSON has them by their ids, and the values only when asked for',
     ],
   };
   const read = async (...options: string[]) => {
-    const { stdout } = await describeIt({ version: 1, groups: [SERVERS] }, '--format=json', ...options);
+    const { stdout } = await describeIt(
+      { version: 1, groups: [SERVERS] },
+      '--format=json',
+      ...options
+    );
     return (JSON.parse(stdout) as { variables?: unknown }).variables;
   };
   expect(await read('--values')).toEqual({ groups: [group] });

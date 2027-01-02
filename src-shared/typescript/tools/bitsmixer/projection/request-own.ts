@@ -14,7 +14,7 @@ import { nodeSources } from './node-sources';
 import { OTHER_COOKIES, replyPartId, requestTextId } from './hidden-ids';
 import { isRequestNode, hasCookies } from './request';
 import { addressParts, builtRequest } from './request-build';
-import type { BmEdge, BmSheet, BmUiNode, RequestNode } from './sheet';
+import type { BmSheet, BmUiNode, RequestNode } from './sheet';
 import { variableAt, variableInto, withNames, type GivenVariable } from './variables';
 
 export interface PlacedSecret {
