@@ -633,4 +633,14 @@ std::optional<std::vector<std::string>> DeviceSecrets::idsOf(
     }
 }
 
+Kept DeviceSecrets::kept() const {
+    try {
+        Now now = load();
+        if (now.state != State::ready) return {nameOf(now.state), false, {}};
+        return {nameOf(now.state), now.file.keeper.isPassword, std::move(now.file.entries)};
+    } catch (const Refused& why) {
+        return {why.error, false, {}};
+    }
+}
+
 } // namespace bineye::secrets

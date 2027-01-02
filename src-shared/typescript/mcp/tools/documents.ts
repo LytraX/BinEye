@@ -105,6 +105,10 @@ const strings = (description: string): JsonSchema => ({
   description,
 });
 
+const ENVIRONMENTS = (): JsonSchema => strings(say('mcp.arguments.environments'));
+const environmentsIn = ({ environments }: Record<string, unknown>): string[] =>
+  Array.isArray(environments) ? environments.map(String) : [];
+
 const PREVIEW = (): JsonSchema => ({
   type: 'integer',
   minimum: 16,
@@ -690,6 +694,7 @@ export const runDocumentTool: McpTool = {
     properties: {
       document: DOCUMENT(),
       inputs: INPUTS(),
+      environments: ENVIRONMENTS(),
       outputs: strings(say('mcp.tools.run_document.outputs')),
       sheets: strings(say('mcp.tools.run_document.sheets')),
       node: NODE(),
@@ -741,7 +746,7 @@ export const runDocumentTool: McpTool = {
   async call(args, call) {
     const called = call.document(String(args.document));
     const revision = called.revision();
-    const opened = called.open();
+    const opened = called.open(environmentsIn(args));
     const asked = askedOutputs(args, opened);
     const { set, values } = givenValues(args, opened, call);
     const read = new Set([
@@ -901,6 +906,7 @@ export const readValueTool: McpTool = {
       document: DOCUMENT(),
       output: { type: 'string', description: say('mcp.tools.read_value.output') },
       inputs: INPUTS(),
+      environments: ENVIRONMENTS(),
       offset: { type: 'integer', minimum: 0, description: say('mcp.tools.read_value.offset') },
       length: {
         type: 'integer',
@@ -947,7 +953,7 @@ export const readValueTool: McpTool = {
   }),
   async call(args, call) {
     const called = call.document(String(args.document));
-    const opened = called.open();
+    const opened = called.open(environmentsIn(args));
     const { output, input } = valueCalled(String(args.output), opened);
     const { values } = givenValues(args, opened, call);
     const offset = typeof args.offset === 'number' ? args.offset : 0;

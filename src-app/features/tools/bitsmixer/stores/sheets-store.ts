@@ -37,7 +37,7 @@ import {
   linkedFileKey,
   type LinkedNumberNode,
 } from '@shared/tools/bitsmixer/links/words-link';
-import type { SecretForm } from '@shared/tools/bitsmixer/projection/secret';
+import { secretNamesIn, type SecretForm } from '@shared/tools/bitsmixer/projection/secret';
 import { secretsFollower } from './secrets';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { nextSheetId, nextSheetName } from '@shared/tools/bitsmixer/edit/sheet-names';
@@ -320,16 +320,27 @@ export function allSheets(): DocSheet[] {
 }
 
 /** The nodes of the sheets that aren't shown */
-export function nodesOfOtherSheets(): BmUiNode[] {
+function nodesOfOtherSheets(): BmUiNode[] {
   const { activeId, held } = useSheetsStore.getState();
   return Object.entries(held).flatMap(([id, { nodes }]) => (id === activeId ? [] : nodes));
 }
 setOtherSheetsNodes(nodesOfOtherSheets);
 
-// A secret's value goes along with its node's name, by an edit as by an undo
+/** The name of each secret of the document, as its sheets and its variables have them now */
+export function documentSecretNames(): ReadonlySet<string> {
+  const sheets = allSheets();
+  return secretNamesIn(
+    sheets.flatMap(({ nodes }) => nodes),
+    sheets[0]?.variables?.raw
+  );
+}
+
+// A secret's value goes along with its node's name, by an edit as by an undo. One that only an
+// environment names stays too, whichever is picked
 const followSecrets = secretsFollower();
 useSheetStore.subscribe((state, before) => {
-  if (state.nodes !== before.nodes) followSecrets(allSheets());
+  if (state.nodes !== before.nodes || state.variables !== before.variables)
+    followSecrets(allSheets());
 });
 useSheetsStore.subscribe((state, before) => {
   if (state.held !== before.held || state.tabs !== before.tabs) followSecrets(allSheets());

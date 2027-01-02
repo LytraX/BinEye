@@ -17,6 +17,7 @@ import {
   type DocumentSecretsError,
 } from '@shared/tools/bitsmixer/document-secrets';
 import { ask } from '@shared/ui/dialog-system/ask';
+import { focusedWindow } from '@ui/owner-window';
 import { showSnack } from '@shared/ui/snack';
 import {
   askPasswordTwice,
@@ -194,6 +195,7 @@ async function removeAll(): Promise<void> {
     icon: 'warning',
     buttons: [{ label: i18n.t(`${K}.removeAllConfirm`), value: true, color: 'danger' }],
     cancel: i18n.t('ui.cancel'),
+    window: focusedWindow(),
   });
   if (!yes || held !== of) return;
   held = nothing();
@@ -288,6 +290,7 @@ export async function takeOut(name: string): Promise<void> {
     icon: 'warning',
     buttons: [{ label: i18n.t(`${K}.takeConfirm`), value: true }],
     cancel: i18n.t('ui.cancel'),
+    window: focusedWindow(),
   });
   if (yes) await leaveOut(name);
 }

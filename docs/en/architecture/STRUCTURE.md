@@ -151,7 +151,9 @@ both link, `src-shared/cpp/headless`.
 src-cli/              bineye-cli
   CMakeLists.txt      a project of its own: the app's build doesn't know it
   CMakePresets.json   how it is built
-  main.cpp            hands the script the arguments, and ends with the code it answers
+  main.cpp            hands the script the arguments and the way to this computer's secrets, and ends with the
+                      code it answers
+  tests/              this computer's secrets as the program reads them, and that a server can't
 src-shared/cpp/headless/
   CMakeLists.txt      the library, with the script, the reference pages and the guides built into it
   run_script.*        a program's whole run of the script
@@ -170,7 +172,7 @@ src-shared/cpp/running/    the running BinEyes and how a server reaches them, wi
   settings.*          what the user set for agents
   tests/              both sides against a simple model, seeded
 src-bin/secrets/      the desktop's secrets on this device (bitsmixer/HOST.md): the encrypted file, its key
-                      with the system or from a password
+                      with the system or from a password. ReadStores.* is bineye-cli's way to read it
 src-bin/requests/     the HTTP requests a user sends from the desktop (bitsmixer/HOST.md): libcurl, the questions, the
                       approvals, with nothing of the window or the engine in it
 src-bin/agents/       the app's: McpMain.* (`BinEye --mcp`), AgentHost.* (a window's side and its page)
@@ -242,8 +244,12 @@ How to build it: [Development, The command-line program](../setup/development.md
   (`releaseFile`), so a batch holds one of its files open at a time.
 - What is made with a secret is refused by the engine ([ENGINE.md, The cover](bitsmixer/ENGINE.md#the-cover)).
   `bitsmixer/engine-window.ts` has the secrets that are shown while one result is read and written,
-  and `commands/run-secrets.ts` the options. A server for an agent has neither: its host shows no secret
-  and reads no environment variable, whatever the script asks.
+  and `commands/run-secrets.ts` the options: the values from the environment, a file, this computer
+  (`device-secrets.ts`, [HOST.md](bitsmixer/HOST.md#secrets-on-this-device)) and the document, in that order.
+  A server for an agent has none of it: its host shows no secret and reads no environment variable and
+  none of this computer's secrets, whatever the script asks.
+- `--environment`, and an agent's `environments`, change the manifest's text before the document is
+  opened (`commands/environments.ts`), so what runs is a document that has those environments chosen, and its file stays.
 - `ops` searches with the palette's own search (`utils/sidebar-search.ts`) through the same entries
   (`tools/bitsmixer/op-entries.ts`). `ops --id` prints an op's reference page as text: the pages
   are a second file the program embeds (`reference.json`, made by `scripts/cli/build-script.mjs`

@@ -2,6 +2,8 @@
  * The document's variables against a plain model: seeded random edits on several sheets, with undo,
  * redo, and a save that is opened again. After each, every `{{name}}` of every sheet and every
  * output of a Variables node gives what the model works out, and the saved document is the model's.
+ * So are the secrets that environments name: a value stays for as long as its name is there, in
+ * whichever environment, never comes under another name, and is nowhere in what is saved.
  */
 import '@i18n';
 import type { BmGraph } from '@shared/tools/bitsmixer/client/types';
@@ -16,6 +18,7 @@ import {
 } from '@/bitsmixer/features/document/newer-parts-test-utils';
 import { applyHistory, flushHistory } from './history';
 import { Rng } from './rng-test-utils';
+import { secretNamesInUse, secretOf, setSecret } from './secrets';
 import { useSheetStore } from './sheet-store';
 import { allSheets, useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
@@ -26,8 +29,10 @@ const EDITS = 80;
 const NAMES = ['root', 'proto', 'port', 'id', 'a', 'b'];
 const BAD_NAMES = ['', '1a', 'a b', 'ά', 'x'.repeat(65)];
 const TEXTS = ['localhost', 'https', '', '8080', '{{root}}', 'two\nlines'];
+const SECRETS = ['TOKEN', 'STAGING_TOKEN', 'KEY'];
 const LABELS = ['Servers', 'Local', 'Staging', 'Client 7', 'Blue'];
 
+type Value = string | { secret: string };
 interface End {
   node: string;
   port: string;
@@ -37,7 +42,7 @@ interface Group {
   name: string;
   picked: string;
   variables: { id: string; name: string }[];
-  environments: { id: string; name: string; values: Record<string, string> }[];
+  environments: { id: string; name: string; values: Record<string, Value> }[];
 }
 interface Node {
   kind: 'template' | 'request' | 'hex' | 'input' | 'variables';
@@ -63,12 +68,22 @@ const named = (model: Model, name: string) =>
     .flatMap(group => group.variables.map(variable => ({ group, variable })))
     .find(({ variable }) => variable.name === name);
 
+/** What a value gives: of a secret its name, as its values here start with it */
+const givenAs = (value?: Value): string | null =>
+  typeof value === 'object' ? `secret ${value.secret}` : (value ?? null);
+const secretNamesOf = ({ groups }: Model): Set<string> =>
+  new Set(
+    groups
+      .flatMap(group => group.environments.flatMap(({ values }) => Object.values(values)))
+      .flatMap(value => (typeof value === 'object' ? [value.secret] : []))
+  );
+
 /** What an end gives on a sheet, by the model; null for nothing */
 function givenBy(model: Model, sheet: string, { node: id, port }: End): string | null {
   const node = model.sheets[sheet][id];
   if (node.kind === 'input') return node.text ?? '';
   const group = model.groups.find(one => one.id === node.group);
-  return environmentIn(group, node.environment)?.values[port] ?? null;
+  return givenAs(environmentIn(group, node.environment)?.values[port]);
 }
 
 /** What each name of each node stands for, by the model */
@@ -83,7 +98,7 @@ function worked(model: Model) {
             const wire = node.wires[name];
             if (wire) return [name, givenBy(model, sheet, wire)];
             const by = node.kind === 'hex' ? undefined : named(model, name);
-            return [name, (by && environmentIn(by.group)?.values[by.variable.id]) ?? null];
+            return [name, givenAs(by && environmentIn(by.group)?.values[by.variable.id])];
           });
           return [id, Object.fromEntries(texts) as Record<string, string | null>];
         })
@@ -100,6 +115,11 @@ const textIn = (graph: BmGraph, to: string): string | null => {
   // An Input's bytes come into a text through an op that reads them
   if (node?.type === 'op') return textIn(graph, `${id}.in`);
   const value = node?.type === 'input' ? node.value : null;
+  if (node?.type === 'input' && node.secret) {
+    if (value && 'missing' in value) return `secret ${value.missing}`;
+    const hex = value && 'hex' in value ? (value.hex ?? '') : '';
+    return `secret ${Buffer.from(hex, 'hex').toString().split('#')[0]}`;
+  }
   if (value && 'text' in value) return value.text ?? null;
   const bytes = value && 'hex' in value ? (value.hex ?? '') : '';
   return Buffer.from(bytes, 'hex').toString('utf8');
@@ -135,6 +155,9 @@ class World {
   undone: { model: Model; saved: string }[] = [];
   redone: { model: Model; saved: string }[] = [];
   log: string[] = [];
+  /** The value of each secret that is named now, and how many were typed */
+  held = new Map<string, string>();
+  typed = 0;
 
   constructor(readonly rng: Rng) {
     openInStores(this.manifest);
@@ -162,6 +185,7 @@ class World {
     this.manifest = savedFromStores(this.manifest);
     openInStores(this.manifest);
     [this.undone, this.redone] = [[], []];
+    for (const [name, value] of this.held) setSecret(name, value);
   }
 
   /** One edit, in the stores and in the model: `change` is left out where it's refused */
@@ -190,6 +214,33 @@ class World {
     applyHistory(way);
     this.model = then.model;
     expect({ log: this.log, saved: this.saved() }).toEqual({ log: this.log, saved: then.saved });
+  }
+
+  typeSecret(): void {
+    const names = [...secretNamesOf(this.model)];
+    if (!names.length) return;
+    const name = this.rng.pick(names);
+    const value = `${name}#${++this.typed}`;
+    this.log.push(`type ${value}`);
+    setSecret(name, value);
+    this.held.set(name, value);
+  }
+
+  /** An undo can bring back a name with the value it had then */
+  checkSecrets(isStep: boolean): void {
+    const names = secretNamesOf(this.model);
+    expect({ log: this.log, names: [...secretNamesInUse()].sort() }).toEqual({
+      log: this.log,
+      names: [...names].sort(),
+    });
+    for (const name of [...this.held.keys()]) if (!names.has(name)) this.held.delete(name);
+    for (const name of names) {
+      const [is, was] = [secretOf(name), this.held.get(name)];
+      const isBack = isStep && was === undefined && !!is?.startsWith(`${name}#`);
+      if (!isBack) expect({ log: this.log, name, is }).toEqual({ log: this.log, name, is: was });
+      if (is !== undefined) this.held.set(name, is);
+    }
+    expect(this.saved()).not.toContain('#');
   }
 
   check(): void {
@@ -320,6 +371,7 @@ class World {
       ['moveVariable', 1],
       ['removeVariable', 1],
       ['setValue', 8],
+      ['nameSecret', 4],
       ['addEnvironment', 2],
       ['renameEnvironment', 1],
       ['removeEnvironment', 1],
@@ -331,10 +383,11 @@ class World {
     const name = rng.int(8) ? rng.pick(NAMES) : rng.pick(BAD_NAMES);
     const isBad = BAD_NAMES.includes(name);
     const label = this.label();
+    const secret = rng.pick(SECRETS);
     const isTaken = model.groups.some(g =>
       g.variables.some(v => v.name === name && v !== variable)
     );
-    this.edit(`${action} ${JSON.stringify([at, name, label])}`, () => {
+    this.edit(`${action} ${JSON.stringify([at, name, label, secret])}`, () => {
       if (action === 'addVariable') {
         const clash = isTaken || variable?.name === name;
         const made = variables.addVariable(group.id, name);
@@ -346,6 +399,9 @@ class World {
         expect(variables.setValue(at, text)).toBeNull();
         if (text === null) delete environment.values[variable.id];
         else environment.values[variable.id] = text;
+      } else if (action === 'nameSecret' && variable) {
+        expect(variables.nameSecret(at, secret)).toBeNull();
+        environment.values[variable.id] = { secret };
       } else if (action === 'renameVariable' && variable) {
         const refusal = variables.renameVariable(at, name);
         const was = variable.name;
@@ -448,7 +504,7 @@ function removeFrom(nodes: Record<string, Node>, isGone: (id: string) => boolean
 
 it('gives what the model gives, through undo, redo, a save and an open', () => {
   /** `both`: a name that a variable has, in a place with a wire */
-  const seen = { byName: 0, byWire: 0, both: 0, undone: 0 };
+  const seen = { byName: 0, byWire: 0, both: 0, undone: 0, secrets: 0 };
   for (let seed = 1; seed <= SEQUENCES; seed++) {
     const world = new World(new Rng(seed));
     world.log.push(`seed ${seed}`);
@@ -457,9 +513,10 @@ it('gives what the model gives, through undo, redo, a save and an open', () => {
       const what = rng.weighted([
         ['group', 10],
         ['node', 4],
-        ['wire', 4],
+        ['wire', 5],
         ['remove', 1],
         ['sheet', 3],
+        ['secret', 2],
         ['undo', 4],
         ['redo', 3],
         ['open', 0.5],
@@ -470,9 +527,12 @@ it('gives what the model gives, through undo, redo, a save and an open', () => {
       else if (what === 'remove') world.removeNode();
       else if (what === 'sheet')
         useSheetsStore.getState().select(rng.pick(Object.keys(world.model.sheets)));
+      else if (what === 'secret') world.typeSecret();
       else if (what === 'open') world.saveAndOpen();
       else world.step(what);
       world.check();
+      world.checkSecrets(what === 'undo' || what === 'redo');
+      seen.secrets += world.held.size;
       if (what === 'undo') seen.undone++;
       for (const nodes of Object.values(world.model.sheets))
         for (const node of Object.values(nodes)) {

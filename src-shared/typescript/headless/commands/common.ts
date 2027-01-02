@@ -1,11 +1,12 @@
 /** What the commands that open a document share */
 import { baseName } from '../../utils/path';
-import { openDocument, type OpenDocument } from '../document';
+import type { OpenDocument } from '../document';
 import { withDocumentText } from '../document-error';
 import { DocumentError, printJson } from '../output';
 import { print, tell } from '../print';
 import { say } from '../texts';
 import type { ArgumentSpec, OptionSpec } from './command';
+import { openInEnvironments } from './environments';
 import { EXIT } from './exit-codes';
 
 export const DOCUMENT: ArgumentSpec = {
@@ -21,10 +22,17 @@ export const FORMAT: OptionSpec = {
   help: 'cli.options.format.help',
 };
 
-/** The document; or the exit code, once it's said why it can't be read, as JSON where that's asked for */
-export function openedOr(path: string, json: boolean): OpenDocument | number {
+/**
+ * The document, with these environments in use; or the exit code, once it's said why it can't be
+ * read, as JSON where that's asked for
+ */
+export function openedOr(
+  path: string,
+  json: boolean,
+  environments: readonly string[] = []
+): OpenDocument | number {
   try {
-    return openDocument(path);
+    return openInEnvironments(path, environments);
   } catch (thrown) {
     if (!(thrown instanceof DocumentError)) throw thrown;
     const document = baseName(path);

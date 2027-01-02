@@ -6,7 +6,12 @@
 import '@i18n';
 import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
 import { newRequest, type RequestFields } from '@shared/tools/bitsmixer/projection/request';
-import { fakeRequests, type FakeRequests } from '@shared/tools/bitsmixer/requests-test-utils';
+import { sheetSecrets } from '@shared/tools/bitsmixer/projection/secret';
+import {
+  fakeRequests,
+  type FakeRequests,
+  type FakeValue,
+} from '@shared/tools/bitsmixer/requests-test-utils';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { putAgentContent } from '@/bitsmixer/features/document/agent-content';
 import {
@@ -20,6 +25,7 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
 import { clearOwn } from '@/bitsmixer/stores/own-requests';
 import { clearReplies, factsOf } from '@/bitsmixer/stores/replies';
+import { secretNamesInUse, setSecret } from '@/bitsmixer/stores/secrets';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import * as variables from '@/bitsmixer/stores/variables';
 import { isSameRequest, requestKey, send } from './send';
@@ -235,6 +241,180 @@ describe('the file’s variables', () => {
     variables.setValue({ ...ROOT, environment: 'local' }, 'mine.example.com');
     expect(await pressed()).toEqual({ asks: 'https://mine.example.com/items' });
     expect(host.questions[0].asks.secrets).toHaveLength(1);
+  });
+});
+
+/** Each environment of the file with a server and a secret's name of its own */
+const KEYS = {
+  ...{ id: 'servers', name: 'Servers', picked: 'local' },
+  variables: [
+    { id: 'v-root', name: 'root' },
+    { id: 'v-token', name: 'token' },
+  ],
+  environments: [
+    {
+      ...{ id: 'local', name: 'Local' },
+      values: { 'v-root': 'one.example.com', 'v-token': { secret: 'LOCAL_TOKEN' } },
+    },
+    {
+      ...{ id: 'prod', name: 'Production' },
+      values: { 'v-root': 'two.example.com', 'v-token': { secret: 'PROD_TOKEN' } },
+    },
+  ],
+};
+const TOKEN = { group: 'servers', variable: 'v-token' };
+const WITH_TOKEN = {
+  address: 'https://{{root}}/items',
+  headers: [{ name: 'X-Key', value: '{{token}}' }],
+};
+
+describe('a secret that an environment names', () => {
+  const pick = (environment: string) =>
+    variables.pickEnvironment({ group: 'servers', environment });
+  const document = { runtimeOf: () => null as never, forget: () => undefined };
+  const byAgent = (manifest: ManifestDoc, was: string, text: string) => {
+    const content = JSON.stringify(savedFromStores(manifest));
+    expect(content).toContain(was);
+    expect(typeof putAgentContent(content.replace(was, text), 'Agent', document)).toBe('number');
+  };
+  /** What the question names, by the name alone */
+  const asked = () => host.questions.at(-1)?.asks.secrets?.map(({ secret }) => secret);
+
+  /** Each secret has a value: what has none isn't sent at all */
+  const given = (answer: typeof mockAnswer = null) => {
+    for (const name of secretNamesInUse()) setSecret(name, `value of ${name}`);
+    const ids = [...sheetSecrets(currentSheet()).keys()];
+    useEngineStore.setState({
+      covered: Object.fromEntries(ids.map(id => [id, { out: [id] }])),
+    });
+    return pressed(answer);
+  };
+
+  beforeEach(() => {
+    // What the engine says: the value is made with what the sheet has as the secret now
+    const nodeValue = (): FakeValue => ({
+      value: 's3cret',
+      madeWith: [...sheetSecrets(currentSheet()).keys()],
+    });
+    host = fakeRequests({ nodeValue });
+    Object.assign(globalThis, host);
+  });
+  const typeAll = (environment: string, root: string, secret: string) => {
+    variables.setValue({ ...ROOT, environment }, root);
+    variables.nameSecret({ ...TOKEN, environment }, secret);
+  };
+
+  it('asks for the file’s with the file’s server, whichever environment is picked', async () => {
+    open([request(WITH_TOKEN)], [], KEYS);
+    expect(await given('always')).toEqual({ asks: ONE });
+    expect(asked()).toEqual(['LOCAL_TOKEN']);
+    expect(await given()).toEqual({ sent: ONE });
+    pick('prod');
+    expect(await given()).toEqual({ asks: TWO });
+    expect(asked()).toEqual(['PROD_TOKEN']);
+  });
+
+  it('asks at a server that the user typed, and not once they named the secret too', async () => {
+    open([request()], [], KEYS);
+    edit(WITH_TOKEN);
+    variables.setValue({ ...ROOT, environment: 'local' }, 'mine.example.com');
+    expect(await given()).toEqual({ asks: 'https://mine.example.com/items' });
+    expect(asked()).toEqual(['LOCAL_TOKEN']);
+    variables.nameSecret({ ...TOKEN, environment: 'local' }, 'MINE');
+    expect(await given()).toEqual({ sent: 'https://mine.example.com/items' });
+  });
+
+  it('asks where the user’s own secret goes to the file’s server', async () => {
+    open([request(WITH_TOKEN)], [], KEYS);
+    variables.nameSecret({ ...TOKEN, environment: 'local' }, 'MINE');
+    expect(await given()).toEqual({ asks: ONE });
+    expect(asked()).toEqual(['MINE']);
+    edit({ address: 'https://one.example.com/mine', headers: [] });
+    edit({ headers: WITH_TOKEN.headers });
+    expect(await given()).toEqual({ sent: 'https://one.example.com/mine' });
+  });
+
+  it('goes without a question where the user made all of it, in each environment', async () => {
+    open([request()], [], KEYS);
+    edit(WITH_TOKEN);
+    typeAll('local', 'mine.example.com', 'MINE');
+    typeAll('prod', 'other.example.com', 'OTHER');
+    expect(await given()).toEqual({ sent: 'https://mine.example.com/items' });
+    pick('prod');
+    expect(await given()).toEqual({ sent: 'https://other.example.com/items' });
+    const copy = variables.copyEnvironment({ group: 'servers', environment: 'prod' }, 'Mine');
+    if (!('id' in copy)) throw new Error(copy.refused);
+    pick(copy.id);
+    expect(await given()).toEqual({ sent: 'https://other.example.com/items' });
+  });
+
+  it('asks when an agent changed nothing but the secret’s name', async () => {
+    const manifest = open([request()], [], KEYS);
+    edit(WITH_TOKEN);
+    typeAll('local', 'mine.example.com', 'MINE');
+    typeAll('prod', 'other.example.com', 'OTHER');
+    byAgent(manifest, '"MINE"', '"OTHER"');
+    expect(await given()).toEqual({ asks: 'https://mine.example.com/items' });
+    expect(asked()).toEqual(['OTHER']);
+  });
+
+  it('asks when an agent put the server of one environment beside another’s secret', async () => {
+    const manifest = open([request()], [], KEYS);
+    edit(WITH_TOKEN);
+    typeAll('local', 'mine.example.com', 'MINE');
+    typeAll('prod', 'other.example.com', 'OTHER');
+    byAgent(manifest, '"other.example.com"', '"mine.example.com"');
+    pick('prod');
+    expect(await given()).toEqual({ asks: 'https://mine.example.com/items' });
+  });
+
+  it('asks when a node is fixed to the secret of another environment by an agent alone', async () => {
+    const fixed = (environment: string): Fields => ({
+      ...{ id: 'vars', type: 'variables', kindVersion: 1, ...xy, group: 'servers', environment },
+    });
+    const wired = { from: { node: 'vars', port: 'v-token' }, to: { node: 'req', port: 'slot:t' } };
+    const manifest = open([request(), fixed('local')], [], KEYS);
+    edit({ address: WITH_TOKEN.address, headers: [{ name: 'X-Key', value: '{{t}}' }] });
+    store().connect(wired.from, wired.to);
+    typeAll('local', 'mine.example.com', 'MINE');
+    typeAll('prod', 'other.example.com', 'OTHER');
+    expect(await given()).toEqual({ sent: 'https://mine.example.com/items' });
+    byAgent(manifest, '"environment":"local"', '"environment":"prod"');
+    expect(await given()).toEqual({ asks: 'https://mine.example.com/items' });
+    expect(asked()).toEqual(['OTHER']);
+    pick('prod');
+    pick('local');
+    expect(await given()).toEqual({ asks: 'https://mine.example.com/items' });
+    variables.fixNode('vars', null);
+    variables.fixNode('vars', 'prod');
+    expect(await given()).toEqual({ sent: 'https://mine.example.com/items' });
+  });
+
+  it('asks where the user picks another environment for the file’s server alone', async () => {
+    const split = [
+      { ...KEYS, variables: [KEYS.variables[0]] },
+      { ...KEYS, id: 'keys', name: 'Keys', variables: [KEYS.variables[1]] },
+    ];
+    const own = { version: 1, groups: split };
+    openInStores({ ...sheetWith([request(WITH_TOKEN)], []), variables: own } as ManifestDoc);
+    clearOwn();
+    expect(await given('always')).toEqual({ asks: ONE });
+    variables.pickEnvironment({ group: 'keys', environment: 'prod' });
+    expect(await given()).toEqual({ asks: ONE });
+    expect(asked()).toEqual(['PROD_TOKEN']);
+  });
+
+  it('a reply is the secret’s by its name, and stays the same with another value', () => {
+    open([request(WITH_TOKEN)], [], KEYS);
+    const was = requestKey(node(), currentSheet());
+    const isSame = () => isSameRequest(was, node(), currentSheet());
+    setSecret('LOCAL_TOKEN', 'one');
+    expect(isSame()).toBe(true);
+    expect(was).not.toContain('one"');
+    variables.nameSecret({ ...TOKEN, environment: 'prod' }, 'MINE');
+    expect(isSame()).toBe(true);
+    variables.nameSecret({ ...TOKEN, environment: 'local' }, 'MINE');
+    expect(isSame()).toBe(false);
   });
 });
 

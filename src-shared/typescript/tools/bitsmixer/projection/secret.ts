@@ -1,11 +1,13 @@
 /** The Secret node: how its value is read, and what the engine's graph has of it */
 import { SECRET_NAME, type SecretNodeDoc } from '../../../format/bitsmixer/schema';
+import { variableSecrets } from '../../../format/bitsmixer/variables';
 import { base64ToBytes } from '../../../utils/base64';
 import { bytesToHex, hexToBytes, parseHexInput } from '../../../utils/hex';
 import type { BmNode } from '../client/types';
-import type { FlowSheet } from './ports';
+import { variableTextId } from './hidden-ids';
 import { isRequestNode, hasCookies } from './request';
-import type { BmUiNode } from './sheet';
+import type { BmSheet, BmUiNode } from './sheet';
+import { environmentOf, outputGiven, withNames } from './variables';
 
 const SECRET_NAME_MAX = 64;
 
@@ -19,19 +21,75 @@ export const secretType = (form: SecretForm): 'text' | 'bytes' =>
   form === 'text' ? 'text' : 'bytes';
 
 /**
+ * The name of each secret that a document has: of its Secret nodes, and of every environment of its
+ * variables (`raw`, as the document has them), also of one that no sheet uses now. What keeps, saves
+ * or offers the document's secrets goes by it
+ */
+export function secretNamesIn(
+  nodes: Iterable<{ kind?: string; type?: string; name?: unknown }>,
+  raw: unknown
+): Set<string> {
+  const names = new Set<string>();
+  for (const { kind, type, name } of nodes)
+    if ((kind ?? type) === 'secret' && typeof name === 'string') names.add(name);
+  for (const { name } of variableSecrets(raw)) names.add(name);
+  return names;
+}
+
+/** A secret on a sheet: its node, or the value that names it in an environment */
+export interface SheetSecret {
+  name: string;
+  is: object;
+}
+
+const onSheets = new WeakMap<readonly BmUiNode[], ReadonlyMap<string, SheetSecret>>();
+
+/**
+ * A sheet's secrets by the ids that the engine has them by: its Secret nodes, what its Variables nodes
+ * give, and what its texts take by name
+ */
+export function sheetSecrets(
+  given: Pick<BmSheet, 'nodes' | 'edges' | 'variables'>
+): ReadonlyMap<string, SheetSecret> {
+  const { nodes } = withNames(given);
+  const known = onSheets.get(nodes);
+  if (known) return known;
+  const found = new Map<string, SheetSecret>();
+  onSheets.set(nodes, found);
+  for (const node of nodes) {
+    if (node.kind === 'secret') found.set(node.id, { name: node.name, is: node });
+    if (node.kind !== 'variables' || !node.definition) continue;
+    const environment = environmentOf(node.definition, node.environment);
+    for (const { id } of node.definition.variables) {
+      const value = outputGiven(node, id);
+      if (!value || !('secret' in value)) continue;
+      const is = Object(environment?.values[id]) as object;
+      found.set(variableTextId(node.id, id), { name: value.secret, is });
+    }
+  }
+  return found;
+}
+
+/**
  * The Secrets of a sheet, and every node that something made with one is wired into. So is a reply's
  * text with cookies in it, and all of a reply that a secret came back in (`isReplyCovered`)
  */
 export function madeWithSecrets(
-  { nodes, edges }: FlowSheet,
+  given: Pick<BmSheet, 'nodes' | 'edges' | 'variables'>,
   isReplyCovered: (request: string) => boolean = () => false
 ): ReadonlySet<string> {
+  const { nodes, edges } = withNames(given);
+  const secrets = sheetSecrets(given);
   const requests = new Set(nodes.filter(isRequestNode).map(({ id }) => id));
   const made = new Set([
     ...nodes.filter(({ kind }) => kind === 'secret').map(({ id }) => id),
     ...[...requests].filter(isReplyCovered),
     ...edges
-      .filter(({ from }) => requests.has(from.node) && hasCookies(from.port))
+      .filter(
+        ({ from }) =>
+          (requests.has(from.node) && hasCookies(from.port)) ||
+          secrets.has(variableTextId(from.node, from.port))
+      )
       .map(({ to }) => to.node),
   ]);
   if (!made.size) return made;
@@ -98,9 +156,8 @@ export function secretNameFrom(name: string, isTaken: (name: string) => boolean)
   }
 }
 
-/** A new secret's name: one that no secret here has, as two with one name are one secret */
-export function newSecretName(nodes: readonly BmUiNode[]): string {
-  const taken = new Set(nodes.map(node => (node.kind === 'secret' ? node.name : '')));
+/** A new secret's name: one that no secret of the document has, as two with one name are one secret */
+export function newSecretName(taken: ReadonlySet<string>): string {
   for (let k = 1; ; k++) {
     const name = k === 1 ? 'SECRET' : `SECRET_${k}`;
     if (!taken.has(name)) return name;

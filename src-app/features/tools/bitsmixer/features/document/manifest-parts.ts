@@ -3,6 +3,7 @@
  */
 import { parseManifest as readManifest, type ManifestDoc } from '@shared/format/bitsmixer';
 import { specOf } from '@shared/tools/bitsmixer/ops';
+import { secretNamesIn } from '@shared/tools/bitsmixer/projection/secret';
 import { pinEntryForms } from '@shared/tools/bitsmixer/links/save-bindings';
 
 /** A manifest read as a document's is (an Open's, an import's) */
@@ -16,11 +17,10 @@ export function saveNodeIds(manifest: ManifestDoc): string[] {
   );
 }
 
-export const secretNamesOf = (manifest: ManifestDoc): string[] => [
-  ...new Set(
-    manifest.sheets.flatMap(sheet =>
-      sheet.nodes.flatMap(n => (n.type === 'secret' ? String(n.name) : []))
-    )
+export const secretNamesOf = ({ sheets, variables }: ManifestDoc): string[] => [
+  ...secretNamesIn(
+    sheets.flatMap(sheet => sheet.nodes),
+    variables
   ),
 ];
 

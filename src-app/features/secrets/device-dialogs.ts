@@ -9,6 +9,7 @@ import {
   type DeviceSecretsError,
 } from '@shared/tools/bitsmixer/device-secrets';
 import { askFields, type FieldProblem } from './ask-fields';
+import { focusedWindow } from '@ui/owner-window';
 import { changeDevice, readDeviceList, useDeviceSecrets } from './device-store';
 import { askPasswordTwice, askThePassword, askToChangePassword } from './password-dialogs';
 
@@ -160,6 +161,7 @@ export async function askToDelete({ name }: DeviceSecret): Promise<boolean> {
     icon: 'warning',
     buttons: [{ label: i18n.t(`${K}.delete.confirm`), value: true, color: 'danger' }],
     cancel: i18n.t('ui.cancel'),
+    window: focusedWindow(),
   });
   return yes === true;
 }
@@ -171,6 +173,7 @@ export async function askToStartEmpty(): Promise<boolean> {
     icon: 'warning',
     buttons: [{ label: i18n.t(`${K}.startEmpty.confirm`), value: true, color: 'danger' }],
     cancel: i18n.t('ui.cancel'),
+    window: focusedWindow(),
   });
   return yes === true;
 }

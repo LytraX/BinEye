@@ -1,7 +1,7 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { LuX } from 'react-icons/lu';
 import type { Instance } from '@popperjs/core';
-import { layers } from '@ui/layers';
+import { layers, MenuLayer } from '@ui/layers';
 import { useMenuTrigger } from '@ui/menu/use-menu-trigger';
 import { isElement, ownerWindowOf } from '@ui/owner-window';
 import { Popover } from './popover';
@@ -18,6 +18,7 @@ export function ValuePopover({
   restoreFocus,
   className,
   placement = 'bottom-end',
+  actions,
   children,
 }: {
   anchor: HTMLElement;
@@ -29,6 +30,8 @@ export function ValuePopover({
   restoreFocus?: () => void;
   className?: string;
   placement?: 'bottom-start' | 'bottom-end';
+  /** Beside its close button */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   const id = useId();
@@ -77,7 +80,7 @@ export function ValuePopover({
     let pressedOutside: PointerEvent | null = null;
     let dismissFrame = 0;
     const modal = '.MuiModal-root, [aria-modal="true"]';
-    const listbox = '[data-value-popover-listbox]';
+    const listbox = '[data-value-popover-listbox], [role="menu"]';
     const ignoresPress = (target: EventTarget | null) =>
       isElement(target) &&
       (box.current?.contains(target) ||
@@ -86,8 +89,10 @@ export function ValuePopover({
         target.closest('[data-keep-value-popover]') ||
         target.closest(modal));
     const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || (isElement(e.target) && e.target.closest(`${modal}, ${listbox}`)))
-        return;
+      if (e.key !== 'Escape') return;
+      // An open menu of its own is closed first
+      if (win.document.querySelector('[data-menu-root]')) return;
+      if (isElement(e.target) && e.target.closest(`${modal}, ${listbox}`)) return;
       e.preventDefault();
       e.stopPropagation();
       handlers.current();
@@ -144,11 +149,12 @@ export function ValuePopover({
       >
         <header className={styles.header}>
           <strong id={id}>{title}</strong>
+          {actions}
           <button type="button" className={styles.close} aria-label={closeLabel} onClick={close}>
             <LuX />
           </button>
         </header>
-        {children}
+        <MenuLayer.Provider value={layers.valuePopoverListbox}>{children}</MenuLayer.Provider>
       </div>
     </Popover>
   );

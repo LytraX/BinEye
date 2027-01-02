@@ -27,6 +27,7 @@ struct Run {
     const std::string& entry;
     const std::vector<std::string>& arguments;
     const char* program;
+    const DeviceSecretsAnswer& deviceSecrets;
     int exitCode = 1;
 };
 
@@ -41,6 +42,7 @@ int run(const Run& its) {
             const auto resource = files.open(name);
             return std::string_view(resource.begin(), resource.size());
         });
+        host.setDeviceSecrets(its.deviceSecrets);
         host.load(std::string_view(file.begin(), file.size()));
         const int exitCode = host.run(its.entry, its.arguments);
         if (!host.flushOutput()) {
@@ -58,8 +60,8 @@ int run(const Run& its) {
 
 // The system decides the main thread's stack, and it's smaller than the script's
 int runScript(const std::string& entry, const std::vector<std::string>& arguments,
-              const char* program) {
-    Run its{entry, arguments, program};
+              const char* program, const DeviceSecretsAnswer& deviceSecrets) {
+    Run its{entry, arguments, program, deviceSecrets};
 #ifdef _WIN32
     // Windows would change the line ends, and take a 0x1A in the input for its end. A windowed
     // program may have no streams, and then no descriptor either

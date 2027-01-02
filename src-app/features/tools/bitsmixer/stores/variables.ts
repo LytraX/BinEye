@@ -10,6 +10,7 @@ import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
 import {
   canEditVariables,
   NO_VARIABLES,
+  secretNamed,
   type VariableGroup,
   type VariablesRead,
 } from '@shared/format/bitsmixer/variables';
@@ -36,7 +37,7 @@ import {
   type VariableUses,
 } from '@shared/tools/bitsmixer/edit/variables-edits';
 import { nameHistoryEdit } from './history-hint';
-import { variablesByUser } from './own-requests';
+import { environmentChosen, environmentCopied, variablesByUser } from './own-requests';
 import { allSheets, changeDocumentSheets } from './sheets-store';
 import { setGroupMaker, useSheetStore } from './sheet-store';
 import { variableKey, type GivenVariable } from '@shared/tools/bitsmixer/projection/variables';
@@ -57,7 +58,7 @@ export function putVariables(manifest: ManifestDoc): void {
   else manifest.variables = raw;
 }
 
-/** An edit made everywhere at once; `typed`: the text that the user put in a variable with it */
+/** An edit made everywhere at once; `typed`: what the user put in a variable with it */
 export function applyVariables(edit: VariablesEdit, typed?: GivenVariable): void {
   variablesByUser(
     () => {
@@ -114,8 +115,12 @@ const environmentName = ({ group, environment }: EnvironmentPlace): string | und
   groupNow(group)?.environments.find(one => one.id === environment)?.name;
 
 /** A new group with one environment; no node shows it yet */
-export const addGroup = (name: string, environment: string): Added =>
-  add('newVariables', name, groupAdded(variablesNow(), { name, environment }));
+export function addGroup(name: string, environment: string): Added {
+  const added = add('newVariables', name, groupAdded(variablesNow(), { name, environment }));
+  const picked = 'id' in added && groupNow(added.id)?.picked;
+  if (picked) environmentChosen(added.id, picked);
+  return added;
+}
 
 /** A group with a name that is free, for the node that is added with it */
 export function newGroup(): VariableGroup | null {
@@ -160,21 +165,49 @@ export const moveVariable = (at: VariablePlace, to: number): VariablesRefusal | 
 export const removeVariable = (at: VariablePlace): VariablesRefusal | null =>
   commit('removeVariable', variableName(at), variableRemoved(variablesNow(), at));
 
+export type ValuePlace = VariablePlace & EnvironmentPlace;
+
+const placed = ({ group, variable, environment }: ValuePlace) => ({
+  group,
+  key: variableKey(group, variable),
+  environment,
+  chosenBy: group,
+});
+
 /** What the user types for a variable in one environment; null takes its value away */
-export function setValue(
-  at: VariablePlace & EnvironmentPlace,
-  text: string | null
-): VariablesRefusal | null {
-  const { group, variable } = at;
-  const typed = text === null ? undefined : { group, key: variableKey(group, variable), text };
+export function setValue(at: ValuePlace, text: string | null): VariablesRefusal | null {
+  const typed = text === null ? undefined : { ...placed(at), text };
   return commit('setVariable', variableName(at), valueSet(variablesNow(), at, text), typed);
+}
+
+/** The value is the secret's with this name, from now on; the variables have the name alone */
+export function nameSecret(at: ValuePlace, secret: string): VariablesRefusal | null {
+  const edited = valueSet(variablesNow(), at, { secret });
+  return commit('nameVariableSecret', variableName(at), edited, { ...placed(at), secret });
 }
 
 export const addEnvironment = (group: string, name: string): Added =>
   add('addEnvironment', name, environmentAdded(variablesNow(), group, name));
 
-export const copyEnvironment = ({ group, environment }: EnvironmentPlace, name: string): Added =>
-  add('copyEnvironment', name, environmentAdded(variablesNow(), group, name, environment));
+export function copyEnvironment({ group, environment }: EnvironmentPlace, name: string): Added {
+  const from = groupNow(group)?.environments.find(({ id }) => id === environment);
+  const added = add(
+    'copyEnvironment',
+    name,
+    environmentAdded(variablesNow(), group, name, environment)
+  );
+  if (from && 'id' in added)
+    environmentCopied(
+      Object.entries(from.values).flatMap(([variable, value]) => {
+        const at = placed({ group, variable, environment });
+        const secret = secretNamed(value);
+        if (secret !== null) return { ...at, secret };
+        return typeof value === 'string' ? { ...at, text: value } : [];
+      }),
+      added.id
+    );
+  return added;
+}
 
 export const renameEnvironment = (at: EnvironmentPlace, name: string): VariablesRefusal | null =>
   commit('renameEnvironment', environmentName(at), environmentRenamed(variablesNow(), at, name));
@@ -183,8 +216,12 @@ export const removeEnvironment = (at: EnvironmentPlace): VariablesRefusal | null
   commit('removeEnvironment', environmentName(at), environmentRemoved(variablesNow(), at));
 
 /** The environment that the whole document uses. Nothing is sent by it */
-export const pickEnvironment = (at: EnvironmentPlace): VariablesRefusal | null =>
-  commit('pickEnvironment', environmentName(at), environmentPicked(variablesNow(), at));
+export function pickEnvironment(at: EnvironmentPlace): VariablesRefusal | null {
+  const edited = environmentPicked(variablesNow(), at);
+  const refused = commit('pickEnvironment', environmentName(at), edited);
+  if (refused === null) environmentChosen(at.group, at.environment);
+  return refused;
+}
 
 /** A node of the sheet shown always shows this environment, or with null the picked one */
 export function fixNode(id: string, environment: string | null): void {
@@ -196,6 +233,7 @@ export function fixNode(id: string, environment: string | null): void {
     onSheet: sheet => (sheet.nodes === nodes ? { ...sheet, nodes: next } : sheet),
   };
   commit('fixEnvironment', id, edit);
+  if (environment !== null) environmentChosen(id, environment);
 }
 
 /** How often a group is used, or one variable of it, and on which sheets */

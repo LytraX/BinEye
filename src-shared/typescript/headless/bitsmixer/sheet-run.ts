@@ -17,7 +17,7 @@ import type { CheckGraph } from '../../tools/bitsmixer/projection/check';
 import type { ValueFacts } from '../../tools/bitsmixer/projection/ports';
 import { isRequestNode } from '../../tools/bitsmixer/projection/request';
 import { hasPart, type ReplyValues } from '../../tools/bitsmixer/projection/request-graph';
-import type { SecretOf } from '../../tools/bitsmixer/projection/secret';
+import { sheetSecrets, type SecretOf } from '../../tools/bitsmixer/projection/secret';
 import {
   COUNTS_TYPE,
   MONITOR_IN,
@@ -71,9 +71,8 @@ const NO_NODE = 'engine.errors.graphUnknownNode';
 /** A value that waits for another that never comes */
 const NEVER_READY = 'cli.output.neverReady';
 
-/** The nodes of a sheet's secrets */
-export const secretsOn = (sheet: ReadSheet): string[] =>
-  sheet.nodes.filter(({ kind }) => kind === 'secret').map(({ id }) => id);
+/** What the engine has a sheet's secrets by */
+export const secretsOn = (sheet: ReadSheet): string[] => [...sheetSecrets(sheet).keys()];
 
 /** The node whose value a page gives (graph.ts: `pending`), if a node needs one */
 export function pageNodeBefore(before: NodeBefore[]): string | undefined {
@@ -146,7 +145,7 @@ export class SheetRun {
   private readonly checks = new Map<string, CheckGraph>();
   /** The statuses that won't change: a sheet's many outputs don't ask for the same nodes again */
   private readonly settled = new Map<string, BmNodeStatus>();
-  /** The nodes of the sheet's secrets */
+  /** The sheet's secrets, by what the engine has them by */
   private readonly secrets: readonly string[];
 
   /** The engine's status of each of these nodes */

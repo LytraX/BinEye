@@ -3,6 +3,7 @@ import {
   cloneElement,
   ReactElement,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -12,6 +13,7 @@ import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import type { PopperProps } from '@mui/base/Popper';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { DOCUMENT_UNDO } from '@ui/controls/document-undo';
+import { MenuLayer } from '@ui/layers';
 import { Popover } from '@ui/popover/popover';
 import { isElement, isHTMLElement, isNode, useOwnerWindow } from '@ui/owner-window';
 import { MenuSurface } from './menu-surface';
@@ -57,9 +59,11 @@ export function ContextMenu({
   open,
   onClose,
   placement = 'bottom-start',
-  zIndex = 1000,
+  zIndex: ownLayer,
   children,
 }: ContextMenuProps) {
+  const layer = useContext(MenuLayer);
+  const zIndex = ownLayer ?? layer;
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const submenuByKeys = useRef(false);
   const menuRef = useRef<HTMLDivElement | null>(null);

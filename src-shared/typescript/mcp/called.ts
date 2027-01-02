@@ -34,7 +34,8 @@ export interface CalledDocument {
   inWindow(): { unsaved?: boolean; shown?: { id: string; name: string } };
   /** Read before the document: a change meanwhile makes an edit over it refused, never lost */
   revision(): string;
-  open(): OpenDocument;
+  /** With these environments of its variables in use, for what is read of it now */
+  open(environments?: readonly string[]): OpenDocument;
   /**
    * Makes one change, all of it or none, on the document the agent read as `revision`. `edit` may
    * run more than once, on other states of the document; it throws when it can't be made. Gives the

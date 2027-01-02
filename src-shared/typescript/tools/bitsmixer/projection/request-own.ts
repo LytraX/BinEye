@@ -6,22 +6,41 @@
  * A variable in the server's place counts twice: the address is theirs as it's written, with the
  * variables in it, and each of their texts has to be too. So another environment's texts go nowhere
  * without a question unless the user typed them.
+ *
+ * A secret that a variable names is theirs where all of it is: the variable's place in the request, the
+ * secret's name in that environment, the server's texts in theirs, and, where the server is from another
+ * environment than the secret, the choice of each. So none of it is changed by another pick of the
+ * file's or an agent's.
  */
 import { samePort } from '../../../domain/edges';
 import type { PortRef } from '../../../format/words';
 import type { RequestPiece, RequestPlace } from '../requests';
 import { nodeSources } from './node-sources';
-import { OTHER_COOKIES, replyPartId, requestTextId } from './hidden-ids';
+import { OTHER_COOKIES, replyPartId, requestTextId, variableTextId } from './hidden-ids';
 import { isRequestNode, hasCookies } from './request';
 import { addressParts, builtRequest } from './request-build';
 import type { BmSheet, BmUiNode, RequestNode } from './sheet';
-import { variableAt, variableInto, withNames, type GivenVariable } from './variables';
+import { templatePortId } from './template';
+import {
+  environmentsOf,
+  takenNames,
+  variableAt,
+  variableByName,
+  variableInto,
+  variableOf,
+  withNames,
+  type GivenVariable,
+} from './variables';
 
 export interface PlacedSecret {
   /** Its node, by the id the engine has it by */
   id: string;
   name: string;
   place: RequestPlace;
+  /** The variable that names it, in its environment; none for a Secret node */
+  named?: GivenVariable;
+  /** The server's variables with this one, where their environments aren't the same */
+  pair?: readonly GivenVariable[];
 }
 
 interface Marked {
@@ -31,6 +50,12 @@ interface Marked {
   mark: string;
   /** The same for the server that the address names now: another one than `mark` with variables */
   markNow: string;
+}
+
+/** A variable's place in the request, also while it has no value or its name has no variable yet */
+interface VariablePlace extends Marked {
+  /** The same by the name that the text has there */
+  byName?: string;
 }
 
 /** A source that a request is made with: which of them are linked files the document knows */
@@ -51,6 +76,7 @@ export interface RequestGoal {
   method: string;
   address: RequestPiece[];
   uses: readonly (PlacedSecret & Marked)[];
+  places: readonly VariablePlace[];
   sources: readonly (PlacedSource & Marked)[];
 }
 
@@ -72,14 +98,67 @@ function behind({ nodes, edges }: Sheet, to: PortRef): { node: BmUiNode; port: s
   return found;
 }
 
-function secretsBehind(sheet: Sheet, to: PortRef): { id: string; name: string }[] {
-  const found = new Map<string, string>();
+function secretsBehind(sheet: Sheet, to: PortRef): Omit<PlacedSecret, 'place'>[] {
+  const found = new Map<string, Omit<PlacedSecret, 'place' | 'id'>>();
   for (const { node, port } of behind(sheet, to)) {
-    if (node.kind === 'secret') found.set(node.id, node.name);
+    const named = variableAt(sheet, { node: node.id, port });
+    if (node.kind === 'secret') found.set(node.id, { name: node.name });
+    else if (named?.secret !== undefined)
+      found.set(variableTextId(node.id, port), { name: named.secret, named });
     else if (isRequestNode(node) && hasCookies(port))
-      found.set(replyPartId(node.id, port), node.name ?? '');
+      found.set(replyPartId(node.id, port), { name: node.name ?? '' });
   }
-  return [...found].map(([id, name]) => ({ id, name }));
+  return [...found].map(([id, secret]) => ({ id, ...secret }));
+}
+
+const variableWord = (key: string): string => `{=${key}}`;
+const nameWord = (name: string): string => `{?${name}}`;
+
+/** The variables that a port's value is made of, and the names in its texts that nothing gives yet */
+function variablesBehind(sheet: Sheet, to: PortRef): { word: string; byName?: string }[] {
+  const from = behind(sheet, to);
+  const isWired = (port: PortRef) => sheet.edges.some(edge => samePort(edge.to, port));
+  const without = [
+    ...sheet.nodes.filter(({ id }) => id === to.node).flatMap(node => slotsOf(node)),
+    ...from.flatMap(({ node }) => (isRequestNode(node) ? [] : slotsOf(node))),
+  ].filter(({ at }) => !isWired(at) && (at.node !== to.node || samePort(at, to)));
+  return [
+    ...from.flatMap(({ node, port }) => {
+      const variable = variableOf(sheet, { node: node.id, port });
+      if (!variable) return [];
+      const { key, name } = variable;
+      return { word: variableWord(key), ...(name && { byName: nameWord(name) }) };
+    }),
+    ...without.map(({ name }) => {
+      const variable = sheet.variables && variableByName(sheet.variables, name);
+      const byName = nameWord(name);
+      return { word: variable ? variableWord(variable.key) : byName, byName };
+    }),
+  ];
+}
+
+/** Whether a request takes the variable somewhere, with a value now or without */
+export const takesVariable = ({ places }: RequestGoal, key: string): boolean =>
+  places.some(place => place.key.startsWith(`${variableWord(key)} `));
+
+const slotsOf = (node: BmUiNode): { name: string; at: PortRef }[] =>
+  takenNames(node).map(name => ({ name, at: { node: node.id, port: templatePortId(name) } }));
+
+/**
+ * The server's variables and the secret's, where it takes a choice for each to bring them together:
+ * each has other environments, and it isn't the same one of one group
+ */
+function pairWith(
+  sheet: Sheet,
+  server: Iterable<GivenVariable>,
+  secret: GivenVariable
+): GivenVariable[] | undefined {
+  const { group, environment } = secret;
+  const isOnly = (id: string) => environmentsOf(sheet.variables, id) < 2;
+  const others = [...server].filter(
+    one => !isOnly(one.group) && !(one.group === group && one.environment === environment)
+  );
+  return others.length && !isOnly(group) ? [...others, secret] : undefined;
 }
 
 /** The server an address names before any value in it; null when a value says which it is */
@@ -138,11 +217,16 @@ export function requestGoal(given: Sheet, node: RequestNode): RequestGoal {
   const sheet = withNames(given);
   const into = sheet.edges.filter(({ to }) => to.node === node.id);
   const isWired = (port: string) => into.some(({ to }) => to.port === port);
-  const ports = new Map(into.map(({ to: { port } }) => [requestTextId(node.id, port), port]));
+  const named = takenNames(node).map(templatePortId);
+  const ports = new Map(
+    [...named, ...into.map(({ to: { port } }) => port)].map(
+      port => [requestTextId(node.id, port), port] as const
+    )
+  );
   if (isWired('cookies')) ports.set(requestTextId(node.id, OTHER_COOKIES), 'cookies');
   const body = into.find(({ to }) => to.port === 'body')?.from ?? null;
-  const variableOf = (port: string) => variableInto(sheet, { node: node.id, port });
-  const textOf = (port: string) => variableOf(port)?.text;
+  const variableIn = (port: string) => variableInto(sheet, { node: node.id, port });
+  const textOf = (port: string) => variableIn(port)?.text;
   const built = builtRequest(node, { has: isWired, isWired, textOf, body, rows: {} });
   const { method, address, headers } = built;
 
@@ -156,9 +240,9 @@ export function requestGoal(given: Sheet, node: RequestNode): RequestGoal {
   const written = new Map<string, string>();
   const variables = new Map<string, GivenVariable>();
   for (const port of addressParts(node, { isWired, textOf }).given) {
-    const variable = variableOf(port);
+    const variable = variableIn(port);
     if (!variable) continue;
-    written.set(port, `{=${variable.key}}`);
+    written.set(port, variableWord(variable.key));
     variables.set(variable.key, variable);
   }
   if (isFromValue)
@@ -176,15 +260,30 @@ export function requestGoal(given: Sheet, node: RequestNode): RequestGoal {
     ...headers.flatMap(({ name, value }) => portsIn(value, { in: 'header', name }, ports)),
     ...portsIn(built.body ?? [], { in: 'body' }, ports),
   ];
+  const marked = (what: string, place: RequestPlace): Marked => {
+    const key = `${what} ${placeText(place)}`;
+    const inBody = (path: string) => (place.in === 'body' ? ` ${method} ${path}` : '');
+    const markNow = `${server} ${key}${inBody(withoutQuery(address))}`;
+    return { key, mark: as ? `${shape} ${key}${inBody(as.path)}` : markNow, markNow };
+  };
   const uses = new Map<string, RequestGoal['uses'][number]>();
-  for (const { port, place } of placed)
-    for (const secret of secretsBehind(sheet, { node: node.id, port })) {
-      const key = `${secret.id} ${secret.name} ${placeText(place)}`;
-      const inBody = (path: string) => (place.in === 'body' ? ` ${method} ${path}` : '');
-      const markNow = `${server} ${key}${inBody(withoutQuery(address))}`;
-      const mark = as ? `${shape} ${key}${inBody(as.path)}` : markNow;
-      uses.set(key, { ...secret, place, key, mark, markNow });
+  const places = new Map<string, VariablePlace>();
+  for (const { port, place } of placed) {
+    const to = { node: node.id, port };
+    for (const secret of secretsBehind(sheet, to)) {
+      const { id, name, named: by } = secret;
+      const pair = by && pairWith(sheet, variables.values(), by);
+      uses.set(`${id} ${name} ${placeText(place)}`, {
+        ...{ ...secret, place, ...(pair && { pair }) },
+        ...marked(by ? variableWord(by.key) : `${id} ${name}`, place),
+      });
     }
+    for (const { word, byName } of variablesBehind(sheet, to)) {
+      const one = marked(word, place);
+      const known = byName ?? places.get(one.key)?.byName;
+      places.set(one.key, { ...one, ...(known && { byName: `${known} ${placeText(place)}` }) });
+    }
+  }
   const sources = new Map<string, RequestGoal['sources'][number]>();
   // Another Request's reply is no file of the user's
   for (const { to } of into)
@@ -199,6 +298,7 @@ export function requestGoal(given: Sheet, node: RequestNode): RequestGoal {
     isOnlyVariables: !!as && ONLY_VARIABLES.test(as.server),
     variables: [...variables.values()],
     uses: [...uses.values()],
+    places: [...places.values()],
     sources: [...sources.values()],
   };
 }
@@ -215,21 +315,40 @@ export function withoutServer(marks: OwnMarks, server: string | null): OwnMarks 
   return new Set([...marks].filter(mark => !goes(mark)));
 }
 
+/** A secret that a variable names is known by the variable's place */
+const allOf = ({ uses, places, sources }: RequestGoal): VariablePlace[] => [
+  ...uses.filter(({ named }) => !named),
+  ...places,
+  ...sources,
+];
+
+/** What was in the same place before: a name stays its text's, whatever gives it a value */
+const placesAs = ({ key, byName }: VariablePlace, before: RequestGoal): VariablePlace[] =>
+  allOf(before).filter(
+    was => was.key === key || was.key === byName || was.byName === (byName ?? key)
+  );
+
 /** `marks` after an edit of the user's that made `after` of `before` */
 export function ownAfter(marks: OwnMarks, before: RequestGoal, after: RequestGoal): OwnMarks {
   const own = new Set(marks);
   if (after.shape && after.shape !== before.shape) own.add(markOfServer(after));
-  const all = [...before.uses, ...before.sources];
-  for (const { key, mark, markNow } of [...after.uses, ...after.sources]) {
-    const was = all.find(use => use.key === key);
-    if (!was || marks.has(was.mark)) own.add(mark);
-    if (!was || marks.has(was.markNow)) own.add(markNow);
+  for (const place of allOf(after)) {
+    const was = placesAs(place, before);
+    if (!was.length || was.some(one => marks.has(one.mark))) own.add(place.mark);
+    if (!was.length || was.some(one => marks.has(one.markNow))) own.add(place.markNow);
   }
   return own;
 }
 
-/** Whether a variable's text was typed here by the user */
-export type IsOwnText = (variable: GivenVariable) => boolean;
+/** What of the document's variables is the user's */
+export interface OwnVariables {
+  /** Its text, typed here by them, or the secret named in this environment */
+  isOwnText: (variable: GivenVariable) => boolean;
+  /** Its text too in this very environment */
+  isOwnHere: (variable: GivenVariable) => boolean;
+  /** The environment that it's from was chosen by them, for the node that is fixed to it or its group */
+  isChosen: (variable: GivenVariable) => boolean;
+}
 
 /**
  * `marks` after an edit of the user's that changed the variables and no request: what was theirs is
@@ -239,16 +358,15 @@ export function ownAfterVariables(
   marks: OwnMarks,
   before: RequestGoal,
   after: RequestGoal,
-  isOwn: IsOwnText
+  { isOwnText }: Pick<OwnVariables, 'isOwnText'>
 ): OwnMarks {
   const own = new Set(marks);
   if (marks.has(markOfServer(before))) own.add(markOfServer(after));
-  const isTheirs = after.variables.every(isOwn);
-  const all = [...before.uses, ...before.sources];
-  for (const { key, mark, markNow } of [...after.uses, ...after.sources]) {
-    const was = all.find(use => use.key === key);
-    if (was && marks.has(was.mark)) own.add(mark);
-    if (was && marks.has(was.markNow) && isTheirs) own.add(markNow);
+  const isTheirs = after.variables.every(isOwnText);
+  for (const place of allOf(after)) {
+    const was = placesAs(place, before);
+    if (was.some(one => marks.has(one.mark))) own.add(place.mark);
+    if (isTheirs && was.some(one => marks.has(one.markNow))) own.add(place.markNow);
   }
   return own;
 }
@@ -257,18 +375,23 @@ export function ownAfterVariables(
 export function ownOf(
   marks: OwnMarks,
   goal: RequestGoal,
-  isOwn: IsOwnText
+  { isOwnText, isOwnHere, isChosen }: OwnVariables
 ): {
   isServerOwn: boolean;
   secrets: readonly PlacedSecret[];
   sources: readonly PlacedSource[];
 } {
-  const isTheirs = goal.variables.every(isOwn);
+  const isTheirs = goal.variables.every(isOwnText);
   const has = ({ mark, markNow }: Marked) => marks.has(markNow) || (isTheirs && marks.has(mark));
+  const isHere = goal.variables.every(isOwnHere);
+  const isNamedOwn = (named: GivenVariable) => isHere && isOwnText(named);
   const isWritten = goal.isOnlyVariables || marks.has(markOfServer(goal));
   return {
     isServerOwn: !!goal.server && isTheirs && isWritten,
-    secrets: goal.uses.filter(has),
+    secrets: goal.uses.filter(
+      use =>
+        has(use) && (!use.named || isNamedOwn(use.named)) && (!use.pair || use.pair.every(isChosen))
+    ),
     sources: goal.sources.filter(has),
   };
 }

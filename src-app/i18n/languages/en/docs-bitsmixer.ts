@@ -197,6 +197,9 @@ const texts: BitsmixerDocsTexts = {
         newEnvironment: 'Adds an environment, which starts as a copy of the one shown.',
         always:
           'This node stays on the environment it shows, whatever the document uses, until you press the pin beside it. A name in a text always has the document’s.',
+        useSecret:
+          'In a row’s menu: the value in this environment is that of one of the document’s secrets, or of a new one. Another environment can have another secret.',
+        usePlain: 'In a row’s menu: the value is a text again.',
         rename: 'Gives the group another name, on every sheet. In the sidebar, press its name.',
         edit: 'Opens all the document’s variables in the sidebar.',
         delete:
@@ -204,7 +207,7 @@ const texts: BitsmixerDocsTexts = {
       },
       limits: [
         'A variable’s name has letters, digits and _, starts with no digit and has at most 64 characters. One name is one variable in the whole document.',
-        'The values are saved in the document as you type them. For a password or a key, use a Secret.',
+        'A value is saved in the document as you type it, and a secret only by its name. For a password or a key, choose Use a secret.',
         'A chain can’t hold a Variables node. Wire the value in through a Chain input.',
       ],
       captions: {},

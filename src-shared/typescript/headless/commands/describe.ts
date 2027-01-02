@@ -2,7 +2,6 @@
 import type {
   DocumentInput,
   DocumentOutput,
-  DocumentSecret,
   GraphVariables,
   OpenDocument,
   SavedValue,
@@ -16,6 +15,7 @@ import { say } from '../texts';
 import { damageWarnings, tellWarnings, warned } from '../warnings';
 import type { Command, Given } from './command';
 import { DOCUMENT, FORMAT, openedOr } from './common';
+import { describedSecrets, type DescribedSecrets } from './described-secrets';
 import { EXIT } from './exit-codes';
 
 interface Described extends PlaceName, NamedNode {
@@ -135,28 +135,44 @@ function sections(
   });
 }
 
-const COLUMNS = ['name', 'id', 'form', 'sheet'] as const;
-
-function secretsSection(secrets: readonly DocumentSecret[]): string[][] {
+function secretsSection({ secrets, notes }: DescribedSecrets): string[][] {
   if (!secrets.length) return [];
   const isKept = secrets.some(secret => secret.keptInDocument);
-  const columns = [...COLUMNS, ...(isKept ? (['kept'] as const) : [])];
-  const heads = columns.map(key => say(`cli.describe.columns.${key}`));
-  const rows = secrets.map(secret => ({
-    cells: [
-      secret.name,
-      idOf(secret),
-      say(`tools.bitsmixer.nodes.secret.forms.${secret.form}`),
-      secret.sheet,
-      ...(isKept ? [secret.keptInDocument ? say('cli.describe.inDocument') : ''] : []),
-    ],
-  }));
-  return [
-    [
-      `${say(isKept ? 'cli.describe.secretsKept' : 'cli.describe.secrets')}:`,
-      ...table(heads, rows),
-    ],
+  const isOnDevice = secrets.some(secret => secret.onThisComputer);
+  const isNamed = secrets.some(secret => secret.environments);
+  const columns = [
+    ...(['name', 'id', 'form', 'sheet'] as const),
+    ...(isNamed ? (['environment'] as const) : []),
+    ...(isKept || isOnDevice ? (['kept'] as const) : []),
   ];
+  const heads = columns.map(key => say(`cli.describe.columns.${key}`));
+  const rows = secrets.map(secret => {
+    const { name, sheet = '', sheetId, id, environments = [], onThisComputer } = secret;
+    const kept = [
+      ...(secret.keptInDocument ? [say('cli.describe.inDocument')] : []),
+      ...(onThisComputer ? [say('cli.describe.onThisComputer')] : []),
+    ];
+    const cells = {
+      ...{ name, sheet, kept: kept.join(', ') },
+      id: id === undefined || sheetId === undefined ? '' : idOf({ sheet, sheetId, id }),
+      form: say(`tools.bitsmixer.nodes.secret.forms.${secret.form}`),
+      environment: [...new Set(environments.map(one => `${one.group}: ${one.environment}`))].join(
+        ', '
+      ),
+    };
+    return {
+      cells: columns.map(key => cells[key]),
+      under: onThisComputer === 'notAllowed' ? [say('cli.describe.notAllowed', { name })] : [],
+    };
+  });
+  const title = isOnDevice
+    ? isKept
+      ? 'cli.describe.secretsBoth'
+      : 'cli.describe.secretsDevice'
+    : isKept
+      ? 'cli.describe.secretsKept'
+      : 'cli.describe.secrets';
+  return [[`${say(title)}:`, ...table(heads, rows), ...notes.map(({ text }) => `  ${text}`)]];
 }
 
 function variablesSection(found: GraphVariables | undefined, values: boolean): string[][] {
@@ -186,11 +202,7 @@ function variablesSection(found: GraphVariables | undefined, values: boolean): s
   ];
 }
 
-function describedText(
-  found: Description,
-  values: boolean,
-  secrets: readonly DocumentSecret[]
-): string {
+function describedText(found: Description, values: boolean, secrets: DescribedSecrets): string {
   const { document, inputs, outputs, checks, notRun, variables } = found;
   const parts = [
     ...sections(
@@ -281,9 +293,9 @@ function run(given: Given): number {
   if (typeof opened === 'number') return opened;
   const values = given.has('values');
   const description = describeDocument(opened, baseName(path), values);
-  const { secrets } = opened;
   // For whoever can give them: an agent's description has no such list
-  const all = secrets.length ? { ...description, secrets } : description;
+  const secrets = describedSecrets(path, opened);
+  const all = secrets.secrets.length ? { ...description, secrets: secrets.secrets } : description;
   print(json ? `${printJson(all)}\n` : describedText(description, values, secrets));
   if (!json) tellWarnings(description);
   return EXIT.done;

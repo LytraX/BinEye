@@ -66,16 +66,30 @@ export interface DocumentOutput extends Place {
   notRun(): Pick<NotRun, 'kind' | 'needs' | 'text'> | null;
 }
 
-/** A Secret, whose value a run is given by its name, or that the document keeps encrypted */
+/**
+ * A secret, whose value a run is given by its name, or that the document keeps encrypted: a Secret
+ * node's, or the one that a variable is in an environment
+ */
 export interface DocumentSecret extends NamedNode {
   name: string;
   form: SecretForm;
   keptInDocument?: true;
+  /** Where the variables name it, whether the environment is in use or not; none for a node's */
+  environment?: {
+    group: string;
+    groupName: string;
+    id: string;
+    name: string;
+    variable: string;
+    variableName: string;
+  };
 }
 
 export interface OpenDocument {
+  /** By which the app knows what it allowed the document; "" for one that has none */
+  readonly id: string;
   inputs: readonly DocumentInput[];
-  /** Each node: two with one name are one secret */
+  /** Each node, and each environment that names one: two with one name are one secret */
   secrets: readonly DocumentSecret[];
   /** The values it keeps itself, encrypted with a password: what can be told without it */
   keptSecrets: DocumentSecretsRead | null;
@@ -214,8 +228,16 @@ export interface GraphVariables {
     /** The environment the document uses */
     picked: string;
     variables: { id: string; name: string }[];
-    /** `values` by the variables' ids, without one where there is none; null can't be read */
-    environments: { id: string; name: string; values?: Record<string, string | null> }[];
+    /**
+     * `values` by the variables' ids, without one where there is none; null is no text. `secrets`: the
+     * names of those that are a secret's
+     */
+    environments: {
+      id: string;
+      name: string;
+      values?: Record<string, string | null>;
+      secrets?: Record<string, string>;
+    }[];
   }[];
   /** What this build can't use of them, in words */
   note?: string;

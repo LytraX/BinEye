@@ -148,6 +148,39 @@ const KEPT = {
 put('kept.bitsmixer.bineye', containerBytes({ ...JSON.parse(read(WEBHOOK)), secrets: KEPT }));
 const opened = secrets.take('document-password').replace('webhook.', 'kept.');
 output('a password', run(`DOC_PASSWORD='a long password' ${opened}`), '', passes);
+output(
+  'a pipeline',
+  run(`WEBHOOK_KEY=blue-kettle-42 ${secrets.take('pipeline-secrets')}`),
+  '',
+  passes
+);
+// The same key as the desktop app keeps it, with a master password, and the document allowed to use it
+const STORE = [
+  '{"version":1,"id":"2f2fdb15e4ec11d923297b4c637408e0","key":{"by":"password","derivation":"argon2id","memory":65536,"passes":3,"lanes":4,"salt":"e0PfnEYChMyNfwSia3Hh3A=="},',
+  '"secrets":[{"id":"c0ffee00000000000000000000000001","name":"WEBHOOK_KEY","changed":1798740000000}],',
+  '"nonce":"hVYTlf4wMgBlDjcd",',
+  '"values":"fB1W5/Sw03WogY41QyPeuhSEN7j236U0Iwwr1v4/MQy3FeE8q5sOLxVD7v8yxATrkC/D97vRhijhTZZat4hBdWj0yfzoif3ofbwPZJEjfg=="}',
+].join('');
+const kept = join(
+  ...[data, ...(process.platform === 'darwin' ? ['Library', 'Application Support'] : [])],
+  'BinEye'
+);
+mkdirSync(join(kept, 'bitsmixer'), { recursive: true });
+writeFileSync(join(kept, 'secrets.json'), STORE);
+const at = realpathSync.native(join(work, 'webhook.bitsmixer.bineye'));
+const owner = `${JSON.parse(read(WEBHOOK)).id} ${process.platform === 'win32' ? at.toLowerCase() : at}`;
+writeFileSync(
+  join(kept, 'bitsmixer', 'save-destinations.json'),
+  JSON.stringify({ [owner]: { 'secrets:device': 'c0ffee00000000000000000000000001' } })
+);
+output(
+  'this computer’s secrets',
+  run(
+    `MASTER_PASSWORD='a master password' ${secrets.take('device-secrets')} --device-password-env MASTER_PASSWORD`
+  ),
+  '',
+  passes
+);
 // Each name of the guide's own file, in the place of the example's
 put('.env', secrets.take('env-file'));
 for (const [name, value] of [

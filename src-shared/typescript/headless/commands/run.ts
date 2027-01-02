@@ -257,7 +257,7 @@ async function run(given: Given): Promise<number> {
   const path = given.arguments[DOCUMENT.name];
   const format = given.values(FORMAT.name).at(0) ?? 'text';
   const seconds = secondsIn(given);
-  const opened = openedOr(path, format === 'json');
+  const opened = openedOr(path, format === 'json', given.values('environment'));
   if (typeof opened === 'number') return opened;
   if (given.has('each') || given.has('in-each')) return runBatch(given, opened, format);
 
@@ -395,6 +395,19 @@ export const runDocument: Command = {
       help: 'cli.commands.run.options.secret-env.help',
       repeats: true,
     },
+    { name: 'secrets-env', help: 'cli.commands.run.options.secrets-env.help' },
+    { name: 'device-secrets', help: 'cli.commands.run.options.device-secrets.help' },
+    {
+      name: 'device-secret',
+      value: 'cli.commands.run.options.device-secret.value',
+      help: 'cli.commands.run.options.device-secret.help',
+      repeats: true,
+    },
+    {
+      name: 'device-password-env',
+      value: 'cli.commands.run.options.device-password-env.value',
+      help: 'cli.commands.run.options.device-password-env.help',
+    },
     {
       name: 'password-env',
       value: 'cli.commands.run.options.password-env.value',
@@ -404,6 +417,12 @@ export const runDocument: Command = {
       name: 'show-secret',
       value: 'cli.commands.run.options.show-secret.value',
       help: 'cli.commands.run.options.show-secret.help',
+      repeats: true,
+    },
+    {
+      name: 'environment',
+      value: 'cli.commands.run.options.environment.value',
+      help: 'cli.commands.run.options.environment.help',
       repeats: true,
     },
     {
@@ -450,6 +469,14 @@ export const runDocument: Command = {
     {
       line: 'run webhook.bitsmixer.bineye --secret-env API_KEY --out Signature --show-secret Signature',
       help: 'cli.commands.run.examples.showSecret',
+    },
+    {
+      line: 'run orders.bitsmixer.bineye --environment Staging --secrets-env --checks',
+      help: 'cli.commands.run.examples.environment',
+    },
+    {
+      line: 'run webhook.bitsmixer.bineye --device-secrets --checks',
+      help: 'cli.commands.run.examples.device',
     },
   ],
   notes: [

@@ -37,8 +37,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   *BinEye: Secrets on This Device*. *Keep in this document…* saves a secret in the document itself, encrypted with a
   password you choose, so it goes with the file to another computer, the browser and VS Code.
   *Make this a secret…* on an Input takes a key out of a document that has it.
-  `bineye-cli run` takes them from such a file, from environment variables, or from the document with its password. The
-  new example *Webhook signature* checks a message with one, and the guide *Secrets* says how it works.
+  `bineye-cli run` takes them from such a file, from environment variables, from those you keep on your computer, or from
+  the document with its password. The new example *Webhook signature* checks a message with one, and the guide *Secrets*
+  says how it works.
 - BitsMixer: **HTTP request** sends a request from the sheet when you press *Send*, and gives the reply's body, status,
   headers and cookies to what is wired to it. Names in double braces take values by a wire or from the document's
   variables, a Secret signs in, and the cookies of a login go on to the next request. BinEye asks before it sends what
@@ -47,9 +48,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   *HTTP request* has a reply to look at, and the guide *Requests* says how it works.
 - BitsMixer: **Variables** holds values with a name, such as a server's address, for the whole document. An HTTP request and a
   Template use one when its name is in their text, as in `{{root}}`, without a wire. They can have another value in each
-  environment, such as a test server and the real one, and choosing one changes all sheets at once. A document's
-  variables are in the list at the left, as its chains are, and the sidebar edits all of them. The guide *Requests*
-  says how it works.
+  environment, such as a test server and the real one, and choosing one changes all sheets at once. A value can be a secret, so
+  each server has its own token. A document's variables are in the list at the left, as its chains are, and the sidebar
+  edits all of them. The guide *Requests* says how it works.
 - The desktop app: a click on the document's name, beside the toolbar's buttons, shows where its file is, with
   *Copy path* and *Show in folder*.
 

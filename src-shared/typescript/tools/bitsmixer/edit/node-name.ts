@@ -23,17 +23,16 @@ export function editedName(node: BmUiNode): string {
 
 /**
  * Why a node of a sheet can't become a secret of its own with this name, or null: on the sheet no
- * other node has it, and in the document no other secret, as two with one name are one
+ * other node has it, and in the document no other secret (`secrets`), as two with one name are one
  */
 export function newSecretRefusal(
   name: string,
   id: string,
   nodes: readonly BmUiNode[],
-  otherSheets: readonly BmUiNode[]
+  secrets: ReadonlySet<string>
 ): NameRefusal | null {
   if (!SECRET_NAME.test(name)) return { key: 'ui.names.secretName', values: {} };
-  const isTaken = [...nodes, ...otherSheets].some(n => n.kind === 'secret' && n.name === name);
-  if (isTaken) return { key: 'ui.names.secretTaken', values: { name } };
+  if (secrets.has(name)) return { key: 'ui.names.secretTaken', values: { name } };
   return nameRefusalOf(name, namesOf(nodes, storedName, id), 'nodeTaken');
 }
 

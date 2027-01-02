@@ -26,7 +26,13 @@ import { areFor } from '@shared/tools/bitsmixer/reply-cookies';
 import { isLinked } from '@/bitsmixer/features/document/links';
 import { cookiesName } from '@/bitsmixer/features/secrets/covers';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import { disown, hasOwn, isOwnText, isTakenBack, ownMarks } from '@/bitsmixer/stores/own-requests';
+import {
+  disown,
+  hasOwn,
+  isTakenBack,
+  ownMarks,
+  ownVariables,
+} from '@/bitsmixer/stores/own-requests';
 import { factsOf } from '@/bitsmixer/stores/replies';
 import { allSheets } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -113,7 +119,7 @@ function ownCall(allowed: readonly RequestTarget[]): AllowCall | null {
   for (const given of allSheets())
     for (const { sheet, goal, node } of requestsOf(given)) {
       if (isTakenBack(node.id, goal.server)) continue;
-      const { isServerOwn, secrets, sources } = ownOf(ownMarks(node.id), goal, isOwnText);
+      const { isServerOwn, secrets, sources } = ownOf(ownMarks(node.id), goal, ownVariables);
       const files = linkedFiles(sources);
       if (!isServerOwn && !((secrets.length || files.length) && isAllowed(goal))) continue;
       if (goal.isFromValue) fromValues = true;

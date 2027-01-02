@@ -132,6 +132,7 @@ const HOST: Record<string, string> = {
   writeOutputValue: REFUSED,
   command: 'a session’s commands, above',
   environment: 'a variable that the command line names; a server for an agent has none',
+  deviceSecrets: 'this computer’s, as the command line asks; a server for an agent has none',
   write: 'prints the text that comes with it',
   createOutput: 'opens a file to write in',
   writeOutput: 'writes the text that comes with it',
@@ -175,7 +176,7 @@ const HOST: Record<string, string> = {
 
 const NOW = 'the store’s state and who keeps its key';
 
-/** The secrets kept on this device, which only the app's own page can ask for */
+/** The secrets kept on this device, which the app's own page asks for, and `bineye-cli` to read */
 const DEVICE_SECRETS: Record<string, string> = {
   read: 'the values that the user allowed this document, for the page to put in its graph',
   list: 'names, ids and times',
@@ -269,9 +270,10 @@ test('every request to the secrets on this device is known', () => {
   expect(found(source, /\bop == "(\w+)"/g)).toEqual(Object.keys(DEVICE_SECRETS).sort());
   // The one place where a value goes into an answer
   expect([...source.matchAll(/putText\(reply, view\(/g)]).toHaveLength(1);
-  // An agent's server and the command line have no way to it
-  const programs = ['src-shared/cpp/headless/script_host.cpp', 'src-bin/agents/McpMain.cpp'];
-  for (const file of programs) expect(read(file)).not.toMatch(/DeviceSecrets/);
+  // What the command line can ask for, and that it has no other way to a value than `read`
+  const stores = read('src-bin/secrets/ReadStores.cpp');
+  expect(found(stores, /\bop [!=]= "(\w+)"/g)).toEqual(['list', 'read']);
+  expect(stores).not.toMatch(/"values"/);
 });
 
 test('every request to VS Code’s extension is known', () => {
@@ -303,4 +305,17 @@ test('a server for an agent shows no secret and reads no variable', () => {
   expect(host).toContain(
     'if (host.guard().active()) throw std::runtime_error("a server reads no environment variable");'
   );
+});
+
+test('a server for an agent has no way to the secrets on this device', () => {
+  const host = read('src-shared/cpp/headless/script_host.cpp');
+  // The one place where the script's request goes on, and it's refused before
+  expect([...host.matchAll(/\bdeviceSecrets_\(/g)]).toHaveLength(1);
+  expect(host).toContain(
+    `if (guard_.active() || !deviceSecrets_)
+        throw std::runtime_error("a server has no way to this computer's secrets");
+    return deviceSecrets_(request);`
+  );
+  // The app's server isn't even given one
+  expect(read('src-bin/agents/McpMain.cpp')).not.toMatch(/DeviceSecrets|ReadStores/);
 });

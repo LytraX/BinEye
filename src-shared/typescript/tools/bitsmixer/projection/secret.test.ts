@@ -1,8 +1,19 @@
+import { opSpecs } from 'virtual:bitsmixer-ops';
 import { bytesToHex } from '../../../utils/hex';
 import { createManifest, parseManifest, serializeManifest } from '../../../format/bitsmixer';
+import { variablesOf } from '../../../format/bitsmixer/variables';
 import { sheetFromDoc, sheetToDoc } from '../edit/manifest-glue';
-import { newSecretName, secretBytes, secretInput, secretNameFrom } from './secret';
-import type { BmUiNode } from './sheet';
+import { graphProjection } from './graph';
+import {
+  madeWithSecrets,
+  newSecretName,
+  secretBytes,
+  secretInput,
+  secretNameFrom,
+  secretNamesIn,
+  sheetSecrets,
+} from './secret';
+import type { BmEdge, BmUiNode } from './sheet';
 
 const read = (...args: Parameters<typeof secretBytes>) => {
   const bytes = secretBytes(...args);
@@ -73,9 +84,8 @@ describe('a Secret in a document', () => {
 });
 
 it('a new Secret gets a name that no other has', () => {
-  const secret = (name: string) => ({ kind: 'secret', name }) as BmUiNode;
-  expect(newSecretName([])).toBe('SECRET');
-  expect(newSecretName([secret('SECRET'), secret('SECRET_3')])).toBe('SECRET_2');
+  expect(newSecretName(new Set())).toBe('SECRET');
+  expect(newSecretName(new Set(['SECRET', 'SECRET_3']))).toBe('SECRET_2');
 });
 
 it.each([
@@ -93,4 +103,90 @@ it.each([
   expect(second).toBe(`${name.slice(0, 62)}_2`);
   for (const made of [free, second])
     expect(parsedWith({ name: made, form: 'text' }).success).toBe(true);
+});
+
+describe('the secrets that variables are in an environment', () => {
+  const { projectGraph } = graphProjection(id => opSpecs.find(spec => spec.id === id));
+  const environment = (id: string, token: string) => ({
+    ...{ id, name: id },
+    values: { 'v-root': `${id}.example.com`, 'v-token': { secret: token } },
+  });
+  const variables = variablesOf({
+    version: 1,
+    groups: [
+      {
+        ...{ id: 'servers', name: 'Servers', picked: 'local' },
+        variables: [
+          { id: 'v-root', name: 'root' },
+          { id: 'v-token', name: 'token' },
+        ],
+        environments: [environment('local', 'LOCAL_TOKEN'), environment('prod', 'PROD_TOKEN')],
+      },
+    ],
+  });
+  const at = { x: 0, y: 0 };
+  const servers = { ...at, kind: 'variables' as const, group: 'servers' };
+  const [definition] = variables.groups;
+  const op = (id: string, name: string, params = {}): BmUiNode => ({
+    ...{ ...at, id, kind: 'op', op: name, params },
+    forms: {},
+  });
+  const template = (id: string, text: string) =>
+    op(id, 'text.template.fill', { template: text, syntax: 'mustache', slots: '[]' });
+  const wire = (from: string, to: string): BmEdge => {
+    const [[node, port], [reader, input]] = [from.split('.'), to.split('.')];
+    return { from: { node, port }, to: { node: reader, port: input } };
+  };
+  const nodes: BmUiNode[] = [
+    { ...servers, id: 'picked', definition },
+    { ...servers, id: 'fixed', environment: 'prod', definition },
+    op('root', 'encode.hex.encode'),
+    op('token', 'encode.hex.encode'),
+    op('other', 'encode.hex.encode'),
+    op('after', 'encode.hex.encode'),
+    template('byRoot', '{{root}}'),
+    template('byToken', '{{token}}'),
+  ];
+  const edges = [
+    wire('picked.v-root', 'root.in'),
+    wire('picked.v-token', 'token.in'),
+    wire('fixed.v-token', 'other.in'),
+    wire('other.out', 'after.in'),
+  ];
+  const sheet = { id: 's', displayName: 'S', nodes, edges, variables };
+
+  it('go to the engine marked, each output by itself, and never as a text', () => {
+    const values: Record<string, string> = { LOCAL_TOKEN: 'ab', PROD_TOKEN: 'cd' };
+    const graph = projectGraph(sheet, () => null, { secretOf: name => values[name] });
+    const inputs = Object.values(graph.nodes).filter(node => node.type === 'input');
+    const inputsOf = (isSecret: boolean) =>
+      inputs.filter(node => !!node.secret === isSecret).map(({ value }) => value);
+    const [local, prod] = ['6162', '6364'].map(hex => ({ hex, valueType: 'text' }));
+    expect(inputsOf(true)).toEqual([local, prod, local]);
+    const root = { text: 'local.example.com', valueType: 'text' };
+    expect(inputsOf(false)).toEqual([root, root]);
+    const ids = Object.entries(graph.nodes).flatMap(([id, node]) =>
+      node.type === 'input' && node.secret ? [id] : []
+    );
+    expect([...sheetSecrets(sheet)].filter(([id]) => ids.includes(id))).toEqual(
+      ['LOCAL_TOKEN', 'PROD_TOKEN', 'LOCAL_TOKEN'].map((name, i) => [
+        ids[i],
+        expect.objectContaining({ name }),
+      ])
+    );
+  });
+
+  it('without a value their name goes', () => {
+    const graph = projectGraph(sheet, () => null);
+    expect(JSON.stringify(graph)).toContain('{"missing":"PROD_TOKEN","valueType":"text"}');
+  });
+
+  it('cover what is made with them, and nothing beside', () => {
+    expect([...madeWithSecrets(sheet)].sort()).toEqual(['after', 'byToken', 'other', 'token']);
+  });
+
+  it('are the document’s, chosen or not, with its Secret nodes’', () => {
+    const key = { kind: 'secret', name: 'KEY' };
+    expect([...secretNamesIn([key], variables.raw)]).toEqual(['KEY', 'LOCAL_TOKEN', 'PROD_TOKEN']);
+  });
 });

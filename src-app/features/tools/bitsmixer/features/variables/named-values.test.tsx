@@ -8,6 +8,7 @@ import { openInStores, sheetWith, xy } from '@/bitsmixer/features/document/newer
 import { namePlaceAt, useNameOffers } from '@/bitsmixer/features/completion/use-name-offers';
 import { InputType } from '@/bitsmixer/features/nodes/op-node/input-type';
 import { nodePortHover } from '@/bitsmixer/features/nodes/port-hover';
+import { setSecret } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { pickEnvironment } from '@/bitsmixer/stores/variables';
 import { typeValue, useValueDraft } from './draft';
@@ -64,6 +65,28 @@ it('a name shows its value at its port, and where it is from in the hover', () =
   act(() => void pickEnvironment({ group: 'servers', environment: 'there' }));
   expect(said()).toEqual(['https', 'example.com', 'no value', 'text']);
   expect(hover('slot:root')).toBe('Not wired: root comes from Server, the server.');
+});
+
+it('a secret is covered at its port, in its hover, in the address and in what is offered', () => {
+  const [here, there] = servers.environments;
+  const values = { ...here.values, 'v-root': { secret: 'HOST_KEY' } };
+  const variables = {
+    version: 1,
+    groups: [{ ...servers, environments: [{ ...here, values }, there] }],
+  };
+  const nodes = [request('{{proto}}://{{root}}/')];
+  act(() => openInStores({ ...sheetWith(nodes, []), variables } as unknown as ManifestDoc));
+  act(() => setSecret('HOST_KEY', 'made-for-this'));
+  const { container } = render(
+    <>
+      <Port name="root" />
+      <Filled />
+    </>
+  );
+  expect(container.querySelector('p')?.textContent).toBe('covered');
+  expect(hover('slot:root')).toBe('Not wired: root comes from Server, my laptop.');
+  expect(screen.getByRole('status')).toHaveTextContent('http://(covered)/');
+  expect(document.body.innerHTML).not.toContain('made-for-this');
 });
 
 it('a wired name shows what the wire brings', () => {

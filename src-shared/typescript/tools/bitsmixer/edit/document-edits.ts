@@ -31,6 +31,7 @@ import { repeatReason, bypassReason, specOf } from '@shared/tools/bitsmixer/ops'
 import { chainUses, promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 import { lookOf, type InputMode } from '@shared/tools/bitsmixer/input-look';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
+import { secretNamesIn } from '@shared/tools/bitsmixer/projection/secret';
 import { TEMPLATE_OP, templateTextOf } from '@shared/tools/bitsmixer/projection/template';
 import { slotSyntaxOf } from '@shared/tools/bitsmixer/projection/text-slots';
 import { tidyTreeWires } from '@shared/tools/bitsmixer/projection/tree-wires';
@@ -288,9 +289,11 @@ export function addNode(
       { id: source, kind: 'data', kindVersion: 1, mode: 'inline', form, value: '' } as SourceDoc,
     ];
   }
-  const named = withSecretName(
-    node,
-    doc.sheets.flatMap(s => s.nodes)
+  const named = withSecretName(node, () =>
+    secretNamesIn(
+      doc.sheets.flatMap(s => s.nodes),
+      doc.sheets[0]?.variables?.raw
+    )
   );
   const created = newNodeOf(named, { id, at, nodes: on.nodes, source });
   if (!created) throw new EditRefusal('cantAdd');

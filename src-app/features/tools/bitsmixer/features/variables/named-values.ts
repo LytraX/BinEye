@@ -12,7 +12,9 @@ import {
   withGroups,
   withNames,
   type NamedValue,
+  type VariableValue,
 } from '@shared/tools/bitsmixer/projection/variables';
+import { secretOf } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useVariablesTyped } from './draft';
 
@@ -24,10 +26,11 @@ export const fromText = ({ group, environment }: NamedValue): string =>
     ? i18n.t(`${K}.from`, { group: group.name, environment: environment.name })
     : group.name;
 
-/** A value as one line, or why there is none */
-export function valueText({ value }: NamedValue): string {
-  if (!value) return i18n.t(`${K}.noValue`);
+/** A value as one line, or why there is none. A secret's is never more than covered */
+export function valueText(value: VariableValue): string {
+  if (!value || ('secret' in value && !secretOf(value.secret))) return i18n.t(`${K}.noValue`);
   if ('problem' in value) return i18n.t(`${K}.${value.problem}Value`);
+  if ('secret' in value) return i18n.t(`${K}.coveredValue`);
   return value.text.replace(/\r\n?|\n/g, ' ↵ ') || i18n.t('tools.bitsmixer.strip.empty');
 }
 
@@ -58,7 +61,10 @@ export function useFilledAddress(node: RequestNode): string | null {
     const sheet = withNames({ nodes: withGroups(nodes, variables), edges, variables });
     return filledAddress(node, {
       isWired: port => !!edgeTo(edges, { node: node.id, port }),
-      textOf: port => variableInto(sheet, { node: node.id, port })?.text,
+      textOf: port => {
+        const { text, secret } = variableInto(sheet, { node: node.id, port }) ?? {};
+        return secret === undefined ? text : i18n.t('tools.bitsmixer.covered.written');
+      },
     });
   }, [node, nodes, edges, variables]);
 }

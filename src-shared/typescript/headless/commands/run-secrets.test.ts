@@ -355,7 +355,7 @@ describe('the secrets that the document keeps', () => {
       'a document that keeps none',
       { ...signing, environment: both.environment },
       OPENS,
-      'The document keeps no secrets, so it has no password.\n',
+      'The document keeps no secrets, so it has no password. describe shows where each one is kept.\n',
     ],
     [
       'the password after the variable',
@@ -469,6 +469,7 @@ test('only these files can show what is made with a secret', () => {
     'headless/bitsmixer/engine-window.ts': 'where the engine is asked',
     'headless/bitsmixer/sheet-run.ts': 'which limit stopped a value',
     'headless/bitsmixer/views.ts': 'a Check’s pass or fail',
+    'headless/commands/device-secrets.ts': 'reads this computer’s, as the options ask',
     'headless/commands/run-batch.ts': 'gives them once for all the files',
     'headless/commands/run-secrets.ts': 'the options',
     'headless/commands/run.ts': 'gives them before the run',
@@ -476,7 +477,7 @@ test('only these files can show what is made with a secret', () => {
     'headless/words/document.ts': 'has none',
   };
   const GIVES =
-    /\bgiveSecrets\(|\bopenSecrets\(|\bshowing\(|\bengineWindow\(|\bshown: (this\.)?secrets\b|\.environment\(/;
+    /\bgiveSecrets\(|\bopenSecrets\(|\bshowing\(|\bengineWindow\(|\bshown: (this\.)?secrets\b|\.environment\(|\.deviceSecrets\(/;
   const ROOT = join(process.cwd(), 'src-shared/typescript');
   const files = ['headless', 'mcp'].flatMap(folder =>
     readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })

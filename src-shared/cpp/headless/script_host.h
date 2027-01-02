@@ -5,6 +5,7 @@
 #include "folders.h"
 #include "links.h"
 #include "output_file.h"
+#include "run_script.h"
 #include "session/session.h"
 
 #include <quickjs.h>
@@ -50,6 +51,12 @@ public:
     std::optional<std::string_view> resource(const std::string& name) const {
         return resources_ ? resources_(name) : std::nullopt;
     }
+
+    // What answers about this computer's secrets; a host without it has none to give
+    void setDeviceSecrets(DeviceSecretsAnswer answer) { deviceSecrets_ = std::move(answer); }
+    // Throws std::runtime_error without one, and once the folders are guarded: then an agent is
+    // served
+    std::string deviceSecrets(std::string_view request) const;
 
     // Evaluates the bundle; throws std::runtime_error when it fails
     void load(std::string_view script);
@@ -171,6 +178,7 @@ private:
     uint64_t nextRequest_ = 1;
 
     Resources resources_;
+    DeviceSecretsAnswer deviceSecrets_;
     bool outputFailed_ = false;
     // A console's: the start of a character whose other bytes come with the next write
     std::string halfCharacter_;

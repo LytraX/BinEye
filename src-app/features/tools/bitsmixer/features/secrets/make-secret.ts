@@ -11,7 +11,7 @@ import { DEFAULT_ENCODING } from '@shared/tools/bitsmixer/encodings/encodings';
 import { DEVICE_SECRET_MAX } from '@shared/tools/bitsmixer/device-secrets';
 import { lookOf, type InputLook } from '@shared/tools/bitsmixer/input-look';
 import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
-import { requestGoal } from '@shared/tools/bitsmixer/projection/request-own';
+import { requestGoal, type RequestGoal } from '@shared/tools/bitsmixer/projection/request-own';
 import { secretNameFrom } from '@shared/tools/bitsmixer/projection/secret';
 import type { InputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { bytesToHex } from '@shared/utils/hex';
@@ -25,7 +25,7 @@ import { byUser } from '@/bitsmixer/stores/own-requests';
 import { factsOf } from '@/bitsmixer/stores/replies';
 import { setSecret } from '@/bitsmixer/stores/secrets';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { allSheets, makeInputsSecret, nodesOfOtherSheets } from '@/bitsmixer/stores/sheets-store';
+import { allSheets, makeInputsSecret, documentSecretNames } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { canKeepOnDevice } from './device';
 import { askForNewSecret, typedValue, type TypedValue } from './new-secret';
@@ -59,7 +59,7 @@ async function valueOf(source: string): Promise<TypedValue | null> {
 }
 
 const refusalOf = (name: string, id: string) =>
-  newSecretRefusal(name, id, useSheetStore.getState().nodes, nodesOfOtherSheets());
+  newSecretRefusal(name, id, useSheetStore.getState().nodes, documentSecretNames());
 
 /** While the device's questions were open an agent, or the user, could change the document */
 async function isAsItWas(node: InputNode, name: string, kept: TypedValue): Promise<boolean> {
@@ -74,22 +74,30 @@ async function isAsItWas(node: InputNode, name: string, kept: TypedValue): Promi
 }
 
 /** What was sent has the value as it was, and what came back can have it too */
-function dropReplies(source: string, value: string): void {
+export function dropReplies(value: string, isMadeWith: (goal: RequestGoal) => boolean): void {
   for (const sheet of allSheets())
     for (const node of sheet.nodes.filter(isRequestNode)) {
-      const isMadeWith = requestGoal(sheet, node).sources.some(one => one.source === source);
       // Sent while it was wired
       const { reply } = factsOf(node.id).kept ?? {};
       const wasSent = JSON.stringify(reply?.request ?? '').includes(
         JSON.stringify(value).slice(1, -1)
       );
-      if (isMadeWith || wasSent) documents.neverSaveReply(node.id);
+      if (wasSent || isMadeWith(requestGoal(sheet, node))) documents.neverSaveReply(node.id);
     }
+}
+
+/** What the document had is in no step any more, nor in the working copy, and the next Save's file */
+export function forgetOldSteps(): void {
+  resetHistory();
+  // The history keeps the last one it gave, which a save took
+  historySnapshot();
+  documents.stepsGone();
+  documents.changedForGood(true);
 }
 
 function become(node: InputNode, name: string, { form, value }: TypedValue): void {
   flushHistory();
-  dropReplies(node.source, value);
+  dropReplies(value, ({ sources }) => sources.some(({ source }) => source === node.source));
   editInNode(node.id);
   dropCopyOf(node.source);
   documents.forget(node.source);
@@ -98,11 +106,7 @@ function become(node: InputNode, name: string, { form, value }: TypedValue): voi
     () => makeInputsSecret(node.source, name, form)
   );
   setSecret(name, value);
-  resetHistory();
-  // The history keeps the last one it gave, which a save took
-  historySnapshot();
-  documents.stepsGone();
-  documents.changedForGood(true);
+  forgetOldSteps();
 }
 
 export async function makeSecret(node: InputNode): Promise<void> {

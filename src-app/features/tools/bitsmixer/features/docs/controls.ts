@@ -75,6 +75,8 @@ export const CONTROLS = {
     environment: ['node', 'tools.bitsmixer.nodes.variables.environment'],
     newEnvironment: ['menu', 'tools.bitsmixer.nodes.variables.newEnvironment'],
     always: ['menu', 'tools.bitsmixer.nodes.variables.always'],
+    useSecret: ['menu', 'tools.bitsmixer.nodes.variables.useSecret'],
+    usePlain: ['menu', 'tools.bitsmixer.nodes.variables.usePlain'],
     rename: ['menu', 'tools.bitsmixer.nodes.variables.renameGroup'],
     edit: ['menu', 'tools.bitsmixer.sidebar.edit'],
     delete: ['menu', 'tools.bitsmixer.nodes.variables.deleteGroup'],

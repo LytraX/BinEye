@@ -64,6 +64,12 @@ export function dropCopyOf(source: string): void {
   if (last?.sources.has(source) && last.place.load === placeNow().load) last = null;
 }
 
+/** The same for a variable's text that is a secret's now: a copy has the groups of its nodes */
+export function dropCopyOfVariables(text: string): void {
+  const groups = JSON.stringify(last?.document.variables ?? null);
+  if (groups.includes(JSON.stringify(text)) && last?.place.load === placeNow().load) last = null;
+}
+
 export const lastCopy = (): OwnCopy | null => last;
 
 /** Which of these sources' values are damaged in the document's file, once that's known */

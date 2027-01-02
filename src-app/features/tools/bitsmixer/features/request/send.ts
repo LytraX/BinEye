@@ -77,6 +77,8 @@ interface WiredIn {
   from: PortRef;
   /** A variable's, which is known as a typed one is */
   text?: string;
+  /** The name of the secret that a variable is: another environment can have another one */
+  secret?: string;
 }
 
 /** What is wired into it, and the variables that it's sent with by name */
@@ -85,7 +87,10 @@ function wiredInto(node: RequestNode, given: Sheet): WiredIn[] {
   const sent = new Set(sentNames(node).map(templatePortId));
   return sheet.edges
     .filter(edge => edge.to.node === node.id && (!isNamedWire(edge) || sent.has(edge.to.port)))
-    .map(({ from, to }) => ({ port: to.port, from, text: variableInto(sheet, to)?.text }));
+    .map(({ from, to }) => {
+      const { text, secret } = variableInto(sheet, to) ?? {};
+      return { port: to.port, from, text, secret };
+    });
 }
 
 function sentText(node: RequestNode, into: readonly WiredIn[]): string {
@@ -102,7 +107,13 @@ function sentText(node: RequestNode, into: readonly WiredIn[]): string {
   void _options;
   // A variable's text is in the request already, where its name was: another name sends the same
   const others = into.filter(({ port, text }) => text === undefined || !templateSlotOf(port));
-  return JSON.stringify([request, others.map(({ port, from, text }) => [text ?? from, port])]);
+  return JSON.stringify([
+    request,
+    others.map(({ port, from, text, secret }) => [
+      text ?? (secret === undefined ? from : { secret }),
+      port,
+    ]),
+  ]);
 }
 
 function requestNode(id: string): RequestNode | undefined {

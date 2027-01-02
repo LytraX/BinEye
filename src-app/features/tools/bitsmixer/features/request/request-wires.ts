@@ -26,6 +26,7 @@ import { coversInto } from '@/bitsmixer/features/secrets/covers';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { isOwnText } from '@/bitsmixer/stores/own-requests';
 import { factsOf } from '@/bitsmixer/stores/replies';
+import { secretOf, useSecrets } from '@/bitsmixer/stores/secrets';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { readOutput } from './read-output';
 
@@ -38,7 +39,8 @@ const isRecordAt = (sheet: BmSheet, node: string, port: RowsPort): boolean =>
 /** Whether what is wired into a port has a value; a covered one has */
 function hasValue(sheet: BmSheet, node: string, port: string): boolean {
   // No engine has to say it first
-  if (variableInto(sheet, { node, port })) return true;
+  const variable = variableInto(sheet, { node, port });
+  if (variable) return variable.secret === undefined || !!secretOf(variable.secret);
   const source = wiredSource(sheet, { node, port });
   const result = source && useEngineStore.getState().resultOf(source.resultId);
   return !!result && (!result.error || errorKind(result.error.key) === 'covered');
@@ -67,6 +69,9 @@ export function lackOf(node: RequestNode): Lack | null {
 /** Why it can't be sent right now, drawn again as its texts, wires and their values change */
 export function useLack(node: RequestNode): Lack | null {
   const edges = useSheetStore(s => s.edges);
+  // What a variable gives is known here, with no word of the engine's
+  useSheetStore(s => s.variables);
+  useSecrets(s => s.values);
   const said = useEngineStore(() => JSON.stringify(lackOf(node)));
   return useMemo(() => {
     // A wire may change what the engine hasn't told of yet
