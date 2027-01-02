@@ -3,7 +3,7 @@
  * has the same in C++ (bineye/password/), and both run src-shared/password/vectors.json. What is
  * made here never goes through it.
  */
-import rules from '../../../password/rules.json';
+import rules from '../../../password/rules.json' with { type: 'json' };
 
 export const SYMBOL_SETS = ['everywhere', 'url', 'shell', 'file', 'all', 'own'] as const;
 export type SymbolSet = (typeof SYMBOL_SETS)[number];
