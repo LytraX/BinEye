@@ -60,6 +60,7 @@ export const REQUEST_WIDTH = 380;
 const REQUEST_HEIGHT = 341;
 export const REQUEST_ROW = 26;
 const REQUEST_OUTPUT = 24;
+export const VARIABLES_WIDTH = 300;
 /**
  * The Input node: its width, and its field's greatest height. 600 px holds a row of
  * 16 bytes; under it a row holds 8. The field's height is a maximum: a short value takes less,
@@ -314,6 +315,10 @@ export function estimatedSize(
       return { width: 300, height: 162 };
     case 'secret':
       return { width: 300, height: 167 };
+    case 'variables': {
+      const rows = 'definition' in node ? (node.definition?.variables.length ?? 0) : 0;
+      return { width: VARIABLES_WIDTH, height: NODE_HEADER + Math.max(1, rows) * STRIP };
+    }
     case 'request.http': {
       const isNew = !('address' in node);
       const names = isNew ? 0 : requestNames(node).length;

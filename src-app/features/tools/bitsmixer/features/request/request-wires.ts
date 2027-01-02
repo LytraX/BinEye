@@ -7,12 +7,15 @@ import {
   requestTextId,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import {
+  portInServer,
   requestLack,
   type RequestLack,
   type RequestWires,
   type RowsPort,
   type WiredRows,
 } from '@shared/tools/bitsmixer/projection/request-build';
+import { requestGoal } from '@shared/tools/bitsmixer/projection/request-own';
+import { variableInto, withNames } from '@shared/tools/bitsmixer/projection/variables';
 import { FILE_OUT, type BmSheet, type RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { hasRequests } from '@shared/tools/bitsmixer/requests';
 import { readCookieText, type KeptCookie } from '@shared/tools/bitsmixer/reply-cookies';
@@ -21,6 +24,7 @@ import { isPlainObject } from '@shared/utils/object';
 import { wireSource } from '@/bitsmixer/engine/graph-glue';
 import { coversInto } from '@/bitsmixer/features/secrets/covers';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { isOwnText } from '@/bitsmixer/stores/own-requests';
 import { factsOf } from '@/bitsmixer/stores/replies';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { readOutput } from './read-output';
@@ -32,13 +36,16 @@ const isRecordAt = (sheet: BmSheet, node: string, port: RowsPort): boolean =>
   wiredSource(sheet, { node, port })?.type === 'record';
 
 /** Whether what is wired into a port has a value; a covered one has */
-function hasValue(sheet: Pick<BmSheet, 'nodes' | 'edges'>, node: string, port: string): boolean {
+function hasValue(sheet: BmSheet, node: string, port: string): boolean {
+  // No engine has to say it first
+  if (variableInto(sheet, { node, port })) return true;
   const source = wiredSource(sheet, { node, port });
   const result = source && useEngineStore.getState().resultOf(source.resultId);
   return !!result && (!result.error || errorKind(result.error.key) === 'covered');
 }
 
-const facts = (sheet: Pick<BmSheet, 'nodes' | 'edges'>, node: string) => ({
+/** `sheet`: with the names that its texts take (`withNames`) */
+const facts = (sheet: BmSheet, node: string) => ({
   has: (port: string) => hasValue(sheet, node, port),
   isWired: (port: string) => sheet.edges.some(e => e.to.node === node && e.to.port === port),
 });
@@ -47,7 +54,7 @@ export type Lack = RequestLack | { kind: 'covered'; port: RowsPort } | { kind: '
 
 export function lackOf(node: RequestNode): Lack | null {
   if (!hasRequests()) return { kind: 'host' };
-  const sheet = currentSheet();
+  const sheet = withNames(currentSheet());
   const lack = requestLack(node, facts(sheet, node.id));
   if (lack) return lack;
   // Its texts are sent as the page reads them, and a secret's the page must not
@@ -91,10 +98,37 @@ async function readCookies(id: string): Promise<readonly KeptCookie[]> {
   return readCookieText(new TextDecoder().decode(bytes), '');
 }
 
-export async function readWires({
-  id,
-}: RequestNode): Promise<RequestWires & { cookies: readonly KeptCookie[] }> {
-  const sheet = currentSheet();
+/**
+ * The texts that say which server it is, where a variable that isn't the user's own is behind them:
+ * the host is told of that server and asks for it, whatever values it was allowed before. Null
+ * when a secret is in them, which the page can't read
+ */
+async function readServer(
+  node: RequestNode,
+  wires: Pick<RequestWires, 'isWired'> & Required<Pick<RequestWires, 'textOf'>>
+): Promise<ReadonlyMap<string, string> | null> {
+  const read = new Map<string, string>();
+  const { isFromValue, variables } = requestGoal(currentSheet(), node);
+  if (!isFromValue || variables.every(isOwnText)) return read;
+  const textOf = (port: string) => read.get(port) ?? wires.textOf(port);
+  for (;;) {
+    const port = portInServer(node, { ...wires, textOf });
+    if (port === null) return read;
+    if (coversInto(node.id, { node: node.id, port }).length) return null;
+    const bytes = await readOutput(requestTextId(node.id, port), FILE_OUT);
+    read.set(port, new TextDecoder().decode(bytes));
+  }
+}
+
+export interface ReadWires extends RequestWires {
+  cookies: readonly KeptCookie[];
+  /** A secret hides which server a variable of the document leads to: it's always asked for */
+  isServerHidden: boolean;
+}
+
+export async function readWires(node: RequestNode): Promise<ReadWires> {
+  const { id } = node;
+  const sheet = withNames(currentSheet());
   const end = (port: string) => {
     const edge = sheet.edges.find(e => e.to.node === id && e.to.port === port);
     return edge ? wireSource(sheet, edge) : null;
@@ -110,5 +144,16 @@ export async function readWires({
   let cookies: readonly KeptCookie[] = [];
   if (rows.cookies) cookies = rows.cookies.map(([name, value]) => ({ name, value, host: '' }));
   else if (end('cookies')) cookies = await readCookies(id);
-  return { ...facts(sheet, id), body: end('body'), rows, cookies, hasNoCookies: !cookies.length };
+  const known = facts(sheet, id);
+  const variable = (port: string) => variableInto(sheet, { node: id, port })?.text;
+  const server = await readServer(node, { ...known, textOf: variable });
+  return {
+    ...known,
+    textOf: port => server?.get(port) ?? variable(port),
+    isServerHidden: !server,
+    body: end('body'),
+    rows,
+    cookies,
+    hasNoCookies: !cookies.length,
+  };
 }

@@ -48,9 +48,10 @@ export interface SheetTab {
 }
 
 /** A sheet not shown, as it was left */
-export interface HeldSheet extends Required<Omit<ShownSheet, 'chains'>> {
+export interface HeldSheet extends Required<Omit<ShownSheet, 'chains' | 'variables'>> {
   drafts: DraftsSnapshot;
   chains?: ShownSheet['chains'];
+  variables?: ShownSheet['variables'];
 }
 
 export interface SheetsState {
@@ -81,6 +82,7 @@ const EMPTY_VIEWPORT = { x: 0, y: 0, zoom: 1 };
 function heldOf(sheet: LoadedSheet, drafts: DraftsSnapshot = EMPTY_DRAFTS): HeldSheet {
   return {
     chains: sheet.chains,
+    variables: sheet.variables,
     nodes: sheet.nodes,
     edges: sheet.edges,
     viewport: sheet.viewport,
@@ -128,6 +130,7 @@ export function heldShown(): HeldSheet {
   const s = useSheetStore.getState();
   return {
     chains: s.chains,
+    variables: s.variables,
     nodes: s.nodes,
     edges: s.edges,
     viewport: s.viewport,
@@ -197,8 +200,10 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
     const { tabs } = get();
     const id = nextSheetId(tabs);
     nameHistoryEdit('addTab', nextSheetName(tabs));
+    const { chains, variables } = useSheetStore.getState();
     const sheet: HeldSheet = heldOf({
-      chains: useSheetStore.getState().chains,
+      chains,
+      variables,
       nodes: [],
       edges: [],
       viewport: EMPTY_VIEWPORT,
@@ -306,6 +311,7 @@ export function allSheets(): DocSheet[] {
       displayName: t.displayName,
       nodes: s.nodes,
       edges: s.edges,
+      variables: s.variables,
       viewport: s.viewport,
       hideSpeedNotes: s.hideSpeedNotes,
       frames: s.frames,
@@ -346,6 +352,32 @@ function changeHeldNodes(change: (node: BmUiNode) => BmUiNode): void {
   const next = Object.fromEntries(Object.entries(held).map(([id, h]) => [id, changed(h)]));
   if (Object.keys(held).some(id => next[id] !== held[id])) useSheetsStore.setState({ held: next });
   openHooks.updateRoot(changed);
+}
+
+/** What an edit of the document's variables changes of a sheet */
+export type VariablesSheet = Pick<HeldSheet, 'nodes' | 'edges' | 'variables'>;
+
+/**
+ * Changes the sheets of the document, shown or not, in one step; a definition that is open over the
+ * active tab is none of them. `change` gives the sheet back when nothing of it changes
+ */
+export function changeDocumentSheets(
+  change: (sheet: VariablesSheet, id: string) => VariablesSheet
+): void {
+  const changed = <S extends VariablesSheet>(sheet: S, id: string): S => {
+    const next = change(sheet, id);
+    return next === sheet ? sheet : { ...sheet, ...next };
+  };
+  const { held, activeId } = useSheetsStore.getState();
+  const next = Object.fromEntries(Object.entries(held).map(([id, h]) => [id, changed(h, id)]));
+  if (Object.keys(held).some(id => next[id] !== held[id])) useSheetsStore.setState({ held: next });
+  if (openHooks.root()) openHooks.updateRoot(sheet => changed(sheet, activeId));
+  else {
+    const { nodes, edges, variables } = useSheetStore.getState();
+    const shown: VariablesSheet = { nodes, edges, variables };
+    const after = change(shown, activeId);
+    if (after !== shown) useSheetStore.setState(after);
+  }
 }
 
 /**

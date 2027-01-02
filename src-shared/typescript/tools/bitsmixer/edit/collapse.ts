@@ -144,6 +144,7 @@ export interface Collapsed {
 const STAY_KINDS = new Set<BmUiNode['kind']>([
   'file',
   'secret',
+  'variables',
   'request.http',
   'chainInput',
   'chainOutput',

@@ -8,6 +8,7 @@ import type {
   ChainInputNodeDoc,
   ChainOutputNodeDoc,
 } from '@shared/format/bitsmixer/schema';
+import type { VariableGroup } from '@shared/format/bitsmixer/variables';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { wholePlace } from '@shared/domain/geometry';
 import { specOf } from '@shared/tools/bitsmixer/ops';
@@ -43,6 +44,8 @@ export type NewNode =
   | { kind: 'input.list' }
   | { kind: 'secret'; name?: string; form?: SecretForm }
   | { kind: 'request.http' }
+  // One that shows a group that the document has; `option`: always that one of its options
+  | { kind: 'variables'; group: VariableGroup; option?: string }
   // The Reroute: a dot on the sheet — its sides are all it is
   | { kind: 'reroute' }
   | { kind: 'monitor.hex' }
@@ -147,6 +150,17 @@ export function newNodeOf(
     created = { id, x: at.x, y: at.y, kind: 'secret', name, form };
   } else if (node.kind === 'request.http') {
     created = { id, x: at.x, y: at.y, kind: 'request.http', ...newRequest() };
+  } else if (node.kind === 'variables') {
+    const { group, option } = node;
+    created = {
+      id,
+      x: at.x,
+      y: at.y,
+      kind: 'variables',
+      group: group.id,
+      ...(option === undefined ? {} : { option }),
+      definition: group,
+    };
   } else if (node.kind === 'chainInput' || node.kind === 'chainOutput') {
     const raw = boundary(node.kind, nodes);
     if (!raw) return null;

@@ -1388,14 +1388,15 @@ export function baseLevel(levels: readonly OpenLevel[]): number {
 export function engineScope(): EngineScope {
   const { levels, above } = useOpenChain.getState();
   const shown = useSheetStore.getState();
-  const shownSheet: BmSheet = { nodes: shown.nodes, edges: shown.edges, chains: shown.chains };
+  const { nodes, edges, chains, variables } = shown;
+  const shownSheet: BmSheet = { nodes, edges, chains, variables };
   if (!levels.length)
     return { sheet: shownSheet, alone: false, prefix: '', inner: null, base: null };
   const base = baseLevel(levels);
   const last = levels.length - 1;
   const held = base === last ? null : above[base + 1];
   const sheet: BmSheet = held
-    ? { nodes: held.nodes, edges: held.edges, chains: shown.chains }
+    ? { nodes: held.nodes, edges: held.edges, chains, variables: held.variables }
     : shownSheet;
   const path = levels.slice(base + 1).map(l => l.instance as string);
   return {
@@ -1465,7 +1466,8 @@ export function chainInputSource(
         ownDefault: level === levels.length - 1,
       };
     }
-    const end = wireSource({ nodes: sheet.nodes, edges: sheet.edges, chains: sheet.chains }, edge);
+    const { edges, chains, variables } = sheet;
+    const end = wireSource({ nodes: sheet.nodes, edges, chains, variables }, edge);
     if (!end) return { none: true };
     const from = sheet.nodes.find(n => n.id === end.node);
     if (from?.kind === 'chainInput' && level - 1 > base) {
@@ -1505,10 +1507,10 @@ function emptyOutside(): readonly string[] {
     const sheet = above[level];
     const instance = levels[level].instance;
     if (!sheet || !instance) return [];
-    const { nodes, edges, chains } = sheet;
+    const { nodes, edges, chains, variables } = sheet;
     const around = level > 0 ? levels[level - 1].chain.hash : null;
     const none = ports;
-    ports = emptyInstancePorts({ nodes, edges, chains }, instance, {
+    ports = emptyInstancePorts({ nodes, edges, chains, variables }, instance, {
       boundary: id => {
         const n = nodes.find(x => x.id === id);
         if (n?.kind !== 'chainInput') return true;

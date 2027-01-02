@@ -322,6 +322,21 @@ export const SecretNodeSchema = looseObject({
   form: zEnum(['text', 'hex', 'base64']),
 });
 
+/**
+ * A group of the document's variables (variables.ts), an output for each by the variable's id.
+ * `option`: always that one, whichever is picked. An older build keeps the node as an opaque frame,
+ * and so does this one where a field isn't what it should be: a document opens without its variables
+ */
+export const VariablesNodeSchema = looseObject({
+  id: Id,
+  type: literal('variables'),
+  kindVersion: literal(1),
+  x: number(),
+  y: number(),
+  group: string(),
+  option: optional(string()),
+});
+
 const RequestRowSchema = looseObject({
   name: string(),
   value: string(),
@@ -701,6 +716,7 @@ export type NumberInputNodeDoc = zInfer<typeof NumberInputNodeSchema>;
 export type ListInputNodeDoc = zInfer<typeof ListInputNodeSchema>;
 export type SecretNodeDoc = zInfer<typeof SecretNodeSchema>;
 export type RequestNodeDoc = zInfer<typeof RequestNodeSchema>;
+export type VariablesNodeDoc = zInfer<typeof VariablesNodeSchema>;
 export type HexMonitorNodeDoc = zInfer<typeof HexMonitorNodeSchema>;
 export type TextMonitorNodeDoc = zInfer<typeof TextMonitorNodeSchema>;
 export type TreeMonitorNodeDoc = zInfer<typeof TreeMonitorNodeSchema>;
@@ -722,6 +738,7 @@ export type KnownNodeDoc =
   | ListInputNodeDoc
   | SecretNodeDoc
   | RequestNodeDoc
+  | VariablesNodeDoc
   | HexMonitorNodeDoc
   | TextMonitorNodeDoc
   | TreeMonitorNodeDoc
@@ -740,7 +757,9 @@ export type NodeDoc = KnownNodeDoc | OpaqueNodeDoc;
  * knows. Null for any other: the node is opaque, kept as it is
  */
 export function nodeSchemaOf(node: Record<string, unknown>) {
-  const unversioned = !['monitor', 'tree', 'request.http'].includes(String(node.type));
+  const unversioned = !['monitor', 'tree', 'request.http', 'variables'].includes(
+    String(node.type)
+  );
   if (unversioned && !firstVersion(node)) return null;
   switch (node.type) {
     case 'op':
@@ -759,6 +778,8 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       return SecretNodeSchema;
     case 'request.http':
       return node.kindVersion === 1 ? RequestNodeSchema : null;
+    case 'variables':
+      return VariablesNodeSchema.safeParse(node).success ? VariablesNodeSchema : null;
     case 'reroute':
       return RerouteNodeSchema;
     case 'tree':

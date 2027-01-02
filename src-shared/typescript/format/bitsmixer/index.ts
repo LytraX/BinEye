@@ -9,3 +9,4 @@ export * from './new-document';
 export * from './chains';
 export * from './entries';
 export * from './library';
+export * from './variables';

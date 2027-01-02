@@ -727,6 +727,11 @@ export default {
         save: 'Keep the reply in the document',
       },
     },
+    variables: {
+      title: 'Variables',
+      missing: 'These variables aren’t in the document',
+      none: 'No variables yet',
+    },
     secret: {
       title: 'Secret',
       description:
@@ -2811,6 +2816,20 @@ export default {
       openFormatView: 'Open as format view',
       source: 'Edit source',
       takeVersion: 'Take chain version',
+      newVariables: 'New variables',
+      renameVariables: 'Rename variables',
+      deleteVariables: 'Delete variables',
+      addVariable: 'Add variable',
+      renameVariable: 'Rename variable',
+      moveVariable: 'Move variable',
+      removeVariable: 'Remove variable',
+      setVariable: 'Set',
+      addOption: 'Add option',
+      renameOption: 'Rename option',
+      copyOption: 'Copy option',
+      removeOption: 'Remove option',
+      pickOption: 'Use',
+      fixOption: 'Change option',
     },
   },
   document: {

@@ -653,7 +653,8 @@ class Runtime {
       if (
         current.nodes === last.nodes &&
         current.edges === last.edges &&
-        current.chains === last.chains
+        current.chains === last.chains &&
+        current.variables === last.variables
       )
         return;
       const previous = last;
@@ -662,6 +663,7 @@ class Runtime {
         positionCommitInProgress() ||
         (last.edges === previous.edges &&
           last.chains === previous.chains &&
+          last.variables === previous.variables &&
           movedPositionsOnly(last.nodes, previous.nodes))
       )
         return;
@@ -669,6 +671,7 @@ class Runtime {
       if (
         last.edges === previous.edges &&
         last.chains === previous.chains &&
+        last.variables === previous.variables &&
         last.nodes.length === previous.nodes.length &&
         last.nodes.every((node, at) => {
           const old = previous.nodes[at];

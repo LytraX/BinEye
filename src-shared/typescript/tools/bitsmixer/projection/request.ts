@@ -212,3 +212,25 @@ export function changedRequest(
   });
   return { node: next, edges: removed || moved ? wires : edges, removed };
 }
+
+/** The fields with each of their texts, sent or not, as `change` gives it */
+export function withTexts<F extends RequestFields>(fields: F, change: (text: string) => string): F {
+  const rows = (given: readonly RequestRow[]) =>
+    given.map(row => ({ ...row, name: change(row.name), value: change(row.value) }));
+  const { signIn, body } = fields;
+  return {
+    ...fields,
+    address: change(fields.address),
+    parked: fields.parked.map(one => ({ ...one, text: change(one.text) })),
+    signIn: {
+      ...signIn,
+      token: change(signIn.token),
+      user: change(signIn.user),
+      password: change(signIn.password),
+      header: change(signIn.header),
+      key: change(signIn.key),
+    },
+    headers: rows(fields.headers),
+    body: { ...body, text: change(body.text), form: rows(body.form) },
+  };
+}

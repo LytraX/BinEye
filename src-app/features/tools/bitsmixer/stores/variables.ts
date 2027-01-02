@@ -1,0 +1,182 @@
+/**
+ * The document's variables (format/bitsmixer/variables.ts). The one that is edited is here; each
+ * sheet of the document has it too, shown or not, and each Variables node its group, as the chains'
+ * catalogue and an instance's definition are: what reads a sheet needs nothing else. An edit changes
+ * all of them at once, which is one step.
+ */
+import { create } from 'zustand';
+import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
+import { NO_VARIABLES, type VariablesRead } from '@shared/format/bitsmixer/variables';
+import {
+  groupAdded,
+  groupDeleted,
+  groupRenamed,
+  nodeFixed,
+  optionAdded,
+  optionPicked,
+  optionRemoved,
+  optionRenamed,
+  sheetAfter,
+  valueSet,
+  variableAdded,
+  variableMoved,
+  variableRemoved,
+  variableRenamed,
+  variableUses,
+  type VariablesEdit,
+  type VariablesEdited,
+  type VariablesRefusal,
+  type VariableUses,
+} from '@shared/tools/bitsmixer/edit/variables-edits';
+import { nameHistoryEdit } from './history-hint';
+import { variablesByUser } from './own-requests';
+import { allSheets, changeDocumentSheets } from './sheets-store';
+import { useSheetStore } from './sheet-store';
+import { variableKey, type GivenVariable } from '@shared/tools/bitsmixer/projection/variables';
+
+export const useVariables = create<{ read: VariablesRead }>(() => ({ read: NO_VARIABLES }));
+
+export const variablesNow = (): VariablesRead => useVariables.getState().read;
+
+/** The document's own, beside sheets that have them already: another document, or a step */
+export function setVariables(read: VariablesRead): void {
+  if (read !== variablesNow()) useVariables.setState({ read });
+}
+
+/** The document's variables as they are saved: as they came, until an edit changes them */
+export function putVariables(manifest: ManifestDoc): void {
+  const { raw } = variablesNow();
+  if (raw === undefined) delete manifest.variables;
+  else manifest.variables = raw;
+}
+
+/** An edit made everywhere at once; `typed`: the text that the user put in a variable with it */
+export function applyVariables(edit: VariablesEdit, typed?: GivenVariable): void {
+  variablesByUser(
+    () => {
+      setVariables(edit.variables);
+      changeDocumentSheets(sheet => {
+        const next = sheetAfter(edit, sheet);
+        const isSame =
+          next.nodes === sheet.nodes &&
+          next.edges === sheet.edges &&
+          next.variables === sheet.variables;
+        return isSame ? sheet : next;
+      });
+    },
+    allSheets,
+    typed
+  );
+}
+
+/** One step with this name; why it can't be made, or null */
+function commit(
+  action: string,
+  subject: string | undefined,
+  edited: VariablesEdited,
+  typed?: GivenVariable
+): VariablesRefusal | null {
+  if ('refused' in edited) return edited.refused;
+  if (edited.variables === variablesNow() && !edited.onSheet) return null;
+  nameHistoryEdit(action, subject);
+  applyVariables(edited, typed);
+  return null;
+}
+
+type Added = { id: string } | { refused: VariablesRefusal };
+
+function add(action: string, subject: string, edited: VariablesEdited<{ id: string }>): Added {
+  const refused = commit(action, subject, edited);
+  return refused === null && 'id' in edited ? { id: edited.id } : { refused: refused ?? 'gone' };
+}
+
+interface VariablePlace {
+  group: string;
+  variable: string;
+}
+interface OptionPlace {
+  group: string;
+  option: string;
+}
+
+const groupNow = (id: string) => variablesNow().groups.find(group => group.id === id);
+const nameOf = (id: string): string | undefined => groupNow(id)?.name;
+const variableName = ({ group, variable }: VariablePlace): string | undefined =>
+  groupNow(group)?.variables.find(one => one.id === variable)?.name;
+const optionName = ({ group, option }: OptionPlace): string | undefined =>
+  groupNow(group)?.options.find(one => one.id === option)?.name;
+
+/** A new group with one option; no node shows it yet */
+export const addGroup = (name: string, option: string): Added =>
+  add('newVariables', name, groupAdded(variablesNow(), { name, option }));
+
+export const renameGroup = (id: string, name: string): VariablesRefusal | null =>
+  commit('renameVariables', nameOf(id), groupRenamed(variablesNow(), id, name));
+
+/** With its nodes on every sheet: the caller asks first when it is used (`usesOf`) */
+export const deleteGroup = (id: string): VariablesRefusal | null =>
+  commit('deleteVariables', nameOf(id), groupDeleted(variablesNow(), id));
+
+export const addVariable = (group: string, name: string): Added =>
+  add('addVariable', name, variableAdded(variablesNow(), group, name));
+
+/** With each `{{name}}` that takes it, on every sheet */
+export const renameVariable = (at: VariablePlace, name: string): VariablesRefusal | null =>
+  commit(
+    'renameVariable',
+    variableName(at),
+    variableRenamed(variablesNow(), allSheets(), at, name)
+  );
+
+export const moveVariable = (at: VariablePlace, to: number): VariablesRefusal | null =>
+  commit('moveVariable', variableName(at), variableMoved(variablesNow(), at, to));
+
+export const removeVariable = (at: VariablePlace): VariablesRefusal | null =>
+  commit('removeVariable', variableName(at), variableRemoved(variablesNow(), at));
+
+/** What the user types for a variable in one option; null takes its value away */
+export function setValue(
+  at: VariablePlace & OptionPlace,
+  text: string | null
+): VariablesRefusal | null {
+  const { group, variable } = at;
+  const typed = text === null ? undefined : { group, key: variableKey(group, variable), text };
+  return commit('setVariable', variableName(at), valueSet(variablesNow(), at, text), typed);
+}
+
+export const addOption = (group: string, name: string): Added =>
+  add('addOption', name, optionAdded(variablesNow(), group, name));
+
+export const copyOption = ({ group, option }: OptionPlace, name: string): Added =>
+  add('copyOption', name, optionAdded(variablesNow(), group, name, option));
+
+export const renameOption = (at: OptionPlace, name: string): VariablesRefusal | null =>
+  commit('renameOption', optionName(at), optionRenamed(variablesNow(), at, name));
+
+export const removeOption = (at: OptionPlace): VariablesRefusal | null =>
+  commit('removeOption', optionName(at), optionRemoved(variablesNow(), at));
+
+/** The option that the whole document uses. Nothing is sent by it */
+export const pickOption = (at: OptionPlace): VariablesRefusal | null =>
+  commit('pickOption', optionName(at), optionPicked(variablesNow(), at));
+
+/** A node of the sheet shown always shows this option, or with null the picked one */
+export function fixNode(id: string, option: string | null): void {
+  const { nodes } = useSheetStore.getState();
+  const next = nodeFixed(nodes, id, option);
+  if (next === nodes) return;
+  const edit: VariablesEdit = {
+    variables: variablesNow(),
+    onSheet: sheet => (sheet.nodes === nodes ? { ...sheet, nodes: next } : sheet),
+  };
+  commit('fixOption', id, edit);
+}
+
+/** How often a group is used, or one variable of it, and on which sheets */
+export const usesOf = (group: string, variable?: string): VariableUses =>
+  variableUses(
+    variablesNow(),
+    allSheets().map(sheet => ({ ...sheet, place: sheet.displayName })),
+    group,
+    variable
+  );

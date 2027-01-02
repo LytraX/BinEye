@@ -59,7 +59,7 @@ export function SendRow({ node }: { node: RequestNode }) {
   const { t } = useTranslation();
   const { id } = node;
   const { sending, kept, saved, error } = useRequestFacts(id);
-  const edges = useSheetStore(s => s.edges);
+  const isChanged = useSheetStore(s => !!kept && !isSameRequest(kept.key, node, s));
   const lack = useLack(node);
   const reply = kept?.reply;
   const isSaved = !!kept && isReplySaved(node, kept);
@@ -79,7 +79,7 @@ export function SendRow({ node }: { node: RequestNode }) {
   } else if (reply) {
     tone = toneOf(reply);
     const said = [
-      ...(isSameRequest(kept.key, node, edges) ? [] : [t(`${K}.changed`)]),
+      ...(isChanged ? [t(`${K}.changed`)] : []),
       ...stopText(reply).slice(0, 1),
       ...(isSaved ? [] : [t(`${K}.untilClose`)]),
     ].slice(0, 1);

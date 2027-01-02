@@ -63,6 +63,7 @@ const KNOWN: Record<string, string[]> = {
     'height',
   ],
   secret: ['id', 'type', 'x', 'y', 'name', 'form'],
+  variables: ['id', 'type', 'kindVersion', 'x', 'y', 'group', 'option'],
   request: ['id', 'type', 'kindVersion', 'x', 'y', 'request', 'source', 'advanced'],
   monitor: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height'],
   monitorText: ['id', 'type', 'monitorType', 'x', 'y', 'width', 'height', 'encoding'],
@@ -316,6 +317,15 @@ function fieldsFromDoc(n: NodeDoc, chains?: ChainRead, definition = false): BmUi
       const { id, x, y, name, form } = n;
       const extra = extraOf(raw, KNOWN.secret);
       return { id, x, y, kind: 'secret', name, form, ...(extra ? { extra } : {}) };
+    }
+    case 'variables': {
+      const { id, x, y, group, option } = n;
+      const extra = extraOf(raw, KNOWN.variables);
+      return {
+        ...{ id, x, y, kind: 'variables', group },
+        ...(option !== undefined ? { option } : {}),
+        ...(extra ? { extra } : {}),
+      };
     }
     case 'request.http': {
       const { id, x, y, request, source, advanced } = n;

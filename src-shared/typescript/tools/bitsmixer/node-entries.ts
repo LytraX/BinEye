@@ -23,8 +23,11 @@ import type { CATEGORIES } from './op-spec';
 /** What gives a node its colour: an op category, or the inputs', the requests', the views' or a chain's */
 export type NodeCategory = (typeof CATEGORIES)[number] | 'input' | 'request' | 'monitor' | 'chain';
 
-/** The kinds with an entry of their own: an op and a chain have theirs from their definitions */
-export type EntryKind = Exclude<BmNodeKind, 'op' | 'chain' | 'opaque'>;
+/**
+ * The kinds with an entry of their own: an op and a chain have theirs from their definitions, and a
+ * Variables node shows a group that the document has
+ */
+export type EntryKind = Exclude<BmNodeKind, 'op' | 'chain' | 'opaque' | 'variables'>;
 
 export interface NodeEntryPort {
   id: string;

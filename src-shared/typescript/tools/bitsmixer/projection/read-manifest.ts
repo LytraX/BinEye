@@ -1,12 +1,14 @@
 /** A manifest as its sheets, each with the chains it uses projected, for any host that has the ops */
 import { chainsOf, definitionsIn, type ChainRead } from '../../../format/bitsmixer/chains';
 import type { ManifestDoc, SourceDoc } from '../../../format/bitsmixer/schema';
+import { variablesOf, type VariablesRead } from '../../../format/bitsmixer/variables';
 import { NO_FRAMES, type SheetFrame } from '../../../format/common/frames';
 import type { BmChain } from '../client/types';
 import { documentSheetReader } from './document-sheet';
 import { projectDefinition } from './index';
 import type { OpLookup } from './ports';
 import type { BmSheet } from './sheet';
+import { withGroups } from './variables';
 
 /** A sheet as its document gives it */
 export interface ReadSheet extends BmSheet {
@@ -24,6 +26,7 @@ export interface ReadDocument {
   activeSheet: string;
   sources: SourceDoc[];
   chains: ChainRead;
+  variables: VariablesRead;
 }
 
 export function manifestReader(specOf: OpLookup) {
@@ -56,9 +59,14 @@ export function manifestReader(specOf: OpLookup) {
         frames: NO_FRAMES,
       });
     }
+    const variables = variablesOf(m.variables);
+    for (const sheet of sheets) {
+      sheet.nodes = withGroups(sheet.nodes, variables);
+      sheet.variables = variables;
+    }
     const named = typeof m.activeSheet === 'string' ? m.activeSheet : null;
     const activeSheet = sheets.some(s => s.id === named) ? (named as string) : sheets[0].id;
-    return { sheets, activeSheet, sources: m.sources, chains };
+    return { sheets, activeSheet, sources: m.sources, chains, variables };
   }
 
   return { sheetFromDoc, fromManifest, chainGraphs };

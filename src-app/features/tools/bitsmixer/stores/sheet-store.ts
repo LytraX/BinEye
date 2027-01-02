@@ -1052,6 +1052,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     set({
       ...EMPTY,
       chains: sheet.chains,
+      variables: sheet.variables,
       nodes: sheet.nodes,
       edges: sheet.edges,
       viewport: sheet.viewport,
@@ -1188,8 +1189,8 @@ function dropUnread(source: string | null): void {
 
 /** The sheet's graph now (for handlers) */
 export function currentSheet(): BmSheet {
-  const { nodes, edges, chains } = useSheetStore.getState();
-  return { nodes, edges, chains };
+  const { nodes, edges, chains, variables } = useSheetStore.getState();
+  return { nodes, edges, chains, variables };
 }
 
 export function nodeById(id: string): BmUiNode | undefined {

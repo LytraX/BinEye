@@ -278,6 +278,7 @@ function localChain(
       return invalid('Save to file can only be used on a sheet');
     if (node.type === 'secret') return invalid('a Secret can only be used on a sheet');
     if (node.type === 'request.http') return invalid('an HTTP request can only be used on a sheet');
+    if (node.type === 'variables') return invalid('Variables can only be used on a sheet');
     if (node.type === 'effect' || (node.type === 'op' && opIsEffect(node.op)))
       return notice('effect', name, { op: typeof node.op === 'string' ? node.op : 'effect' });
     // A port is the chain's interface: without it, nothing can be wired to an instance

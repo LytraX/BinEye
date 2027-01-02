@@ -2,7 +2,7 @@
  * Sends a Request: by the press of its Send and by nothing else. An edit, a run of the sheet, Open,
  * undo and paste never come here.
  */
-import { isRequestNode } from '@shared/tools/bitsmixer/projection/request';
+import { isRequestNode, sentNames } from '@shared/tools/bitsmixer/projection/request';
 import { base64ToBytes } from '@shared/utils/base64';
 import { bytesToHex } from '@shared/utils/hex';
 import { sha256 } from '@shared/format/bitsmixer/sha256';
@@ -13,7 +13,14 @@ import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { replyOwner, replyPartId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { cookieBytes, cookiesAfter, type KeptCookie } from '@shared/tools/bitsmixer/reply-cookies';
 import type { ReplyValues } from '@shared/tools/bitsmixer/projection/request-graph';
-import type { BmEdge, RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { PortRef } from '@shared/domain/edges';
+import type { BmSheet, RequestNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { templatePortId } from '@shared/tools/bitsmixer/projection/template';
+import {
+  isNamedWire,
+  variableInto,
+  withNames,
+} from '@shared/tools/bitsmixer/projection/variables';
 import {
   BODY_PIECE,
   isRequestRefused,
@@ -51,29 +58,53 @@ import { linkedFiles, openDocument, tellOwn } from './tell-own';
 
 /** How `requestKey` is made: one of another way compares with none */
 const KEY_VERSION = '1:';
-const keys = new WeakMap<RequestNode, { edges: readonly BmEdge[]; key: string }>();
+type Sheet = Pick<BmSheet, 'nodes' | 'edges' | 'variables'>;
+const keys = new WeakMap<RequestNode, { wired: string; key: string }>();
 
 /** What a reply is a reply to: another one means that the request changed since */
-export function requestKey(node: RequestNode, edges: readonly BmEdge[]): string {
+export function requestKey(node: RequestNode, given: Sheet): string {
+  const into = wiredInto(node, given);
+  const wired = JSON.stringify(into);
   const known = keys.get(node);
-  if (known?.edges === edges) return known.key;
-  const key = `${KEY_VERSION}${sha256(new TextEncoder().encode(sentText(node, edges)))}`;
-  keys.set(node, { edges, key });
+  if (known?.wired === wired) return known.key;
+  const key = `${KEY_VERSION}${sha256(new TextEncoder().encode(sentText(node, into)))}`;
+  keys.set(node, { wired, key });
   return key;
 }
 
 /** Whether the Request would send what this is the key of. A key that can't be compared says nothing */
-export const isSameRequest = (key: string, node: RequestNode, edges: readonly BmEdge[]): boolean =>
-  !key.startsWith(KEY_VERSION) || key === requestKey(node, edges);
+export const isSameRequest = (key: string, node: RequestNode, sheet: Sheet): boolean =>
+  !key.startsWith(KEY_VERSION) || key === requestKey(node, sheet);
 
-function sentText(node: RequestNode, edges: readonly BmEdge[]): string {
-  const into = edges.filter(({ to }) => to.node === node.id);
-  const isWired = (port: string) => into.some(({ to }) => to.port === port);
-  const body = into.find(({ to }) => to.port === 'body')?.from ?? null;
-  const wires: RequestWires = { has: isWired, isWired, body, rows: {} };
+interface WiredIn {
+  port: string;
+  from: PortRef;
+  /** A variable's, which is known as a typed one is */
+  text?: string;
+}
+
+/** What is wired into it, and the variables that it's sent with by name */
+function wiredInto(node: RequestNode, given: Sheet): WiredIn[] {
+  const sheet = withNames(given);
+  const sent = new Set(sentNames(node).map(templatePortId));
+  return sheet.edges
+    .filter(edge => edge.to.node === node.id && (!isNamedWire(edge) || sent.has(edge.to.port)))
+    .map(({ from, to }) => ({ port: to.port, from, text: variableInto(sheet, to)?.text }));
+}
+
+function sentText(node: RequestNode, into: readonly WiredIn[]): string {
+  const at = (port: string) => into.find(wire => wire.port === port);
+  const isWired = (port: string) => !!at(port);
+  const wires: RequestWires = {
+    has: isWired,
+    isWired,
+    textOf: port => at(port)?.text,
+    body: at('body')?.from ?? null,
+    rows: {},
+  };
   const { options: _options, ...request } = builtRequest(node, wires);
   void _options;
-  return JSON.stringify([request, into.map(({ from, to }) => [from, to.port])]);
+  return JSON.stringify([request, into.map(({ port, from, text }) => [text ?? from, port])]);
 }
 
 function requestNode(id: string): RequestNode | undefined {
@@ -270,7 +301,7 @@ export async function send(node: string, from: Window): Promise<void> {
   setFacts(node, { ...factsOf(node), sending });
   let hasReply = false;
   try {
-    const key = requestKey(typed, useSheetStore.getState().edges);
+    const key = requestKey(typed, currentSheet());
     await runtime.whenSynced(control.signal);
     const wires = await readWires(typed);
     const { secrets, cookies: given, from: cookiesFrom } = secretsOf(node);
@@ -283,6 +314,8 @@ export async function send(node: string, from: Window): Promise<void> {
       files: linkedFiles(requestGoal(currentSheet(), typed).sources),
     };
     await tellOwn();
+    if (wires.isServerHidden)
+      await requests({ op: 'forget', target: 'fromValues', ...openDocument() });
     const onProgress = ({ state, done, total }: RequestProgress) =>
       settle({ sending: { ...sending, state, done, total } });
     let answer: SendRequest['answer'];
